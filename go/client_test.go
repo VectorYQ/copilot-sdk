@@ -39,9 +39,7 @@ func TestClientReconnectsAfterTransportLoss(t *testing.T) {
 	for _, action := range []string{"start", "create"} {
 		t.Run(action, func(t *testing.T) {
 			listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			t.Cleanup(func() { listener.Close() })
 			oldSession, _ := newSetToolsTestSession(t)
 			oldSession.client.Stop()
@@ -62,9 +60,7 @@ func TestClientReconnectsAfterTransportLoss(t *testing.T) {
 					completed <- err
 				}
 			}()
-			if err := listener.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, listener.SetDeadline(time.Now().Add(5*time.Second)))
 			conn, err := listener.Accept()
 			if err != nil {
 				t.Fatal("client did not reconnect:", err)
@@ -99,9 +95,7 @@ func TestClientReconnectsAfterTransportLoss(t *testing.T) {
 
 func TestClientStartAfterTransportLossRetiresLostSessions(t *testing.T) {
 	listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(func() { listener.Close() })
 	clientConn, serverConn := net.Pipe()
 	t.Cleanup(func() {
@@ -150,9 +144,7 @@ func TestClientStartAfterTransportLossRetiresLostSessions(t *testing.T) {
 	defer cancel()
 	started := make(chan error, 1)
 	go func() { started <- client.Start(ctx) }()
-	if err := listener.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, listener.SetDeadline(time.Now().Add(5*time.Second)))
 	conn, err := listener.Accept()
 	if err != nil {
 		t.Fatal("client did not reconnect:", err)
@@ -193,13 +185,9 @@ func TestClientStartAfterTransportLossRetiresLostSessions(t *testing.T) {
 
 func TestClientForceStopEndsStartWaitingForExternalServer(t *testing.T) {
 	listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(func() { listener.Close() })
-	if err := listener.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, listener.SetDeadline(time.Now().Add(5*time.Second)))
 	client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port}})
 	t.Cleanup(client.ForceStop)
 	accept := func() (*installationConfirmationPeer, installationConfirmationMessage) {
@@ -258,9 +246,7 @@ func TestClientForceStopEndsStartWaitingForExternalServer(t *testing.T) {
 
 func TestClientStartFailsWhileForceStopWaitsForIt(t *testing.T) {
 	listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(func() { listener.Close() })
 	client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port}})
 	t.Cleanup(client.ForceStop)
@@ -303,16 +289,10 @@ func connectRuntimeProcess(t *testing.T, client *Client, helperTest, env string)
 	process := exec.Command(os.Args[0], "-test.run=^"+helperTest+"$")
 	process.Env = append(os.Environ(), env)
 	stdin, err := process.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	stdout, err := process.StdoutPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := process.Start(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
+	requireNoError(t, process.Start())
 	client.process = process
 	client.processStdin = stdin
 	client.monitorProcess()
@@ -504,13 +484,9 @@ func TestClientReconnectRetiresPreviousOwnerBeforeStarting(t *testing.T) {
 				process := exec.Command(os.Args[0], "-test.run=^TestClientReconnectOwnerProcess$")
 				process.Env = append(os.Environ(), "GO_WANT_RECONNECT_OWNER=1")
 				stdin, err := process.StdinPipe()
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				t.Cleanup(func() { stdin.Close() })
-				if err := process.Start(); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, process.Start())
 				client.process = process
 				client.processStdin = stdin
 				client.monitorProcess()
@@ -523,16 +499,12 @@ func TestClientReconnectRetiresPreviousOwnerBeforeStarting(t *testing.T) {
 					var released *os.Process
 					if owner == "released process" {
 						released, err = os.FindProcess(process.Process.Pid)
-						if err != nil {
-							t.Fatal(err)
-						}
+						requireNoError(t, err)
 					}
 					stdin.Close()
 					<-processDone
 					if released != nil {
-						if err := released.Release(); err != nil {
-							t.Fatal(err)
-						}
+						requireNoError(t, released.Release())
 						client.osProcess.Store(released)
 					}
 				}
@@ -565,13 +537,9 @@ func TestClientReconnectRetainsOwnerAfterKillFailure(t *testing.T) {
 	process := exec.Command(os.Args[0], "-test.run=^TestClientReconnectOwnerProcess$")
 	process.Env = append(os.Environ(), "GO_WANT_RECONNECT_OWNER=1")
 	stdin, err := process.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(func() { stdin.Close() })
-	if err := process.Start(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, process.Start())
 	client.process = process
 	client.monitorProcess()
 	done := client.processDone
@@ -580,12 +548,8 @@ func TestClientReconnectRetainsOwnerAfterKillFailure(t *testing.T) {
 		<-done
 	})
 	released, err := os.FindProcess(process.Process.Pid)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := released.Release(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
+	requireNoError(t, released.Release())
 	client.osProcess.Store(released)
 
 	for attempt := 1; attempt <= 2; attempt++ {
@@ -608,9 +572,7 @@ func TestGetStatusResponseHostDiagnostics(t *testing.T) {
 				payload = fmt.Sprintf(`{"version":"1.2.3","protocolVersion":2,"hostDiagnostics":{"errorReporting":%q}}`, state)
 			}
 			var response GetStatusResponse
-			if err := json.Unmarshal([]byte(payload), &response); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(payload), &response))
 			if response.Version != "1.2.3" || response.ProtocolVersion != 2 {
 				t.Fatalf("status version fields = %s, %d", response.Version, response.ProtocolVersion)
 			}
@@ -618,9 +580,7 @@ func TestGetStatusResponseHostDiagnostics(t *testing.T) {
 				t.Fatalf("host diagnostics = %+v, state = %q", response.HostDiagnostics, state)
 			}
 			encoded, err := json.Marshal(response)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if string(encoded) != payload {
 				t.Fatalf("status round trip = %s, want %s", encoded, payload)
 			}
@@ -648,9 +608,7 @@ func TestResolveRuntimeExecutable(t *testing.T) {
 
 	t.Run("explicit path does not require bundled runtime pair", func(t *testing.T) {
 		path, err := resolveRuntimeExecutable("/explicit/copilot", "")
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if path != "/explicit/copilot" {
 			t.Fatalf("resolveRuntimeExecutable() = %q", path)
 		}
@@ -658,9 +616,7 @@ func TestResolveRuntimeExecutable(t *testing.T) {
 
 	t.Run("managed launch selects bundled wrapper", func(t *testing.T) {
 		path, err := resolveRuntimeExecutable("", "/bundle/copilot-runtime")
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if path != "/bundle/copilot-runtime" {
 			t.Fatalf("resolveRuntimeExecutable() = %q", path)
 		}
@@ -681,9 +637,7 @@ func TestClientEmbeddedInstallFailure(t *testing.T) {
 	t.Setenv("COPILOT_CLI_PATH", "")
 	tempDir := t.TempDir()
 	blockedDir := filepath.Join(tempDir, "not-a-directory")
-	if err := os.WriteFile(blockedDir, []byte("block installation"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.WriteFile(blockedDir, []byte("block installation"), 0600))
 	cli, wrapper, node := []byte("cli"), []byte("wrapper"), []byte("node")
 	cliHash, wrapperHash, nodeHash := sha256.Sum256(cli), sha256.Sum256(wrapper), sha256.Sum256(node)
 	embeddedcli.Setup(embeddedcli.Config{
@@ -861,9 +815,7 @@ func TestClient_BuiltinPluginDirectories(t *testing.T) {
 				defer cleanup()
 
 				client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Plugins: ClientPluginOptions{BuiltinDirectories: paths}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-				if err := client.Start(t.Context()); err != nil {
-					t.Fatalf("Start failed: %v", err)
-				}
+				requireNoError(t, client.Start(t.Context()), "Start failed")
 				defer client.ForceStop()
 
 				if got := countMethod(requests(), "plugins.builtin.set"); got != 0 {
@@ -877,18 +829,14 @@ func TestClient_BuiltinPluginDirectories(t *testing.T) {
 		port, requests, cleanup := newStartupRPCServer(t)
 		defer cleanup()
 		cwd, err := os.Getwd()
-		if err != nil {
-			t.Fatalf("Getwd failed: %v", err)
-		}
+		requireNoError(t, err, "Getwd failed")
 		paths := []string{
 			filepath.Join(cwd, "plugins", "core"),
 			filepath.Join(cwd, "plugins", "github"),
 		}
 
 		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Plugins: ClientPluginOptions{BuiltinDirectories: paths}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		defer client.ForceStop()
 
 		var calls []startupRPCRequest
@@ -903,9 +851,7 @@ func TestClient_BuiltinPluginDirectories(t *testing.T) {
 		var payload struct {
 			Paths []string `json:"paths"`
 		}
-		if err := json.Unmarshal(calls[0].Params, &payload); err != nil {
-			t.Fatalf("decode plugins.builtin.set params: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(calls[0].Params, &payload), "decode plugins.builtin.set params")
 		if !reflect.DeepEqual(payload.Paths, paths) {
 			t.Fatalf("paths = %v, want %v", payload.Paths, paths)
 		}
@@ -924,9 +870,7 @@ func TestClient_BuiltinPluginDirectories(t *testing.T) {
 		port, _, cleanup := newStartupRPCServerWithBuiltinFailure(t, true)
 		defer cleanup()
 		cwd, err := os.Getwd()
-		if err != nil {
-			t.Fatalf("Getwd failed: %v", err)
-		}
+		requireNoError(t, err, "Getwd failed")
 		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Plugins: ClientPluginOptions{BuiltinDirectories: []string{filepath.Join(cwd, "plugins", "core")}}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
 
 		if err := client.Start(t.Context()); err == nil {
@@ -945,9 +889,7 @@ func TestClient_BuiltinPluginDirectories(t *testing.T) {
 			t.Fatal("internal RPC client was not cleared after startup RPC failure")
 		}
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("second Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "second Start failed")
 		defer client.ForceStop()
 	})
 }
@@ -960,9 +902,7 @@ func TestClient_ClientInfo(t *testing.T) {
 				continue
 			}
 			var params map[string]any
-			if err := json.Unmarshal(request.Params, &params); err != nil {
-				t.Fatalf("decode connect params: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(request.Params, &params), "decode connect params")
 			return params
 		}
 		t.Fatal("connect was not called")
@@ -976,9 +916,7 @@ func TestClient_ClientInfo(t *testing.T) {
 			Runtime: TCPConnection{Host: "127.0.0.1", Port: port},
 			Entra:   &EntraAuthOptions{ClientID: "host-entra-client", MatsAppName: String("TestHost"), OneAuthApplicationID: String("host-native-descriptor")},
 		})
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		defer client.ForceStop()
 		want := map[string]any{"clientId": "host-entra-client", "matsAppName": "TestHost", "oneAuthApplicationId": "host-native-descriptor"}
 		if got := findConnect(requests())["entra"]; !reflect.DeepEqual(got, want) {
@@ -997,9 +935,7 @@ func TestClient_ClientInfo(t *testing.T) {
 			IntegrationVersion: "1.5.0",
 		}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port},
 		})
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		defer client.ForceStop()
 
 		params := findConnect(requests())
@@ -1019,9 +955,7 @@ func TestClient_ClientInfo(t *testing.T) {
 		defer cleanup()
 
 		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		defer client.ForceStop()
 
 		if _, ok := findConnect(requests())["clientInfo"]; ok {
@@ -1034,9 +968,7 @@ func TestClient_ClientInfo(t *testing.T) {
 		defer cleanup()
 
 		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, ClientInfo: &ClientInfo{ApplicationName: "example-app"}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		defer client.ForceStop()
 
 		want := map[string]any{"editorName": "example-app"}
@@ -1050,9 +982,7 @@ func TestClient_ClientInfo(t *testing.T) {
 		defer cleanup()
 
 		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, ClientInfo: &ClientInfo{}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		defer client.ForceStop()
 
 		if _, ok := findConnect(requests())["clientInfo"]; ok {
@@ -1063,9 +993,7 @@ func TestClient_ClientInfo(t *testing.T) {
 
 func TestClient_EntraHandshakeFailureClosesExternalConnection(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(func() { listener.Close() })
 	client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Entra: &EntraAuthOptions{ClientID: "host-entra-client"}, Runtime: TCPConnection{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port}})
 	t.Cleanup(func() { client.ForceStop() })
@@ -1125,9 +1053,7 @@ func newStartupRPCServer(t *testing.T) (int, func() []startupRPCRequest, func())
 func newStartupRPCServerWithBuiltinFailure(t *testing.T, failFirstBuiltin bool) (int, func() []startupRPCRequest, func()) {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
+	requireNoError(t, err, "listen")
 
 	var mux sync.Mutex
 	var requests []startupRPCRequest
@@ -1210,9 +1136,7 @@ func TestClient_StopRequestsRuntimeShutdownForOwnedProcess(t *testing.T) {
 	}
 	close(client.processDone)
 
-	if err := client.Stop(); err != nil {
-		t.Fatalf("Stop failed: %v", err)
-	}
+	requireNoError(t, client.Stop(), "Stop failed")
 
 	select {
 	case <-shutdownCalled:
@@ -1277,9 +1201,7 @@ func TestClient_StopDrainsShutdownResponseAfterProcessExit(t *testing.T) {
 				err := <-stopped
 				switch outcome {
 				case "response":
-					if err != nil {
-						t.Fatalf("Stop rejected the final shutdown response: %v", err)
-					}
+					requireNoError(t, err, "Stop rejected the final shutdown response")
 				case "RPC error":
 					if err == nil || !strings.Contains(err.Error(), "shutdown rejected") {
 						t.Fatalf("Stop error = %v, want the final RPC error", err)
@@ -1325,9 +1247,7 @@ func TestClient_StopStartsIndependentDetachesWithinSharedDeadline(t *testing.T) 
 			server.Stop()
 		}()
 
-		if err := client.Stop(); err != nil {
-			t.Fatalf("Stop failed before independent detaches could complete: %v", err)
-		}
+		requireNoError(t, client.Stop(), "Stop failed before independent detaches could complete")
 		if got := admitted.Load(); got != 2 {
 			t.Fatalf("admitted detaches = %d, want 2", got)
 		}
@@ -1519,40 +1439,28 @@ func TestClient_DisconnectStopsTrackingSessionButKeepsResumedReplacement(t *test
 	client := newSessionTrackingTestClient(t, nil)
 
 	created, err := client.CreateSession(t.Context(), &CreateSessionOptions{})
-	if err != nil {
-		t.Fatalf("create session: %v", err)
-	}
+	requireNoError(t, err, "create session")
 	sessionID := created.SessionID
 	if trackedSession(client, sessionID) != created {
 		t.Fatal("created session is not tracked")
 	}
-	if err := created.Disconnect(); err != nil {
-		t.Fatalf("disconnect session: %v", err)
-	}
+	requireNoError(t, created.Disconnect(), "disconnect session")
 	if trackedSession(client, sessionID) != nil {
 		t.Fatal("disconnected session is still tracked by the client")
 	}
 
 	replaced, err := client.ResumeSession(t.Context(), sessionID, nil)
-	if err != nil {
-		t.Fatalf("resume session: %v", err)
-	}
+	requireNoError(t, err, "resume session")
 	replacement, err := client.ResumeSession(t.Context(), sessionID, nil)
-	if err != nil {
-		t.Fatalf("resume session again: %v", err)
-	}
+	requireNoError(t, err, "resume session again")
 	if trackedSession(client, sessionID) != replacement {
 		t.Fatal("second resume did not replace the tracked session")
 	}
-	if err := replaced.Disconnect(); err != nil {
-		t.Fatalf("disconnect replaced session: %v", err)
-	}
+	requireNoError(t, replaced.Disconnect(), "disconnect replaced session")
 	if trackedSession(client, sessionID) != replacement {
 		t.Fatal("disconnecting a replaced session removed its replacement")
 	}
-	if err := replacement.Disconnect(); err != nil {
-		t.Fatalf("disconnect replacement session: %v", err)
-	}
+	requireNoError(t, replacement.Disconnect(), "disconnect replacement session")
 	if trackedSession(client, sessionID) != nil {
 		t.Fatal("disconnected replacement is still tracked by the client")
 	}
@@ -1562,9 +1470,7 @@ func TestClient_FailedDisconnectKeepsSessionTracked(t *testing.T) {
 	client := newSessionTrackingTestClient(t, &jsonrpc2.Error{Code: -32000, Message: "detach failed"})
 
 	session, err := client.CreateSession(t.Context(), &CreateSessionOptions{})
-	if err != nil {
-		t.Fatalf("create session: %v", err)
-	}
+	requireNoError(t, err, "create session")
 	if err := session.Disconnect(); err == nil || !strings.Contains(err.Error(), "detach failed") {
 		t.Fatalf("Disconnect error = %v, want the detach failure", err)
 	}
@@ -1582,9 +1488,7 @@ func TestClient_FailedResumeDoesNotRestoreDisconnectedSession(t *testing.T) {
 		return []byte(`{"success":true}`), nil
 	})
 	resident, err := client.CreateSession(t.Context(), &CreateSessionOptions{})
-	if err != nil {
-		t.Fatalf("create session: %v", err)
-	}
+	requireNoError(t, err, "create session")
 	t.Cleanup(resident.stopEventProcessing)
 	server.SetRequestHandler("session.resume", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 		if err := resident.Disconnect(); err != nil {
@@ -1616,9 +1520,7 @@ func TestClient_FailedResumeKeepsFailedDetachTracked(t *testing.T) {
 		return nil, &jsonrpc2.Error{Code: -32000, Message: "resume rejected"}
 	})
 	resident, err := client.CreateSession(t.Context(), &CreateSessionOptions{})
-	if err != nil {
-		t.Fatalf("create session: %v", err)
-	}
+	requireNoError(t, err, "create session")
 	t.Cleanup(resident.stopEventProcessing)
 	if err := resident.Disconnect(); err == nil {
 		t.Fatal("Disconnect succeeded, want detach failed")
@@ -1668,9 +1570,7 @@ func TestClient_DefaultProviderPresence(t *testing.T) {
 				} else {
 					session, err = client.CreateSession(t.Context(), &CreateSessionOptions{Inference: inference, GitHub: github})
 				}
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				t.Cleanup(session.stopEventProcessing)
 				var payload struct {
 					Inference map[string]json.RawMessage `json:"inference"`
@@ -1679,9 +1579,7 @@ func TestClient_DefaultProviderPresence(t *testing.T) {
 						Token string                     `json:"token"`
 					} `json:"github"`
 				}
-				if err := json.Unmarshal(<-requests, &payload); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(<-requests, &payload))
 				if got := string(payload.Inference["defaultProvider"]); got != test.expected {
 					t.Fatalf("defaultProvider = %s; want %s", got, test.expected)
 				}
@@ -1708,9 +1606,7 @@ func TestClient_FailedResumeDoesNotRestoreResidentAfterForceStop(t *testing.T) {
 				return nil, &jsonrpc2.Error{Code: -32000, Message: "detach failed"}
 			})
 			resident, err := client.CreateSession(t.Context(), &CreateSessionOptions{})
-			if err != nil {
-				t.Fatalf("create session: %v", err)
-			}
+			requireNoError(t, err, "create session")
 			t.Cleanup(resident.stopEventProcessing)
 			if failedDetach {
 				if err := resident.Disconnect(); err == nil {
@@ -1732,9 +1628,7 @@ func TestClient_FailedResumeDoesNotRestoreResidentAfterForceStop(t *testing.T) {
 				t.Fatal("failed resume restored a resident after ForceStop")
 			}
 			assertSessionEventChannelClosed(t, resident)
-			if err := client.Stop(); err != nil {
-				t.Fatalf("Stop after ForceStop: %v", err)
-			}
+			requireNoError(t, client.Stop(), "Stop after ForceStop")
 		})
 	}
 }
@@ -1771,9 +1665,7 @@ func TestClient_FailedResumeKeepsResidentCallbacksUntilStopDetachCompletes(t *te
 		},
 	}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(resident.stopEventProcessing)
 	events := make(chan SessionEvent, 1)
 	resident.On(func(event SessionEvent) { events <- event })
@@ -1817,9 +1709,7 @@ func TestClient_FailedResumeKeepsResidentCallbacksUntilStopDetachCompletes(t *te
 		t.Fatalf("resident hook calls = %d, want 1", hookCalls.Load())
 	}
 	releaseDetach()
-	if err := <-stopped; err != nil {
-		t.Fatalf("Stop failed: %v", err)
-	}
+	requireNoError(t, <-stopped, "Stop failed")
 	assertSessionNotRegistered(t, client, resident.SessionID)
 	assertSessionEventChannelClosed(t, resident)
 }
@@ -1835,9 +1725,7 @@ func TestClient_StopRetiresResidentAfterCanceledResumeAndQueuedCreate(t *testing
 		return []byte(`{"sessionId":"stopping-overlap"}`), nil
 	})
 	resident, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "stopping-overlap"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(resident.stopEventProcessing)
 	resumeStarted := make(chan struct{}, 1)
 	server.SetRequestHandler("session.resume", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -1883,9 +1771,7 @@ func TestClient_StopRetiresResidentAfterCanceledResumeAndQueuedCreate(t *testing
 		t.Fatalf("resume error = %v, want cancellation", err)
 	}
 	releaseDetach()
-	if err := <-stopped; err != nil {
-		t.Fatalf("Stop failed: %v", err)
-	}
+	requireNoError(t, <-stopped, "Stop failed")
 	assertSessionEventChannelClosed(t, resident)
 }
 
@@ -1910,9 +1796,7 @@ func TestClient_ForceStopAndExternalStopDoNotRequestRuntimeShutdown(t *testing.T
 		isExternalServer: true,
 	}
 
-	if err := externalClient.Stop(); err != nil {
-		t.Fatalf("external Stop failed: %v", err)
-	}
+	requireNoError(t, externalClient.Stop(), "external Stop failed")
 	assertRuntimeShutdownNotCalled(t, externalShutdownCalled)
 	externalServer.Stop()
 }
@@ -2078,9 +1962,7 @@ func TestClient_ConnectionCloseCancelsPendingExternalTools(t *testing.T) {
 		t.Fatal("connection close did not clear the memory store")
 	}
 
-	if err := client.Stop(); err != nil {
-		t.Fatalf("Stop failed after connection close: %v", err)
-	}
+	requireNoError(t, client.Stop(), "Stop failed after connection close")
 	session.toolHandlersM.RLock()
 	defer session.toolHandlersM.RUnlock()
 	if session.toolHandlers != nil {
@@ -2141,9 +2023,7 @@ func TestClient_StopDoesNotDeadlockWithLifecycleHandlerCallingClient(t *testing.
 	releaseHandler()
 	select {
 	case err := <-stopped:
-		if err != nil {
-			t.Fatalf("Stop failed: %v", err)
-		}
+		requireNoError(t, err, "Stop failed")
 	case <-time.After(5 * time.Second):
 		t.Fatal("Stop deadlocked with a lifecycle handler calling the client")
 	}
@@ -2154,9 +2034,7 @@ func TestClient_StopDoesNotDeadlockWithLifecycleHandlerCallingClient(t *testing.
 
 func TestClient_FailedStartReleasesLifecycleHandlerWaitingForStartup(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
+	requireNoError(t, err, "listen")
 	t.Cleanup(func() { listener.Close() })
 	client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port}})
 
@@ -2173,9 +2051,7 @@ func TestClient_FailedStartReleasesLifecycleHandlerWaitingForStartup(t *testing.
 	started := make(chan error, 1)
 	go func() { started <- client.Start(ctx) }()
 	conn, err := listener.Accept()
-	if err != nil {
-		t.Fatalf("accept: %v", err)
-	}
+	requireNoError(t, err, "accept")
 	t.Cleanup(func() { conn.Close() })
 	peer := &installationConfirmationPeer{t: t, conn: conn, reader: bufio.NewReader(conn)}
 	if method := peer.readMessage().Method; method != "connect" {
@@ -2297,9 +2173,7 @@ func TestClient_CallAdmittedBeforeStopFailsInsteadOfPanicking(t *testing.T) {
 	releaseReader()
 	select {
 	case err := <-stopped:
-		if err != nil {
-			t.Fatalf("Stop failed: %v", err)
-		}
+		requireNoError(t, err, "Stop failed")
 	case <-time.After(5 * time.Second):
 		t.Fatal("Stop did not finish")
 	}
@@ -2333,9 +2207,7 @@ type connectionQueryServer struct {
 func newConnectionQueryServer(t *testing.T, legacy, holdConnect bool) *connectionQueryServer {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
+	requireNoError(t, err, "listen")
 	release := make(chan struct{})
 	s := &connectionQueryServer{
 		connection:     TCPConnection{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port},
@@ -2531,9 +2403,7 @@ func TestClient_ListModelsKeepsTransportSnapshotAcrossStop(t *testing.T) {
 	t.Cleanup(client.ForceStop)
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	if err := client.Start(ctx); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(ctx))
 	admitted, release := make(chan struct{}), make(chan struct{})
 	releaseQuery := sync.OnceFunc(func() { close(release) })
 	t.Cleanup(releaseQuery)
@@ -2550,9 +2420,7 @@ func TestClient_ListModelsKeepsTransportSnapshotAcrossStop(t *testing.T) {
 		result <- err
 	}()
 	waitForClosed(t, admitted, "ListModels acquiring the original transport")
-	if err := client.Stop(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Stop())
 	if _, err := client.ListModels(ctx); err != nil {
 		t.Fatalf("fresh ListModels after Stop failed: %v", err)
 	}
@@ -2581,16 +2449,12 @@ func TestClient_ListDecisionModelsSharesModelsListCache(t *testing.T) {
 	defer cancel()
 
 	decisionModels, err := client.ListDecisionModels(ctx)
-	if err != nil {
-		t.Fatalf("ListDecisionModels failed: %v", err)
-	}
+	requireNoError(t, err, "ListDecisionModels failed")
 	if len(decisionModels) != 1 || decisionModels[0].ID != "luna" || !decisionModels[0].IsDefault || decisionModels[0].Limits.MaxQuestions != 4 {
 		t.Fatalf("decision models = %+v, want luna from decisionModels", decisionModels)
 	}
 	models, err := client.ListModels(ctx)
-	if err != nil {
-		t.Fatalf("ListModels failed: %v", err)
-	}
+	requireNoError(t, err, "ListModels failed")
 	if len(models) != 1 || models[0].ID != "chat-model" {
 		t.Fatalf("models = %+v, want only chat-model", models)
 	}
@@ -2615,16 +2479,12 @@ func TestClient_ListDecisionModelsKeepsCustomListModelsHandler(t *testing.T) {
 	defer cancel()
 
 	decisionModels, err := client.ListDecisionModels(ctx)
-	if err != nil {
-		t.Fatalf("ListDecisionModels failed: %v", err)
-	}
+	requireNoError(t, err, "ListDecisionModels failed")
 	if len(decisionModels) != 1 || decisionModels[0].ID != "luna" {
 		t.Fatalf("decision models = %+v, want luna from the runtime", decisionModels)
 	}
 	models, err := client.ListModels(ctx)
-	if err != nil {
-		t.Fatalf("ListModels failed: %v", err)
-	}
+	requireNoError(t, err, "ListModels failed")
 	if len(models) != 1 || models[0].ID != "custom-model" || handlerCalls != 1 {
 		t.Fatalf("models = %+v (handler calls %d), want the custom handler's list", models, handlerCalls)
 	}
@@ -2649,14 +2509,10 @@ func TestClient_ListModelsHandlerCanCallListDecisionModels(t *testing.T) {
 	t.Cleanup(client.ForceStop)
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	if err := client.Start(ctx); err != nil {
-		t.Fatalf("Start failed: %v", err)
-	}
+	requireNoError(t, client.Start(ctx), "Start failed")
 
 	models, err := client.ListModels(ctx)
-	if err != nil {
-		t.Fatalf("ListModels failed: %v", err)
-	}
+	requireNoError(t, err, "ListModels failed")
 	if len(models) != 1 || models[0].ID != "custom-model" {
 		t.Fatalf("models = %+v, want the custom handler's list", models)
 	}
@@ -2753,9 +2609,7 @@ func TestClient_ConnectionQueriesWaitForStart(t *testing.T) {
 	}
 
 	server.releaseConnect()
-	if err := <-started; err != nil {
-		t.Fatalf("Start failed: %v", err)
-	}
+	requireNoError(t, <-started, "Start failed")
 	for range names {
 		select {
 		case result := <-results:
@@ -2952,9 +2806,7 @@ func TestClient_CancelledStartWaitersDoNotAccumulateGoroutines(t *testing.T) {
 	client.startStopMux.Unlock()
 	select {
 	case err := <-acquired:
-		if err != nil {
-			t.Fatalf("live waiter failed: %v", err)
-		}
+		requireNoError(t, err, "live waiter failed")
 	case <-time.After(5 * time.Second):
 		t.Fatal("live waiter never acquired the lock")
 	}
@@ -2985,9 +2837,7 @@ func TestClient_ConnectionQueriesDuringStop(t *testing.T) {
 			t.Cleanup(client.ForceStop)
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
-			if err := client.Start(ctx); err != nil {
-				t.Fatalf("Start failed: %v", err)
-			}
+			requireNoError(t, client.Start(ctx), "Start failed")
 
 			transport := client.client
 			// Hold Stop's final cache cleanup after it closes the transport.
@@ -3095,9 +2945,7 @@ func TestClient_StartFallsBackToPingWithoutConnect(t *testing.T) {
 	t.Cleanup(client.ForceStop)
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	if err := client.Start(ctx); err != nil {
-		t.Fatalf("Start against a server without connect failed: %v", err)
-	}
+	requireNoError(t, client.Start(ctx), "Start against a server without connect failed")
 	if _, err := client.Ping(ctx, "x"); err != nil {
 		t.Fatalf("Ping after Start failed: %v", err)
 	}
@@ -3176,9 +3024,7 @@ func TestClient_ForwardsToolOwnershipToSessionRequests(t *testing.T) {
 					t.Fatalf("%s failed: %v", method, err)
 				}
 				var wire map[string]json.RawMessage
-				if err := json.Unmarshal(<-requests, &wire); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(<-requests, &wire))
 				rawTools, present := sessionWireGroup(wire, "tools")["definitions"]
 				if present != (tt.tools != nil) {
 					t.Fatalf("%s tools presence = %v, want %v", method, present, tt.tools != nil)
@@ -3187,9 +3033,7 @@ func TestClient_ForwardsToolOwnershipToSessionRequests(t *testing.T) {
 					continue
 				}
 				var tools []map[string]any
-				if err := json.Unmarshal(rawTools, &tools); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(rawTools, &tools))
 				if tools == nil || len(tools) != len(tt.tools) {
 					t.Fatalf("%s tools = %s, want %d definitions", method, rawTools, len(tt.tools))
 				}
@@ -3235,9 +3079,7 @@ func TestClient_ForwardsCapiOptionsToSessionRequests(t *testing.T) {
 			client, server, createParams := newClientWithSessionCreateCapture(t)
 
 			_, err := client.CreateSession(t.Context(), &CreateSessionOptions{Model: "auto", GitHub: SessionGitHubOptions{Capi: tt.capi}})
-			if err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
+			requireNoError(t, err, "CreateSession failed")
 			assertCapiOptions(t, <-createParams, tt.want)
 
 			resumeParams := make(chan json.RawMessage, 1)
@@ -3247,9 +3089,7 @@ func TestClient_ForwardsCapiOptionsToSessionRequests(t *testing.T) {
 			})
 
 			_, err = client.ResumeSession(t.Context(), "resumed-capi", &ResumeSessionOptions{Model: "auto", GitHub: SessionGitHubOptions{Capi: tt.capi}})
-			if err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
+			requireNoError(t, err, "ResumeSession failed")
 			assertCapiOptions(t, <-resumeParams, tt.want)
 		})
 	}
@@ -3269,9 +3109,7 @@ func TestClient_ForwardsInteractiveUserToSessionRequests(t *testing.T) {
 			client, server, createParams := newClientWithSessionCreateCapture(t)
 
 			_, err := client.CreateSession(t.Context(), &CreateSessionOptions{GitHub: SessionGitHubOptions{InteractiveUser: tt.value}})
-			if err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
+			requireNoError(t, err, "CreateSession failed")
 			assertOptionalBoolJSONField(t, <-createParams, "github.interactiveUser", tt.value)
 
 			resumeParams := make(chan json.RawMessage, 1)
@@ -3281,9 +3119,7 @@ func TestClient_ForwardsInteractiveUserToSessionRequests(t *testing.T) {
 			})
 
 			_, err = client.ResumeSession(t.Context(), "interactive-resume", &ResumeSessionOptions{GitHub: SessionGitHubOptions{InteractiveUser: tt.value}})
-			if err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
+			requireNoError(t, err, "ResumeSession failed")
 			assertOptionalBoolJSONField(t, <-resumeParams, "github.interactiveUser", tt.value)
 		})
 	}
@@ -3309,9 +3145,7 @@ func TestClient_ForwardsPermissionModeToSessionRequests(t *testing.T) {
 			})
 
 			created, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{Mode: mode}})
-			if err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
+			requireNoError(t, err, "CreateSession failed")
 			assertOptionalStringJSONField(t, <-createParams, "permissions.mode", string(mode))
 			assertPermissionModeResult(t, created.PermissionModeResult(), mode)
 
@@ -3322,9 +3156,7 @@ func TestClient_ForwardsPermissionModeToSessionRequests(t *testing.T) {
 			})
 
 			resumed, err := client.ResumeSession(t.Context(), "permission-mode-resume", &ResumeSessionOptions{Permissions: SessionPermissionOptions{Mode: mode}})
-			if err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
+			requireNoError(t, err, "ResumeSession failed")
 			assertOptionalStringJSONField(t, <-resumeParams, "permissions.mode", string(mode))
 			assertPermissionModeResult(t, resumed.PermissionModeResult(), mode)
 		})
@@ -3373,9 +3205,7 @@ func assertOptionalStringJSONField(t *testing.T, raw json.RawMessage, field stri
 	t.Helper()
 
 	var params map[string]any
-	if err := json.Unmarshal(raw, &params); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(raw, &params))
 	parts := strings.Split(field, ".")
 	for _, group := range parts[:len(parts)-1] {
 		params = sessionWireGroup(params, group)
@@ -3396,9 +3226,7 @@ func assertOptionalBoolJSONField(t *testing.T, raw json.RawMessage, field string
 	t.Helper()
 
 	var params map[string]any
-	if err := json.Unmarshal(raw, &params); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(raw, &params))
 	parts := strings.Split(field, ".")
 	for _, group := range parts[:len(parts)-1] {
 		params = sessionWireGroup(params, group)
@@ -3447,13 +3275,9 @@ func TestClient_RefreshCustomInstructionsIsCreateOnly(t *testing.T) {
 			}
 
 			session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Instructions: CreateSessionInstructionOptions{RefreshCustomInstructions: tt.refresh}})
-			if err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
+			requireNoError(t, err, "CreateSession failed")
 			var createParams map[string]any
-			if err := json.Unmarshal(<-captured, &createParams); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(<-captured, &createParams))
 			got, present := sessionWireGroup(createParams, "instructions")["refreshCustomInstructions"]
 			if tt.refresh == nil {
 				if present {
@@ -3463,16 +3287,12 @@ func TestClient_RefreshCustomInstructionsIsCreateOnly(t *testing.T) {
 				t.Errorf("refreshCustomInstructions = %v, want %v", got, *tt.refresh)
 			}
 
-			if err := session.Disconnect(); err != nil {
-				t.Fatalf("Disconnect failed: %v", err)
-			}
+			requireNoError(t, session.Disconnect(), "Disconnect failed")
 			if _, err := client.ResumeSession(t.Context(), session.SessionID, nil); err != nil {
 				t.Fatalf("ResumeSession failed: %v", err)
 			}
 			var resumeParams map[string]any
-			if err := json.Unmarshal(<-captured, &resumeParams); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(<-captured, &resumeParams))
 			if got, present := sessionWireGroup(resumeParams, "instructions")["refreshCustomInstructions"]; present {
 				t.Errorf("resume refreshCustomInstructions = %v, want omitted", got)
 			}
@@ -3552,19 +3372,11 @@ func TestClient_EnablesSubagentHooksForCreateAndResume(t *testing.T) {
 			})
 
 			created, err := client.CreateSession(t.Context(), &CreateSessionOptions{Hooks: SessionHookOptions{Handlers: tt.hooks}})
-			if err != nil {
-				t.Fatalf("create session: %v", err)
-			}
-			if err := created.Disconnect(); err != nil {
-				t.Fatalf("disconnect session: %v", err)
-			}
+			requireNoError(t, err, "create session")
+			requireNoError(t, created.Disconnect(), "disconnect session")
 			resumed, err := client.ResumeSession(t.Context(), created.SessionID, &ResumeSessionOptions{Hooks: SessionHookOptions{Handlers: tt.hooks}})
-			if err != nil {
-				t.Fatalf("resume session: %v", err)
-			}
-			if err := resumed.Disconnect(); err != nil {
-				t.Fatalf("disconnect resumed session: %v", err)
-			}
+			requireNoError(t, err, "resume session")
+			requireNoError(t, resumed.Disconnect(), "disconnect resumed session")
 
 			for _, method := range []string{"session.create", "session.resume"} {
 				var request map[string]any
@@ -3625,9 +3437,7 @@ func diagnosticsConfiguration(level rpc.DiagnosticLogLevel) *rpc.DiagnosticsConf
 func assertDiagnostics(t *testing.T, params json.RawMessage, want string) {
 	t.Helper()
 	var payload map[string]any
-	if err := json.Unmarshal(params, &payload); err != nil {
-		t.Fatalf("failed to decode request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &payload), "failed to decode request params")
 	got, present := payload["diagnostics"]
 	if want == "" {
 		if present {
@@ -3666,9 +3476,7 @@ func TestClient_RejectsInvalidWorkingDirectoryTrustBeforeConnecting(t *testing.T
 func assertAskUserVariant(t *testing.T, params json.RawMessage, want string) {
 	t.Helper()
 	var payload map[string]any
-	if err := json.Unmarshal(params, &payload); err != nil {
-		t.Fatalf("failed to decode request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &payload), "failed to decode request params")
 	got, present := sessionWireGroup(payload, "interaction")["askUserVariant"]
 	if want == "" {
 		if present {
@@ -3685,9 +3493,7 @@ func TestClient_ForwardsAdditionalDirectoriesToSessionRequests(t *testing.T) {
 	client, server, createParams := newClientWithSessionCreateCapture(t)
 
 	_, err := client.CreateSession(t.Context(), &CreateSessionOptions{Filesystem: CreateSessionFilesystemOptions{AdditionalDirectories: []string{"/repo/shared", "/repo/generated"}}})
-	if err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
+	requireNoError(t, err, "CreateSession failed")
 	assertAdditionalDirectories(t, <-createParams, []string{"/repo/shared", "/repo/generated"})
 
 	resumeParams := make(chan json.RawMessage, 1)
@@ -3701,9 +3507,7 @@ func TestClient_ForwardsAdditionalDirectoriesToSessionRequests(t *testing.T) {
 		"resumed-additional-directories",
 		&ResumeSessionOptions{Filesystem: SessionFilesystemOptions{AdditionalDirectories: []string{"/repo/resumed"}}},
 	)
-	if err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
+	requireNoError(t, err, "ResumeSession failed")
 	assertAdditionalDirectories(t, <-resumeParams, []string{"/repo/resumed"})
 }
 
@@ -3714,9 +3518,7 @@ func assertAdditionalDirectories(t *testing.T, params json.RawMessage, want []st
 			AdditionalDirectories []string `json:"additionalDirectories"`
 		} `json:"filesystem"`
 	}
-	if err := json.Unmarshal(params, &payload); err != nil {
-		t.Fatalf("failed to decode request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &payload), "failed to decode request params")
 	if !reflect.DeepEqual(payload.Filesystem.AdditionalDirectories, want) {
 		t.Fatalf("filesystem.additionalDirectories = %v, want %v", payload.Filesystem.AdditionalDirectories, want)
 	}
@@ -3726,9 +3528,7 @@ func TestClient_ForwardsCanvasProviderToSessionRequests(t *testing.T) {
 	client, server, createParams := newClientWithSessionCreateCapture(t)
 
 	_, err := client.CreateSession(t.Context(), &CreateSessionOptions{Extensions: SessionExtensionOptions{Identity: &ExtensionInfo{Source: "github-app", Name: "counter-provider"}}, Canvases: SessionCanvasOptions{Provider: &CanvasProviderIdentity{ID: "app:builtin:window-1", Name: String("Built-in")}}})
-	if err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
+	requireNoError(t, err, "CreateSession failed")
 	assertCanvasProviderForwarded(t, <-createParams, "app:builtin:window-1", "Built-in", "counter-provider")
 
 	resumeParams := make(chan json.RawMessage, 1)
@@ -3738,9 +3538,7 @@ func TestClient_ForwardsCanvasProviderToSessionRequests(t *testing.T) {
 	})
 
 	_, err = client.ResumeSession(t.Context(), "resumed-canvas", &ResumeSessionOptions{Canvases: ResumeSessionCanvasOptions{Provider: &CanvasProviderIdentity{ID: "app:builtin:window-1"}}})
-	if err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
+	requireNoError(t, err, "ResumeSession failed")
 	assertCanvasProviderForwarded(t, <-resumeParams, "app:builtin:window-1", "", "")
 }
 
@@ -3752,9 +3550,7 @@ func assertCanvasProviderForwarded(t *testing.T, params json.RawMessage, wantID,
 	t.Helper()
 
 	var decoded map[string]any
-	if err := json.Unmarshal(params, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
 	provider, ok := sessionWireGroup(decoded, "canvases")["provider"].(map[string]any)
 	if !ok {
 		t.Fatalf("expected canvasProvider object in request params, got %T", sessionWireGroup(decoded, "canvases")["provider"])
@@ -3790,9 +3586,7 @@ func TestClient_ForwardsNewSessionOptionsToSessionRequests(t *testing.T) {
 		SandboxMCPServers:          Bool(true),
 	}},
 	})
-	if err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
+	requireNoError(t, err, "CreateSession failed")
 	assertNewSessionOptions(t, <-createParams, false, true, true, "explore", 30, true,
 		map[string]any{"continuationEnabled": false, "maxContinues": float64(0)})
 
@@ -3808,9 +3602,7 @@ func TestClient_ForwardsNewSessionOptionsToSessionRequests(t *testing.T) {
 		SandboxMCPServers:          Bool(true),
 	}},
 	})
-	if err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
+	requireNoError(t, err, "ResumeSession failed")
 	assertNewSessionOptions(t, <-resumeParams, true, false, false, "task", 15, false,
 		map[string]any{"maxContinues": float64(2)})
 }
@@ -3848,9 +3640,7 @@ func TestClient_SendsDisabledSkillsAndExcludedToolsOnResume(t *testing.T) {
 				t.Fatal(err)
 			}
 			var payload map[string]json.RawMessage
-			if err := json.Unmarshal(<-params, &payload); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(<-params, &payload))
 			for group, key := range map[string]string{"skills": "disabledSkills", "tools": "excludedTools", "agents": "excludedBuiltinAgents"} {
 				var fields map[string]json.RawMessage
 				if raw, present := payload[group]; present {
@@ -3898,18 +3688,12 @@ func TestClient_PreservesIncludedBuiltInAgentsOnCreateAndResume(t *testing.T) {
 				})
 			}
 			session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Agents: SessionAgentOptions{IncludedBuiltinAgents: tc.agents}})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			_, err = client.ResumeSession(t.Context(), session.SessionID, &ResumeSessionOptions{Agents: SessionAgentOptions{IncludedBuiltinAgents: tc.agents}})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			for range 2 {
 				var payload map[string]json.RawMessage
-				if err := json.Unmarshal(<-params, &payload); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(<-params, &payload))
 				value, present := sessionWireGroup(payload, "agents")["includedBuiltinAgents"]
 				if tc.agents == nil {
 					if present {
@@ -3917,9 +3701,7 @@ func TestClient_PreservesIncludedBuiltInAgentsOnCreateAndResume(t *testing.T) {
 					}
 				} else {
 					want, err := json.Marshal(tc.agents)
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					if string(value) != string(want) {
 						t.Fatalf("expected allowlist %s, got %s", want, value)
 					}
@@ -3933,9 +3715,7 @@ func assertCapiOptions(t *testing.T, params json.RawMessage, want map[string]any
 	t.Helper()
 
 	var decoded map[string]any
-	if err := json.Unmarshal(params, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
 
 	if want == nil {
 		if _, present := sessionWireGroup(decoded, "github")["capi"]; present {
@@ -3966,9 +3746,7 @@ func assertNewSessionOptions(
 	t.Helper()
 
 	var decoded map[string]any
-	if err := json.Unmarshal(params, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
 	if sessionWireGroup(decoded, "inference")["allowMultipleToolCalls"] != expectedMultipleToolCalls {
 		t.Fatalf("expected allowMultipleToolCalls=%v, got %v", expectedMultipleToolCalls, sessionWireGroup(decoded, "inference")["allowMultipleToolCalls"])
 	}
@@ -4012,9 +3790,7 @@ func sessionIDFromParams(t *testing.T, params json.RawMessage) string {
 	var decoded struct {
 		SessionID string `json:"sessionId"`
 	}
-	if err := json.Unmarshal(params, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
 	if decoded.SessionID == "" {
 		t.Fatal("expected generated sessionId in request params")
 	}
@@ -4367,9 +4143,7 @@ func TestSessionFSAdapterRejectsOversizedBinaryRead(t *testing.T) {
 	result, err := newSessionFSAdapter(oversizedBinarySessionFSProvider{}).ReadFileBytes(
 		&rpc.SessionFSReadFileBytesRequest{SessionID: "session", Path: "/image.png"},
 	)
-	if err != nil {
-		t.Fatalf("ReadFileBytes returned a transport error: %v", err)
-	}
+	requireNoError(t, err, "ReadFileBytes returned a transport error")
 	if result.Content != "" || result.Error == nil || result.Error.Code != rpc.SessionFSErrorCodeUNKNOWN ||
 		result.Error.Message == nil || !strings.Contains(*result.Error.Message, "binary read limit") {
 		t.Fatalf("expected a filesystem error without encoded bytes, got %+v", result)
@@ -4666,9 +4440,7 @@ func TestClient_ProcessFileLoggingEnvironment(t *testing.T) {
 
 func TestClient_StartFailureNamesAWorkingDirectoryThatIsAFile(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "file")
-	if err := os.WriteFile(file, nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.WriteFile(file, nil, 0o600))
 	missingParent := t.TempDir()
 	for _, tc := range []struct {
 		name string
@@ -5037,13 +4809,9 @@ func TestClient_InProcessEnvironmentEncoding(t *testing.T) {
 	}
 	client := &Client{options: *(&ClientOptions{Mode: ModeCodingAgent}).normalize(), environment: inherited}
 	encoded, err := json.Marshal(client.inProcessHostConfig("").Environment)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	var environment map[string]string
-	if err := json.Unmarshal(encoded, &environment); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(encoded, &environment))
 	if !reflect.DeepEqual(environment, expected) {
 		t.Fatalf("serialized inherited environment = %q; want %q", environment, expected)
 	}
@@ -5194,9 +4962,7 @@ func findCLIPathForTest(t *testing.T) string {
 	}
 
 	nodeDir, err := filepath.Abs("../nodejs")
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	command := exec.Command(
 		"node",
 		"node_modules/tsx/dist/cli.mjs",
@@ -5356,17 +5122,11 @@ func TestCreateSessionRequest_TrustAndCustomAgentModelPolicy(t *testing.T) {
 				}},
 			}
 			data, err := json.Marshal(req)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var wire map[string]json.RawMessage
-			if err := json.Unmarshal(data, &wire); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &wire))
 			var agents []map[string]json.RawMessage
-			if err := json.Unmarshal(sessionWireGroup(wire, "agents")["definitions"], &agents); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(sessionWireGroup(wire, "agents")["definitions"], &agents))
 			if scope == "" {
 				if _, ok := sessionWireGroup(wire, "filesystem")["trustWorkingDirectory"]; ok {
 					t.Fatal("unset trustWorkingDirectory must be omitted")
@@ -5401,9 +5161,7 @@ func TestClient_ForwardsResumeSessionTrust(t *testing.T) {
 				t.Fatal(err)
 			}
 			var wire map[string]json.RawMessage
-			if err := json.Unmarshal(<-resumeParams, &wire); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(<-resumeParams, &wire))
 			value, present := sessionWireGroup(wire, "filesystem")["trustWorkingDirectory"]
 			if trust == "" {
 				if present {
@@ -5494,13 +5252,9 @@ func TestSessionRequests_PluginDirectoriesAndLargeOutput(t *testing.T) {
 
 		for _, tc := range cases {
 			data, err := json.Marshal(tc.request)
-			if err != nil {
-				t.Fatalf("Failed to marshal: %v", err)
-			}
+			requireNoError(t, err, "Failed to marshal")
 			var m map[string]any
-			if err := json.Unmarshal(data, &m); err != nil {
-				t.Fatalf("Failed to unmarshal: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(data, &m), "Failed to unmarshal")
 			value, ok := sessionWireGroup(m, "plugins")["directories"]
 			if tc.present && (!ok || !reflect.DeepEqual(value, []any{})) {
 				t.Errorf("Expected explicit empty pluginDirectories in %T, got %v (present=%v)", tc.request, value, ok)
@@ -5568,9 +5322,7 @@ func TestClient_ForwardsCustomAgentsPresenceToSessionRequests(t *testing.T) {
 		}
 		decoder := json.NewDecoder(bytes.NewReader(params))
 		decoder.UseNumber()
-		if err := decoder.Decode(&payload); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, decoder.Decode(&payload), "Failed to unmarshal")
 		got, ok := payload.Agents["definitions"]
 		if want == nil {
 			if ok {
@@ -5624,9 +5376,7 @@ func TestClient_ForwardsMCPServersPresenceToSessionRequests(t *testing.T) {
 	assertMCPServers := func(t *testing.T, params json.RawMessage, want any) {
 		t.Helper()
 		var m map[string]any
-		if err := json.Unmarshal(params, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(params, &m), "Failed to unmarshal")
 		got, ok := sessionWireGroup(m, "mcp")["servers"]
 		if want == nil {
 			if ok {
@@ -5680,9 +5430,7 @@ func TestClient_ForwardsToolsPresenceToSessionRequests(t *testing.T) {
 	assertTools := func(t *testing.T, params json.RawMessage, want []any) {
 		t.Helper()
 		var m map[string]any
-		if err := json.Unmarshal(params, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(params, &m), "Failed to unmarshal")
 		got, ok := sessionWireGroup(m, "tools")["definitions"]
 		if want == nil {
 			if ok {
@@ -5738,9 +5486,7 @@ func TestClient_ForwardsCommandsPresenceToSessionRequests(t *testing.T) {
 	assertCommands := func(t *testing.T, params json.RawMessage, want []any) {
 		t.Helper()
 		var m map[string]any
-		if err := json.Unmarshal(params, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(params, &m), "Failed to unmarshal")
 		got, ok := sessionWireGroup(m, "interaction")["commands"]
 		if want == nil {
 			if ok {
@@ -5795,13 +5541,9 @@ func TestSessionRequests_SandboxConfig(t *testing.T) {
 		for name, request := range requests {
 			t.Run(fmt.Sprintf("%s enabled=%t", name, enabled), func(t *testing.T) {
 				data, err := json.Marshal(request)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				var wire map[string]any
-				if err := json.Unmarshal(data, &wire); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(data, &wire))
 				if !reflect.DeepEqual(sessionWireGroup(wire, "permissions")["sandbox"], expected) {
 					t.Errorf("Expected sandboxConfig %v, got %v", expected, sessionWireGroup(wire, "permissions")["sandbox"])
 				}
@@ -5814,13 +5556,9 @@ func TestSessionRequests_SandboxConfig(t *testing.T) {
 	} {
 		t.Run(name+" omits unset sandboxConfig", func(t *testing.T) {
 			data, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var wire map[string]any
-			if err := json.Unmarshal(data, &wire); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &wire))
 			if _, ok := sessionWireGroup(wire, "permissions")["sandbox"]; ok {
 				t.Errorf("Expected sandboxConfig to be omitted, got %s", data)
 			}
@@ -5937,24 +5675,16 @@ func TestModelInfoPreservesProviderMetadata(t *testing.T) {
 func TestModelInfoPreservesMaxOutputTokens(t *testing.T) {
 	wireLimits := `{"max_prompt_tokens":128000,"max_output_tokens":16384,"max_context_window_tokens":144384}`
 	var model Model
-	if err := json.Unmarshal([]byte(`{"id":"m","name":"M","capabilities":{"supports":{},"limits":`+wireLimits+`}}`), &model); err != nil {
-		t.Fatalf("unmarshal model info: %v", err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(`{"id":"m","name":"M","capabilities":{"supports":{},"limits":`+wireLimits+`}}`), &model), "unmarshal model info")
 	limits := model.Capabilities.Limits
 	if limits.MaxOutputTokens == nil || *limits.MaxOutputTokens != 16384 {
 		t.Fatalf("MaxOutputTokens = %v, want 16384", limits.MaxOutputTokens)
 	}
 	encoded, err := json.Marshal(limits)
-	if err != nil {
-		t.Fatalf("marshal limits: %v", err)
-	}
+	requireNoError(t, err, "marshal limits")
 	var actual, expected map[string]any
-	if err := json.Unmarshal(encoded, &actual); err != nil {
-		t.Fatalf("unmarshal encoded limits: %v", err)
-	}
-	if err := json.Unmarshal([]byte(wireLimits), &expected); err != nil {
-		t.Fatalf("unmarshal wire limits: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(encoded, &actual), "unmarshal encoded limits")
+	requireNoError(t, json.Unmarshal([]byte(wireLimits), &expected), "unmarshal wire limits")
 	if !reflect.DeepEqual(actual, expected) {
 		t.Fatalf("encoded limits = %s, want %s", encoded, wireLimits)
 	}
@@ -5968,24 +5698,16 @@ func TestModelInfoPreservesNativeProvider(t *testing.T) {
 	} {
 		t.Run(provider, func(t *testing.T) {
 			var model Model
-			if err := json.Unmarshal([]byte(`{"id":"shared-model","name":"Shared Model","capabilities":{},"provider":`+provider+`}`), &model); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(`{"id":"shared-model","name":"Shared Model","capabilities":{},"provider":`+provider+`}`), &model))
 			var expected *rpc.ModelProviderRef
-			if err := json.Unmarshal([]byte(provider), &expected); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(provider), &expected))
 			if !reflect.DeepEqual(model.Provider, expected) {
 				t.Fatalf("provider = %#v, want %#v", model.Provider, expected)
 			}
 			encoded, err := json.Marshal(model)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var wire map[string]json.RawMessage
-			if err := json.Unmarshal(encoded, &wire); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(encoded, &wire))
 			if expected == nil {
 				if _, present := wire["provider"]; present {
 					t.Fatal("unattributed model must omit provider")
@@ -6021,9 +5743,7 @@ func TestListModelsWithCustomHandler(t *testing.T) {
 	client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Models: ClientModelOptions{OnListModels: handler}})
 
 	models, err := client.ListModels(t.Context())
-	if err != nil {
-		t.Fatalf("ListModels failed: %v", err)
-	}
+	requireNoError(t, err, "ListModels failed")
 	if callCount != 1 {
 		t.Errorf("expected handler called once, got %d", callCount)
 	}
@@ -6074,9 +5794,7 @@ func TestModelBillingTokenPricesJSON(t *testing.T) {
 	}
 
 	var billing ModelBilling
-	if err := json.Unmarshal([]byte(wire), &billing); err != nil {
-		t.Fatalf("unmarshal failed: %v", err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(wire), &billing), "unmarshal failed")
 
 	if billing.TokenPrices == nil {
 		t.Fatal("expected TokenPrices to be set")
@@ -6098,13 +5816,9 @@ func TestModelBillingTokenPricesJSON(t *testing.T) {
 
 	// Round-trip back to JSON and ensure the nested structure survives.
 	out, err := json.Marshal(billing)
-	if err != nil {
-		t.Fatalf("marshal failed: %v", err)
-	}
+	requireNoError(t, err, "marshal failed")
 	var reparsed ModelBilling
-	if err := json.Unmarshal(out, &reparsed); err != nil {
-		t.Fatalf("re-unmarshal failed: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(out, &reparsed), "re-unmarshal failed")
 	if reparsed.TokenPrices == nil || !reflect.DeepEqual(*reparsed.TokenPrices, expected) {
 		t.Errorf("round-trip lost token price data: %s", out)
 	}
@@ -6117,24 +5831,16 @@ func TestClient_PublicSettingsRedactionPreservesExactNumbers(t *testing.T) {
 		Runtime: SpawnedStdioConnection{Path: findCLIPathForTest(t), BaseDirectory: home},
 	})
 	t.Cleanup(func() { client.ForceStop() })
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(t.Context()))
 	file := filepath.Join(home, "settings.json")
 	for _, integer := range []string{"9007199254740993", "-9007199254740993", "18446744073709551615"} {
 		original := `{"statusLine":{"command":"echo before","padding":` + integer + `}}`
-		if err := os.WriteFile(file, []byte(original), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, os.WriteFile(file, []byte(original), 0o600))
 		snapshot, err := client.RPC.User.Settings().Get(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		value := snapshot.Settings["statusLine"].Value
 		before, err := json.Marshal(value)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if !bytes.Contains(before, []byte(integer)) {
 			t.Fatalf("public settings read changed %s: %s", integer, before)
 		}
@@ -6144,17 +5850,11 @@ func TestClient_PublicSettingsRedactionPreservesExactNumbers(t *testing.T) {
 				Value:    input,
 				BasePath: []string{"statusLine"},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			want, err := json.Marshal(input)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			actual, err := json.Marshal(result.Value)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			t.Logf("public settings display: before=%s displayed=%s", want, actual)
 			if !bytes.Equal(actual, want) {
 				t.Fatalf("redaction changed an exact public settings value:\ngot: %s\nwant: %s", actual, want)
@@ -6164,23 +5864,17 @@ func TestClient_PublicSettingsRedactionPreservesExactNumbers(t *testing.T) {
 			Value:    padding,
 			BasePath: []string{"api", "copilot", "token"},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if secret.Value != "******" {
 			t.Fatalf("numeric secret was not masked: %#v", secret.Value)
 		}
 		after, err := json.Marshal(value)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if !bytes.Equal(after, before) {
 			t.Fatalf("redaction changed the caller: before=%s after=%s", before, after)
 		}
 		persisted, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if string(persisted) != original {
 			t.Fatalf("redaction changed the settings file: %s", persisted)
 		}
@@ -6189,9 +5883,7 @@ func TestClient_PublicSettingsRedactionPreservesExactNumbers(t *testing.T) {
 		Value:    nil,
 		BasePath: []string{},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	if result.Value != nil {
 		t.Fatalf("redaction changed null: %#v", result.Value)
 	}
@@ -6205,16 +5897,12 @@ func TestClient_StartContextCancellationDoesNotKillProcess(t *testing.T) {
 
 	// Start with a context, then cancel it after the client is connected.
 	ctx, cancel := context.WithCancel(t.Context())
-	if err := client.Start(ctx); err != nil {
-		t.Fatalf("Start failed: %v", err)
-	}
+	requireNoError(t, client.Start(ctx), "Start failed")
 	cancel() // cancel the context that was used for Start
 
 	// The CLI process should still be alive and responsive.
 	resp, err := client.Ping(t.Context(), "still alive")
-	if err != nil {
-		t.Fatalf("Ping after context cancellation failed: %v", err)
-	}
+	requireNoError(t, err, "Ping after context cancellation failed")
 	if resp == nil {
 		t.Fatal("expected non-nil ping response")
 	}
@@ -6253,9 +5941,7 @@ func TestClient_StartStopRace(t *testing.T) {
 	}
 	wg.Wait()
 	close(errChan)
-	if err := <-errChan; err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, <-errChan)
 }
 
 func TestClient_MCPAuthInterestRegistration(t *testing.T) {
@@ -6264,9 +5950,7 @@ func TestClient_MCPAuthInterestRegistration(t *testing.T) {
 		defer cleanup()
 
 		session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Events: SessionEventOptions{OnEvent: func(SessionEvent) {}}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		assertNoMCPAuthInterest(t, requests.snapshot())
@@ -6282,9 +5966,7 @@ func TestClient_MCPAuthInterestRegistration(t *testing.T) {
 			return MCPAuthResultCancelled(), nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		snapshot := requests.snapshot()
@@ -6307,9 +5989,7 @@ func TestClient_MCPAuthInterestRegistration(t *testing.T) {
 			Repository: &CloudSessionRepository{Owner: "github", Name: "copilot-sdk", Branch: "main"},
 		},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession without auth failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession without auth failed")
 		defer withoutAuth.Disconnect()
 
 		assertNoMCPAuthInterest(t, requests.snapshot())
@@ -6321,9 +6001,7 @@ func TestClient_MCPAuthInterestRegistration(t *testing.T) {
 			Repository: &CloudSessionRepository{Owner: "github", Name: "copilot-sdk", Branch: "main"},
 		},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession with auth failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession with auth failed")
 		defer withAuth.Disconnect()
 
 		snapshot := requests.snapshot()
@@ -6341,9 +6019,7 @@ func TestClient_MCPAuthInterestRegistration(t *testing.T) {
 		defer cleanup()
 
 		withoutAuth, err := client.ResumeSession(t.Context(), "session-without-auth", &ResumeSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Events: SessionEventOptions{OnEvent: func(SessionEvent) {}}})
-		if err != nil {
-			t.Fatalf("ResumeSession without auth failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession without auth failed")
 		defer withoutAuth.Disconnect()
 
 		assertNoMCPAuthInterest(t, requests.snapshot())
@@ -6354,9 +6030,7 @@ func TestClient_MCPAuthInterestRegistration(t *testing.T) {
 			return MCPAuthResultCancelled(), nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("ResumeSession with auth failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession with auth failed")
 		defer withAuth.Disconnect()
 
 		snapshot := requests.snapshot()
@@ -6423,9 +6097,7 @@ func TestClient_MCPAuthRuntimeRefreshRegistration(t *testing.T) {
 				config.MCP.OnAuthRuntimeRefresh = refreshHandler
 				session, err = client.CreateSession(t.Context(), config)
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer session.Disconnect()
 
 			snapshot := requests.snapshot()
@@ -6481,9 +6153,7 @@ func TestClient_MCPAuthRuntimeRefreshRegistration(t *testing.T) {
 			} else {
 				session, err = client.ResumeSession(t.Context(), "existing-session", &ResumeSessionOptions{MCP: SessionMCPOptions{OnAuthRuntimeRefresh: nil, OnAuthRequest: handler}})
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer session.Disconnect()
 			assertRequestMethod(t, requests.snapshot(), "session.eventLog.registerInterest")
 			session.handleBroadcastEvent(SessionEvent{Data: &MCPOauthRequiredData{
@@ -6512,9 +6182,7 @@ func TestClient_EmptyModeIncludedBuiltinSkills(t *testing.T) {
 		defer cleanup()
 
 		session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Events: SessionEventOptions{OnEvent: func(SessionEvent) {}}, Tools: SessionToolOptions{AvailableTools: []string{}}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		update, ok := findRequest(requests.snapshot(), "session.options.update")
@@ -6535,9 +6203,7 @@ func TestClient_EmptyModeIncludedBuiltinSkills(t *testing.T) {
 		defer cleanup()
 
 		session, err := client.ResumeSession(t.Context(), "resume-skills", &ResumeSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Tools: SessionToolOptions{AvailableTools: []string{}}, Skills: SessionSkillOptions{IncludedBuiltinSkills: []string{"code-review"}}})
-		if err != nil {
-			t.Fatalf("ResumeSession failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession failed")
 		defer session.Disconnect()
 
 		update, ok := findRequest(requests.snapshot(), "session.options.update")
@@ -6555,9 +6221,7 @@ func TestClient_EmptyModeIncludedBuiltinSkills(t *testing.T) {
 		defer cleanup()
 
 		session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Tools: SessionToolOptions{AvailableTools: []string{}}, Skills: SessionSkillOptions{IncludedBuiltinSkills: []string{"code-review"}}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		update, ok := findRequest(requests.snapshot(), "session.options.update")
@@ -6575,9 +6239,7 @@ func TestClient_EmptyModeIncludedBuiltinSkills(t *testing.T) {
 		defer cleanup()
 
 		session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Events: SessionEventOptions{OnEvent: func(SessionEvent) {}}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		for _, r := range requests.snapshot() {
@@ -6842,13 +6504,9 @@ func TestSessionRequests_GitHubMCPToolConfig(t *testing.T) {
 
 	t.Run("create", func(t *testing.T) {
 		data, err := json.Marshal(createSessionRequest{GitHubMCPToolConfig: config})
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
+		requireNoError(t, err, "Failed to marshal")
 		var payload map[string]any
-		if err := json.Unmarshal(data, &payload); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
 		if !reflect.DeepEqual(sessionWireGroup(payload, "github")["mcp"], expected) {
 			t.Fatalf("Unexpected githubMcpToolConfig: %#v", sessionWireGroup(payload, "github")["mcp"])
 		}
@@ -6859,13 +6517,9 @@ func TestSessionRequests_GitHubMCPToolConfig(t *testing.T) {
 			SessionID:           "s1",
 			GitHubMCPToolConfig: config,
 		})
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
+		requireNoError(t, err, "Failed to marshal")
 		var payload map[string]any
-		if err := json.Unmarshal(data, &payload); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
 		if !reflect.DeepEqual(sessionWireGroup(payload, "github")["mcp"], expected) {
 			t.Fatalf("Unexpected githubMcpToolConfig: %#v", sessionWireGroup(payload, "github")["mcp"])
 		}
@@ -6873,13 +6527,9 @@ func TestSessionRequests_GitHubMCPToolConfig(t *testing.T) {
 
 	t.Run("unset is omitted", func(t *testing.T) {
 		data, err := json.Marshal(createSessionRequest{})
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
+		requireNoError(t, err, "Failed to marshal")
 		var payload map[string]any
-		if err := json.Unmarshal(data, &payload); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
 		if _, ok := sessionWireGroup(payload, "github")["mcp"]; ok {
 			t.Fatal("Expected githubMcpToolConfig to be omitted")
 		}
@@ -7076,18 +6726,14 @@ func TestResumeTranscriptRecoveryDefaultsAndReport(t *testing.T) {
 				return []byte(`{"success":true}`), nil
 			})
 			session, err := client.ResumeSession(t.Context(), "s1", &ResumeSessionOptions{AllowTranscriptRecovery: tc.explicit, Tools: SessionToolOptions{AvailableTools: []string{}}})
-			if err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
+			requireNoError(t, err, "ResumeSession failed")
 			t.Cleanup(func() {
 				if err := session.Disconnect(); err != nil {
 					t.Errorf("session disconnect failed: %v", err)
 				}
 			})
 			var wire map[string]any
-			if err := json.Unmarshal(<-resumeParams, &wire); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(<-resumeParams, &wire))
 			value, present := wire["allowTranscriptRecovery"]
 			if tc.want == nil {
 				if present {
@@ -7101,9 +6747,7 @@ func TestResumeTranscriptRecoveryDefaultsAndReport(t *testing.T) {
 				t.Fatalf("unexpected returned transcript recovery report: %+v", report)
 			}
 			unrepaired, err := client.ResumeSession(t.Context(), "unrepaired", &ResumeSessionOptions{Tools: SessionToolOptions{AvailableTools: []string{}}})
-			if err != nil {
-				t.Fatalf("unrepaired ResumeSession failed: %v", err)
-			}
+			requireNoError(t, err, "unrepaired ResumeSession failed")
 			t.Cleanup(func() {
 				if err := unrepaired.Disconnect(); err != nil {
 					t.Errorf("unrepaired session disconnect failed: %v", err)
@@ -7166,9 +6810,7 @@ func TestClient_ForwardsGitHubTelemetryForwardingToSessionRequests(t *testing.T)
 func assertForwardingFlagTrue(t *testing.T, params json.RawMessage) {
 	t.Helper()
 	var decoded map[string]any
-	if err := json.Unmarshal(params, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
 	if sessionWireGroup(decoded, "github")["telemetryForwarding"] != true {
 		t.Fatalf("expected enableGitHubTelemetryForwarding=true, got %v", sessionWireGroup(decoded, "github")["telemetryForwarding"])
 	}
@@ -7205,9 +6847,7 @@ func TestClient_OmitsGitHubTelemetryForwardingWhenNoHandler(t *testing.T) {
 func assertForwardingFlagAbsent(t *testing.T, params json.RawMessage) {
 	t.Helper()
 	var decoded map[string]any
-	if err := json.Unmarshal(params, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
 	if _, ok := sessionWireGroup(decoded, "github")["telemetryForwarding"]; ok {
 		t.Fatalf("expected enableGitHubTelemetryForwarding to be omitted, got %v", sessionWireGroup(decoded, "github")["telemetryForwarding"])
 	}
@@ -7230,9 +6870,7 @@ func TestClient_ForwardsGitHubTelemetryForwardingOnConnect(t *testing.T) {
 		return []byte(`{"ok":true,"protocolVersion":4,"version":"test"}`), nil
 	})
 
-	if err := client.verifyProtocolVersion(t.Context()); err != nil {
-		t.Fatalf("verifyProtocolVersion failed: %v", err)
-	}
+	requireNoError(t, client.verifyProtocolVersion(t.Context()), "verifyProtocolVersion failed")
 	params := <-connectParams
 	assertOptionalBoolJSONField(t, params, "enableGitHubTelemetryForwarding", Bool(true))
 	assertSupportedTaskKinds(t, params)
@@ -7255,9 +6893,7 @@ func TestClient_OmitsGitHubTelemetryForwardingOnConnectWhenNoHandler(t *testing.
 		return []byte(`{"ok":true,"protocolVersion":4,"version":"test"}`), nil
 	})
 
-	if err := client.verifyProtocolVersion(t.Context()); err != nil {
-		t.Fatalf("verifyProtocolVersion failed: %v", err)
-	}
+	requireNoError(t, client.verifyProtocolVersion(t.Context()), "verifyProtocolVersion failed")
 	assertOptionalBoolJSONField(t, <-connectParams, "enableGitHubTelemetryForwarding", nil)
 }
 
@@ -7266,9 +6902,7 @@ func assertSupportedTaskKinds(t *testing.T, params json.RawMessage) {
 	var decoded struct {
 		SupportedTaskKinds []rpc.TaskKind `json:"supportedTaskKinds"`
 	}
-	if err := json.Unmarshal(params, &decoded); err != nil {
-		t.Fatalf("unmarshal connect params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &decoded), "unmarshal connect params")
 	expected := []rpc.TaskKind{rpc.TaskKindAgent, rpc.TaskKindClient, rpc.TaskKindShell}
 	if !reflect.DeepEqual(decoded.SupportedTaskKinds, expected) {
 		t.Fatalf("supportedTaskKinds = %v, want %v", decoded.SupportedTaskKinds, expected)
@@ -7324,9 +6958,7 @@ func TestGitHubTelemetryNotificationRoutesToCallback(t *testing.T) {
 		},
 	}
 	data, err := json.Marshal(notification)
-	if err != nil {
-		t.Fatalf("marshal notification: %v", err)
-	}
+	requireNoError(t, err, "marshal notification")
 	go func() {
 		_, _ = fmt.Fprintf(serverConn, "Content-Length: %d\r\n\r\n%s", len(data), data)
 	}()
@@ -7361,9 +6993,7 @@ func TestCreateSessionResponse_Capabilities(t *testing.T) {
 	t.Run("reads capabilities from session.create response", func(t *testing.T) {
 		responseJSON := `{"sessionId":"s1","workspacePath":"/tmp","capabilities":{"ui":{"elicitation":true}}}`
 		var response createSessionResponse
-		if err := json.Unmarshal([]byte(responseJSON), &response); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal([]byte(responseJSON), &response), "Failed to unmarshal")
 		if response.Capabilities == nil {
 			t.Fatal("Expected capabilities to be non-nil")
 		}
@@ -7438,9 +7068,7 @@ func TestMonitorProcess_StderrCaptured(t *testing.T) {
 	// Replicate what startCLIServer now does: capture stderr.
 	client.process.Stderr = truncbuffer.NewTruncBuffer(stderrBufferSize)
 
-	if err := client.process.Start(); err != nil {
-		t.Fatalf("failed to start test process: %v", err)
-	}
+	requireNoError(t, client.process.Start(), "failed to start test process")
 
 	client.monitorProcess()
 
@@ -7470,9 +7098,7 @@ func TestMonitorProcess_StderrCapturedOnZeroExit(t *testing.T) {
 	client.process = newStderrTestCommand(stderrMsg, 0)
 	client.process.Stderr = truncbuffer.NewTruncBuffer(stderrBufferSize)
 
-	if err := client.process.Start(); err != nil {
-		t.Fatalf("failed to start test process: %v", err)
-	}
+	requireNoError(t, client.process.Start(), "failed to start test process")
 
 	client.monitorProcess()
 	<-client.processDone
@@ -7510,13 +7136,9 @@ func TestSessionRequests_ExpAssignments(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data, err := json.Marshal(tc.req)
-			if err != nil {
-				t.Fatalf("Failed to marshal: %v", err)
-			}
+			requireNoError(t, err, "Failed to marshal")
 			var m map[string]any
-			if err := json.Unmarshal(data, &m); err != nil {
-				t.Fatalf("Failed to unmarshal: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(data, &m), "Failed to unmarshal")
 			value, present := sessionWireGroup(m, "experiments")["assignments"]
 			if !tc.set {
 				if present {
@@ -7539,13 +7161,9 @@ func TestCopilotExpAssignmentResponse_MarshalNormalizesNilCollections(t *testing
 	// required fields as JSON arrays/objects, not null, so the runtime does not
 	// treat the payload as malformed.
 	data, err := json.Marshal(&CopilotExpAssignmentResponse{AssignmentContext: "ctx"})
-	if err != nil {
-		t.Fatalf("Failed to marshal: %v", err)
-	}
+	requireNoError(t, err, "Failed to marshal")
 	var m map[string]json.RawMessage
-	if err := json.Unmarshal(data, &m); err != nil {
-		t.Fatalf("Failed to unmarshal: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &m), "Failed to unmarshal")
 	for _, tc := range []struct{ key, want string }{
 		{"Features", "[]"},
 		{"Flights", "{}"},
@@ -7559,12 +7177,8 @@ func TestCopilotExpAssignmentResponse_MarshalNormalizesNilCollections(t *testing
 
 	// A nil Parameters map on an entry must likewise serialize as {}.
 	entryData, err := json.Marshal(ExpConfigEntry{ID: "cfg"})
-	if err != nil {
-		t.Fatalf("Failed to marshal entry: %v", err)
-	}
-	if err := json.Unmarshal(entryData, &m); err != nil {
-		t.Fatalf("Failed to unmarshal entry: %v", err)
-	}
+	requireNoError(t, err, "Failed to marshal entry")
+	requireNoError(t, json.Unmarshal(entryData, &m), "Failed to unmarshal entry")
 	if got := string(m["Parameters"]); got != "{}" {
 		t.Errorf("Expected Parameters to serialize as {}, got %s", got)
 	}
@@ -7585,13 +7199,9 @@ func TestSessionRequests_FeatureFlags(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data, err := json.Marshal(tc.req)
-			if err != nil {
-				t.Fatalf("Failed to marshal: %v", err)
-			}
+			requireNoError(t, err, "Failed to marshal")
 			var payload map[string]any
-			if err := json.Unmarshal(data, &payload); err != nil {
-				t.Fatalf("Failed to unmarshal: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
 			got := sessionWireGroup(payload, "experiments")["flags"].(map[string]any)
 			if got["ENABLED_TEST_FLAG"] != true || got["DISABLED_TEST_FLAG"] != false {
 				t.Errorf("Unexpected featureFlags: %v", got)
@@ -7611,13 +7221,9 @@ func TestSessionRequests_FeatureFlags(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data, err := json.Marshal(tc.req)
-			if err != nil {
-				t.Fatalf("Failed to marshal: %v", err)
-			}
+			requireNoError(t, err, "Failed to marshal")
 			var payload map[string]any
-			if err := json.Unmarshal(data, &payload); err != nil {
-				t.Fatalf("Failed to unmarshal: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
 			_, present := sessionWireGroup(payload, "experiments")["flags"]
 			if strings.Contains(tc.name, "empty") != present {
 				t.Errorf("featureFlags presence = %v for %s", present, tc.name)
@@ -7720,9 +7326,7 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 			},
 		}}
 		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
+		requireNoError(t, err, "Failed to marshal")
 		var m map[string]any
 		json.Unmarshal(data, &m)
 		perms := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any)["permissions"].(map[string]any)
@@ -7748,9 +7352,7 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 			},
 		}}
 		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
+		requireNoError(t, err, "Failed to marshal")
 		var m map[string]any
 		json.Unmarshal(data, &m)
 		perms := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any)["permissions"].(map[string]any)
@@ -7813,9 +7415,7 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 	t.Run("round-trips deserialized boolean and sandbox override and rejects conflicting bypass fields", func(t *testing.T) {
 		var settings ManagedSettings
 		input := `{"permissions":{"disableBypassPermissionsMode":true,"deny":["Shell(rm *)"]},"sandbox":{"permissions":{"disableBypassPermissionsMode":false}}}`
-		if err := json.Unmarshal([]byte(input), &settings); err != nil {
-			t.Fatalf("unmarshal: %v", err)
-		}
+		requireNoError(t, json.Unmarshal([]byte(input), &settings), "unmarshal")
 		if settings.Permissions == nil || settings.Permissions.DisableBypassPermissions == nil || !*settings.Permissions.DisableBypassPermissions {
 			t.Fatalf("expected boolean true, got %+v", settings.Permissions)
 		}

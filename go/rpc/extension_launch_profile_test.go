@@ -74,9 +74,7 @@ func TestExtensionLaunchProviderResolveCollectionsOnWire(t *testing.T) {
 			raw, err := runtime.Request(ctx, "extensionLaunchProvider.resolve", map[string]any{
 				"id": "project:probe", "modulePath": "/work/.github/extensions/probe/extension.mjs", "name": "probe", "source": "project",
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if string(raw) != test.want {
 				t.Errorf("wire result = %s, want %s", raw, test.want)
 			}

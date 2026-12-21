@@ -28,9 +28,7 @@ func TestInstalledPluginConversionsPreserveRequests(t *testing.T) {
 			var source *rpc.InstalledPluginSource
 			if test.source != "" {
 				source = new(rpc.InstalledPluginSource)
-				if err := json.Unmarshal([]byte(test.source), source); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(test.source), source))
 			}
 			var installedSource *rpc.InstalledPluginSource
 			if test.name != "absent" {
@@ -44,14 +42,10 @@ func TestInstalledPluginConversionsPreserveRequests(t *testing.T) {
 				Name: "example", Source: source, SourceSha: &sha, Version: &version,
 			}
 			before, err := json.Marshal([]rpc.InstalledPlugin{original})
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			projected := rpc.ToInstalledPluginWithRawSource(original)
 			converted, err := rpc.ToInstalledPlugin(projected)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			if !reflect.DeepEqual(converted, original) {
 				t.Fatalf("converted plugin = %#v; want %#v", converted, original)
 			}
@@ -67,9 +61,7 @@ func TestInstalledPluginConversionsPreserveRequests(t *testing.T) {
 			skills := rpc.SkillsLoadRequest{AdditionalPlugins: preview.InstalledPlugins, Cwd: "/workspace"}
 			scan := rpc.PluginsScanDirectoriesResult{Plugins: skills.AdditionalPlugins}
 			plugins, err := rpc.ToInstalledPlugins(scan.Plugins)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			update := rpc.SessionsSetAdditionalPluginsRequest{Plugins: plugins}
 			for name, test := range map[string]struct {
 				value any
@@ -82,9 +74,7 @@ func TestInstalledPluginConversionsPreserveRequests(t *testing.T) {
 				"update":     {update, `{"plugins":` + string(before) + `}`},
 			} {
 				wire, err := json.Marshal(test.value)
-				if err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, err)
 				if string(wire) != test.want {
 					t.Errorf("%s wire = %s; want %s", name, wire, test.want)
 				}
@@ -103,14 +93,10 @@ func TestInstalledPluginConversionsRejectRawWithoutMutation(t *testing.T) {
 	} {
 		t.Run(test.field, func(t *testing.T) {
 			var plugin rpc.InstalledPluginWithRawSource
-			if err := json.Unmarshal([]byte(`{"name":"future","`+test.field+`":`+test.raw+`}`), &plugin); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal([]byte(`{"name":"future","`+test.field+`":`+test.raw+`}`), &plugin))
 			plugins := []rpc.InstalledPluginWithRawSource{{Name: "compatible"}, plugin}
 			before, err := json.Marshal(plugins)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			converted, err := rpc.ToInstalledPlugin(plugin)
 			want := test.field + ": raw JSON cannot be represented by InstalledPluginSource"
 			if err == nil || err.Error() != want || !reflect.DeepEqual(converted, rpc.InstalledPlugin{}) {
@@ -122,9 +108,7 @@ func TestInstalledPluginConversionsRejectRawWithoutMutation(t *testing.T) {
 				t.Fatalf("slice conversion = %#v, %v; want nil, %q", result, err, want)
 			}
 			after, err := json.Marshal(plugins)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			if !bytes.Equal(after, before) {
 				t.Fatalf("input changed to %s; was %s", after, before)
 			}
@@ -136,9 +120,7 @@ func TestInstalledPluginConversionsPreserveEmptySlices(t *testing.T) {
 	for _, plugins := range [][]rpc.InstalledPlugin{nil, {}} {
 		projected := rpc.ToInstalledPluginsWithRawSource(plugins)
 		converted, err := rpc.ToInstalledPlugins(projected)
-		if err != nil {
-			t.Fatal(err)
-		}
+		rpc.RequireNoError(t, err)
 		if !reflect.DeepEqual(converted, plugins) || (projected == nil) != (plugins == nil) {
 			t.Fatalf("conversion = %#v -> %#v -> %#v; nil and empty must stay distinct", plugins, projected, converted)
 		}

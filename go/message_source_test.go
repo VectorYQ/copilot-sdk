@@ -80,9 +80,7 @@ func TestSession_SendMessageSource(t *testing.T) {
 
 					params := captureMessageSourceRequest(t, nil, nil, func(session *Session) {
 						messageID, err := session.Send(ctx, options)
-						if err != nil {
-							t.Fatalf("Send failed: %v", err)
-						}
+						requireNoError(t, err, "Send failed")
 						if messageID != "message-1" {
 							t.Fatalf("expected message-1, got %q", messageID)
 						}

@@ -44,14 +44,10 @@ func TestCanvasE2E(t *testing.T) {
 	}
 
 	session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Canvases: copilot.SessionCanvasOptions{Definitions: []copilot.CanvasDeclaration{canvasDecl}, Handler: handler}})
-	if err != nil {
-		t.Fatalf("Failed to create session: %v", err)
-	}
+	requireNoError(t, err, "Failed to create session")
 
 	listResult, err := session.RPC.Canvas.List(t.Context())
-	if err != nil {
-		t.Fatalf("Canvas.List failed: %v", err)
-	}
+	requireNoError(t, err, "Canvas.List failed")
 	if len(listResult.Canvases) != 1 {
 		t.Fatalf("expected 1 canvas, got %d", len(listResult.Canvases))
 	}
@@ -66,9 +62,7 @@ func TestCanvasE2E(t *testing.T) {
 			"startValue": float64(3),
 		},
 	})
-	if err != nil {
-		t.Fatalf("Canvas.Open failed: %v", err)
-	}
+	requireNoError(t, err, "Canvas.Open failed")
 	if openResult.CanvasID != "counter" || openResult.InstanceID != "counter-1" {
 		t.Fatalf("unexpected open result: %+v", openResult)
 	}
@@ -86,9 +80,7 @@ func TestCanvasE2E(t *testing.T) {
 			"amount": float64(2),
 		},
 	})
-	if err != nil {
-		t.Fatalf("Canvas.Action.Invoke failed: %v", err)
-	}
+	requireNoError(t, err, "Canvas.Action.Invoke failed")
 	actionPayload, ok := actionResult.Result.(map[string]any)
 	if !ok || actionPayload["count"] != float64(5) {
 		t.Fatalf("unexpected action result: %#v", actionResult.Result)
@@ -100,9 +92,7 @@ func TestCanvasE2E(t *testing.T) {
 	closeResult, err := session.RPC.Canvas.Close(t.Context(), &rpc.CanvasCloseRequest{
 		InstanceID: "counter-1",
 	})
-	if err != nil {
-		t.Fatalf("Canvas.Close failed: %v", err)
-	}
+	requireNoError(t, err, "Canvas.Close failed")
 	if closeResult == nil {
 		t.Fatal("expected non-nil close result")
 	}
@@ -187,9 +177,7 @@ func TestCanvasSessionContextResumeE2E(t *testing.T) {
 	startID := uuid.NewString()
 	recordID := uuid.NewString()
 	sessionDir := filepath.Join(ctx.HomeDir, "session-state", sessionID)
-	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
-		t.Fatalf("MkdirAll failed: %v", err)
-	}
+	requireNoError(t, os.MkdirAll(sessionDir, 0o755), "MkdirAll failed")
 	events := []map[string]any{
 		{
 			"id":        startID,
@@ -221,15 +209,11 @@ func TestCanvasSessionContextResumeE2E(t *testing.T) {
 	var raw []byte
 	for _, evt := range events {
 		line, err := json.Marshal(evt)
-		if err != nil {
-			t.Fatalf("json.Marshal failed: %v", err)
-		}
+		requireNoError(t, err, "json.Marshal failed")
 		raw = append(raw, line...)
 		raw = append(raw, '\n')
 	}
-	if err := os.WriteFile(filepath.Join(sessionDir, "events.jsonl"), raw, 0o644); err != nil {
-		t.Fatalf("WriteFile failed: %v", err)
-	}
+	requireNoError(t, os.WriteFile(filepath.Join(sessionDir, "events.jsonl"), raw, 0o644), "WriteFile failed")
 
 	provider := &copilot.CanvasProviderIdentity{
 		ID:   "go-sdk:e2e-resume",
@@ -252,9 +236,7 @@ func TestCanvasSessionContextResumeE2E(t *testing.T) {
 			Provider:    provider,
 		},
 	})
-	if err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
+	requireNoError(t, err, "ResumeSession failed")
 	defer func() { _ = resumed.Disconnect() }()
 
 	select {
@@ -267,9 +249,7 @@ func TestCanvasSessionContextResumeE2E(t *testing.T) {
 		InstanceID: "retained-go-1",
 		ActionName: "inspect",
 	})
-	if err != nil {
-		t.Fatalf("Canvas.Action.Invoke failed: %v", err)
-	}
+	requireNoError(t, err, "Canvas.Action.Invoke failed")
 	payload, ok := actionResp.Result.(map[string]any)
 	if !ok || payload["sessionId"] != sessionID || payload["cwd"] != ctx.WorkDir {
 		t.Fatalf("unexpected action result: %#v", actionResp.Result)

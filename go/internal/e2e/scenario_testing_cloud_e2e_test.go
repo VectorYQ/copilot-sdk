@@ -26,9 +26,7 @@ func TestScenarioTestingCloudE2E(t *testing.T) {
 		defer fixture.Close()
 
 		client := copilot.NewClient(&copilot.ClientOptions{Mode: copilot.ModeCodingAgent, Runtime: copilot.TCPConnection{Host: "127.0.0.1", Port: fixture.Port()}})
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		defer client.Stop()
 
 		firstEvent := make(chan copilot.SessionEvent, 1)
@@ -45,9 +43,7 @@ func TestScenarioTestingCloudE2E(t *testing.T) {
 			}
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		if session.SessionID != "server-assigned-cloud-session" {
@@ -99,9 +95,7 @@ func TestScenarioTestingCloudE2E(t *testing.T) {
 		connection, err := client.RPC.Sessions.Connect(t.Context(), &rpc.ConnectRemoteSessionParams{
 			SessionID: "cloud-control-session",
 		})
-		if err != nil {
-			t.Fatalf("Sessions.Connect failed: %v", err)
-		}
+		requireNoError(t, err, "Sessions.Connect failed")
 		if connection.SessionID != "runtime-session-id" || connection.Metadata.SessionID != "runtime-session-id" {
 			t.Fatalf("Unexpected runtime ids: %#v", connection)
 		}
@@ -110,9 +104,7 @@ func TestScenarioTestingCloudE2E(t *testing.T) {
 		}
 
 		resumed, err := client.ResumeSession(t.Context(), connection.SessionID, nil)
-		if err != nil {
-			t.Fatalf("ResumeSession failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession failed")
 		defer resumed.Disconnect()
 		if resumed.SessionID != connection.SessionID {
 			t.Fatalf("Expected resumed id %q, got %q", connection.SessionID, resumed.SessionID)
@@ -128,9 +120,7 @@ func TestScenarioTestingCloudE2E(t *testing.T) {
 func mustJSON(t *testing.T, value any) json.RawMessage {
 	t.Helper()
 	result, err := json.Marshal(value)
-	if err != nil {
-		t.Fatalf("Marshal fixture result failed: %v", err)
-	}
+	requireNoError(t, err, "Marshal fixture result failed")
 	return result
 }
 
@@ -196,9 +186,7 @@ type assignedCloudSessionFixture struct {
 func newAssignedCloudSessionFixture(t *testing.T) *assignedCloudSessionFixture {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("Listen failed: %v", err)
-	}
+	requireNoError(t, err, "Listen failed")
 	f := &assignedCloudSessionFixture{
 		t:        t,
 		listener: listener,

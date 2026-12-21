@@ -32,23 +32,17 @@ func TestToolResultsE2E(t *testing.T) {
 			},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{
 			Prompt: "Check the status of the service using check_status. If it fails, say 'service is down'.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		content := ""
 		if ad, ok := answer.Data.(*copilot.AssistantMessageData); ok {
@@ -84,21 +78,15 @@ func TestToolResultsE2E(t *testing.T) {
 				}),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "Analyze the file main.ts for issues."})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		content := ""
 		if ad, ok := answer.Data.(*copilot.AssistantMessageData); ok {
@@ -110,9 +98,7 @@ func TestToolResultsE2E(t *testing.T) {
 
 		// Verify the LLM received just textResultForLlm, not stringified JSON
 		traffic, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("Failed to get exchanges: %v", err)
-		}
+		requireNoError(t, err, "Failed to get exchanges")
 
 		lastConversation := traffic[len(traffic)-1]
 		var toolResults []testharness.ChatCompletionMessage
@@ -158,9 +144,7 @@ func TestToolResultsE2E(t *testing.T) {
 			},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		session.On(func(event copilot.SessionEvent) {
 			switch d := event.Data.(type) {
@@ -180,9 +164,7 @@ func TestToolResultsE2E(t *testing.T) {
 		_, err = session.Send(t.Context(), copilot.MessageOptions{
 			Prompt: "Deploy the service using deploy_service. If it's rejected, tell me it was 'rejected by policy'.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		select {
 		case d := <-toolCompleted:

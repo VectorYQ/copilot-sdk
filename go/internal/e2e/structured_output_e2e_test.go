@@ -55,9 +55,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 				return "The inventory contains 42 red widgets.", nil
 			})}
 		session, err := client.CreateSession(ctx, config)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var deltas atomic.Int32
 		unsubscribe := session.On(func(event copilot.SessionEvent) {
 			if _, ok := event.Data.(*copilot.AssistantMessageDeltaData); ok {
@@ -75,9 +73,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 			t.Fatal("typed wait did not stream text updates")
 		}
 		ordinary, err := session.SendAndWait(ctx, copilot.MessageOptions{Prompt: "Now reply with exactly the plain text HELLO, not JSON."})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if ordinary == nil || strings.TrimSpace(ordinary.Data.(*copilot.AssistantMessageData).Content) != "HELLO" {
 			t.Fatalf("schema leaked into ordinary follow-up: %v", ordinary)
 		}
@@ -125,9 +121,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 			}
 		}}
 		session, err := client.CreateSession(ctx, config)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		idle := make(chan struct{}, 1)
 		failures := make(chan string, 1)
 		var mu sync.Mutex
@@ -161,9 +155,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 		origin, err := session.Send(ctx, copilot.MessageOptions{
 			Prompt: "Call read_inventory once, then report the current widget count and color.", ResponseSchema: schema,
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		select {
 		case <-entered:
 		case err := <-failures:
@@ -213,9 +205,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 		ctx, cancel := context.WithDeadline(t.Context(), deadline)
 		defer cancel()
 		session, err := client.CreateSession(ctx, structuredSessionConfig(harness.ProxyURL))
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var admitted atomic.Bool
 		unsubscribe := session.On(func(event copilot.SessionEvent) {
 			switch event.Data.(type) {
@@ -251,13 +241,9 @@ func TestStructuredOutputE2E(t *testing.T) {
 		harness.ConfigureForTest(t)
 		ctx := testDeadlineContext(t)
 		session, err := client.CreateSession(ctx, structuredSessionConfig(harness.ProxyURL))
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var schema map[string]any
-		if err := json.Unmarshal([]byte(`{"type":"object","properties":{"count":{"type":"integer"},"color":{"type":"string"}},"required":["count","color"],"additionalProperties":false}`), &schema); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal([]byte(`{"type":"object","properties":{"count":{"type":"integer"},"color":{"type":"string"}},"required":["count","color"],"additionalProperties":false}`), &schema))
 		completed := make(chan struct{}, 1)
 		var mu sync.Mutex
 		var replies []*copilot.AssistantMessageData
@@ -287,9 +273,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 			ResponseFormat: &rpc.ResponseFormat{Type: rpc.ResponseFormatTypeJSONSchema,
 				JSONSchema: rpc.JSONSchemaResponseFormat{Name: "inventory", Schema: schema, Strict: &strict}},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		select {
 		case <-completed:
 		case <-ctx.Done():
@@ -304,21 +288,15 @@ func TestStructuredOutputE2E(t *testing.T) {
 		}
 		mu.Unlock()
 		var inventory outputInventory
-		if err := json.Unmarshal([]byte(content), &inventory); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal([]byte(content), &inventory))
 		if inventory != (outputInventory{42, "red"}) {
 			t.Fatalf("unexpected batch result: %+v", inventory)
 		}
 		raw, err := session.SendAndWait(ctx, copilot.MessageOptions{
 			Prompt: "The inventory now has 21 blue widgets. Report the new count and color.", ResponseSchema: schema,
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal([]byte(raw.Data.(*copilot.AssistantMessageData).Content), &inventory); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
+		requireNoError(t, json.Unmarshal([]byte(raw.Data.(*copilot.AssistantMessageData).Content), &inventory))
 		if inventory != (outputInventory{21, "blue"}) {
 			t.Fatalf("unexpected raw result: %+v", inventory)
 		}
@@ -340,9 +318,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 			return nil, nil
 		}}
 		session, err := client.CreateSession(ctx, config)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var mu sync.Mutex
 		var answers []*copilot.AssistantMessageData
 		unsubscribe := session.On(func(event copilot.SessionEvent) {
@@ -388,9 +364,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 		}}
 		var err error
 		session, err = client.CreateSession(ctx, config)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		result, err := copilot.SendAndWait[outputAnswer](ctx, session, copilot.MessageOptions{Prompt: "What is 19 + 23? Do not use tools."})
 		if err != nil || result.Answer != 99 || stops.Load() != 2 {
 			t.Fatalf("result %+v, stops %d, error %v", result, stops.Load(), err)
@@ -415,9 +389,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 		config.Tools.Definitions = []copilot.Tool{tool}
 		var err error
 		session, err = client.CreateSession(ctx, config)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		type toolAnswer struct {
 			Answer   int    `json:"answer"`
 			Contract string `json:"contract"`
@@ -462,9 +434,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 				}
 			})}
 		session, err := client.CreateSession(ctx, config)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		type firstAnswer struct {
 			First int `json:"first"`
 		}
@@ -493,9 +463,7 @@ func TestStructuredOutputE2E(t *testing.T) {
 		}()
 		for {
 			pending, err := session.RPC.Queue.PendingItems(ctx)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if len(pending.Items) > 0 {
 				break
 			}

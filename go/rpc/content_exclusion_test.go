@@ -17,24 +17,16 @@ func TestValidatedPoliciesPreserveJSONExtensions(t *testing.T) {
 	} {
 		t.Run(input, func(t *testing.T) {
 			var decoded rpc.ContentExclusionValidatePoliciesResult
-			if err := json.Unmarshal([]byte(input), &decoded); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal([]byte(input), &decoded))
 			output, err := json.Marshal(decoded)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			var expected, actual any
 			expectedDecoder := json.NewDecoder(bytes.NewBufferString(input))
 			expectedDecoder.UseNumber()
-			if err := expectedDecoder.Decode(&expected); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, expectedDecoder.Decode(&expected))
 			actualDecoder := json.NewDecoder(bytes.NewReader(output))
 			actualDecoder.UseNumber()
-			if err := actualDecoder.Decode(&actual); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, actualDecoder.Decode(&actual))
 			if !reflect.DeepEqual(actual, expected) {
 				t.Fatalf("policy fields changed:\nactual: %s\nexpected: %s", output, input)
 			}

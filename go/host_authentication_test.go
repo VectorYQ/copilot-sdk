@@ -86,9 +86,7 @@ func TestAhpCustomAuthenticationBoundary(t *testing.T) {
 				return &rpc.HostStartResult{HostID: params.HostID}, nil
 			}))
 			host, err := client.StartAhpHost(t.Context(), &AhpHostOptions{Authentication: policy, LocalServer: &rpc.HostLocalServerOptions{}})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			// Mutating the caller's policy must not reconfigure the captured validator.
 			policy.RequireIdentity = "changed"
 			response, err := server.Request(t.Context(), "host.validateAuthentication", &rpc.HostValidateAuthenticationRequest{
@@ -162,9 +160,7 @@ func TestAhpAuthenticationCancellationFencesLateResults(t *testing.T) {
 						return &AhpAuthenticationResult{Identity: "owner", ExpiresAt: time.Now().Add(time.Hour).Format(time.RFC3339)}, nil
 					}},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			done := make(chan error, 1)
 			go func() {
 				_, err := server.Request(t.Context(), "host.validateAuthentication", &rpc.HostValidateAuthenticationRequest{HostID: host.HostID, RequestID: "pending", Token: "token"})
@@ -183,9 +179,7 @@ func TestAhpAuthenticationCancellationFencesLateResults(t *testing.T) {
 			switch end {
 			case "notification":
 				data, err := json.Marshal(&rpc.HostAuthenticationCancelledNotification{HostID: host.HostID, RequestID: "pending"})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				jsonrpc2.NotificationHandlerFor(client.cancelAhpAuthentication)(data)
 			case "exit":
 				client.handleAhpExit(&rpc.HostExitedNotification{HostID: host.HostID})
@@ -240,17 +234,13 @@ func TestAhpAuthenticationTrustedSiblingInFactories(t *testing.T) {
 					return client.ResumeSession(ctx, request.SessionID, request.Config)
 				},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			_, err = server.Request(t.Context(), "host.materializeSession", &rpc.HostSessionCreateCallback{
 				HostID: host.HostID, HandoffID: "handoff", Resume: &resume,
 				Authentication: rpc.HostSessionAuthenticationCustom{Identity: "trusted-owner"},
 				Config:         map[string]any{"sessionId": "requested", "workingDirectory": "."},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 		})
 	}
 }

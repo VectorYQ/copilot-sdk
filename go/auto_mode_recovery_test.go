@@ -153,9 +153,7 @@ func TestAutoModeRecoveryPostCreateFailureRollsBackAssignedID(t *testing.T) {
 							id = "cloud-setup-failed"
 						}
 						response, err := json.Marshal(map[string]any{"sessionId": id, "capabilities": map[string]any{"ui": map[string]any{"autoModeRecovery": true}}})
-						if err != nil {
-							t.Fatal(err)
-						}
+						requireNoError(t, err)
 						return response, nil
 					})
 					server.SetRequestHandler("session.eventLog.registerInterest", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -327,9 +325,7 @@ func TestAutoModeRecoveryPrefixLookupUsesConfiguredStorage(t *testing.T) {
 		return AutoModeSwitchResponseNo, nil
 	}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	if session.SessionID != canonical {
 		t.Fatalf("expected canonical ID %q, got %q", canonical, session.SessionID)
 	}
@@ -418,9 +414,7 @@ func TestAutoModeRecoveryEnrollment(t *testing.T) {
 							received <- request
 							return AutoModeSwitchResponseYes, nil
 						})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					params := requests.snapshot()[0].Params
 					if sessionWireGroup(params, "interaction")["requestAutoModeSwitch"] != true || (sessionWireGroup(params, "interaction")["requestAutoModeRecovery"] == true) != enabled {
 						t.Fatalf("wrong enrollment: %+v", params)
@@ -443,13 +437,9 @@ func TestAutoModeRecoveryEnrollment(t *testing.T) {
 						SessionID: session.SessionID, ErrorCode: offer.ErrorCode,
 						RetryAfterSeconds: offer.RetryAfterSeconds, AutoModeRecovery: offer.AutoModeRecovery,
 					})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					var result autoModeSwitchResponse
-					if err := json.Unmarshal(response, &result); err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, json.Unmarshal(response, &result))
 					if result.Response != AutoModeSwitchResponseYes || !reflect.DeepEqual(<-received, offer) {
 						t.Fatalf("callback context or response lost: %s", response)
 					}
@@ -473,9 +463,7 @@ func TestAutoModeRecoveryEventSubscriptionsPreserveCapabilities(t *testing.T) {
 			}
 		}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	notification, err := json.Marshal(map[string]any{
@@ -493,19 +481,13 @@ func TestAutoModeRecoveryEventSubscriptionsPreserveCapabilities(t *testing.T) {
 			},
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	deadline, _ := ctx.Deadline()
-	if err := peer.SetWriteDeadline(deadline); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, peer.SetWriteDeadline(deadline))
 	if _, err := fmt.Fprintf(peer, "Content-Length: %d\r\n\r\n%s", len(notification), notification); err != nil {
 		t.Fatal(err)
 	}
-	if err := peer.SetWriteDeadline(time.Time{}); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, peer.SetWriteDeadline(time.Time{}))
 	select {
 	case event := <-events:
 		data, ok := event.Data.(*CapabilitiesChangedData)
@@ -531,9 +513,7 @@ func TestAutoModeRecoveryOfferDoesNotReachLegacyHandler(t *testing.T) {
 		return AutoModeSwitchResponseYes, nil
 	}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	_, err = server.Request(t.Context(), "autoModeSwitch.request", autoModeSwitchRequest{
 		SessionID: session.SessionID,
 		AutoModeRecovery: &AutoModeRecoveryContext{
@@ -603,21 +583,15 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelopeAndMCPAuthRuntimeRefresh(
 					MCP:         SessionMCPOptions{OnAuthRuntimeRefresh: refreshHandler},
 				})
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			original := json.RawMessage(`{"kind":"read","intention":"Review a file","path":"/workspace/file.txt","futureDetails":9007199254740993}`)
 			var envelope PermissionRequestEnvelope
-			if err := json.Unmarshal(original, &envelope); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(original, &envelope))
 			if _, err := session.getPermissionHandler()(envelope.Request, PermissionInvocation{SessionID: session.SessionID}, nil, nil, nil, &envelope); err != nil {
 				t.Fatal(err)
 			}
 			permission, err := json.Marshal(observedPermission)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			assertOriginalPermissionRequest(t, permission, original)
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
@@ -625,13 +599,9 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelopeAndMCPAuthRuntimeRefresh(
 			response, err := server.Request(ctx, "autoModeSwitch.request", autoModeSwitchRequest{
 				SessionID: session.SessionID, AutoModeRecovery: offer,
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var recoveryResult autoModeSwitchResponse
-			if err := json.Unmarshal(response, &recoveryResult); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(response, &recoveryResult))
 			select {
 			case request := <-recoveryRequests:
 				if recoveryResult.Response != AutoModeSwitchResponseNo || !reflect.DeepEqual(request.AutoModeRecovery, offer) {
@@ -655,19 +625,13 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelopeAndMCPAuthRuntimeRefresh(
 					},
 				},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			deadline, _ := ctx.Deadline()
-			if err := peer.SetWriteDeadline(deadline); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, peer.SetWriteDeadline(deadline))
 			if _, err := fmt.Fprintf(peer, "Content-Length: %d\r\n\r\n%s", len(notification), notification); err != nil {
 				t.Fatal(err)
 			}
-			if err := peer.SetWriteDeadline(time.Time{}); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, peer.SetWriteDeadline(time.Time{}))
 			select {
 			case request := <-handled:
 				result, ok := request["result"].(map[string]any)
@@ -735,9 +699,7 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelope(t *testing.T) {
 				session, err = client.CreateSession(t.Context(), config)
 				assertPermissionConfigUnchanged(t, before, *config)
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			assertPermissionConfigUnchanged(t, beforeOptions, *options)
 			original := json.RawMessage(`{"kind":"read","intention":"Read a file","path":"/workspace/file.txt","futureDetails":9007199254740993}`)
 			server.notify("session.event", map[string]any{
@@ -768,13 +730,9 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelope(t *testing.T) {
 			response, err := rpcServer.Request(t.Context(), "autoModeSwitch.request", autoModeSwitchRequest{
 				SessionID: session.SessionID, AutoModeRecovery: offer.AutoModeRecovery,
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var result autoModeSwitchResponse
-			if err := json.Unmarshal(response, &result); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(response, &result))
 			if result.Response != AutoModeSwitchResponseYes || !reflect.DeepEqual(<-recoveryCalls, offer) {
 				t.Fatalf("recovery callback lost its context: %s", response)
 			}
@@ -853,12 +811,8 @@ func TestAutoModeRecoveryRejectedCloudCreateDeletesServerAssignedSession(t *test
 					client.transportMux.Unlock()
 				}()
 				replacement, err := client.ResumeSession(t.Context(), "cloud-recovery-rejected", &ResumeSessionOptions{})
-				if err != nil {
-					t.Fatalf("old cleanup fence leaked into new connection: %v", err)
-				}
-				if err := replacement.Disconnect(); err != nil {
-					t.Fatalf("replacement cleanup: %v", err)
-				}
+				requireNoError(t, err, "old cleanup fence leaked into new connection")
+				requireNoError(t, replacement.Disconnect(), "replacement cleanup")
 				client.sessionsMux.Lock()
 				delete(client.sessions, replacement.SessionID)
 				client.sessionsMux.Unlock()
@@ -939,9 +893,7 @@ func TestAutoModeRecoveryCancelledCloudCreateKeepsReuseBehindDeletion(t *testing
 	release()
 	select {
 	case err := <-reused:
-		if err != nil {
-			t.Fatalf("same-ID resume after rollback: %v", err)
-		}
+		requireNoError(t, err, "same-ID resume after rollback")
 	case <-deadline.Done():
 		t.Fatal("same-ID resume did not finish after cloud rollback")
 	}
@@ -1030,9 +982,7 @@ func TestAutoModeRecoveryUnsupportedEnrollmentDoesNotWaitForDetach(t *testing.T)
 						t.Fatalf("pending cleanup lost its callback route: %d sessions", remaining)
 					}
 					release()
-					if err := client.waitForAutoModeRecoveryCleanup(t.Context(), sessionID); err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, client.waitForAutoModeRecoveryCleanup(t.Context(), sessionID))
 					client.sessionsMux.Lock()
 					remaining = len(client.sessions)
 					client.sessionsMux.Unlock()
@@ -1083,9 +1033,7 @@ func TestAutoModeRecoveryRejectedResumePreservesResidentSession(t *testing.T) {
 		func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
 			return AutoModeSwitchResponseYesAlways, nil
 		})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	server.SetRequestHandler("session.resume", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 		return nil, &jsonrpc2.Error{Code: -32000, Message: "resume rejected"}
 	})
@@ -1112,13 +1060,9 @@ func TestAutoModeRecoveryRejectedResumePreservesResidentSession(t *testing.T) {
 	reply, err := server.Request(ctx, "autoModeSwitch.request", autoModeSwitchRequest{
 		SessionID: resident.SessionID, ErrorCode: ptr("user_weekly_rate_limited"),
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	var response autoModeSwitchResponse
-	if err := json.Unmarshal(reply, &response); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(reply, &response))
 	if response.Response != AutoModeSwitchResponseYesAlways {
 		t.Fatalf("resident handler lost after rejection: %s", reply)
 	}
@@ -1138,9 +1082,7 @@ func TestAutoModeRecoveryAbbreviatedResumeOwnership(t *testing.T) {
 						return AutoModeSwitchResponseYesAlways, nil
 					}},
 					})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					t.Cleanup(previous.stopEventProcessing)
 				}
 				server.SetRequestHandler("session.resume", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -1256,9 +1198,7 @@ func TestResumeUUIDPrefixCallbackOwnership(t *testing.T) {
 						return AutoModeSwitchResponseYesAlways, nil
 					}},
 					})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					t.Cleanup(previous.stopEventProcessing)
 				}
 				checkCallback := func(expected string) {
@@ -1332,9 +1272,7 @@ func TestResumeUUIDPrefixCallbackOwnership(t *testing.T) {
 					"ambiguous": "no unique session",
 				}[outcome]
 				if outcome == "accepted" {
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					if session.SessionID != canonicalID {
 						t.Errorf("returned alias identity: %q", session.SessionID)
 					}
@@ -1426,9 +1364,7 @@ func TestResumeSessionPrefixLookupGuard(t *testing.T) {
 				return AutoModeSwitchResponseNo, nil
 			}},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			t.Cleanup(session.stopEventProcessing)
 			if session.SessionID != expectedID || lookups.Load() != expectedLookups {
 				t.Errorf("session ID=%q, lookups=%d; expected ID=%q, lookups=%d",
@@ -1450,9 +1386,7 @@ func TestExactHexResumeSkipsHostLookup(t *testing.T) {
 					return AutoModeSwitchResponseYesAlways, nil
 				}},
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				t.Cleanup(previous.stopEventProcessing)
 			}
 			server.SetRequestHandler("sessions.findByPrefix", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -1488,9 +1422,7 @@ func TestExactHexResumeSkipsHostLookup(t *testing.T) {
 			} else {
 				session, err = client.ResumeSession(t.Context(), "abcdef0", config)
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			t.Cleanup(session.stopEventProcessing)
 			if session.SessionID != "abcdef0" {
 				t.Errorf("resume ID: %q", session.SessionID)
@@ -1572,9 +1504,7 @@ func TestResumePrefixLookupCancellationReleasesCanonicalAdmission(t *testing.T) 
 	}
 	select {
 	case session := <-created:
-		if err := <-createErrors; err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, <-createErrors)
 		t.Cleanup(session.stopEventProcessing)
 		client.sessionsMux.Lock()
 		current, alias := client.sessions[canonicalID], client.sessions["abcdef12"]
@@ -1653,12 +1583,8 @@ func TestAutoModeRecoveryAbbreviatedResumeFencesCanonicalInitialization(t *testi
 		}
 	}
 	release()
-	if err := <-resumed; err != nil {
-		t.Fatal(err)
-	}
-	if err := <-reused; err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, <-resumed)
+	requireNoError(t, <-reused)
 }
 
 func TestAutoModeRecoveryInFlightAliasCannotBeDetached(t *testing.T) {
@@ -1773,9 +1699,7 @@ func TestAutoModeRecoveryInFlightAliasCannotBeDetached(t *testing.T) {
 			}
 			release()
 			session := <-ordinaryResult
-			if err := <-ordinaryError; err != nil {
-				t.Fatalf("ordinary alias resume failed: %v", err)
-			}
+			requireNoError(t, <-ordinaryError, "ordinary alias resume failed")
 			t.Cleanup(session.stopEventProcessing)
 			if recoveryFirst || !secondAccepted {
 				recoveryErr = <-recoveryResult
@@ -1804,9 +1728,7 @@ func TestAutoModeRecoveryPendingConsentAllowsIndependentSessionOperation(t *test
 				return AutoModeSwitchResponseNo, nil
 			}},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			t.Cleanup(session.stopEventProcessing)
 			callbackDone := make(chan error, 1)
 			go func() {
@@ -1816,17 +1738,13 @@ func TestAutoModeRecoveryPendingConsentAllowsIndependentSessionOperation(t *test
 			<-entered
 			if action == "resume" {
 				replacement, err := client.ResumeSession(t.Context(), session.SessionID, &ResumeSessionOptions{})
-				if err != nil {
-					t.Fatalf("independent resume could not invalidate pending consent: %v", err)
-				}
+				requireNoError(t, err, "independent resume could not invalidate pending consent")
 				t.Cleanup(replacement.stopEventProcessing)
 			} else if err := client.DeleteSession(t.Context(), session.SessionID); err != nil {
 				t.Fatalf("independent deletion could not invalidate pending consent: %v", err)
 			}
 			unblock()
-			if err := <-callbackDone; err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, <-callbackDone)
 		})
 	}
 }
@@ -1846,9 +1764,7 @@ func TestAutoModeRecoverySuccessfulResumeKeepsAcceptedOwnerWithoutAcknowledgment
 				return GitHubTokenResult(&GitHubToken{AccessToken: "resident-token"}), nil
 			}},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			t.Cleanup(resident.stopEventProcessing)
 			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 				var input map[string]any
@@ -1896,13 +1812,9 @@ func TestAutoModeRecoverySuccessfulResumeKeepsAcceptedOwnerWithoutAcknowledgment
 			reply, err := server.Request(t.Context(), "autoModeSwitch.request", autoModeSwitchRequest{
 				SessionID: resident.SessionID, ErrorCode: ptr("user_weekly_rate_limited"),
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var response autoModeSwitchResponse
-			if err := json.Unmarshal(reply, &response); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(reply, &response))
 			if response.Response != AutoModeSwitchResponseNo {
 				t.Fatalf("accepted resume callback was lost: %s", reply)
 			}
@@ -1913,15 +1825,11 @@ func TestAutoModeRecoverySuccessfulResumeKeepsAcceptedOwnerWithoutAcknowledgment
 				RegistrationID: resumedRegistration, Host: "github.example.com", SessionID: &resident.SessionID,
 				Reason: rpc.GitHubTokenAcquireReasonRefresh,
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var acquired struct {
 				AccessToken string `json:"accessToken"`
 			}
-			if err := json.Unmarshal(token, &acquired); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(token, &acquired))
 			if acquired.AccessToken != "resumed-token" {
 				t.Fatalf("accepted provider was lost: %s", token)
 			}
@@ -1930,9 +1838,7 @@ func TestAutoModeRecoverySuccessfulResumeKeepsAcceptedOwnerWithoutAcknowledgment
 			}); err == nil {
 				t.Fatal("replaced provider registration was not released")
 			}
-			if err := current.Disconnect(); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, current.Disconnect())
 			if _, err := server.Request(t.Context(), "gitHubToken.getToken", &rpc.GitHubTokenAcquireRequest{
 				RegistrationID: resumedRegistration, Host: "github.example.com", Reason: rpc.GitHubTokenAcquireReasonRefresh,
 			}); err == nil {
@@ -2001,9 +1907,7 @@ func TestAutoModeRecoveryCancelledEnrollmentKeepsCallbacksUntilCleanupSettles(t 
 			waitCtx, stopWaiting := context.WithTimeout(t.Context(), 5*time.Second)
 			defer stopWaiting()
 			response, err := server.Request(waitCtx, "autoModeSwitch.request", autoModeSwitchRequest{SessionID: sessionID})
-			if err != nil {
-				t.Fatalf("callback during owned cleanup failed: %v", err)
-			}
+			requireNoError(t, err, "callback during owned cleanup failed")
 			var reply autoModeSwitchResponse
 			if err := json.Unmarshal(response, &reply); err != nil || reply.Response != AutoModeSwitchResponseYesAlways {
 				t.Fatalf("cleanup lost original callback: %s (%v)", response, err)
@@ -2041,9 +1945,7 @@ func TestAutoModeRecoveryCancelledEnrollmentStillAttemptsDetach(t *testing.T) {
 		func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
 			return AutoModeSwitchResponseNo, nil
 		})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	detached := make(chan struct{}, 1)
 	server.SetRequestHandler("session.detach", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 		detached <- struct{}{}
@@ -2060,9 +1962,7 @@ func TestAutoModeRecoveryCancelledEnrollmentStillAttemptsDetach(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("caller cancellation prevented the cleanup detach from being sent")
 	}
-	if err := client.waitForAutoModeRecoveryCleanup(t.Context(), session.SessionID); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.waitForAutoModeRecoveryCleanup(t.Context(), session.SessionID))
 	select {
 	case <-session.eventDone:
 	default:
@@ -2190,9 +2090,7 @@ func TestAutoModeRecoveryCleanupFencesPublicDeletion(t *testing.T) {
 		t.Fatalf("fenced deletion sent %d RPCs", deletes.Load())
 	}
 	delete(client.autoModeRecoveryCleanups[client.client], "session-1")
-	if err := client.DeleteSession(t.Context(), "session-1"); err != nil {
-		t.Fatalf("deletion after completed cleanup: %v", err)
-	}
+	requireNoError(t, client.DeleteSession(t.Context(), "session-1"), "deletion after completed cleanup")
 	if deletes.Load() != 1 {
 		t.Fatalf("unfenced deletion sent %d RPCs", deletes.Load())
 	}
@@ -2216,9 +2114,7 @@ func TestAutoModeRecoveryCleanupFenceDuringStart(t *testing.T) {
 	for _, operation := range operations {
 		t.Run(operation.name, func(t *testing.T) {
 			listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			t.Cleanup(func() { listener.Close() })
 			client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port}})
 			t.Cleanup(client.ForceStop)
@@ -2226,9 +2122,7 @@ func TestAutoModeRecoveryCleanupFenceDuringStart(t *testing.T) {
 			defer cancelStart()
 			started := make(chan error, 1)
 			go func() { started <- client.Start(startCtx) }()
-			if err := listener.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, listener.SetDeadline(time.Now().Add(10*time.Second)))
 			conn, err := listener.Accept()
 			if err != nil {
 				t.Fatal("client did not connect:", err)
@@ -2342,12 +2236,8 @@ func TestAutoModeRecoveryCleanupFencesSameIDReuse(t *testing.T) {
 				t.Fatal("same-ID reuse published a replacement before the rejected attachment finished detaching")
 			}
 			replacement, err := reuse(t.Context())
-			if err != nil {
-				t.Fatalf("same-ID reuse failed after cleanup: %v", err)
-			}
-			if err := replacement.Disconnect(); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err, "same-ID reuse failed after cleanup")
+			requireNoError(t, replacement.Disconnect())
 		})
 	}
 }
@@ -2394,9 +2284,7 @@ func TestRejectedRecoveryCleanupHookRejectsSameIDResume(t *testing.T) {
 		return []byte(`{"success":true}`), nil
 	})
 	replacement, err := client.ResumeSession(t.Context(), "cleanup-hook", &ResumeSessionOptions{})
-	if err != nil {
-		t.Fatalf("callback scope survived cleanup settlement: %v", err)
-	}
+	requireNoError(t, err, "callback scope survived cleanup settlement")
 	replacement.stopEventProcessing()
 }
 
@@ -2438,9 +2326,7 @@ func TestSessionFSCallbackRejectsSameIDInitialization(t *testing.T) {
 				return []byte(`{"sessionId":"reentry"}`), nil
 			})
 			session, err := client.CreateSession(t.Context(), config)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer session.stopEventProcessing()
 			if err := <-nested; err == nil || !strings.Contains(err.Error(), "active session callback") {
 				t.Fatalf("expected prompt callback admission error, got %v", err)
@@ -2463,9 +2349,7 @@ func TestSessionFSCallbackAdmissionIsScopedAndCounted(t *testing.T) {
 		}}
 	}
 	session, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "active", State: SessionStateOptions{CreateSessionFSProvider: factory}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	defer session.stopEventProcessing()
 	results := make(chan error, 2)
 	for range 2 {
@@ -2518,23 +2402,15 @@ func TestSessionFSCallbackAdmissionIsScopedAndCounted(t *testing.T) {
 			}
 		}
 		other, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "other", State: SessionStateOptions{CreateSessionFSProvider: factory}})
-		if err != nil {
-			t.Fatalf("unrelated initialization failed: %v", err)
-		}
+		requireNoError(t, err, "unrelated initialization failed")
 		other.stopEventProcessing()
 		release <- struct{}{}
-		if err := <-results; err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, <-results)
 	}
 	unblockInitialization()
-	if err := <-initialized; err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, <-initialized)
 	resumed, err := client.ResumeSession(t.Context(), "active", &ResumeSessionOptions{State: SessionStateOptions{CreateSessionFSProvider: factory}})
-	if err != nil {
-		t.Fatalf("initialization after callbacks failed: %v", err)
-	}
+	requireNoError(t, err, "initialization after callbacks failed")
 	defer resumed.stopEventProcessing()
 }
 
@@ -2567,9 +2443,7 @@ func TestCanonicalSessionFSCallbackRejectsWaitOnItsAliasPermit(t *testing.T) {
 		}}
 	}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	defer session.stopEventProcessing()
 	if err := <-nested; err == nil || !strings.Contains(err.Error(), "active session callback") {
 		t.Fatalf("canonical callback waited on its own prefix permit: %v", err)
@@ -2629,9 +2503,7 @@ func TestSessionFSFactoryRejectsSameIDDeletion(t *testing.T) {
 			if got := <-deletions; got != "unrelated" {
 				t.Fatalf("factory deletion reached runtime: %s", got)
 			}
-			if err := client.DeleteSession(t.Context(), "factory"); err != nil {
-				t.Fatalf("factory callback scope survived setup completion: %v", err)
-			}
+			requireNoError(t, client.DeleteSession(t.Context(), "factory"), "factory callback scope survived setup completion")
 			if got := <-deletions; got != "factory" {
 				t.Fatalf("post-factory deletion = %s", got)
 			}
@@ -2640,9 +2512,7 @@ func TestSessionFSFactoryRejectsSameIDDeletion(t *testing.T) {
 				return reentrySessionFSProvider{}
 			}},
 			})
-			if err != nil {
-				t.Fatalf("initialization after factory completion: %v", err)
-			}
+			requireNoError(t, err, "initialization after factory completion")
 			replacement.stopEventProcessing()
 		})
 	}
@@ -2703,16 +2573,12 @@ func TestSessionFSInitializationStillSerializesOutsideCallbacks(t *testing.T) {
 	default:
 	}
 	other, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "other", State: SessionStateOptions{CreateSessionFSProvider: factory}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	other.stopEventProcessing()
 	release <- struct{}{}
 	<-entered
 	release <- struct{}{}
 	for range 2 {
-		if err := <-results; err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, <-results)
 	}
 }

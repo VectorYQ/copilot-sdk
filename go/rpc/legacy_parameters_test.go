@@ -73,17 +73,13 @@ func TestRepoSettingsProbeOptionsPreserveResponse(t *testing.T) {
 	enabled := true
 	options := UserSettingsLoadRepoOptions{RepoRoot: "/repo", HookSourcesOnly: &enabled}
 	result, err := NewInternalServerRPC(client).User.Settings().LoadRepoWithOptions(t.Context(), &options)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	if result.HookSources == nil || !result.HookSources.HasInlineHooks ||
 		!reflect.DeepEqual(result.HookSources.Directories, []string{"/repo/.github/hooks"}) {
 		t.Fatalf("hook sources = %#v", result.HookSources)
 	}
 	var request map[string]any
-	if err := json.Unmarshal(<-requests, &request); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(<-requests, &request))
 	if want := map[string]any{"repoRoot": "/repo", "hookSourcesOnly": true}; !reflect.DeepEqual(request, want) {
 		t.Fatalf("probe request = %v, want %v", request, want)
 	}
@@ -92,13 +88,9 @@ func TestRepoSettingsProbeOptionsPreserveResponse(t *testing.T) {
 	}
 
 	var details UserSettingsLoadRepoResultDetails
-	if err := json.Unmarshal([]byte(`{"settings":{"counter":9007199254740993}}`), &details); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"settings":{"counter":9007199254740993}}`), &details))
 	encoded, err := json.Marshal(details)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	if want := `{"settings":{"counter":9007199254740993}}`; string(encoded) != want {
 		t.Fatalf("settings detail = %s, want %s", encoded, want)
 	}
@@ -111,9 +103,7 @@ func TestExternalToolDefinitionPreservesMetadata(t *testing.T) {
 		Metadata:    map[string]any{"custom": "kept"},
 	}
 	data, err := json.Marshal(definition)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	if want := `{"description":"Description","metadata":{"custom":"kept"},"name":"lookup"}`; string(data) != want {
 		t.Fatalf("definition = %s, want %s", data, want)
 	}
@@ -154,12 +144,8 @@ func TestMCPConfigOptionsUseSelectedRoot(t *testing.T) {
 	emptyRoot := ""
 	var nullAdd MCPConfigAddOptions
 	var nullRemove MCPConfigRemoveOptions
-	if err := json.Unmarshal([]byte(`{"config":{"command":"echo"},"configDir":null,"name":"legacy"}`), &nullAdd); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(`{"configDir":null,"name":"legacy"}`), &nullRemove); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"config":{"command":"echo"},"configDir":null,"name":"legacy"}`), &nullAdd))
+	RequireNoError(t, json.Unmarshal([]byte(`{"configDir":null,"name":"legacy"}`), &nullRemove))
 	if nullAdd.ConfigDir != nil || nullRemove.ConfigDir != nil {
 		t.Fatal("null configDir must select the default root")
 	}
@@ -203,9 +189,7 @@ func TestMCPConfigOptionsUseSelectedRoot(t *testing.T) {
 	for _, want := range wantRequests {
 		raw := receiveWireParams(t, ctx, requests)
 		var actual map[string]any
-		if err := json.Unmarshal(raw, &actual); err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, json.Unmarshal(raw, &actual))
 		if !reflect.DeepEqual(actual, want) {
 			t.Fatalf("MCP options = %v, want %v", actual, want)
 		}
@@ -240,9 +224,7 @@ func TestMCPConfigOptionalRequestsUseObjectParams(t *testing.T) {
 			}
 			client, requests, stop := startWireRecorder(1, response, test.method)
 			defer stop()
-			if err := test.call(t.Context(), NewInternalServerRPC(client).MCP.Config()); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, test.call(t.Context(), NewInternalServerRPC(client).MCP.Config()))
 			if got := <-requests; string(got) != test.want {
 				t.Fatalf("wire params = %s, want %s", got, test.want)
 			}
@@ -270,17 +252,13 @@ func TestPermissionRequiredOptionsOnWire(t *testing.T) {
 				} else {
 					result, err = api.SetRequired(ctx, &PermissionsSetRequiredRequest{Required: required})
 				}
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				if result == nil || !result.Success {
 					t.Fatalf("permission requirement result = %#v", result)
 				}
 				raw := receiveWireParams(t, ctx, requests)
 				var actual map[string]any
-				if err := json.Unmarshal(raw, &actual); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(raw, &actual))
 				if !reflect.DeepEqual(actual, expected) {
 					t.Fatalf("permission requirement = %v, want %v", actual, expected)
 				}
@@ -313,9 +291,7 @@ func TestSessionInfoDecodesWithInternalReasoningMetadata(t *testing.T) {
 			"responsesReasoning":{"model":"gpt-6-astra","initialEffort":"low","effort":"high"}
 		}
 	}`), &event)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	data, ok := event.Data.(*SessionInfoData)
 	if !ok || data.InfoType != "reasoning_effort" || data.Message != "Reasoning effort changed" ||
 		data.Tip == nil || *data.Tip != "a tip" || data.URL == nil || *data.URL != "https://example.com" ||
@@ -355,14 +331,10 @@ func TestAuthenticateBeginOptionsOnWire(t *testing.T) {
 				expected["host"] = "example.ghe.com"
 				expected["method"] = "device-code"
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			raw := receiveWireParams(t, ctx, requests)
 			var actual map[string]any
-			if err := json.Unmarshal(raw, &actual); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &actual))
 			if !reflect.DeepEqual(actual, expected) {
 				t.Fatalf("login request = %v, want %v", actual, expected)
 			}
@@ -397,17 +369,13 @@ func TestPluginsListOnWire(t *testing.T) {
 			default:
 				result, err = api.List(ctx, nil)
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if result == nil || result.Plugins == nil || len(result.Plugins) != 0 {
 				t.Fatalf("plugin listing result = %#v", result)
 			}
 			raw := receiveWireParams(t, ctx, requests)
 			var actual map[string]any
-			if err := json.Unmarshal(raw, &actual); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &actual))
 			if !reflect.DeepEqual(actual, expected) {
 				t.Fatalf("plugin listing params = %s, want %v", raw, expected)
 			}

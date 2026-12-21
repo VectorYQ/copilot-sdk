@@ -43,16 +43,12 @@ func TestAskUserE2E(t *testing.T) {
 			}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Ask me to choose between 'Option A' and 'Option B' using the ask_user tool. Wait for my response before continuing.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		defer mu.Unlock()
@@ -96,16 +92,12 @@ func TestAskUserE2E(t *testing.T) {
 			}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the ask_user tool to ask me to pick between exactly two options: 'Red' and 'Blue'. These should be provided as choices. Wait for my answer.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		defer mu.Unlock()
@@ -145,16 +137,12 @@ func TestAskUserE2E(t *testing.T) {
 			}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		response, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Ask me a question using ask_user and then include my answer in your response. The question should be 'What is your favorite color?'",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		defer mu.Unlock()

@@ -10,15 +10,11 @@ func TestSandboxProxyCaTrustCertificateHostLists(t *testing.T) {
 	for _, hosts := range [][]string{nil, {"example.test"}} {
 		request := SandboxProxyCaTrustCertificateRequest{AllowHosts: hosts}
 		data, err := json.Marshal(request)
-		if err != nil {
-			t.Fatalf("marshal certificate trust request: %v", err)
-		}
+		RequireNoError(t, err, "marshal certificate trust request")
 		var wire struct {
 			AllowHosts json.RawMessage `json:"allowHosts"`
 		}
-		if err := json.Unmarshal(data, &wire); err != nil {
-			t.Fatalf("decode certificate trust request: %v", err)
-		}
+		RequireNoError(t, json.Unmarshal(data, &wire), "decode certificate trust request")
 		expected := []byte(`[]`)
 		if len(hosts) > 0 {
 			expected = []byte(`["example.test"]`)
@@ -37,33 +33,23 @@ func TestSandboxConfigAllowBypassJSON(t *testing.T) {
 	configured := SandboxConfig{Enabled: true, AllowBypass: &allowBypass}
 
 	data, err := json.Marshal(configured)
-	if err != nil {
-		t.Fatalf("marshal configured sandbox: %v", err)
-	}
+	RequireNoError(t, err, "marshal configured sandbox")
 	var wire map[string]any
-	if err := json.Unmarshal(data, &wire); err != nil {
-		t.Fatalf("unmarshal configured sandbox: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal(data, &wire), "unmarshal configured sandbox")
 	if got := wire["allowBypass"]; got != true {
 		t.Fatalf("allowBypass = %v, want true", got)
 	}
 
 	var roundTripped SandboxConfig
-	if err := json.Unmarshal(data, &roundTripped); err != nil {
-		t.Fatalf("round-trip configured sandbox: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal(data, &roundTripped), "round-trip configured sandbox")
 	if roundTripped.AllowBypass == nil || !*roundTripped.AllowBypass {
 		t.Fatal("round-tripped allowBypass = nil or false, want true")
 	}
 
 	data, err = json.Marshal(SandboxConfig{Enabled: true})
-	if err != nil {
-		t.Fatalf("marshal sandbox without bypass: %v", err)
-	}
+	RequireNoError(t, err, "marshal sandbox without bypass")
 	wire = make(map[string]any)
-	if err := json.Unmarshal(data, &wire); err != nil {
-		t.Fatalf("unmarshal sandbox without bypass: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal(data, &wire), "unmarshal sandbox without bypass")
 	if _, ok := wire["allowBypass"]; ok {
 		t.Fatal("allowBypass was serialized when absent")
 	}

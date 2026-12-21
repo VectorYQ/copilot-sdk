@@ -41,22 +41,16 @@ func TestHooksE2E(t *testing.T) {
 			},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		testFile := filepath.Join(ctx.WorkDir, "both.txt")
 		err = os.WriteFile(testFile, []byte("Testing both hooks!"), 0644)
-		if err != nil {
-			t.Fatalf("Failed to write test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to write test file")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Read the contents of both.txt",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		defer mu.Unlock()
@@ -117,24 +111,18 @@ func TestHooksE2E(t *testing.T) {
 			},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Create a file
 		originalContent := "Original content that should not be modified"
 		testFile := filepath.Join(ctx.WorkDir, "protected.txt")
 		err = os.WriteFile(testFile, []byte(originalContent), 0644)
-		if err != nil {
-			t.Fatalf("Failed to write test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to write test file")
 
 		response, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Edit protected.txt and replace 'Original' with 'Modified'",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		defer mu.Unlock()

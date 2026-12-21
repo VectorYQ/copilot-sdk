@@ -29,9 +29,7 @@ func TestSession_SubagentStartHook(t *testing.T) {
 
 	raw := json.RawMessage(`{"sessionId":"parent-session","timestamp":1700000000123,"cwd":"C:\\work","transcriptPath":"C:\\transcript.jsonl","agentName":"explore","agentDisplayName":"Explore Agent","agentDescription":"Find files"}`)
 	output, err := session.handleHooksInvoke("subagentStart", raw)
-	if err != nil {
-		t.Fatalf("subagentStart dispatch failed: %v", err)
-	}
+	requireNoError(t, err, "subagentStart dispatch failed")
 	if captured.SessionID != "parent-session" || !captured.Timestamp.Equal(time.UnixMilli(1700000000123)) ||
 		captured.WorkingDirectory != `C:\work` || captured.TranscriptPath != `C:\transcript.jsonl` ||
 		captured.AgentName != "explore" || captured.AgentDisplayName != "Explore Agent" ||
@@ -84,9 +82,7 @@ func TestSession_SubagentStopHook(t *testing.T) {
 			})
 
 			output, err := session.handleHooksInvoke("subagentStop", raw)
-			if err != nil {
-				t.Fatalf("subagentStop dispatch failed: %v", err)
-			}
+			requireNoError(t, err, "subagentStop dispatch failed")
 			if captured.SessionID != "parent-session" || !captured.Timestamp.Equal(time.UnixMilli(1700000000456)) ||
 				captured.WorkingDirectory != `C:\work` || captured.TranscriptPath != `C:\transcript.jsonl` ||
 				captured.AgentID != "read-file" || captured.AgentType != "explore" ||
@@ -117,9 +113,7 @@ func assertHookJSON(t *testing.T, value any, expected json.RawMessage) {
 	if err := json.Unmarshal(gotJSON, &got); err != nil {
 		t.Fatalf("decode marshaled %T: %v", value, err)
 	}
-	if err := json.Unmarshal(expected, &want); err != nil {
-		t.Fatalf("decode expected JSON: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(expected, &want), "decode expected JSON")
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("JSON for %T = %s, want %s", value, gotJSON, expected)
 	}

@@ -28,13 +28,9 @@ func TestProgrammaticToolCallEventRoundTrip(t *testing.T) {
 					"type": eventType, "data": data, "checkpoint": true,
 					"id": "event-1", "timestamp": "2026-01-01T00:00:00Z", "parentId": nil,
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				var event SessionEvent
-				if err := json.Unmarshal(wire, &event); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(wire, &event))
 				payload := event.Data
 				var parentID *string
 				switch eventType {
@@ -68,15 +64,11 @@ func TestProgrammaticToolCallEventRoundTrip(t *testing.T) {
 					t.Fatalf("lost event type or checkpoint: %#v", event)
 				}
 				encoded, err := json.Marshal(event)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				var envelope struct {
 					Data map[string]any `json:"data"`
 				}
-				if err := json.Unmarshal(encoded, &envelope); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(encoded, &envelope))
 				parent, present := envelope.Data["programToolCallId"]
 				if parent != programID || present != (programID != nil) {
 					t.Fatalf("ownership did not round-trip: %s", encoded)

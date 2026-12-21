@@ -22,17 +22,13 @@ func TestSettingsLoadForEditUsesDefaultAndScopedConfigDirectories(t *testing.T) 
 		configDir: `{"theme":"dim"}`,
 		scopedDir: `{"theme":"light"}`,
 	} {
-		if err := os.WriteFile(filepath.Join(directory, "settings.json"), []byte(contents), 0600); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, os.WriteFile(filepath.Join(directory, "settings.json"), []byte(contents), 0600))
 	}
 	client := NewClient(&ClientOptions{
 		Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: findCLIPathForTest(t), BaseDirectory: configDir},
 	})
 	t.Cleanup(func() { client.ForceStop() })
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(t.Context()))
 	for _, test := range []struct {
 		name   string
 		params *rpc.UserSettingsLoadForConfigDirRequest
@@ -44,9 +40,7 @@ func TestSettingsLoadForEditUsesDefaultAndScopedConfigDirectories(t *testing.T) 
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			result, err := client.internalRPC.User.Settings().LoadForEdit(t.Context(), test.params)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			settings, ok := result.Settings.(map[string]any)
 			if result.Status != "ok" || !ok || settings["theme"] != test.theme {
 				t.Fatalf("loadForEdit = %#v, want status ok and theme %q", result, test.theme)
@@ -62,9 +56,7 @@ func TestSettingsReadValuesSupportExactConditionalUpdate(t *testing.T) {
 		Mode: ModeCodingAgent, Runtime: InProcessConnection{BaseDirectory: t.TempDir()},
 	})
 	t.Cleanup(func() { client.ForceStop() })
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(t.Context()))
 	settings := client.internalRPC.User.Settings()
 	for _, source := range []string{"loadForEdit", "update conflict result", "caller supplied values", "caller typed maps", "caller typed slices", "caller structs", "normalized caller values", "loaded repository values", "redacted caller values"} {
 		for _, test := range []struct {
@@ -91,16 +83,12 @@ func TestSettingsReadValuesSupportExactConditionalUpdate(t *testing.T) {
 					}
 				}
 				original := fmt.Sprintf(`{"extensions":{"revision":%s,"enabled":false}}`, shape(test.original))
-				if err := os.WriteFile(path, []byte(original), 0600); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, os.WriteFile(path, []byte(original), 0600))
 				var before map[string]any
 				switch source {
 				case "loadForEdit":
 					result, err := settings.LoadForEdit(t.Context(), &rpc.UserSettingsLoadForConfigDirRequest{ConfigDir: &configDir})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					if result.Status != "ok" {
 						t.Fatalf("loadForEdit status = %q, want ok", result.Status)
 					}
@@ -110,9 +98,7 @@ func TestSettingsReadValuesSupportExactConditionalUpdate(t *testing.T) {
 						ConfigDir: &configDir, Key: "extensions", Value: map[string]any{"enabled": false},
 						IfFieldsMatch: map[string]any{"revision": json.Number("9007199254740991")},
 					})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					if result.Applied == nil || *result.Applied {
 						t.Fatalf("the stale condition must fail: %#v", result)
 					}
@@ -121,9 +107,7 @@ func TestSettingsReadValuesSupportExactConditionalUpdate(t *testing.T) {
 					var revision any = json.Number(test.original)
 					if strings.ContainsAny(test.original, ".eE") {
 						number, err := strconv.ParseFloat(test.original, 64)
-						if err != nil {
-							t.Fatal(err)
-						}
+						requireNoError(t, err)
 						revision = number
 					}
 					switch source {
@@ -156,64 +140,46 @@ func TestSettingsReadValuesSupportExactConditionalUpdate(t *testing.T) {
 					normalized, err := settings.Normalize(t.Context(), &rpc.UserSettingsNormalizeRequest{
 						Settings: map[string]any{"extensions": before},
 					})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					before = normalized.Settings.(map[string]any)["extensions"].(map[string]any)
 				}
 				document := map[string]any{"extensions": before}
 				callerDocument, err := json.Marshal(document)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				switch source {
 				case "loaded repository values":
 					result, err := settings.LoadAndMergeRepo(t.Context(), &rpc.UserSettingsLoadAndMergeRepoRequest{
 						RepoRoot: t.TempDir(), UserSettings: document,
 					})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					before = result.Settings["extensions"].(map[string]any)
 				case "redacted caller values":
 					result, err := client.internalRPC.Settings.RedactValueForDisplay(t.Context(), &rpc.SettingsRedactValueForDisplayRequest{
 						BasePath: []string{"extensions"}, Value: before,
 					})
-					if err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, err)
 					before = result.Value.(map[string]any)
 				}
 				afterTransformation, err := json.Marshal(document)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if string(afterTransformation) != string(callerDocument) {
 					t.Fatalf("caller settings changed: got %s, want %s", afterTransformation, callerDocument)
 				}
 				originalConditions, err := json.Marshal(before)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				wantUnchanged := original
 				concurrentChange := test.original != test.current
 				if concurrentChange {
 					wantUnchanged = fmt.Sprintf(`{"extensions":{"revision":%s,"enabled":false}}`, shape(test.current))
-					if err := os.WriteFile(path, []byte(wantUnchanged), 0600); err != nil {
-						t.Fatal(err)
-					}
+					requireNoError(t, os.WriteFile(path, []byte(wantUnchanged), 0600))
 				}
 				result, err := settings.Update(t.Context(), &rpc.UserSettingsUpdateRequest{
 					ConfigDir: &configDir, Key: "extensions", IfFieldsMatch: before,
 					Value: map[string]any{"enabled": true},
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				conditionsAfter, err := json.Marshal(before)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if string(conditionsAfter) != string(originalConditions) {
 					t.Fatalf("caller conditions changed: got %s, want %s", conditionsAfter, originalConditions)
 				}
@@ -224,17 +190,13 @@ func TestSettingsReadValuesSupportExactConditionalUpdate(t *testing.T) {
 					t.Errorf("applied = %v, want %v; read values: %#v", *result.Applied, !concurrentChange, before)
 				}
 				stored, err := os.ReadFile(path)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				var storedDocument struct {
 					Extensions struct {
 						Enabled bool `json:"enabled"`
 					} `json:"extensions"`
 				}
-				if err := json.Unmarshal(stored, &storedDocument); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(stored, &storedDocument))
 				if storedDocument.Extensions.Enabled != !concurrentChange {
 					t.Fatalf("stored document = %s; want enabled %v", stored, !concurrentChange)
 				}
@@ -252,9 +214,7 @@ func TestSettingsFloat32ConditionsPreserveJSONPrecision(t *testing.T) {
 		Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: findCLIPathForTest(t), BaseDirectory: t.TempDir()},
 	})
 	t.Cleanup(func() { client.ForceStop() })
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(t.Context()))
 	for _, test := range []struct {
 		number float32
 		source string
@@ -280,60 +240,44 @@ func TestSettingsFloat32ConditionsPreserveJSONPrecision(t *testing.T) {
 					revision = []any{map[string]any{"score": &number}}
 				}
 				encoded, err := json.Marshal(revision)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				before := string(encoded)
 				standard, err := json.Marshal(number)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				source := strings.ReplaceAll(before, string(standard), test.source)
 				expected := strings.ReplaceAll(before, string(standard), test.stored)
 				t.Logf("standard JSON = %s; runtime JSON = %s", before, source)
 				configDir := t.TempDir()
 				path := filepath.Join(configDir, "settings.json")
-				if err := os.WriteFile(path, []byte(`{"extensions":{"revision":`+source+`,"enabled":false}}`), 0600); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, os.WriteFile(path, []byte(`{"extensions":{"revision":`+source+`,"enabled":false}}`), 0600))
 				result, err := client.internalRPC.User.Settings().Update(t.Context(), &rpc.UserSettingsUpdateRequest{
 					ConfigDir: &configDir, Key: "extensions",
 					IfFieldsMatch: map[string]any{"revision": revision},
 					Value:         map[string]any{"enabled": true, "writtenRevision": revision},
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if result.Applied == nil || !*result.Applied {
 					t.Fatalf("the unchanged float32 condition must match: %#v; runtime value %s", result, source)
 				}
 				after, err := json.Marshal(revision)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if string(after) != before {
 					t.Fatalf("caller condition changed: got %s, want %s", after, before)
 				}
 				stored, err := os.ReadFile(path)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				var document struct {
 					Extensions struct {
 						Enabled         bool            `json:"enabled"`
 						WrittenRevision json.RawMessage `json:"writtenRevision"`
 					} `json:"extensions"`
 				}
-				if err := json.Unmarshal(stored, &document); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(stored, &document))
 				if !document.Extensions.Enabled {
 					t.Fatalf("the matched update did not persist: %s", stored)
 				}
 				var written bytes.Buffer
-				if err := json.Compact(&written, document.Extensions.WrittenRevision); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Compact(&written, document.Extensions.WrittenRevision))
 				if written.String() != expected {
 					t.Fatalf("the float32 write changed its JSON value: got %s, want %s", written.String(), expected)
 				}
@@ -348,31 +292,23 @@ func TestSettingsFloat32ConditionsCompareRepresentedIntegers(t *testing.T) {
 		Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: findCLIPathForTest(t), BaseDirectory: t.TempDir()},
 	})
 	t.Cleanup(func() { client.ForceStop() })
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(t.Context()))
 	for _, number := range []float32{0.1, 9.223372e18} {
 		t.Run(fmt.Sprint(number), func(t *testing.T) {
 			configDir := t.TempDir()
 			path := filepath.Join(configDir, "settings.json")
 			promoted := strconv.FormatFloat(float64(number), 'e', -1, 64)
 			original := []byte(`{"extensions":{"revision":` + promoted + `,"enabled":false}}`)
-			if err := os.WriteFile(path, original, 0600); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, os.WriteFile(path, original, 0600))
 			settings := client.internalRPC.User.Settings()
 			conditions := map[string]any{"revision": number}
 			before, err := json.Marshal(conditions)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			result, err := settings.Update(t.Context(), &rpc.UserSettingsUpdateRequest{
 				ConfigDir: &configDir, Key: "extensions", IfFieldsMatch: conditions,
 				Value: map[string]any{"enabled": true},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			wantMatch := number == float32(9.223372e18)
 			if result.Applied == nil {
 				t.Fatal("the conditional update omitted applied")
@@ -382,66 +318,48 @@ func TestSettingsFloat32ConditionsCompareRepresentedIntegers(t *testing.T) {
 			}
 			t.Logf("applied = %v; float32 %v represents %.20g; runtime value %s", *result.Applied, number, float64(number), promoted)
 			after, err := json.Marshal(conditions)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if !bytes.Equal(after, before) || conditions["revision"] != number {
 				t.Fatalf("caller conditions changed: got %s, want %s", after, before)
 			}
 			unchanged, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if !wantMatch && !bytes.Equal(unchanged, original) {
 				t.Fatalf("the rejected float32 condition changed the file: got %s, want %s", unchanged, original)
 			}
-			if err := os.WriteFile(path, original, 0600); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, os.WriteFile(path, original, 0600))
 			result, err = settings.Update(t.Context(), &rpc.UserSettingsUpdateRequest{
 				ConfigDir: &configDir, Key: "extensions", IfFieldsMatch: map[string]any{"revision": float64(number)},
 				Value: map[string]any{"enabled": true},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if result.Applied == nil || !*result.Applied {
 				t.Fatalf("the explicit float64 condition must match: %#v; promoted value %s", result, promoted)
 			}
 			stored, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var document struct {
 				Extensions struct {
 					Enabled bool `json:"enabled"`
 				} `json:"extensions"`
 			}
-			if err := json.Unmarshal(stored, &document); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(stored, &document))
 			if !document.Extensions.Enabled {
 				t.Fatalf("the explicit float64 update did not persist: %s", stored)
 			}
 			if wantMatch {
 				distinct := []byte(`{"extensions":` + string(before) + `}`)
-				if err := os.WriteFile(path, distinct, 0600); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, os.WriteFile(path, distinct, 0600))
 				result, err = settings.Update(t.Context(), &rpc.UserSettingsUpdateRequest{
 					ConfigDir: &configDir, Key: "extensions", IfFieldsMatch: conditions,
 					Value: map[string]any{"enabled": true},
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if result.Applied == nil || *result.Applied {
 					t.Fatalf("the float32 condition must reject the distinct rounded integer: %#v; runtime value %s", result, distinct)
 				}
 				unchanged, err := os.ReadFile(path)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if !bytes.Equal(unchanged, distinct) {
 					t.Fatalf("the rejected condition changed the file: got %s, want %s", unchanged, distinct)
 				}
@@ -473,14 +391,10 @@ func TestSettingsUpdateCallsCustomMarshalersOnce(t *testing.T) {
 		Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: findCLIPathForTest(t), BaseDirectory: t.TempDir()},
 	})
 	t.Cleanup(func() { client.ForceStop() })
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(t.Context()))
 	configDir := t.TempDir()
 	path := filepath.Join(configDir, "settings.json")
-	if err := os.WriteFile(path, []byte(`{"extensions":{"revision":9.223372036854776e18,"enabled":false}}`), 0600); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.WriteFile(path, []byte(`{"extensions":{"revision":9.223372036854776e18,"enabled":false}}`), 0600))
 	condition := &oneShotSettingsJSON{value: "9.223372036854776e18"}
 	value := &oneShotSettingsJSON{value: "true"}
 	key := &oneShotSettingsJSON{value: "score"}
@@ -495,9 +409,7 @@ func TestSettingsUpdateCallsCustomMarshalersOnce(t *testing.T) {
 		},
 		IfFieldsMatch: map[string]any{"revision": condition},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	if result.Applied == nil || !*result.Applied {
 		t.Fatalf("the unchanged custom condition must match: %#v", result)
 	}
@@ -505,9 +417,7 @@ func TestSettingsUpdateCallsCustomMarshalersOnce(t *testing.T) {
 		t.Fatalf("custom marshaler calls = (condition %d, value %d, nested %d, key %d), want (1, 1, 1, 1)", condition.calls, value.calls, nested[0].Value.calls, key.calls)
 	}
 	stored, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	var document struct {
 		Extensions struct {
 			Enabled bool               `json:"enabled"`
@@ -518,9 +428,7 @@ func TestSettingsUpdateCallsCustomMarshalersOnce(t *testing.T) {
 			} `json:"nested"`
 		} `json:"extensions"`
 	}
-	if err := json.Unmarshal(stored, &document); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(stored, &document))
 	if document.Extensions.Keyed["score"] != 9.223372036854776e18 {
 		t.Fatalf("stored custom key = %#v, want the caller's floating-point score", document.Extensions.Keyed)
 	}

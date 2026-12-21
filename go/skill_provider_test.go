@@ -133,9 +133,7 @@ func TestSkillProviderSessionPayloads(t *testing.T) {
 			t.Fatalf("CreateSession failed: %v", err)
 		}
 		var payload map[string]any
-		if err := json.Unmarshal(<-createParams, &payload); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(<-createParams, &payload))
 		if sessionWireGroup(payload, "skills")["enabled"] != false {
 			t.Fatalf("enableSkills = %v, want false", sessionWireGroup(payload, "skills")["enabled"])
 		}
@@ -242,9 +240,7 @@ func TestSkillProviderDispatch(t *testing.T) {
 		t.Fatalf("skillProvider.list failed: %v", rpcErr)
 	}
 	var listResult rpc.SkillProviderListResult
-	if err := json.Unmarshal(listRaw, &listResult); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(listRaw, &listResult))
 	if len(listResult.Skills) != 2 || listResult.Skills[1].Name != "deploy" {
 		t.Fatalf("list result = %+v", listResult)
 	}
@@ -260,9 +256,7 @@ func TestSkillProviderDispatch(t *testing.T) {
 		t.Fatalf("skillProvider.read failed: %v", rpcErr)
 	}
 	var readResult rpc.SkillProviderReadResult
-	if err := json.Unmarshal(readRaw, &readResult); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(readRaw, &readResult))
 	if readResult.Markdown == nil {
 		t.Fatal("markdown = nil, want # deploy")
 	}
@@ -310,9 +304,7 @@ func TestSkillProviderErrorEnvelopes(t *testing.T) {
 			t.Fatalf("read response = %s, want null markdown", raw)
 		}
 		var result rpc.SkillProviderReadResult
-		if err := json.Unmarshal(raw, &result); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(raw, &result))
 		if result.Markdown != nil {
 			t.Fatalf("markdown = %q, want nil", *result.Markdown)
 		}
@@ -420,9 +412,7 @@ func TestSkillProviderTeardown(t *testing.T) {
 	t.Run("disconnect clears provider", func(t *testing.T) {
 		client, server, provider, session := newSkillProviderOpenSession(t, "disconnect-session")
 
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Disconnect failed: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Disconnect failed")
 		rpcErr := requestSkillProviderError(t, server, "skillProvider.list", map[string]any{"sessionId": session.SessionID})
 		assertSkillProviderError(t, rpcErr, "No skill provider for session: disconnect-session")
 		if got := provider.snapshotCalls(); len(got) != 0 {
@@ -437,9 +427,7 @@ func TestSkillProviderTeardown(t *testing.T) {
 			return []byte(`{"success":true}`), nil
 		})
 
-		if err := client.DeleteSession(t.Context(), session.SessionID); err != nil {
-			t.Fatalf("DeleteSession failed: %v", err)
-		}
+		requireNoError(t, client.DeleteSession(t.Context(), session.SessionID), "DeleteSession failed")
 		rpcErr := requestSkillProviderError(t, server, "skillProvider.list", map[string]any{"sessionId": session.SessionID})
 		assertSkillProviderError(t, rpcErr, "No skill provider for session: delete-session")
 		if got := provider.snapshotCalls(); len(got) != 0 {
@@ -511,9 +499,7 @@ func TestSkillProviderResumeRebinding(t *testing.T) {
 		replacement.markdown = map[string]string{"review": "replacement"}
 
 		session, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "rebind-session", Skills: SessionSkillOptions{Provider: original}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		if _, err := client.ResumeSession(t.Context(), session.SessionID, &ResumeSessionOptions{Skills: SessionSkillOptions{Provider: replacement}}); err != nil {
 			t.Fatalf("ResumeSession failed: %v", err)
 		}
@@ -525,9 +511,7 @@ func TestSkillProviderResumeRebinding(t *testing.T) {
 			t.Fatalf("skillProvider.read failed: %v", rpcErr)
 		}
 		var result rpc.SkillProviderReadResult
-		if err := json.Unmarshal(raw, &result); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(raw, &result))
 		if result.Markdown == nil {
 			t.Fatal("markdown = nil, want replacement")
 		}
@@ -603,9 +587,7 @@ func newSkillProviderOpenSession(t *testing.T, sessionID string) (*Client, *json
 	})
 
 	session, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: sessionID, Skills: SessionSkillOptions{Provider: provider}})
-	if err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
+	requireNoError(t, err, "CreateSession failed")
 	return client, server, provider, session
 }
 
@@ -644,9 +626,7 @@ func assertSkillProviderError(t *testing.T, rpcErr *jsonrpc2.Error, wantMessage 
 func assertSkillProviderFlag(t *testing.T, params json.RawMessage, wantPresent bool) {
 	t.Helper()
 	var payload map[string]any
-	if err := json.Unmarshal(params, &payload); err != nil {
-		t.Fatalf("failed to decode request params: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params, &payload), "failed to decode request params")
 	got, present := sessionWireGroup(payload, "skills")["hasProvider"]
 	if !wantPresent {
 		if present {

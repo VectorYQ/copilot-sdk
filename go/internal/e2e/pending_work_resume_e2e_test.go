@@ -51,9 +51,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 			return <-releasePermission, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		sessionID := session1.SessionID
 
 		// Subscribe to the permission.requested event before sending the prompt.
@@ -98,17 +96,13 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 			return &rpc.PermissionDecisionNoResult{}, nil
 		}}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{resumedTool}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		permResult, err := session2.RPC.Permissions.HandlePendingPermissionRequest(t.Context(), &rpc.PermissionDecisionRequest{
 			RequestID: permData.RequestID,
 			Result:    &rpc.PermissionDecisionApproveOnce{},
 		})
-		if err != nil {
-			t.Fatalf("Failed to handle pending permission request: %v", err)
-		}
+		requireNoError(t, err, "Failed to handle pending permission request")
 		if !permResult.Success {
 			t.Fatalf("Expected HandlePendingPermissionRequest to succeed, got %+v", permResult)
 		}
@@ -156,9 +150,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 			opts.Runtime = copilot.TCPConnection{Host: "127.0.0.1", Port: serverPort, ConnectionToken: sharedTCPToken}
 		})
 		session1, err := suspendedClient.CreateSession(t.Context(), &copilot.CreateSessionOptions{Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{originalA, originalB}}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		sessionID := session1.SessionID
 
 		toolEventCh := waitForExternalToolRequests(session1, []string{"pending_lookup_a", "pending_lookup_b"})
@@ -170,9 +162,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 		}
 
 		toolEvents, err := waitForExternalToolResults(t, toolEventCh)
-		if err != nil {
-			t.Fatalf("waiting for external tool requests: %v", err)
-		}
+		requireNoError(t, err, "waiting for external tool requests")
 		if v := <-startedA; v != "alpha" {
 			t.Errorf("Expected pending_lookup_a started with 'alpha', got %q", v)
 		}
@@ -188,9 +178,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 		t.Cleanup(func() { resumedClient.ForceStop() })
 
 		session2, err := resumedClient.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{ContinuePendingWork: copilot.Bool(true), Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		// Resolve B first to verify ordering doesn't matter.
 		resB, err := session2.RPC.Tools.HandlePendingToolCall(t.Context(), &rpc.HandlePendingToolCallRequest{
@@ -257,9 +245,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 				defer suspendedClient.ForceStop()
 			}
 			session1, err := suspendedClient.CreateSession(t.Context(), &copilot.CreateSessionOptions{Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{originalTool}}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-			if err != nil {
-				t.Fatalf("Failed to create session: %v", err)
-			}
+			requireNoError(t, err, "Failed to create session")
 			sessionID := session1.SessionID
 
 			toolEventCh := waitForExternalToolRequests(session1, []string{"resume_external_tool"})
@@ -271,9 +257,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 			}
 
 			toolEvents, err := waitForExternalToolResults(t, toolEventCh)
-			if err != nil {
-				t.Fatalf("waiting for external tool requests: %v", err)
-			}
+			requireNoError(t, err, "waiting for external tool requests")
 			toolEvent := toolEvents["resume_external_tool"]
 
 			if v := <-toolStarted; v != "beta" {
@@ -285,9 +269,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 					useTCP(opts, 0, "")
 				})
 				t.Cleanup(func() { lockObserver.ForceStop() })
-				if err := lockObserver.Start(t.Context()); err != nil {
-					t.Fatalf("Failed to start session lock observer: %v", err)
-				}
+				requireNoError(t, lockObserver.Start(t.Context()), "Failed to start session lock observer")
 
 				waitForRPCCondition(t, "session lock to be held before disconnect", func() (bool, error) {
 					result, err := lockObserver.RPC.Sessions.CheckInUse(
@@ -330,14 +312,10 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 			}
 
 			session2, err := resumedClient.ResumeSession(t.Context(), sessionID, resumeConfig)
-			if err != nil {
-				t.Fatalf("Failed to resume session: %v", err)
-			}
+			requireNoError(t, err, "Failed to resume session")
 
 			messages, err := session2.GetEvents(t.Context())
-			if err != nil {
-				t.Fatalf("GetEvents failed: %v", err)
-			}
+			requireNoError(t, err, "GetEvents failed")
 			var resumeEvent *copilot.SessionResumeData
 			for _, msg := range messages {
 				if msg.Type() == copilot.SessionEventTypeSessionResume {
@@ -365,9 +343,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 				RequestID: toolEvent.RequestID,
 				Result:    rpc.ExternalToolStringResult("EXTERNAL_RESUMED_BETA"),
 			})
-			if err != nil {
-				t.Fatalf("Failed to handle pending tool call: %v", err)
-			}
+			requireNoError(t, err, "Failed to handle pending tool call")
 			if toolResult.Success != scenario.expectedHandleResult {
 				t.Errorf("Expected HandlePendingToolCall Success=%t, got %+v", scenario.expectedHandleResult, toolResult)
 			}
@@ -378,9 +354,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 				followUp, err := session2.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 					Prompt: "Reply with exactly: COLD_RESUMED_FOLLOWUP",
 				})
-				if err != nil {
-					t.Fatalf("Failed to send follow-up turn: %v", err)
-				}
+				requireNoError(t, err, "Failed to send follow-up turn")
 				if assistant, ok := followUp.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(assistant.Content, "COLD_RESUMED_FOLLOWUP") {
 					t.Errorf("Expected follow-up answer to contain 'COLD_RESUMED_FOLLOWUP', got %v", followUp.Data)
 				}
@@ -408,17 +382,13 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 			defer firstClient.ForceStop()
 
 			firstSession, err := firstClient.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-			if err != nil {
-				t.Fatalf("Failed to create first session: %v", err)
-			}
+			requireNoError(t, err, "Failed to create first session")
 			sessionID = firstSession.SessionID
 
 			answer, err := firstSession.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 				Prompt: "Reply with exactly: CONTINUE_PENDING_WORK_TRUE_TURN_ONE",
 			})
-			if err != nil {
-				t.Fatalf("Failed to send first turn: %v", err)
-			}
+			requireNoError(t, err, "Failed to send first turn")
 			if assistant, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(assistant.Content, "CONTINUE_PENDING_WORK_TRUE_TURN_ONE") {
 				t.Errorf("Expected first answer to contain 'CONTINUE_PENDING_WORK_TRUE_TURN_ONE', got %v", answer.Data)
 			}
@@ -432,15 +402,11 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 		t.Cleanup(func() { resumedClient.ForceStop() })
 
 		resumedSession, err := resumedClient.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{ContinuePendingWork: copilot.Bool(true), Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		// Verify resume event reflects ContinuePendingWork=true and SessionWasActive=false (cold resume)
 		messages, err := resumedSession.GetEvents(t.Context())
-		if err != nil {
-			t.Fatalf("GetEvents failed: %v", err)
-		}
+		requireNoError(t, err, "GetEvents failed")
 		var resumeEvent *copilot.SessionResumeData
 		for _, msg := range messages {
 			if msg.Type() == copilot.SessionEventTypeSessionResume {
@@ -464,9 +430,7 @@ func TestPendingWorkResumeE2E(t *testing.T) {
 		followUp, err := resumedSession.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Reply with exactly: CONTINUE_PENDING_WORK_TRUE_TURN_TWO",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send follow-up turn: %v", err)
-		}
+		requireNoError(t, err, "Failed to send follow-up turn")
 		if assistant, ok := followUp.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(assistant.Content, "CONTINUE_PENDING_WORK_TRUE_TURN_TWO") {
 			t.Errorf("Expected follow-up answer to contain 'CONTINUE_PENDING_WORK_TRUE_TURN_TWO', got %v", followUp.Data)
 		}
@@ -504,9 +468,7 @@ func startTCPServer(t *testing.T, ctx *testharness.TestContext) (*testharness.Cl
 	// Trigger connection so we can read the port. CreateSession+Disconnect is the
 	// established pattern (see multi_client_test.go).
 	initSession, err := server.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatalf("Failed to start TCP server client: %v", err)
-	}
+	requireNoError(t, err, "Failed to start TCP server client")
 	initSession.Disconnect()
 	return server, serverRuntimePort(t, server)
 }

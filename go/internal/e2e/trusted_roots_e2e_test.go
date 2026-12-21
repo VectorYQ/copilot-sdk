@@ -22,9 +22,7 @@ func TestTrustedRootsPublicCreate(t *testing.T) {
 	})
 
 	root := filepath.Join(ctx.WorkDir, "trusted-root")
-	if err := os.Mkdir(root, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.Mkdir(root, 0o755))
 	session, err := client.Client.CreateSession(t.Context(), &copilot.CreateSessionOptions{
 		WorkingDirectory: ctx.WorkDir,
 		ConfigDirectory:  ctx.HomeDir,
@@ -37,18 +35,14 @@ func TestTrustedRootsPublicCreate(t *testing.T) {
 			}},
 		},
 	})
-	if err != nil {
-		t.Fatalf("Create trusted-roots session: %v", err)
-	}
+	requireNoError(t, err, "Create trusted-roots session")
 	t.Cleanup(func() { _ = session.Disconnect() })
 
 	trusted, err := session.RPC.Permissions.FolderTrust().IsTrusted(
 		t.Context(),
 		&rpc.FolderTrustCheckParams{Path: root},
 	)
-	if err != nil {
-		t.Fatalf("Read trusted-root state: %v", err)
-	}
+	requireNoError(t, err, "Read trusted-root state")
 	if !trusted.Trusted {
 		t.Fatalf("Expected %q to be trusted through the Go SDK", root)
 	}

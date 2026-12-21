@@ -58,13 +58,9 @@ func TestRawHistoryPreservesAnalyticsArchive(t *testing.T) {
 	server.respond(t, history.ID, map[string]any{"events": []json.RawMessage{json.RawMessage(original)}})
 	classification := server.expectRequest(t, "taskAnalytics.classifyTrajectory")
 	server.respond(t, classification.ID, map[string]any{"classifications": []any{}})
-	if err := <-completed; err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, <-completed)
 	var expected any
-	if err := json.Unmarshal([]byte(original), &expected); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(original), &expected))
 	if !reflect.DeepEqual(classification.Params["events"], []any{expected}) {
 		t.Fatalf("Archive changed on the wire:\ngot: %#v\nwant: %#v", classification.Params["events"], []any{expected})
 	}
@@ -171,13 +167,9 @@ func TestExternalToolDispatchHonorsDeclaredOwnership(t *testing.T) {
 					"type":      "external_tool.requested", "data": data,
 				},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var request sessionEventRequest
-			if err := json.Unmarshal(payload, &request); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(payload, &request))
 			client := &Client{sessions: map[string]*Session{session.SessionID: session}}
 			client.handleSessionEvent(request)
 			session.pendingExternalToolsM.Lock()
@@ -656,9 +648,7 @@ func TestToolResultTelemetryIsEncodedInKeyOrder(t *testing.T) {
 			telemetry[key] = sequencedTelemetry{counter}
 		}
 		encoded, err := encodeToolTelemetry(telemetry)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		for i, key := range keys {
 			if got, want := string(encoded[key].(json.RawMessage)), fmt.Sprint(i+1); got != want {
 				t.Fatalf("run %d: telemetry %q = %s, want %s (encoded in key order)", run, key, got, want)
@@ -916,9 +906,7 @@ func TestSession_SetToolsSendsPayloadAndInstallsHandlers(t *testing.T) {
 	}
 
 	server.respond(t, request.ID, map[string]any{})
-	if err := awaitSetTools(t, errCh); err != nil {
-		t.Fatalf("SetTools failed: %v", err)
-	}
+	requireNoError(t, awaitSetTools(t, errCh), "SetTools failed")
 	if got, ok := session.getToolHandler("lookup_fruit"); !ok || got == nil {
 		t.Fatal("lookup_fruit handler was not installed")
 	}
@@ -953,9 +941,7 @@ func TestSession_SetToolsSwitchesHandlersAfterAccepted(t *testing.T) {
 	}
 
 	server.respond(t, request.ID, map[string]any{})
-	if err := awaitSetTools(t, errCh); err != nil {
-		t.Fatalf("SetTools failed: %v", err)
-	}
+	requireNoError(t, awaitSetTools(t, errCh), "SetTools failed")
 	handler, ok = session.getToolHandler("lookup")
 	if !ok {
 		t.Fatal("lookup handler missing after accepted replacement")
@@ -997,9 +983,7 @@ func TestSession_SetToolsRunningCallsFinishOnOriginalHandler(t *testing.T) {
 	}()
 	request := server.expectRequest(t, "session.tools.set")
 	server.respond(t, request.ID, map[string]any{})
-	if err := awaitSetTools(t, errCh); err != nil {
-		t.Fatalf("SetTools failed: %v", err)
-	}
+	requireNoError(t, awaitSetTools(t, errCh), "SetTools failed")
 	close(release)
 
 	completion := server.expectRequest(t, "session.tools.handlePendingToolCall")
@@ -1086,9 +1070,7 @@ func TestSession_SetToolsEmptySetRemovesHandlers(t *testing.T) {
 		t.Fatalf("tools = %#v, want empty list", request.Params["tools"])
 	}
 	server.respond(t, request.ID, map[string]any{})
-	if err := awaitSetTools(t, errCh); err != nil {
-		t.Fatalf("SetTools failed: %v", err)
-	}
+	requireNoError(t, awaitSetTools(t, errCh), "SetTools failed")
 	if _, ok := session.getToolHandler("lookup"); ok {
 		t.Fatal("handler remained after empty replacement")
 	}
@@ -1120,9 +1102,7 @@ func TestSession_SetToolsConcurrentCallsAreSerialized(t *testing.T) {
 
 	second := server.expectRequest(t, "session.tools.set")
 	server.respond(t, second.ID, map[string]any{})
-	if err := awaitSetTools(t, secondErr); err != nil {
-		t.Fatalf("second SetTools failed: %v", err)
-	}
+	requireNoError(t, awaitSetTools(t, secondErr), "second SetTools failed")
 	if _, ok := session.getToolHandler("first"); ok {
 		t.Fatal("first handler installed after rejected replacement")
 	}
@@ -1187,9 +1167,7 @@ func TestSession_SetToolsAlreadyCancelledWhileBlockedDoesNotSend(t *testing.T) {
 	}
 
 	server.respond(t, first.ID, map[string]any{})
-	if err := awaitSetTools(t, firstErr); err != nil {
-		t.Fatalf("first SetTools failed: %v", err)
-	}
+	requireNoError(t, awaitSetTools(t, firstErr), "first SetTools failed")
 	// SetTools requests are sent in call order, so a request the cancelled call
 	// sent, or is still queued to send, would arrive before this later one.
 	thirdErr := make(chan error, 1)
@@ -1209,9 +1187,7 @@ func TestSession_SetToolsAlreadyCancelledWhileBlockedDoesNotSend(t *testing.T) {
 		t.Fatalf("tools = %#v, want only the later replacement's third tool", third.Params["tools"])
 	}
 	server.respond(t, third.ID, map[string]any{})
-	if err := awaitSetTools(t, thirdErr); err != nil {
-		t.Fatalf("third SetTools failed: %v", err)
-	}
+	requireNoError(t, awaitSetTools(t, thirdErr), "third SetTools failed")
 	if _, ok := session.getToolHandler("second"); ok {
 		t.Fatal("cancelled blocked replacement installed a handler")
 	}
@@ -1654,9 +1630,7 @@ func captureModelRequest(t *testing.T, method string, invoke func(*Session) erro
 		client:    client,
 		RPC:       rpc.NewSessionRPC(client, "session-1"),
 	}
-	if err := invoke(session); err != nil {
-		t.Fatalf("model request failed: %v", err)
-	}
+	requireNoError(t, invoke(session), "model request failed")
 
 	select {
 	case params := <-paramsCh:
@@ -1852,9 +1826,7 @@ func (s *setToolsTestServer) respondError(t *testing.T, id json.RawMessage, code
 func (s *setToolsTestServer) writeResponse(t *testing.T, response map[string]any) {
 	t.Helper()
 	data, err := json.Marshal(response)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, err := fmt.Fprintf(s.stdoutW, "Content-Length: %d\r\n\r\n%s", len(data), data); err != nil {
@@ -2626,9 +2598,7 @@ func TestSession_PostToolUseFailureHook(t *testing.T) {
 			"error": "boom"
 		}`)
 		output, err := session.handleHooksInvoke("postToolUseFailure", raw)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
+		requireNoError(t, err, "unexpected error")
 		if captured.SessionID != "sess-1" {
 			t.Errorf("expected sessionId 'sess-1', got %q", captured.SessionID)
 		}
@@ -2693,13 +2663,9 @@ func TestSession_UserPromptSubmittedHookBlocks(t *testing.T) {
 
 			raw := json.RawMessage(`{"sessionId": "sess-1", "timestamp": 1700000000, "cwd": "/work", "prompt": "Hi"}`)
 			output, err := session.handleHooksInvoke("userPromptSubmitted", raw)
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
+			requireNoError(t, err, "unexpected error")
 			encoded, err := json.Marshal(output)
-			if err != nil {
-				t.Fatalf("marshal output: %v", err)
-			}
+			requireNoError(t, err, "marshal output")
 			if string(encoded) != tc.want {
 				t.Errorf("expected output %s, got %s", tc.want, encoded)
 			}
@@ -2809,9 +2775,7 @@ func TestSession_AgentStopHook(t *testing.T) {
 		"stop_hook_active": true
 	}`)
 	output, err := session.handleHooksInvoke("agentStop", raw)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
+	requireNoError(t, err, "unexpected error")
 	if captured.SessionID != "sess-1" {
 		t.Errorf("expected sessionId 'sess-1', got %q", captured.SessionID)
 	}
@@ -2896,20 +2860,14 @@ func TestSession_PostToolUseModifiedResultResultType(t *testing.T) {
 				HookType:  rpc.HookTypePostToolUse,
 				Input:     input,
 			})
-			if err != nil {
-				t.Fatalf("hooks.invoke failed: %v", err)
-			}
+			requireNoError(t, err, "hooks.invoke failed")
 			raw, err := json.Marshal(response)
-			if err != nil {
-				t.Fatalf("marshal response: %v", err)
-			}
+			requireNoError(t, err, "marshal response")
 			var got, want any
 			if err := json.Unmarshal(raw, &got); err != nil {
 				t.Fatalf("bad response JSON %s: %v", raw, err)
 			}
-			if err := json.Unmarshal([]byte(tt.want), &want); err != nil {
-				t.Fatalf("bad expected JSON: %v", err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(tt.want), &want), "bad expected JSON")
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("response = %s\nwant       %s", raw, tt.want)
 			}
@@ -2938,13 +2896,9 @@ func TestSession_PostToolUseModifiedResultResultType(t *testing.T) {
 				},
 			})
 			raw, err := json.Marshal(map[string]any{"sessionId": "s1", "cwd": "/work", "toolName": "lookup", "toolResult": tt.toolResult})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			output, err := session.handleHooksInvoke("postToolUse", raw)
-			if err != nil {
-				t.Fatalf("hook failed: %v", err)
-			}
+			requireNoError(t, err, "hook failed")
 			got := output.(*PostToolUseHookOutput).ModifiedResult.(ToolResult)
 			if got.ResultType != tt.want {
 				t.Fatalf("ResultType = %q, want %q", got.ResultType, tt.want)
@@ -3049,9 +3003,7 @@ func TestSession_ElicitationRequestSchema(t *testing.T) {
 		}
 
 		rpcSchema, err := toRPCUIElicitationSchema(requestedSchema)
-		if err != nil {
-			t.Fatalf("toRPCUIElicitationSchema failed: %v", err)
-		}
+		requireNoError(t, err, "toRPCUIElicitationSchema failed")
 		if rpcSchema.Type != rpc.UIElicitationSchemaTypeObject {
 			t.Errorf("Expected RPC schema type object, got %q", rpcSchema.Type)
 		}
@@ -3065,9 +3017,7 @@ func TestSession_ElicitationRequestSchema(t *testing.T) {
 		rpcSchema, err := toRPCUIElicitationSchema(ElicitationSchema{
 			Properties: map[string]any{"name": property},
 		})
-		if err != nil {
-			t.Fatalf("toRPCUIElicitationSchema failed: %v", err)
-		}
+		requireNoError(t, err, "toRPCUIElicitationSchema failed")
 		if rpcSchema.Properties["name"] != property {
 			t.Fatalf("Expected typed property to be preserved, got %T", rpcSchema.Properties["name"])
 		}

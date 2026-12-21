@@ -83,9 +83,7 @@ func TestScenarioTestingSendsE2E(t *testing.T) {
 				},
 			},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if messageID != "scenario-client-message" {
 			t.Fatalf("Message ID = %q", messageID)
 		}

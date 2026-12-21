@@ -19,9 +19,7 @@ func TestCommandsE2E(t *testing.T) {
 
 	// Start client1 with an init session to get the port
 	initSession, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatalf("Failed to create init session: %v", err)
-	}
+	requireNoError(t, err, "Failed to create init session")
 	initSession.Disconnect()
 
 	runtimePort := client1.RuntimePort()
@@ -38,9 +36,7 @@ func TestCommandsE2E(t *testing.T) {
 			{Name: "rollback", Description: "Rollback the app", Handler: func(_ copilot.CommandContext) error { return nil }},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		var clientCommands *rpc.CommandList
@@ -66,9 +62,7 @@ func TestCommandsE2E(t *testing.T) {
 			IncludeClientCommands: rpcPtr(false),
 			IncludeSkills:         rpcPtr(false),
 		})
-		if err != nil {
-			t.Fatalf("Commands.List builtins failed: %v", err)
-		}
+		requireNoError(t, err, "Commands.List builtins failed")
 		if !hasKnownBuiltinCommand(builtinCommands.Commands) {
 			t.Fatalf("Expected a known built-in command, got %+v", builtinCommands.Commands)
 		}
@@ -91,9 +85,7 @@ func TestCommandsE2E(t *testing.T) {
 			},
 		}}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		waitForRPCCondition(t, "registered deploy command", func() (bool, error) {
@@ -109,9 +101,7 @@ func TestCommandsE2E(t *testing.T) {
 		})
 
 		result, err := session.RPC.Commands.Execute(t.Context(), &rpc.ExecuteCommandParams{CommandName: "deploy", Args: "production"})
-		if err != nil {
-			t.Fatalf("Commands.Execute failed: %v", err)
-		}
+		requireNoError(t, err, "Commands.Execute failed")
 		if result.Error != nil {
 			t.Fatalf("Expected command execution to succeed, got error %q", *result.Error)
 		}
@@ -124,15 +114,11 @@ func TestCommandsE2E(t *testing.T) {
 
 	t.Run("session commands enqueue accepts deterministic command", func(t *testing.T) {
 		session, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		result, err := session.RPC.Commands.Enqueue(t.Context(), &rpc.EnqueueCommandParams{Command: "/help"})
-		if err != nil {
-			t.Fatalf("Commands.Enqueue failed: %v", err)
-		}
+		requireNoError(t, err, "Commands.Enqueue failed")
 		if !result.Queued() {
 			t.Fatal("Expected /help to be accepted into the command queue")
 		}
@@ -140,18 +126,14 @@ func TestCommandsE2E(t *testing.T) {
 
 	t.Run("session commands respond to queued command returns false for unknown request id", func(t *testing.T) {
 		session, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer session.Disconnect()
 
 		result, err := session.RPC.Commands.RespondToQueuedCommand(t.Context(), &rpc.CommandsRespondToQueuedCommandRequest{
 			RequestID: "missing-queued-command-request",
 			Result:    rpc.QueuedCommandNotHandled{},
 		})
-		if err != nil {
-			t.Fatalf("Commands.RespondToQueuedCommand failed: %v", err)
-		}
+		requireNoError(t, err, "Commands.RespondToQueuedCommand failed")
 		if result.Success {
 			t.Fatal("Expected missing queued command response to report Success=false")
 		}
@@ -162,9 +144,7 @@ func TestCommandsE2E(t *testing.T) {
 
 		// Client1 creates a session without commands
 		session1, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Listen for commands.changed event on client1
 		commandsChangedCh := make(chan copilot.SessionEvent, 1)
@@ -187,9 +167,7 @@ func TestCommandsE2E(t *testing.T) {
 			},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		event := <-commandsChangedCh
 		d, ok := event.Data.(*copilot.CommandsChangedData)
@@ -258,9 +236,7 @@ func TestUIElicitationE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Verify capabilities report no elicitation
 		caps := session.Capabilities()
@@ -316,14 +292,10 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 			}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		ok, err := session.UI().Confirm(t.Context(), "Confirm?")
-		if err != nil {
-			t.Fatalf("Confirm failed: %v", err)
-		}
+		requireNoError(t, err, "Confirm failed")
 		if !ok {
 			t.Error("Expected Confirm to return true when handler accepts")
 		}
@@ -336,14 +308,10 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 			return copilot.ElicitationResult{Action: copilot.ElicitationActionDecline}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		ok, err := session.UI().Confirm(t.Context(), "Confirm?")
-		if err != nil {
-			t.Fatalf("Confirm failed: %v", err)
-		}
+		requireNoError(t, err, "Confirm failed")
 		if ok {
 			t.Error("Expected Confirm to return false when handler declines")
 		}
@@ -365,14 +333,10 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 			}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		value, ok, err := session.UI().Select(t.Context(), "Choose", []string{"alpha", "beta"})
-		if err != nil {
-			t.Fatalf("Select failed: %v", err)
-		}
+		requireNoError(t, err, "Select failed")
 		if !ok {
 			t.Error("Expected Select to return ok=true on accept")
 		}
@@ -397,9 +361,7 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 			}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		minLen := 1
 		maxLen := 20
@@ -410,9 +372,7 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 			MaxLength:   &maxLen,
 			Default:     "default",
 		})
-		if err != nil {
-			t.Fatalf("Input failed: %v", err)
-		}
+		requireNoError(t, err, "Input failed")
 		if !ok {
 			t.Error("Expected Input to return ok=true on accept")
 		}
@@ -443,9 +403,7 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 			return resp, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		schema := copilot.ElicitationSchema{
 			Properties: map[string]any{
@@ -455,9 +413,7 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 		}
 
 		accept, err := session.UI().Elicitation(t.Context(), "Name?", schema)
-		if err != nil {
-			t.Fatalf("Elicitation accept call failed: %v", err)
-		}
+		requireNoError(t, err, "Elicitation accept call failed")
 		if accept.Action != copilot.ElicitationActionAccept {
 			t.Errorf("Expected accept.Action='accept', got %q", accept.Action)
 		}
@@ -466,17 +422,13 @@ func TestUIElicitationCallbackE2E(t *testing.T) {
 		}
 
 		decline, err := session.UI().Elicitation(t.Context(), "Name?", schema)
-		if err != nil {
-			t.Fatalf("Elicitation decline call failed: %v", err)
-		}
+		requireNoError(t, err, "Elicitation decline call failed")
 		if decline.Action != copilot.ElicitationActionDecline {
 			t.Errorf("Expected decline.Action='decline', got %q", decline.Action)
 		}
 
 		cancel, err := session.UI().Elicitation(t.Context(), "Name?", schema)
-		if err != nil {
-			t.Fatalf("Elicitation cancel call failed: %v", err)
-		}
+		requireNoError(t, err, "Elicitation cancel call failed")
 		if cancel.Action != copilot.ElicitationActionCancel {
 			t.Errorf("Expected cancel.Action='cancel', got %q", cancel.Action)
 		}
@@ -503,9 +455,7 @@ func TestUIElicitationMultiClientE2E(t *testing.T) {
 
 	// Start client1 with an init session to get the port
 	initSession, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatalf("Failed to create init session: %v", err)
-	}
+	requireNoError(t, err, "Failed to create init session")
 	initSession.Disconnect()
 
 	runtimePort := client1.RuntimePort()
@@ -518,9 +468,7 @@ func TestUIElicitationMultiClientE2E(t *testing.T) {
 
 		// Client1 creates a session without elicitation handler
 		session1, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Verify initial state: no elicitation capability
 		caps := session1.Capabilities()

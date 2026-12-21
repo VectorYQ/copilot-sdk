@@ -56,9 +56,7 @@ func TestGitHubTokenProviderCreateRequestAndCallback(t *testing.T) {
 		}), nil
 	}},
 	})
-	if err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
+	requireNoError(t, err, "CreateSession failed")
 
 	var wire struct {
 		GitHub struct {
@@ -66,9 +64,7 @@ func TestGitHubTokenProviderCreateRequestAndCallback(t *testing.T) {
 			Token          *string `json:"token"`
 		} `json:"github"`
 	}
-	if err := json.Unmarshal(createParams, &wire); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(createParams, &wire))
 	if wire.GitHub.RegistrationID == "" {
 		t.Fatal("gitHubTokenProviderRegistrationId was not serialized")
 	}
@@ -91,9 +87,7 @@ func TestGitHubTokenProviderCreateRequestAndCallback(t *testing.T) {
 		AccessToken string `json:"accessToken"`
 		ExpiresIn   int64  `json:"expiresIn"`
 	}
-	if err := json.Unmarshal(raw, &tokenResult); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(raw, &tokenResult))
 	if tokenResult.Kind != "token" || tokenResult.AccessToken != "secret-token" || tokenResult.ExpiresIn != 8*60*60 {
 		t.Fatalf("unexpected token result: %+v", tokenResult)
 	}
@@ -102,9 +96,7 @@ func TestGitHubTokenProviderCreateRequestAndCallback(t *testing.T) {
 		t.Fatalf("unexpected callback args: %+v", gotArgs)
 	}
 
-	if err := session.Disconnect(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, session.Disconnect())
 	if len(client.gitHubTokenProviders) != 0 {
 		t.Fatal("provider registration was not removed on disconnect")
 	}
@@ -125,21 +117,15 @@ func TestGitHubTokenProviderCreateRequestAndCallback(t *testing.T) {
 		return GitHubTokenCancelled(), nil
 	}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(resumeParams, &wire); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
+	requireNoError(t, json.Unmarshal(resumeParams, &wire))
 	if wire.GitHub.RegistrationID == "" {
 		t.Fatal("resume did not serialize gitHubTokenProviderRegistrationId")
 	}
 	if wire.GitHub.Token != nil {
 		t.Fatal("resume serialized an omitted zero-value token alongside its provider")
 	}
-	if err := resumed.Disconnect(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, resumed.Disconnect())
 }
 
 func TestGitHubTokenProviderResultsErrorsAndRollback(t *testing.T) {
@@ -150,9 +136,7 @@ func TestGitHubTokenProviderResultsErrorsAndRollback(t *testing.T) {
 		return GitHubTokenCancelled(), nil
 	})
 	result, err := adapter.GetToken(&rpc.GitHubTokenAcquireRequest{RegistrationID: cancelID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	if _, ok := result.(*rpc.GitHubTokenAcquireResultCancelled); !ok {
 		t.Fatalf("result type = %T", result)
 	}
@@ -254,9 +238,7 @@ func TestGitHubTokenProviderCleanupOnDelete(t *testing.T) {
 	})
 	client.sessions[session.SessionID] = session
 
-	if err := client.DeleteSession(t.Context(), session.SessionID); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.DeleteSession(t.Context(), session.SessionID))
 	if len(client.gitHubTokenProviders) != 0 {
 		t.Fatal("provider registration was not removed after session deletion")
 	}
@@ -265,9 +247,7 @@ func TestGitHubTokenProviderCleanupOnDelete(t *testing.T) {
 func TestSessionOperationsSerializeBySessionID(t *testing.T) {
 	client := &Client{}
 	unlockFirst, err := client.lockSessionOperation(t.Context(), "same-session")
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	sameSessionAdmission := &connectionQueryAdmissionContext{Context: t.Context(), entered: make(chan struct{})}
 	sameSessionAcquired := make(chan struct{})
 	go func() {
@@ -340,9 +320,7 @@ func TestGitHubTokenProvidersSurviveRetiredTransportClose(t *testing.T) {
 		return GitHubTokenCancelled(), nil
 	})
 
-	if err := oldPeer.stdoutW.Close(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, oldPeer.stdoutW.Close())
 	select {
 	case <-oldSession.client.ConnectionClosed():
 	case <-time.After(5 * time.Second):

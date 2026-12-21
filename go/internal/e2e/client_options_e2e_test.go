@@ -24,9 +24,7 @@ func TestClientOptionsE2E(t *testing.T) {
 	t.Run("should fail when configured TCP port is in use", func(t *testing.T) {
 		ctx := testharness.NewTestContext(t)
 		listener, err := net.Listen("tcp4", "127.0.0.1:0")
-		if err != nil {
-			t.Fatalf("Listen failed: %v", err)
-		}
+		requireNoError(t, err, "Listen failed")
 		t.Cleanup(func() { listener.Close() })
 		port := listener.Addr().(*net.TCPAddr).Port
 
@@ -51,9 +49,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		cliPath := filepath.Join(ctx.WorkDir, "fake-cli-"+randomHex(t)+".js")
 		capturePath := filepath.Join(ctx.WorkDir, "fake-cli-capture-"+randomHex(t)+".json")
 		telemetryPath := filepath.Join(ctx.WorkDir, "telemetry.jsonl")
-		if err := os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644); err != nil {
-			t.Fatalf("Failed to write fake CLI script: %v", err)
-		}
+		requireNoError(t, os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644), "Failed to write fake CLI script")
 
 		client := ctx.NewClient(func(opts *copilot.ClientOptions) {
 			opts.Runtime = copilot.SpawnedStdioConnection{
@@ -78,9 +74,7 @@ func TestClientOptionsE2E(t *testing.T) {
 
 		t.Cleanup(func() { client.ForceStop() })
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 
 		capture := readCapture(t, capturePath)
 		args := capture.Args
@@ -119,9 +113,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		}
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{EnableConfigDiscovery: copilot.Bool(true), Instructions: copilot.CreateSessionInstructionOptions{OnDemandDiscovery: copilot.Bool(true), IncludeAdditionalDirectories: copilot.Bool(true)}, Events: copilot.SessionEventOptions{IncludeSubAgentStreamingEvents: copilot.Bool(false)}, Agents: copilot.SessionAgentOptions{LocalDiscoveryOnly: copilot.Bool(false)}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		updated := readCapture(t, capturePath)
 		var createReq *capturedRequest
@@ -156,13 +148,9 @@ func TestClientOptionsE2E(t *testing.T) {
 		}
 
 		sessionID := session.SessionID
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Disconnect failed: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Disconnect failed")
 		resumed, err := client.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Agents: copilot.SessionAgentOptions{LocalDiscoveryOnly: copilot.Bool(false)}, Instructions: copilot.SessionInstructionOptions{IncludeAdditionalDirectories: copilot.Bool(false)}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("ResumeSession failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession failed")
 		t.Cleanup(func() { _ = resumed.Disconnect() })
 
 		resumedCapture := readCapture(t, capturePath)
@@ -189,9 +177,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		ctx := testharness.NewTestContext(t)
 		cliPath := filepath.Join(ctx.WorkDir, "fake-cli-extension-provider-"+randomHex(t)+".js")
 		capturePath := filepath.Join(ctx.WorkDir, "fake-cli-extension-provider-"+randomHex(t)+".json")
-		if err := os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644); err != nil {
-			t.Fatalf("Failed to write fake CLI script: %v", err)
-		}
+		requireNoError(t, os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644), "Failed to write fake CLI script")
 
 		requests := make(chan *copilot.ExtensionLaunchProviderResolveRequest, 1)
 		client := ctx.NewClient(func(opts *copilot.ClientOptions) {
@@ -216,9 +202,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		})
 		t.Cleanup(func() { client.ForceStop() })
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 
 		request := <-requests
 		if request.ID != "project:go-e2e" || request.Name != "go-e2e" ||
@@ -254,9 +238,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		ctx := testharness.NewTestContext(t)
 		cliPath := filepath.Join(ctx.WorkDir, "fake-cli-empty-"+randomHex(t)+".js")
 		capturePath := filepath.Join(ctx.WorkDir, "fake-cli-empty-capture-"+randomHex(t)+".json")
-		if err := os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644); err != nil {
-			t.Fatalf("Failed to write fake CLI script: %v", err)
-		}
+		requireNoError(t, os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644), "Failed to write fake CLI script")
 
 		client := ctx.NewClient(func(opts *copilot.ClientOptions) {
 			opts.Runtime = copilot.SpawnedStdioConnection{
@@ -272,18 +254,12 @@ func TestClientOptionsE2E(t *testing.T) {
 		t.Cleanup(func() { client.ForceStop() })
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Tools: copilot.SessionToolOptions{AvailableTools: []string{"builtin:ask_user"}}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		sessionID := session.SessionID
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Disconnect failed: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Disconnect failed")
 
 		resumed, err := client.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Tools: copilot.SessionToolOptions{AvailableTools: []string{"builtin:ask_user"}}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("ResumeSession failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession failed")
 		t.Cleanup(func() { _ = resumed.Disconnect() })
 
 		capture := readCapture(t, capturePath)
@@ -316,9 +292,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		ctx := testharness.NewTestContext(t)
 		cliPath := filepath.Join(ctx.WorkDir, "fake-cli-"+randomHex(t)+".js")
 		capturePath := filepath.Join(ctx.WorkDir, "fake-cli-capture-"+randomHex(t)+".json")
-		if err := os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644); err != nil {
-			t.Fatalf("Failed to write fake CLI script: %v", err)
-		}
+		requireNoError(t, os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644), "Failed to write fake CLI script")
 
 		client := ctx.NewClient(func(opts *copilot.ClientOptions) {
 			opts.Runtime = copilot.SpawnedStdioConnection{Path: cliPath, Args: []string{"--capture-file", capturePath}}
@@ -327,9 +301,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		})
 		t.Cleanup(func() { client.ForceStop() })
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 
 		sessionID := "advanced-session-id"
 		workingDirectory := t.TempDir()
@@ -345,9 +317,7 @@ func TestClientOptionsE2E(t *testing.T) {
 			InputSchema: map[string]any{"type": "object"},
 		}}, RequestRenderer: copilot.Bool(true)}, Extensions: copilot.SessionExtensionOptions{Enabled: copilot.Bool(true), SDKPath: &extensionSDKPath, RequireRepositoryTrust: copilot.Bool(true), Identity: &copilot.ExtensionInfo{Source: "github-app", Name: "go-e2e-extension"}}, Experiments: copilot.SessionExperimentOptions{Assignments: &copilot.CopilotExpAssignmentResponse{Flights: map[string]string{"feature": "enabled"}, AssignmentContext: "ctx"}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		session.Disconnect()
 
 		createReq := getCapturedRequest(t, capturePath, "session.create")
@@ -426,9 +396,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		ctx := testharness.NewTestContext(t)
 		cliPath := filepath.Join(ctx.WorkDir, "fake-cli-"+randomHex(t)+".js")
 		capturePath := filepath.Join(ctx.WorkDir, "fake-cli-capture-"+randomHex(t)+".json")
-		if err := os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644); err != nil {
-			t.Fatalf("Failed to write fake CLI script: %v", err)
-		}
+		requireNoError(t, os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644), "Failed to write fake CLI script")
 
 		client := ctx.NewClient(func(opts *copilot.ClientOptions) {
 			opts.Runtime = copilot.SpawnedStdioConnection{Path: cliPath, Args: []string{"--capture-file", capturePath}}
@@ -437,9 +405,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		})
 		t.Cleanup(func() { client.ForceStop() })
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Model: "base-model", GitHub: copilot.SessionGitHubOptions{Capi: &copilot.CapiSessionOptions{Enabled: copilot.Bool(false)}}, Inference: byokInference(&copilot.ProviderConfig{
 			Type:            "openai",
@@ -454,9 +420,7 @@ func TestClientOptionsE2E(t *testing.T) {
 			Headers:         map[string]string{"x-provider": "go"},
 		}, copilot.SessionInferenceOptions{}),
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		session.Disconnect()
 
 		createReq := getCapturedRequest(t, capturePath, "session.create")
@@ -491,9 +455,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		ctx := testharness.NewTestContext(t)
 		cliPath := filepath.Join(ctx.WorkDir, "fake-cli-"+randomHex(t)+".js")
 		capturePath := filepath.Join(ctx.WorkDir, "fake-cli-capture-"+randomHex(t)+".json")
-		if err := os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644); err != nil {
-			t.Fatalf("Failed to write fake CLI script: %v", err)
-		}
+		requireNoError(t, os.WriteFile(cliPath, []byte(fakeStdioCliScript), 0644), "Failed to write fake CLI script")
 
 		client := ctx.NewClient(func(opts *copilot.ClientOptions) {
 			opts.Runtime = copilot.SpawnedStdioConnection{Path: cliPath, Args: []string{"--capture-file", capturePath}}
@@ -502,9 +464,7 @@ func TestClientOptionsE2E(t *testing.T) {
 		})
 		t.Cleanup(func() { client.ForceStop() })
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 
 		workingDirectory := t.TempDir()
 		configDirectory := t.TempDir()
@@ -522,9 +482,7 @@ func TestClientOptionsE2E(t *testing.T) {
 			Input:       map[string]any{"value": "from-resume"},
 		}}, RequestRenderer: copilot.Bool(true)}, Extensions: copilot.SessionExtensionOptions{Enabled: copilot.Bool(true), SDKPath: &extensionSDKPath, RequireRepositoryTrust: copilot.Bool(true), Identity: &copilot.ExtensionInfo{Source: "github-app", Name: "go-e2e-extension"}}, Experiments: copilot.SessionExperimentOptions{Assignments: &copilot.CopilotExpAssignmentResponse{Flights: map[string]string{"resumeFeature": "enabled"}, AssignmentContext: "ctx"}},
 		})
-		if err != nil {
-			t.Fatalf("ResumeSession failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession failed")
 		session.Disconnect()
 
 		resumeReq := getCapturedRequest(t, capturePath, "session.resume")

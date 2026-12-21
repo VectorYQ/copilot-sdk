@@ -41,9 +41,7 @@ type networkServer struct {
 func newNetworkServer(t *testing.T, holdConnect bool) *networkServer {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
+	requireNoError(t, err, "listen")
 	s := &networkServer{
 		port:             listener.Addr().(*net.TCPAddr).Port,
 		connected:        make(chan *jsonrpc2.Client, 1),
@@ -147,9 +145,7 @@ func startNetworkClient(t *testing.T, network *NetworkConfig) (*networkServer, *
 	server := newNetworkServer(t, false)
 	client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Network: network, Runtime: TCPConnection{Host: "127.0.0.1", Port: server.port}})
 	t.Cleanup(client.ForceStop)
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Start failed: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Start failed")
 	return server, <-server.connected
 }
 
@@ -365,9 +361,7 @@ func TestClient_Network(t *testing.T) {
 		t.Cleanup(client.ForceStop)
 		*network = NetworkConfig{Scope: NetworkScopeRuntime, AuthenticateNegotiate: authenticateNegotiate}
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 		want := []string{`network.setProvider {"resolveProxy":{}}`}
 		if got := server.recorded(); !reflect.DeepEqual(got, want) {
 			t.Fatalf("requests = %v, want %v", got, want)
@@ -408,12 +402,8 @@ func TestClient_Network(t *testing.T) {
 			t.Fatal("CreateSession neither waited for startup nor requested a session")
 		}
 		close(server.releaseConnect)
-		if err := <-created; err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
-		if err := <-started; err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, <-created, "CreateSession failed")
+		requireNoError(t, <-started, "Start failed")
 
 		want := []string{`network.setProvider {"authenticateNegotiate":{}}`, "session.create"}
 		if got := server.recorded(); !reflect.DeepEqual(got, want) {
@@ -522,9 +512,7 @@ func TestClient_Network(t *testing.T) {
 				},
 			}
 			params, err := json.Marshal(m.params)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 
 			_, rpcErr := m.handle(adapter, ctx, params)
 
@@ -549,9 +537,7 @@ func TestClient_Network(t *testing.T) {
 				connectionClosed: connectionClosed,
 			}
 			params, err := json.Marshal(m.params)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 
 			answered := make(chan *jsonrpc2.Error, 1)
 			go func() {
@@ -575,9 +561,7 @@ func TestClient_Network(t *testing.T) {
 
 		t.Run("fails a "+m.method+" callback that answers as the connection closes", func(t *testing.T) {
 			params, err := json.Marshal(m.params)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			// The answer races the watcher that cancels the callback's context, so repeat it.
 			var answered []string
 			for range 100 {
@@ -606,9 +590,7 @@ func TestClient_Network(t *testing.T) {
 
 			peer.request(1, m.method, m.params)
 			waitForClosed(t, entered, "callback start")
-			if err := client.Stop(); err != nil {
-				t.Fatalf("Stop failed: %v", err)
-			}
+			requireNoError(t, client.Stop(), "Stop failed")
 			waitForClosed(t, returned, "callback return after Stop")
 		})
 	}
@@ -641,9 +623,7 @@ func TestClient_Network(t *testing.T) {
 
 	t.Run("closes the registered connection when later startup fails", func(t *testing.T) {
 		pluginDirectory, err := filepath.Abs("plugins")
-		if err != nil {
-			t.Fatalf("Abs failed: %v", err)
-		}
+		requireNoError(t, err, "Abs failed")
 		steps := []struct {
 			method  string
 			options ClientOptions

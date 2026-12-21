@@ -33,9 +33,7 @@ func testMCPServers(t *testing.T, serverNames ...string) map[string]copilot.MCPS
 func waitForMCPServerStatus(t *testing.T, session *copilot.Session, serverName string, expectedStatus rpc.MCPServerStatus) {
 	t.Helper()
 
-	if err := waitForMCPServerStatusResult(t.Context(), session, serverName, expectedStatus, 60*time.Second); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, waitForMCPServerStatusResult(t.Context(), session, serverName, expectedStatus, 60*time.Second))
 }
 
 func waitForMCPServerStatusResult(ctx context.Context, session *copilot.Session, serverName string, expectedStatus rpc.MCPServerStatus, timeout time.Duration) error {

@@ -92,9 +92,7 @@ func assertNoGoroutineLeak(t *testing.T, n int, fn func()) {
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		var profile bytes.Buffer
-		if err := pprof.Lookup("goroutine").WriteTo(&profile, 1); err != nil {
-			t.Fatalf("Read owned goroutine profile: %v", err)
-		}
+		requireNoError(t, pprof.Lookup("goroutine").WriteTo(&profile, 1), "Read owned goroutine profile")
 		remaining := 0
 		controlObserved := false
 		for _, stack := range strings.Split(profile.String(), "\n\n") {

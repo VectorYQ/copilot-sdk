@@ -47,13 +47,9 @@ func TestAccountAuthChangedE2E(t *testing.T) {
 	removed := 0
 	client.OnAuthChanged(func(*rpc.AccountAuthChangedNotification) { removed++ })()
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 	current, err := client.RPC.Account.GetCurrentAuth(t.Context())
-	if err != nil {
-		t.Fatalf("GetCurrentAuth failed: %v", err)
-	}
+	requireNoError(t, err, "GetCurrentAuth failed")
 	if current.AuthInfo != nil {
 		t.Fatalf("Expected no signed-in account, got %#v", current.AuthInfo)
 	}
@@ -90,9 +86,7 @@ func TestAccountAuthChangedE2E(t *testing.T) {
 		t.Fatalf("Removed observer ran %d times", removed)
 	}
 	serialized, err := json.Marshal([]*rpc.AccountAuthChangedNotification{signedIn, signedOut})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	if strings.Contains(string(serialized), token) {
 		t.Fatalf("Notification contains the token: %s", serialized)
 	}

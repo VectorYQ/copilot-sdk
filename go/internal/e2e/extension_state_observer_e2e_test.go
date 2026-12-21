@@ -69,21 +69,15 @@ func TestExtensionStateObserverRetiredConnectionDoesNotBlockRestart(t *testing.T
 			t.Fatalf("Create real session %q: %v", sessionID, err)
 		}
 	}
-	if err := client.SetExtensionHostStateNotificationsEnabled(ctx, true); err != nil {
-		t.Fatalf("Enable original connection notifications: %v", err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(ctx, true), "Enable original connection notifications")
 	initialize(oldID)
 	select {
 	case <-entered:
 	case <-ctx.Done():
 		t.Fatalf("Original observer did not enter: %v", ctx.Err())
 	}
-	if err := client.Stop(); err != nil {
-		t.Fatalf("Stop while original observer waits: %v", err)
-	}
-	if err := client.Start(ctx); err != nil {
-		t.Fatalf("Restart the same client: %v", err)
-	}
+	requireNoError(t, client.Stop(), "Stop while original observer waits")
+	requireNoError(t, client.Start(ctx), "Restart the same client")
 	retire()
 	retire()
 	var trace []string
@@ -126,15 +120,11 @@ func TestExtensionStateObserverRetiredConnectionDoesNotBlockRestart(t *testing.T
 	})
 	defer unsubscribeSecond()
 	pong, err := client.Ping(ctx, "restarted observer connection")
-	if err != nil {
-		t.Fatalf("Ordinary RPC while retired observer waits: %v", err)
-	}
+	requireNoError(t, err, "Ordinary RPC while retired observer waits")
 	if pong.Message != "pong: restarted observer connection" {
 		t.Fatalf("New connection ping: got %q", pong.Message)
 	}
-	if err := client.SetExtensionHostStateNotificationsEnabled(ctx, true); err != nil {
-		t.Fatalf("Enable replacement connection notifications: %v", err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(ctx, true), "Enable replacement connection notifications")
 	initialize(firstID)
 	initialize(secondID)
 	for _, want := range []string{firstID, secondID} {
@@ -161,9 +151,7 @@ func TestExtensionStateObserverRetiredConnectionDoesNotBlockRestart(t *testing.T
 	}
 	unblock()
 	<-returned
-	if err := client.SetExtensionHostStateNotificationsEnabled(ctx, false); err != nil {
-		t.Fatalf("Disable replacement connection notifications: %v", err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(ctx, false), "Disable replacement connection notifications")
 }
 
 func TestExtensionStateObserverRetiresOnlyOneDuplicate(t *testing.T) {
@@ -229,9 +217,7 @@ func TestExtensionStateObserverRetiresOnlyOneDuplicate(t *testing.T) {
 		}
 	})
 	defer unsubscribeSentinel()
-	if err := client.SetExtensionHostStateNotificationsEnabled(t.Context(), true); err != nil {
-		t.Fatalf("Enable original controller notifications: %v", err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(t.Context(), true), "Enable original controller notifications")
 
 	initializeExtensionState := func(sessionID string) {
 		t.Helper()
@@ -262,13 +248,9 @@ func TestExtensionStateObserverRetiresOnlyOneDuplicate(t *testing.T) {
 		t.Fatalf("Queued duplicate delivery: got %d calls, want only the retained subscription", got)
 	}
 
-	if err := client.SetExtensionHostStateNotificationsEnabled(t.Context(), false); err != nil {
-		t.Fatalf("Disable original controller notifications: %v", err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(t.Context(), false), "Disable original controller notifications")
 	initializeExtensionState(disabledID)
-	if err := client.SetExtensionHostStateNotificationsEnabled(t.Context(), true); err != nil {
-		t.Fatalf("Re-enable original controller notifications: %v", err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(t.Context(), true), "Re-enable original controller notifications")
 	initializeExtensionState(reEnabledID)
 	last := <-completed
 	<-last.returned
@@ -279,9 +261,7 @@ func TestExtensionStateObserverRetiresOnlyOneDuplicate(t *testing.T) {
 		t.Fatalf("Disable/re-enable delivery: got disabled=%d re-enabled=%d, want 0 and 1 after the delivery fence", disabled, reEnabled)
 	}
 	t.Logf("Extension state changed for session %s; only the retained duplicate ran", firstID)
-	if err := client.SetExtensionHostStateNotificationsEnabled(t.Context(), false); err != nil {
-		t.Fatalf("Disable notifications before teardown: %v", err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(t.Context(), false), "Disable notifications before teardown")
 	unsubscribeSentinel()
 	retained()
 	retire()
@@ -289,9 +269,7 @@ func TestExtensionStateObserverRetiresOnlyOneDuplicate(t *testing.T) {
 	stopClient()
 
 	readme, err := os.ReadFile(testharness.RepoPath("go", "README.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	_, example, ok := strings.Cut(string(readme), "<!-- extension-state-observer-example -->")
 	if !ok {
 		t.Fatal("Missing executable extension observer example")
@@ -306,9 +284,7 @@ func TestExtensionStateObserverRetiresOnlyOneDuplicate(t *testing.T) {
 	}
 	exampleDir := t.TempDir()
 	source := filepath.Join(exampleDir, "observer.go")
-	if err := os.WriteFile(source, []byte(example), 0600); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.WriteFile(source, []byte(example), 0600))
 	executable := filepath.Join(exampleDir, "observer.exe")
 	build := exec.CommandContext(t.Context(), "go", "build", "-o", executable, source)
 	build.Dir = testharness.RepoPath("go")

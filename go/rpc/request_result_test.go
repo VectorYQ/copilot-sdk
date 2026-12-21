@@ -70,9 +70,7 @@ func TestRPCRequestResult(t *testing.T) {
 					t.Fatalf("decode error = %#v, want protocolVersion type error", err)
 				}
 			default:
-				if err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, err)
 			}
 			if !reflect.DeepEqual(result, test.want) {
 				t.Fatalf("result = %#v, want %#v", result, test.want)

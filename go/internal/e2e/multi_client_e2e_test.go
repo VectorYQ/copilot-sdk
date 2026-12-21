@@ -25,9 +25,7 @@ func TestMultiClientE2E(t *testing.T) {
 
 	// Trigger connection so we can read the port
 	initSession, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatalf("Failed to create init session: %v", err)
-	}
+	requireNoError(t, err, "Failed to create init session")
 	initSession.Disconnect()
 
 	runtimePort := client1.RuntimePort()
@@ -52,15 +50,11 @@ func TestMultiClientE2E(t *testing.T) {
 
 		// Client 1 creates a session with a custom tool
 		session1, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{tool}}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Client 2 resumes with NO tools — should not overwrite client 1's tools
 		session2, err := client2.ResumeSession(t.Context(), session1.SessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		// Set up event waiters BEFORE sending the prompt to avoid race conditions
 		client1Requested := make(chan struct{}, 1)
@@ -101,9 +95,7 @@ func TestMultiClientE2E(t *testing.T) {
 		response, err := session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the magic_number tool with seed 'hello' and tell me the result",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		if response == nil {
 			t.Errorf("Expected response to contain 'MAGIC_hello_42', got nil")
@@ -138,18 +130,14 @@ func TestMultiClientE2E(t *testing.T) {
 			return &rpc.PermissionDecisionApproveOnce{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Client 2 observes the permission request but leaves the decision to client 1.
 		session2, err := client2.ResumeSession(t.Context(), session1.SessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: func(request copilot.PermissionRequest, invocation copilot.PermissionInvocation) (rpc.PermissionDecision, error) {
 			return &rpc.PermissionDecisionNoResult{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		// Track events
 		var client1Events, client2Events []copilot.SessionEvent
@@ -171,9 +159,7 @@ func TestMultiClientE2E(t *testing.T) {
 		response, err := session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Create a file called hello.txt containing the text 'hello world'",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		if response == nil {
 			t.Errorf("Expected non-empty response")
 		} else if rd, ok := response.Data.(*copilot.AssistantMessageData); !ok || rd.Content == "" {
@@ -235,18 +221,14 @@ func TestMultiClientE2E(t *testing.T) {
 			return &rpc.PermissionDecisionReject{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Client 2 observes the permission request but leaves the decision to client 1.
 		session2, err := client2.ResumeSession(t.Context(), session1.SessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: func(request copilot.PermissionRequest, invocation copilot.PermissionInvocation) (rpc.PermissionDecision, error) {
 			return &rpc.PermissionDecisionNoResult{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		var client1Events, client2Events []copilot.SessionEvent
 		var mu1, mu2 sync.Mutex
@@ -265,22 +247,16 @@ func TestMultiClientE2E(t *testing.T) {
 
 		// Write a test file and ask the agent to edit it
 		testFile := filepath.Join(ctx.WorkDir, "protected.txt")
-		if err := os.WriteFile(testFile, []byte("protected content"), 0644); err != nil {
-			t.Fatalf("Failed to write test file: %v", err)
-		}
+		requireNoError(t, os.WriteFile(testFile, []byte("protected content"), 0644), "Failed to write test file")
 
 		_, err = session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Edit protected.txt and replace 'protected' with 'hacked'.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// Verify the file was NOT modified (permission was denied)
 		content, err := os.ReadFile(testFile)
-		if err != nil {
-			t.Fatalf("Failed to read test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to read test file")
 		if string(content) != "protected content" {
 			t.Errorf("Expected file content 'protected content', got '%s'", string(content))
 		}
@@ -343,23 +319,17 @@ func TestMultiClientE2E(t *testing.T) {
 
 		// Client 1 creates a session with stable_tool
 		session1, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{toolA}}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Client 2 resumes with ephemeral_tool
 		_, err = client2.ResumeSession(t.Context(), session1.SessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{toolB}}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		// Verify both tools work before disconnect (sequential to avoid nondeterministic tool_call ordering)
 		stableResponse, err := session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the stable_tool with input 'test1' and tell me the result.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		if stableResponse == nil {
 			t.Fatalf("Expected response with content")
 			return
@@ -375,9 +345,7 @@ func TestMultiClientE2E(t *testing.T) {
 		ephemeralResponse, err := session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the ephemeral_tool with input 'test2' and tell me the result.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		if ephemeralResponse == nil {
 			t.Fatalf("Expected response with content")
 			return
@@ -408,9 +376,7 @@ func TestMultiClientE2E(t *testing.T) {
 		afterResponse, err := session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the stable_tool with input 'still_here'. Also try using ephemeral_tool if it is available.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		if afterResponse == nil {
 			t.Fatalf("Expected response with content")
 			return
@@ -429,9 +395,7 @@ func TestMultiClientE2E(t *testing.T) {
 
 		// This completed turn replaces the pre-disconnect request's tool metadata.
 		metadata, err := session1.RPC.Tools.GetCurrentMetadata(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get post-disconnect tool metadata: %v", err)
-		}
+		requireNoError(t, err, "Failed to get post-disconnect tool metadata")
 		toolNames := make(map[string]bool, len(metadata.Tools))
 		for _, tool := range metadata.Tools {
 			toolNames[tool.Name] = true

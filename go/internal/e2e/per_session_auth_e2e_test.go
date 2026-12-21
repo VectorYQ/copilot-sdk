@@ -37,24 +37,16 @@ func TestPerSessionAuthE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		sessionA, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, GitHub: copilot.SessionGitHubOptions{Token: "token-alice"}})
-		if err != nil {
-			t.Fatalf("Failed to create session A: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session A")
 
 		sessionB, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, GitHub: copilot.SessionGitHubOptions{Token: "token-bob"}})
-		if err != nil {
-			t.Fatalf("Failed to create session B: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session B")
 
 		statusA, err := sessionA.RPC.GitHubAuth.GetStatus(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get auth status for session A: %v", err)
-		}
+		requireNoError(t, err, "Failed to get auth status for session A")
 
 		statusB, err := sessionB.RPC.GitHubAuth.GetStatus(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get auth status for session B: %v", err)
-		}
+		requireNoError(t, err, "Failed to get auth status for session B")
 
 		if !statusA.IsAuthenticated {
 			t.Errorf("Expected session A to be authenticated")
@@ -74,14 +66,10 @@ func TestPerSessionAuthE2E(t *testing.T) {
 		t.Cleanup(func() { noTokenClient.ForceStop() })
 
 		session, err := noTokenClient.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		authStatus, err := session.RPC.GitHubAuth.GetStatus(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get auth status: %v", err)
-		}
+		requireNoError(t, err, "Failed to get auth status")
 
 		// Without a per-session token, there is no per-session identity.
 		// In CI the process-level fake token may still authenticate globally,

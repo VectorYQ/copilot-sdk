@@ -314,17 +314,13 @@ func TestSessionFSSqliteE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, State: copilot.SessionStateOptions{CreateSessionFSProvider: createSessionFSHandler}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		msg, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: `Use the sql tool to create a table called "items" with columns id (TEXT PRIMARY KEY) and name (TEXT). ` +
 				`Then insert a row with id "a1" and name "Widget".`,
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		_ = msg
 
 		// Verify sqlite handler was called
@@ -339,31 +335,23 @@ func TestSessionFSSqliteE2E(t *testing.T) {
 		assertQueryType(t, sessionCalls, "exec")
 		assertQueryType(t, sessionCalls, "run")
 
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Failed to disconnect")
 	})
 
 	t.Run("should allow subagents to use sql tool via inherited sessionfs", func(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, State: copilot.SessionStateOptions{CreateSessionFSProvider: createSessionFSHandler}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the task tool to ask a general-purpose agent to do the following: " +
 				"Use the sql tool to run this query: INSERT INTO todos " +
 				"(id, title, status) VALUES ('subagent-test', 'Created by subagent', 'done')",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Failed to disconnect")
 
 		// Verify INSERT calls were routed
 		provider := recordedProvider(t, session.SessionID)
@@ -376,9 +364,7 @@ func TestSessionFSSqliteE2E(t *testing.T) {
 		// Read events.jsonl from in-memory FS
 		eventsPath := sessionStatePath + "/events.jsonl"
 		content, err := provider.ReadFile(eventsPath)
-		if err != nil {
-			t.Fatalf("Failed to read events.jsonl: %v", err)
-		}
+		requireNoError(t, err, "Failed to read events.jsonl")
 		lines := strings.Split(strings.TrimSpace(content), "\n")
 		var sqlToolEvents []map[string]any
 		for _, line := range lines {

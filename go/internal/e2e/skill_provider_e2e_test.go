@@ -115,15 +115,11 @@ func TestSkillProviderE2E(t *testing.T) {
 			),
 		})
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Skills: copilot.SessionSkillOptions{Provider: provider}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		list, err := session.RPC.Skills.List(t.Context())
-		if err != nil {
-			t.Fatalf("Skills.List failed: %v", err)
-		}
+		requireNoError(t, err, "Skills.List failed")
 		listed := findSkill(list, "provider-lookup")
 		if listed == nil {
 			t.Fatal("Expected provider-lookup skill to be listed")
@@ -141,9 +137,7 @@ func TestSkillProviderE2E(t *testing.T) {
 		message, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the skill tool to load the provider-lookup skill, then reply with its verification word.",
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		assertEqualStrings(t, provider.Reads(), []string{"provider-lookup"})
 		// Validate the final assistant response arrived (guards against truncated captures)
@@ -154,9 +148,7 @@ func TestSkillProviderE2E(t *testing.T) {
 		ctx.ConfigureWithoutSnapshot(t)
 		provider := newBlockingSkillProvider()
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Skills: copilot.SessionSkillOptions{Provider: provider}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		// The list RPC fails once the binding is removed; only the provider's
 		// cancellation matters here.
@@ -167,9 +159,7 @@ func TestSkillProviderE2E(t *testing.T) {
 			t.Fatal("provider ListSkills was not called")
 		}
 
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Disconnect failed: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Disconnect failed")
 		select {
 		case <-provider.cancelled:
 		case <-time.After(10 * time.Second):

@@ -20,9 +20,7 @@ func TestStopDetachesBothRealSessions(t *testing.T) {
 		t.Fatal("Copilot runtime not found")
 	}
 	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	home, workDir := t.TempDir(), t.TempDir()
 	witness := filepath.Join(workDir, "detached.json")
 	connection := copilot.SpawnedStdioConnection{
@@ -46,30 +44,20 @@ func TestStopDetachesBothRealSessions(t *testing.T) {
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{
 			WorkingDirectory: workDir, EnableConfigDiscovery: copilot.Bool(false), Permissions: permissions,
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		sessionIDs = append(sessionIDs, session.SessionID)
 		_, err = session.RPC.History.ImportConversation(t.Context(), &rpc.SessionHistoryImportConversationRequest{
 			Events: []rpc.HistoryImportConversationEvent{
 				rpc.HistoryImportConversationEventUserMessage{Data: rpc.HistoryImportUserMessage{Content: session.SessionID}},
 			},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 	}
-	if err := client.Stop(); err != nil {
-		t.Fatalf("Stop with both real detach replies gated: %v", err)
-	}
+	requireNoError(t, client.Stop(), "Stop with both real detach replies gated")
 	data, err := os.ReadFile(witness)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	var detached []string
-	if err := json.Unmarshal(data, &detached); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(data, &detached))
 	slices.Sort(detached)
 	slices.Sort(sessionIDs)
 	if !slices.Equal(detached, sessionIDs) {
@@ -86,9 +74,7 @@ func TestStopDetachesBothRealSessions(t *testing.T) {
 			t.Fatalf("Cold resume %s: %v", id, err)
 		}
 		events, err := session.GetEvents(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var messages []string
 		for _, event := range events {
 			if message, ok := event.Data.(*copilot.UserMessageData); ok {
@@ -99,9 +85,7 @@ func TestStopDetachesBothRealSessions(t *testing.T) {
 			t.Fatalf("Resumed session %s has user messages %q, want [%q]", id, messages, id)
 		}
 	}
-	if err := resumedClient.Stop(); err != nil {
-		t.Fatalf("Stop after resuming: %v", err)
-	}
+	requireNoError(t, resumedClient.Stop(), "Stop after resuming")
 }
 
 func TestClientStdioOverrideWithCustomEnv(t *testing.T) {
@@ -123,21 +107,15 @@ func TestClientStdioOverrideWithCustomEnv(t *testing.T) {
 	})
 	t.Cleanup(func() { client.ForceStop() })
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 	pong, err := client.Ping(t.Context(), "custom environment")
-	if err != nil {
-		t.Fatalf("Failed to ping: %v", err)
-	}
+	requireNoError(t, err, "Failed to ping")
 	if pong.Message != "pong: custom environment" {
 		t.Errorf("Expected subprocess response, got %q", pong.Message)
 	}
 	status, err := client.GetStatus(t.Context())
-	if err != nil {
-		t.Fatalf("Failed to get status: %v", err)
-	}
+	requireNoError(t, err, "Failed to get status")
 	if status.Version == "" {
 		t.Error("Expected status.Version to be non-empty")
 	}
@@ -171,14 +149,10 @@ func TestClientE2E(t *testing.T) {
 				client := copilot.NewClient(&copilot.ClientOptions{Mode: copilot.ModeCodingAgent, Runtime: copilot.SpawnedTCPConnection{Path: cliPath, Args: tc.args}})
 				t.Cleanup(func() { client.ForceStop() })
 
-				if err := client.Start(t.Context()); err != nil {
-					t.Fatalf("Failed to start client: %v", err)
-				}
+				requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 				pong, err := client.Ping(t.Context(), "test message")
-				if err != nil {
-					t.Fatalf("Failed to ping: %v", err)
-				}
+				requireNoError(t, err, "Failed to ping")
 
 				if pong.Message != "pong: test message" {
 					t.Errorf("Expected pong.message to be 'pong: test message', got %q", pong.Message)
@@ -218,13 +192,9 @@ func TestClientE2E(t *testing.T) {
 				})
 				t.Cleanup(func() { client.ForceStop() })
 
-				if err := client.Start(t.Context()); err != nil {
-					t.Fatalf("Failed to start client: %v", err)
-				}
+				requireNoError(t, client.Start(t.Context()), "Failed to start client")
 				status, err := client.GetAuthStatus(t.Context())
-				if err != nil {
-					t.Fatalf("Failed to get auth status: %v", err)
-				}
+				requireNoError(t, err, "Failed to get auth status")
 				if !status.IsAuthenticated {
 					t.Fatalf("Expected authenticated status, got %+v", status)
 				}
@@ -241,23 +211,17 @@ func TestClientE2E(t *testing.T) {
 		client := ctx.NewClient()
 		t.Cleanup(func() { client.ForceStop() })
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Failed to start client: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 		authStatus, err := client.GetAuthStatus(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get auth status: %v", err)
-		}
+		requireNoError(t, err, "Failed to get auth status")
 
 		if !authStatus.IsAuthenticated {
 			t.Fatalf("Expected authenticated status, got %+v", authStatus)
 		}
 
 		models, err := client.ListModels(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to list models: %v", err)
-		}
+		requireNoError(t, err, "Failed to list models")
 
 		if len(models) == 0 {
 			t.Fatal("Expected at least one model from the replay proxy")

@@ -63,9 +63,7 @@ func TestSettingsRedactionPreservesJSONValues(t *testing.T) {
 		decoder := json.NewDecoder(bytes.NewReader(data))
 		decoder.UseNumber()
 		var value any
-		if err := decoder.Decode(&value); err != nil {
-			t.Fatal(err)
-		}
+		rpc.RequireNoError(t, decoder.Decode(&value))
 		return value
 	}
 	for _, input := range []string{
@@ -74,13 +72,9 @@ func TestSettingsRedactionPreservesJSONValues(t *testing.T) {
 	} {
 		t.Run(input, func(t *testing.T) {
 			var decoded rpc.SettingsRedactValueForDisplayResult
-			if err := json.Unmarshal([]byte(input), &decoded); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal([]byte(input), &decoded))
 			output, err := json.Marshal(decoded)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			expected, actual := decode(t, []byte(input)), decode(t, output)
 			if !reflect.DeepEqual(actual, expected) {
 				t.Fatalf("redacted JSON changed:\nactual: %s\nexpected: %s", output, input)

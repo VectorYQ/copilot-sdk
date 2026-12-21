@@ -47,9 +47,7 @@ func TestInferenceHTTPInvocationMetadata(t *testing.T) {
 					RequestID: requestID, Data: base64.StdEncoding.EncodeToString([]byte("request-body")),
 					Binary: &binary, End: &end,
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				peer.ack(peer.nextRequest())
 				peer.ack(peer.nextRequest())
 				ctx := <-contexts
@@ -81,9 +79,7 @@ func TestInferenceWebSocketInvocationMetadata(t *testing.T) {
 		_, err := peer.adapter.HttpRequestChunk(&rpc.LlmInferenceHTTPRequestChunkRequest{
 			RequestID: "reused-socket", Data: "message", AgentInvocationID: id,
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 	}
 	beginInferenceRequest(t, peer, "reused-socket", ids[0], "websocket")
 	peer.ack(peer.nextRequest())
@@ -91,17 +87,13 @@ func TestInferenceWebSocketInvocationMetadata(t *testing.T) {
 		_, err := peer.adapter.HttpRequestChunk(&rpc.LlmInferenceHTTPRequestChunkRequest{
 			RequestID: "reused-socket", Data: "message", AgentInvocationID: id,
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 	}
 	end := true
 	_, err := peer.adapter.HttpRequestChunk(&rpc.LlmInferenceHTTPRequestChunkRequest{
 		RequestID: "reused-socket", End: &end,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	peer.ack(peer.nextRequest())
 
 	assertInvocationID(t, connectionCtx.AgentInvocationID, ids[0])
@@ -250,9 +242,7 @@ func assertResponseStartStatus(t *testing.T, peer *responseProtocolPeer, want in
 		t.Fatalf("first response method = %q, want httpResponseStart", head.Method)
 	}
 	var params map[string]any
-	if err := json.Unmarshal(head.Params, &params); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(head.Params, &params))
 	if params["status"] != float64(want) {
 		t.Fatalf("response status = %v, want %d", params["status"], want)
 	}
@@ -295,9 +285,7 @@ func TestInferenceFramesAfterRequestFinishedAreIgnored(t *testing.T) {
 	body, writer := newTrackedResponseBody()
 	peer := newResponseProtocolPeer(t, body)
 	peer.startAndAck()
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, writer.Close())
 	end := peer.nextRequest()
 	if params := responseChunkParams(t, end); params["end"] != true || params["error"] != nil {
 		t.Fatalf("unexpected terminal chunk: %s", end.Params)

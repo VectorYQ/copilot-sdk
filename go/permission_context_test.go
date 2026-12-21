@@ -90,9 +90,7 @@ func paramsOf(t *testing.T, frame []byte) map[string]json.RawMessage {
 		Method string                     `json:"method"`
 		Params map[string]json.RawMessage `json:"params"`
 	}
-	if err := json.Unmarshal(frame, &request); err != nil {
-		t.Fatalf("failed to unmarshal request frame: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(frame, &request), "failed to unmarshal request frame")
 	if request.Method != "session.permissions.handlePendingPermissionRequest" {
 		t.Fatalf("unexpected method %q", request.Method)
 	}
@@ -123,9 +121,7 @@ func TestPermissionDecisionContextForwardedAsSiblingOfResult(t *testing.T) {
 		t.Fatal("expected decisionContext to be present as a top-level sibling of result")
 	}
 	var context rpc.PermissionDecisionContext
-	if err := json.Unmarshal(rawContext, &context); err != nil {
-		t.Fatalf("failed to unmarshal decisionContext: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(rawContext, &context), "failed to unmarshal decisionContext")
 	if context.Outcome != PermissionDecisionOutcomeAutoApproved ||
 		context.Source != PermissionDecisionSourceHostPolicy ||
 		context.Surface != PermissionDecisionSurfaceSDK {
@@ -138,9 +134,7 @@ func TestPermissionDecisionContextForwardedAsSiblingOfResult(t *testing.T) {
 		t.Fatal("expected result to be present")
 	}
 	var result map[string]json.RawMessage
-	if err := json.Unmarshal(rawResult, &result); err != nil {
-		t.Fatalf("failed to unmarshal result: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(rawResult, &result), "failed to unmarshal result")
 	if _, nested := result["decisionContext"]; nested {
 		t.Fatal("decisionContext must not be nested inside result")
 	}
@@ -193,9 +187,7 @@ func TestAttributedResultReplacesRatherThanNests(t *testing.T) {
 		t.Fatal("expected decisionContext to be present")
 	}
 	var context rpc.PermissionDecisionContext
-	if err := json.Unmarshal(rawContext, &context); err != nil {
-		t.Fatalf("failed to unmarshal decisionContext: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(rawContext, &context), "failed to unmarshal decisionContext")
 	if context.Surface != PermissionDecisionSurfaceSDK {
 		t.Fatalf("expected replaced surface %q, got %q", PermissionDecisionSurfaceSDK, context.Surface)
 	}
@@ -230,9 +222,7 @@ func TestValueFormAttributedResultIsUnwrapped(t *testing.T) {
 	}
 
 	var result map[string]json.RawMessage
-	if err := json.Unmarshal(params["result"], &result); err != nil {
-		t.Fatalf("failed to unmarshal result: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(params["result"], &result), "failed to unmarshal result")
 	if _, nested := result["decisionContext"]; nested {
 		t.Fatal("decisionContext must not be nested inside result")
 	}

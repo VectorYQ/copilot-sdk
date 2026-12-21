@@ -25,9 +25,7 @@ func TestUIHandlePendingRequestsOmitUnspecifiedDecisionContext(t *testing.T) {
 		UIHandlePendingExitPlanModeRequest{RequestID: "plan", Response: UIExitPlanModeResponse{Approved: true}},
 	} {
 		data, err := json.Marshal(request)
-		if err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, err)
 
 		if strings.Contains(string(data), "decisionContext") {
 			t.Fatalf("legacy request %T carried a label: %s", request, data)
@@ -43,33 +41,23 @@ func TestUIHandlePendingUserInputWithImagesPreservesWireEnvelope(t *testing.T) {
 	defer cancel()
 	var response UIUserInputResponseWithImages
 	const imageResponse = `{"answer":"","wasFreeform":true,"attachments":[{"type":"image","data":"aW1hZ2U=","mimeType":"image/png"}]}`
-	if err := json.Unmarshal([]byte(imageResponse), &response); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(imageResponse), &response))
 	const decisionJSON = `{"outcome":"prompted_user","source":"human_response","surface":"copilot_app","responseCapability":"interactive"}`
 	var decision PermissionDecisionContext
-	if err := json.Unmarshal([]byte(decisionJSON), &decision); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(decisionJSON), &decision))
 	result, err := NewSessionRPC(client, "session").UI.HandlePendingUserInputWithImages(ctx, &UIHandlePendingUserInputWithImagesRequest{
 		RequestID:       "input",
 		Response:        response,
 		DecisionContext: &decision,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	if !result.Success {
 		t.Fatalf("pending image answer not accepted: %+v", result)
 	}
 	raw := receiveWireParams(t, ctx, requests)
 	var actual, expected any
-	if err := json.Unmarshal(raw, &actual); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(`{"sessionId":"session","requestId":"input","response":`+imageResponse+`,"decisionContext":`+decisionJSON+`}`), &expected); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(raw, &actual))
+	RequireNoError(t, json.Unmarshal([]byte(`{"sessionId":"session","requestId":"input","response":`+imageResponse+`,"decisionContext":`+decisionJSON+`}`), &expected))
 	if !reflect.DeepEqual(actual, expected) {
 		t.Fatalf("wire request = %s; want %+v", raw, expected)
 	}

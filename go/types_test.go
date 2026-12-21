@@ -30,9 +30,7 @@ func TestPersistedLocalModelOptionsPreserveOpaqueNumbers(t *testing.T) {
 		decoder := json.NewDecoder(bytes.NewReader(data))
 		decoder.UseNumber()
 		var value map[string]any
-		if err := decoder.Decode(&value); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, decoder.Decode(&value))
 		return value
 	}
 	for _, test := range []struct {
@@ -49,13 +47,9 @@ func TestPersistedLocalModelOptionsPreserveOpaqueNumbers(t *testing.T) {
 		{"RPC model metadata", model, &rpc.ProviderModelConfig{}, "metadata"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if err := json.Unmarshal([]byte(test.input), test.value); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(test.input), test.value))
 			data, err := json.Marshal(test.value)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			want, got := decode([]byte(test.input))[test.field], decode(data)[test.field]
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("%s changed:\ngot: %#v\nwant: %#v\nwire: %s", test.field, got, want, data)
@@ -77,16 +71,12 @@ func TestMemoryConfiguration_Mode(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			original := MemoryConfiguration{Enabled: true, Mode: test.mode}
 			data, err := json.Marshal(original)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if string(data) != test.json {
 				t.Fatalf("expected %s, got %s", test.json, data)
 			}
 			var decoded MemoryConfiguration
-			if err := json.Unmarshal(data, &decoded); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &decoded))
 			if decoded != original {
 				t.Fatalf("expected %#v after round-trip, got %#v", original, decoded)
 			}
@@ -98,9 +88,7 @@ func TestUserPromptTransformedHookOutput_PreservesEmptyReplacement(t *testing.T)
 	data, err := json.Marshal(UserPromptTransformedHookOutput{
 		ModifiedTransformedPrompt: String(""),
 	})
-	if err != nil {
-		t.Fatalf("failed to marshal hook output: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal hook output")
 	if string(data) != `{"modifiedTransformedPrompt":""}` {
 		t.Fatalf("expected empty replacement to be preserved, got %s", data)
 	}
@@ -257,31 +245,21 @@ func TestProviderConfig_APIKeyCommandRoundTrips(t *testing.T) {
 		APIKeyCommand: "credential-helper --profile sdk",
 	}
 	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal provider config: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal provider config")
 	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to decode provider config: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &decoded), "failed to decode provider config")
 	if decoded["apiKeyCommand"] != cfg.APIKeyCommand {
 		t.Errorf("expected command wire value %q, got %v", cfg.APIKeyCommand, decoded["apiKeyCommand"])
 	}
 	var roundTripped ProviderConfig
-	if err := json.Unmarshal(data, &roundTripped); err != nil {
-		t.Fatalf("failed to round-trip provider config: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &roundTripped), "failed to round-trip provider config")
 	if roundTripped.APIKeyCommand != cfg.APIKeyCommand {
 		t.Errorf("expected command %q, got %q", cfg.APIKeyCommand, roundTripped.APIKeyCommand)
 	}
 	data, err = json.Marshal(ProviderConfig{BaseURL: cfg.BaseURL})
-	if err != nil {
-		t.Fatalf("failed to marshal default provider config: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal default provider config")
 	var omitted map[string]any
-	if err := json.Unmarshal(data, &omitted); err != nil {
-		t.Fatalf("failed to decode default provider config: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &omitted), "failed to decode default provider config")
 	if _, present := omitted["apiKeyCommand"]; present {
 		t.Errorf("expected unset apiKeyCommand to be omitted, got %s", data)
 	}
@@ -521,9 +499,7 @@ func TestElicitationResult_JSONOmitsNilContent(t *testing.T) {
 func TestSessionMetadata_JSONReadsClientNames(t *testing.T) {
 	var metadata SessionMetadata
 	data := `{"sessionId":"session-1","startTime":"2026-01-01T00:00:00Z","modifiedTime":"2026-01-02T00:00:00Z","isRemote":false,"clientName":"github/cli","lastClientName":"vscode"}`
-	if err := json.Unmarshal([]byte(data), &metadata); err != nil {
-		t.Fatalf("failed to unmarshal SessionMetadata: %v", err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(data), &metadata), "failed to unmarshal SessionMetadata")
 	if metadata.ClientName == nil || *metadata.ClientName != "github/cli" {
 		t.Errorf("expected client name github/cli, got %v", metadata.ClientName)
 	}

@@ -56,9 +56,7 @@ func TestMemoryStoreRegisteredBeforeOpen(t *testing.T) {
 			}
 
 			var payload map[string]any
-			if err := json.Unmarshal(<-openParams, &payload); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(<-openParams, &payload))
 			if sessionWireGroup(payload, "state")["hasMemoryStore"] != true {
 				t.Fatalf("hasMemoryStore = %v, want true", sessionWireGroup(payload, "state")["hasMemoryStore"])
 			}
@@ -128,9 +126,7 @@ func TestMemoryStoreDispatch(t *testing.T) {
 		client.sessions[session.SessionID] = session
 
 		raw, err := server.Request(t.Context(), "memoryStore.store", params(session.SessionID))
-		if err != nil {
-			t.Fatalf("memoryStore.store failed: %v", err)
-		}
+		requireNoError(t, err, "memoryStore.store failed")
 		if string(raw) != "null" {
 			t.Fatalf("response = %s, want null", raw)
 		}
@@ -177,9 +173,7 @@ func TestMemoryStoreDispatch(t *testing.T) {
 		client.sessions[session.SessionID] = session
 
 		raw, err := json.Marshal(params(session.SessionID))
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 		_, rpcErr := client.handleMemoryStore(ctx, raw)
@@ -220,9 +214,7 @@ func TestMemoryStoreServedUntilDetachCompletes(t *testing.T) {
 		return []byte(`{"success":true}`), nil
 	})
 
-	if err := session.Disconnect(); err != nil {
-		t.Fatalf("Disconnect failed: %v", err)
-	}
+	requireNoError(t, session.Disconnect(), "Disconnect failed")
 	if len(stored) != 1 {
 		t.Fatalf("stored = %+v, want one memory stored during detach", stored)
 	}

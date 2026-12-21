@@ -198,9 +198,7 @@ func TestSpawnedStdioDrainsBufferedOutputAfterExit(t *testing.T) {
 	}
 	// Produce the final frames only after the reader is inside the callback,
 	// so they cannot have been prefetched into its userspace buffer.
-	if err := os.WriteFile(filepath.Join(dir, "flush"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.WriteFile(filepath.Join(dir, "flush"), nil, 0o600))
 	select {
 	case <-client.processDone:
 	case <-ctx.Done():
@@ -212,9 +210,7 @@ func TestSpawnedStdioDrainsBufferedOutputAfterExit(t *testing.T) {
 	releaseReader()
 	select {
 	case err := <-completed:
-		if err != nil {
-			t.Fatalf("shutdown lost flushed output after child exit: %v", err)
-		}
+		requireNoError(t, err, "shutdown lost flushed output after child exit")
 	case <-ctx.Done():
 		t.Fatal("shutdown did not complete:", ctx.Err())
 	}
@@ -316,9 +312,7 @@ func TestStartAfterRuntimeExit(t *testing.T) {
 				}
 				// Exit only once the reply has arrived, so the first ping
 				// cannot race the exit.
-				if err := os.WriteFile(filepath.Join(dir, "exit"), nil, 0o600); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, os.WriteFile(filepath.Join(dir, "exit"), nil, 0o600))
 			}
 			if tc.state != "running" {
 				select {

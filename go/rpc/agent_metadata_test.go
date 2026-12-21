@@ -27,27 +27,19 @@ func TestAgentMetadataModelFromCatalog(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var model Model
-			if err := json.Unmarshal([]byte(tc.catalog), &model); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal([]byte(tc.catalog), &model))
 			params := agentStartMetadataGenerationRequest{
 				Description:     "Review a change",
 				AvailableModels: []agentMetadataModel{toAgentMetadataModel(model)},
 			}
 			body, err := json.Marshal(params)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			var got struct {
 				AvailableModels []map[string]any
 			}
 			var want map[string]any
-			if err := json.Unmarshal(body, &got); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal([]byte(tc.want), &want); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(body, &got))
+			RequireNoError(t, json.Unmarshal([]byte(tc.want), &want))
 			if !reflect.DeepEqual(got.AvailableModels, []map[string]any{want}) {
 				t.Fatalf("availableModels = %s; want [%s]", body, tc.want)
 			}

@@ -18,9 +18,7 @@ func TestStreamingFidelityE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Events: copilot.SessionEventOptions{Streaming: copilot.Bool(true)}})
-		if err != nil {
-			t.Fatalf("Failed to create session with streaming: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session with streaming")
 
 		var events []copilot.SessionEvent
 		var mu sync.Mutex
@@ -31,9 +29,7 @@ func TestStreamingFidelityE2E(t *testing.T) {
 		})
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Count from 1 to 5, separated by commas."})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		snapshot := make([]copilot.SessionEvent, len(events))
@@ -90,9 +86,7 @@ func TestStreamingFidelityE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Events: copilot.SessionEventOptions{Streaming: copilot.Bool(false)}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		var events []copilot.SessionEvent
 		var mu sync.Mutex
@@ -103,9 +97,7 @@ func TestStreamingFidelityE2E(t *testing.T) {
 		})
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Say 'hello world'."})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		snapshot := make([]copilot.SessionEvent, len(events))

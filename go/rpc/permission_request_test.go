@@ -16,9 +16,7 @@ func TestPermissionRequestEnvelopeRejectsAmbiguousArrayEdits(t *testing.T) {
 			t.Parallel()
 			var envelope rpc.PermissionRequestEnvelope
 			input := `{"kind":"shell","commands":[{"identifier":"first","readOnly":true,"futurePolicy":"first-policy"},{"identifier":"second","readOnly":true,"futurePolicy":"second-policy"}]}`
-			if err := json.Unmarshal([]byte(input), &envelope); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal([]byte(input), &envelope))
 			commands := envelope.Request.(*rpc.PermissionRequestShell).Commands
 			if mode == "copy" || mode == "copy-and-edit" {
 				commands[0] = commands[1]
@@ -41,35 +39,21 @@ func TestPermissionRequestEnvelopeLosslessArrayReorder(t *testing.T) {
 	t.Parallel()
 	input := `{"kind":"shell","commands":[{"identifier":"first","readOnly":true,"futurePolicy":{"id":9007199254740993,"nullable":null}},{"identifier":"second","readOnly":false,"futurePolicy":"second-policy"}],"futureDetails":true}`
 	var fields map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(input), &fields); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal([]byte(input), &fields))
 	var commands []json.RawMessage
-	if err := json.Unmarshal(fields["commands"], &commands); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal(fields["commands"], &commands))
 	commands[0], commands[1] = commands[1], commands[0]
 	var err error
 	fields["commands"], err = json.Marshal(commands)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	reordered, err := json.Marshal(fields)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	var envelope rpc.PermissionRequestEnvelope
-	if err := json.Unmarshal(reordered, &envelope); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal(reordered, &envelope))
 	output, err := json.Marshal(envelope)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	var got map[string]json.RawMessage
-	if err := json.Unmarshal(output, &got); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal(output, &got))
 	if !reflect.DeepEqual(got, fields) || envelope.Request.(*rpc.PermissionRequestShell).Commands[0].Identifier != "second" {
 		t.Fatalf("reorder lost entry identity or original fields: got=%s want=%s", output, reordered)
 	}
@@ -83,14 +67,10 @@ func TestPermissionRequestEnvelopeArrayFieldEdits(t *testing.T) {
 		t.Run(input, func(t *testing.T) {
 			t.Parallel()
 			var envelope rpc.PermissionRequestEnvelope
-			if err := json.Unmarshal([]byte(input), &envelope); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal([]byte(input), &envelope))
 			envelope.Request.(*rpc.PermissionRequestShell).Commands[0].ReadOnly = false
 			output, err := json.Marshal(envelope)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			expected := strings.Replace(input, `"readOnly":true`, `"readOnly":false`, 1)
 			var got, want any
 			for _, item := range []struct {
@@ -99,9 +79,7 @@ func TestPermissionRequestEnvelopeArrayFieldEdits(t *testing.T) {
 			}{{output, &got}, {[]byte(expected), &want}} {
 				decoder := json.NewDecoder(bytes.NewReader(item.data))
 				decoder.UseNumber()
-				if err := decoder.Decode(item.value); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, decoder.Decode(item.value))
 			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("field edit changed unrelated fields: got=%s want=%s", output, expected)
@@ -142,9 +120,7 @@ func TestPermissionRequestEnvelopeOpaqueArgumentPrecision(t *testing.T) {
 
 			t.Run("handler-visible", func(t *testing.T) {
 				var envelope rpc.PermissionRequestEnvelope
-				if err := json.Unmarshal([]byte(input), &envelope); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(input), &envelope))
 				args := arguments(envelope.Request)
 				for name, value := range map[string]any{
 					"id":        args["id"],
@@ -158,9 +134,7 @@ func TestPermissionRequestEnvelopeOpaqueArgumentPrecision(t *testing.T) {
 
 			t.Run("edited-nested-array", func(t *testing.T) {
 				var envelope rpc.PermissionRequestEnvelope
-				if err := json.Unmarshal([]byte(input), &envelope); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(input), &envelope))
 				arguments(envelope.Request)["nested"].([]any)[0].(map[string]any)["label"] = "edited"
 				switch request := envelope.Request.(type) {
 				case *rpc.PermissionRequestCustomTool:
@@ -173,9 +147,7 @@ func TestPermissionRequestEnvelopeOpaqueArgumentPrecision(t *testing.T) {
 					request.Name = "edited"
 				}
 				output, err := json.Marshal(envelope)
-				if err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, err)
 				expected := bytes.ReplaceAll([]byte(input), []byte(`"original"`), []byte(`"edited"`))
 				var actualValue, expectedValue any
 				for _, item := range []struct {
@@ -184,9 +156,7 @@ func TestPermissionRequestEnvelopeOpaqueArgumentPrecision(t *testing.T) {
 				}{{output, &actualValue}, {expected, &expectedValue}} {
 					decoder := json.NewDecoder(bytes.NewReader(item.data))
 					decoder.UseNumber()
-					if err := decoder.Decode(item.value); err != nil {
-						t.Fatal(err)
-					}
+					rpc.RequireNoError(t, decoder.Decode(item.value))
 				}
 				if !reflect.DeepEqual(actualValue, expectedValue) {
 					t.Fatalf("edited request = %s, want %s", output, expected)
@@ -195,9 +165,7 @@ func TestPermissionRequestEnvelopeOpaqueArgumentPrecision(t *testing.T) {
 
 			t.Run("legacy-float64", func(t *testing.T) {
 				var event rpc.PermissionRequestedData
-				if err := json.Unmarshal([]byte(`{"permissionRequest":`+input+`}`), &event); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(`{"permissionRequest":`+input+`}`), &event))
 				args := arguments(event.PermissionRequest)
 				for name, value := range map[string]any{
 					"id":        args["id"],
@@ -219,14 +187,10 @@ func TestPermissionRequestEnvelopeOwnsOriginalJSON(t *testing.T) {
 			original := []byte(`{"kind":"` + kind + `","intention":"Read a file","path":"/workspace/file.txt","futureDetails":9007199254740993}`)
 			input := bytes.Clone(original)
 			var envelope rpc.PermissionRequestEnvelope
-			if err := json.Unmarshal(input, &envelope); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal(input, &envelope))
 			clear(input)
 			data, err := json.Marshal(envelope)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			if !bytes.Equal(data, original) {
 				t.Fatalf("envelope retained caller-owned input: got %s want %s", data, original)
 			}
@@ -236,24 +200,18 @@ func TestPermissionRequestEnvelopeOwnsOriginalJSON(t *testing.T) {
 
 func TestPermissionRequestEnvelopeExplicitReplacement(t *testing.T) {
 	var envelope rpc.PermissionRequestEnvelope
-	if err := json.Unmarshal([]byte(`{"kind":"read","intention":"Read a file","path":"/original","futureDetails":true}`), &envelope); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal([]byte(`{"kind":"read","intention":"Read a file","path":"/original","futureDetails":true}`), &envelope))
 	retained := envelope
 	replacement := &rpc.PermissionRequestRead{Intention: "Read a replacement", Path: "/replacement"}
 	envelope.Replace(replacement)
 	got, err := json.Marshal(envelope)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	want := `{"kind":"read","intention":"Read a replacement","path":"/replacement"}`
 	if string(got) != want || envelope.Request != replacement {
 		t.Fatalf("replacement merged original fields: got %s want %s", got, want)
 	}
 	data, err := json.Marshal(retained)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	if !bytes.Contains(data, []byte(`"futureDetails":true`)) {
 		t.Fatalf("replacement changed a retained envelope copy: %s", data)
 	}

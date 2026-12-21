@@ -58,9 +58,7 @@ func TestSessionFSE2E(t *testing.T) {
 			Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll},
 			State:       copilot.SessionStateOptions{CreateSessionFSProvider: createSessionFSHandler},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if _, err := source.RPC.History.ImportConversation(t.Context(), &rpc.SessionHistoryImportConversationRequest{
 			Events: []rpc.HistoryImportConversationEvent{
 				rpc.HistoryImportConversationEventUserMessage{Data: rpc.HistoryImportUserMessage{Content: "provider history"}},
@@ -70,16 +68,10 @@ func TestSessionFSE2E(t *testing.T) {
 		}
 		path := sessionStatePath + "/files/provider-fork.txt"
 		original := p(source.SessionID, path)
-		if err := os.MkdirAll(filepath.Dir(original), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(original, []byte("provider fork witness\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, os.MkdirAll(filepath.Dir(original), 0o755))
+		requireNoError(t, os.WriteFile(original, []byte("provider fork witness\n"), 0o644))
 		fork, err := forkClient.RPC.Sessions.Fork(t.Context(), &rpc.SessionsForkRequest{SessionID: source.SessionID})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if fork.SessionID == source.SessionID {
 			t.Fatalf("fork reused source ID %s", source.SessionID)
 		}
@@ -95,9 +87,7 @@ func TestSessionFSE2E(t *testing.T) {
 				t.Fatalf("provider file for %s: %q, %v", sessionID, content, err)
 			}
 		}
-		if err := source.Disconnect(); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, source.Disconnect())
 	})
 
 	t.Run("should view an image that exists only in the binary session fs provider", func(t *testing.T) {
@@ -105,9 +95,7 @@ func TestSessionFSE2E(t *testing.T) {
 
 		imagePath := "/sdk-provider-image.png"
 		imageBytes, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==")
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		binaryConfig := *sessionFSConfig
 		binaryConfig.Capabilities = &copilot.SessionFSCapabilities{Binary: true}
 		binaryClient := ctx.NewClient(func(opts *copilot.ClientOptions) {
@@ -122,16 +110,10 @@ func TestSessionFSE2E(t *testing.T) {
 			}
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create binary session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create binary session")
 		storedPath := p(session.SessionID, imagePath)
-		if err := os.MkdirAll(filepath.Dir(storedPath), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(storedPath, imageBytes, 0o644); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, os.MkdirAll(filepath.Dir(storedPath), 0o755))
+		requireNoError(t, os.WriteFile(storedPath, imageBytes, 0o644))
 		if _, err := os.Stat(imagePath); !os.IsNotExist(err) {
 			t.Fatalf("Image unexpectedly exists on the runtime filesystem: %v", err)
 		}
@@ -139,9 +121,7 @@ func TestSessionFSE2E(t *testing.T) {
 		msg, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the view tool to view /sdk-provider-image.png, then reply with exactly SDK_PROVIDER_IMAGE_DONE.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to view provider image: %v", err)
-		}
+		requireNoError(t, err, "Failed to view provider image")
 		if msg == nil {
 			t.Fatal("Expected a final assistant response")
 		}
@@ -158,9 +138,7 @@ func TestSessionFSE2E(t *testing.T) {
 			t.Fatal("Expected a binary read from the provider")
 		}
 		events, err := session.GetEvents(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to read session events: %v", err)
-		}
+		requireNoError(t, err, "Failed to read session events")
 		foundImage := false
 		for _, event := range events {
 			if event.Type() == copilot.SessionEventTypeSessionBinaryAsset {
@@ -181,24 +159,18 @@ func TestSessionFSE2E(t *testing.T) {
 		if !foundImage {
 			t.Fatal("Expected an inline tool result with the exact provider image bytes")
 		}
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect session: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Failed to disconnect session")
 	})
 
 	t.Run("should load session data from fs provider on resume", func(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session1, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, State: copilot.SessionStateOptions{CreateSessionFSProvider: createSessionFSHandler}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		sessionID := session1.SessionID
 
 		msg, err := session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "What is 50 + 50?"})
-		if err != nil {
-			t.Fatalf("Failed to send first message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send first message")
 		content := ""
 		if msg != nil {
 			if d, ok := msg.Data.(*copilot.AssistantMessageData); ok {
@@ -208,27 +180,19 @@ func TestSessionFSE2E(t *testing.T) {
 		if !strings.Contains(content, "100") {
 			t.Fatalf("Expected response to contain 100, got %q", content)
 		}
-		if err := session1.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect first session: %v", err)
-		}
+		requireNoError(t, session1.Disconnect(), "Failed to disconnect first session")
 
 		eventsContent, err := os.ReadFile(p(sessionID, sessionStatePath+"/events.jsonl"))
-		if err != nil {
-			t.Fatalf("Expected events file to exist before resume: %v", err)
-		}
+		requireNoError(t, err, "Expected events file to exist before resume")
 		if !strings.Contains(string(eventsContent), "100") {
 			t.Fatalf("Expected events file to contain 100, got %q", string(eventsContent))
 		}
 
 		session2, err := client.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, State: copilot.SessionStateOptions{CreateSessionFSProvider: createSessionFSHandler}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		msg2, err := session2.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "What is that times 3?"})
-		if err != nil {
-			t.Fatalf("Failed to send second message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send second message")
 		content2 := ""
 		if msg2 != nil {
 			if d, ok := msg2.Data.(*copilot.AssistantMessageData); ok {
@@ -238,9 +202,7 @@ func TestSessionFSE2E(t *testing.T) {
 		if !strings.Contains(content2, "300") {
 			t.Fatalf("Expected response to contain 300, got %q", content2)
 		}
-		if err := session2.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect resumed session: %v", err)
-		}
+		requireNoError(t, session2.Disconnect(), "Failed to disconnect resumed session")
 	})
 
 	t.Run("should reject setProvider when sessions already exist", func(t *testing.T) {

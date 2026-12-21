@@ -309,9 +309,7 @@ func readResponseProtocolMessage(reader *bufio.Reader) (responseProtocolMessage,
 func mustMarshal(t *testing.T, value any) json.RawMessage {
 	t.Helper()
 	data, err := json.Marshal(value)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	return data
 }
 
@@ -321,9 +319,7 @@ func responseChunkParams(t *testing.T, message responseProtocolMessage) map[stri
 		t.Fatalf("request method = %q, want httpResponseChunk", message.Method)
 	}
 	var params map[string]any
-	if err := json.Unmarshal(message.Params, &params); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(message.Params, &params))
 	return params
 }
 
@@ -337,9 +333,7 @@ func responseChunkData(t *testing.T, message responseProtocolMessage) []byte {
 		t.Fatalf("chunk binary = %v, want true", params["binary"])
 	}
 	data, err := base64.StdEncoding.DecodeString(params["data"].(string))
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	if len(data) == 0 || len(data) > httpResponseReadAheadSize {
 		t.Fatalf("chunk size = %d, want 1..%d", len(data), httpResponseReadAheadSize)
 	}
@@ -522,9 +516,7 @@ func TestHTTPResponseReadsAheadAndCoalescesUnderOneOutstandingRPC(t *testing.T) 
 	}
 	select {
 	case err := <-writeDone:
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 	case <-time.After(responseProtocolTimeout):
 		t.Fatal("source did not resume after acknowledgement")
 	}
@@ -532,9 +524,7 @@ func TestHTTPResponseReadsAheadAndCoalescesUnderOneOutstandingRPC(t *testing.T) 
 	if got := nextRead(); got != httpResponseReadAheadSize-len(wantLast) {
 		t.Fatalf("remaining read-ahead capacity = %d, want %d", got, httpResponseReadAheadSize-len(wantLast))
 	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, writer.Close())
 	if _, ok := peer.nextRequestWithin(50 * time.Millisecond); ok {
 		t.Fatal("sent another data RPC while the buffered chunk acknowledgement was withheld")
 	}
@@ -565,9 +555,7 @@ func TestHTTPResponseFlushesPartialBytesImmediately(t *testing.T) {
 		t.Fatalf("chunk = %v, want the single source byte", got)
 	}
 	peer.ack(chunk)
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, writer.Close())
 	end := peer.nextRequest()
 	if params := responseChunkParams(t, end); params["end"] != true {
 		t.Fatalf("terminal end = %v, want true", params["end"])
@@ -587,9 +575,7 @@ func TestHTTPResponseCompletionReleasesExchangeContext(t *testing.T) {
 		t.Fatal("pending exchange was not registered")
 	}
 
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, writer.Close())
 	end := peer.nextRequest()
 	if params := responseChunkParams(t, end); params["end"] != true || params["error"] != nil {
 		t.Fatalf("unexpected terminal chunk: %s", end.Params)
@@ -695,9 +681,7 @@ func TestHTTPResponseCancellationSendsHeadBeforeTerminalError(t *testing.T) {
 		t.Fatalf("first response method = %q, want httpResponseStart", head.Method)
 	}
 	var headParams map[string]any
-	if err := json.Unmarshal(head.Params, &headParams); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(head.Params, &headParams))
 	if headParams["status"] != float64(499) {
 		t.Fatalf("response status = %v, want 499", headParams["status"])
 	}
@@ -764,9 +748,7 @@ func TestHTTPResponseRPCRejectionAndConnectionLossCloseSource(t *testing.T) {
 			t.Fatal(err)
 		}
 		_ = peer.nextRequest()
-		if err := peer.conn.Close(); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, peer.conn.Close())
 		waitForBodyClose(t, body)
 	})
 }

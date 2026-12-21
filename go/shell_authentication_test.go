@@ -197,9 +197,7 @@ func TestShellAuthenticationSendsAnAcceptedEmptyAnswer(t *testing.T) {
 		{&ShellAuthenticationResponse{Action: ShellAuthenticationActionCancel}, `{"action":"cancel"}`},
 	} {
 		wire, err := json.Marshal(tt.response)
-		if err != nil {
-			t.Fatalf("marshal: %v", err)
-		}
+		requireNoError(t, err, "marshal")
 		if string(wire) != tt.want {
 			t.Fatalf("got %s, want %s", wire, tt.want)
 		}
@@ -264,9 +262,7 @@ func TestShellAuthenticationCancelsAMalformedRequestWithoutAsking(t *testing.T) 
 		`{"sessionId":"s1","requestId":"secret-1","program":"sudo","prompt":null,"inputKind":"secret"}`,
 	} {
 		var request shellAuthenticationRequest
-		if err := json.Unmarshal([]byte(raw), &request); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal([]byte(raw), &request))
 		client.prepareShellAuthenticationRequest(json.RawMessage(raw))
 		got, rpcErr := client.handleShellAuthenticationRequest(request)
 		if rpcErr != nil || *got != cancelledShellAuthentication() {
@@ -537,9 +533,7 @@ func TestClient_RequestsShellAuthenticationOnlyWithAHandler(t *testing.T) {
 
 	for _, want := range []any{true, true, nil, nil} {
 		var params map[string]any
-		if err := json.Unmarshal(receiveWithin(t, sent, "a session request"), &params); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(receiveWithin(t, sent, "a session request"), &params))
 		if got := sessionWireGroup(params, "interaction")["requestShellAuthentication"]; got != want {
 			t.Fatalf("requestShellAuthentication = %v, want %v", got, want)
 		}

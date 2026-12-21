@@ -21,18 +21,14 @@ func TestMCPServersE2E(t *testing.T) {
 
 		// Create a session first
 		session1, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		sessionID := session1.SessionID
 
 		// Resume with MCP servers
 		mcpServers := testMCPServers(t, "test-server")
 
 		session2, err := client.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, MCP: copilot.SessionMCPOptions{Servers: mcpServers}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		if session2.SessionID != sessionID {
 			t.Errorf("Expected session ID %s, got %s", sessionID, session2.SessionID)
@@ -59,9 +55,7 @@ func TestMCPServersE2E(t *testing.T) {
 		}
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{MCP: copilot.SessionMCPOptions{Servers: mcpServers}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		if session.SessionID == "" {
 			t.Error("Expected non-empty session ID")
@@ -71,9 +65,7 @@ func TestMCPServersE2E(t *testing.T) {
 		message, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use the env-echo/get_env tool to read the TEST_SECRET environment variable. Reply with just the value, nothing else.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		if md, ok := message.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(md.Content, "hunter2") {
 			t.Errorf("Expected message to contain 'hunter2', got: %v", message.Data)

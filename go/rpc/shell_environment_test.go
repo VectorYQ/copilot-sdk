@@ -33,9 +33,7 @@ func TestShellBuildInteractiveEnvironmentCollectionsOnWire(t *testing.T) {
 			assertCollections := func(raw []byte) {
 				t.Helper()
 				var fields map[string]json.RawMessage
-				if err := json.Unmarshal(raw, &fields); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(raw, &fields))
 				for key, expected := range map[string]string{
 					"hostEnvironment":        test.environment,
 					"additionalBlockedNames": test.blocked,
@@ -53,9 +51,7 @@ func TestShellBuildInteractiveEnvironmentCollectionsOnWire(t *testing.T) {
 			}
 			for _, params := range []any{test.params, &test.params} {
 				raw, err := json.Marshal(params)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				assertCollections(raw)
 			}
 

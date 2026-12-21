@@ -34,14 +34,10 @@ func TestReleasedSessionOptionsPositionalWire(t *testing.T) {
 	client, requests, cleanup := newInMemoryClient(t)
 	defer cleanup()
 	session, err := client.CreateSession(t.Context(), &create)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	defer session.Disconnect()
 	resumed, err := client.ResumeSession(t.Context(), session.SessionID, &resume)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	defer resumed.Disconnect()
 	for _, method := range []string{"session.create", "session.resume"} {
 		assertRequestMethod(t, requests.snapshot(), method)
@@ -101,14 +97,10 @@ func TestSessionLifecycleModeWireOwnership(t *testing.T) {
 				wantResume = &ResumeSessionOptions{Events: SessionEventOptions{Streaming: Bool(false)}}
 			}
 			session, err := client.CreateSessionWithLifecycleMode(t.Context(), create, testCase.mode)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer session.Disconnect()
 			resumed, err := client.ResumeSessionWithLifecycleMode(t.Context(), session.SessionID, resume, testCase.mode)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer resumed.Disconnect()
 			for _, method := range []string{"session.create", "session.resume"} {
 				recorded := requests.snapshot()
@@ -158,13 +150,9 @@ func TestClientFormattingRedactsGitHubOAuthSecret(t *testing.T) {
 		received <- params
 		return json.RawMessage(`{"ok":true,"protocolVersion":4,"version":"test"}`), nil
 	})
-	if err := client.verifyProtocolVersion(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.verifyProtocolVersion(t.Context()))
 	var params map[string]any
-	if err := json.Unmarshal(<-received, &params); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(<-received, &params))
 	if params["githubClientId"] != options.ClientID || params["githubClientSecret"] != options.ClientSecret {
 		t.Error("connect did not send the configured OAuth pair")
 	}
@@ -183,9 +171,7 @@ func TestGroupedSessionOptionsWireOwnership(t *testing.T) {
 		Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll},
 	}
 	session, err := client.CreateSession(t.Context(), options)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	defer session.Disconnect()
 	var payload map[string]any
 	recorded := requests.snapshot()
@@ -228,14 +214,10 @@ func createAndResumeRequests(t *testing.T, create CreateSessionOptions, resume R
 	client, requests, cleanup := newInMemoryClient(t)
 	defer cleanup()
 	session, err := client.CreateSession(t.Context(), &create)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	defer session.Disconnect()
 	resumed, err := client.ResumeSession(t.Context(), session.SessionID, &resume)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	defer resumed.Disconnect()
 	recorded := requests.snapshot()
 	assertRequestMethod(t, recorded, "session.create")
@@ -324,36 +306,24 @@ func TestDecodedProviderRoutingPreservesRequestPresence(t *testing.T) {
 			defer cleanup()
 			data := []byte(`{"inference":` + inferenceJSON + `}`)
 			var createOptions CreateSessionOptions
-			if err := json.Unmarshal(data, &createOptions); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &createOptions))
 			createOptions.Permissions.OnRequest = PermissionHandler.ApproveAll
 			session, err := client.CreateSession(t.Context(), &createOptions)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer session.Disconnect()
 			var resumeOptions ResumeSessionOptions
-			if err := json.Unmarshal(data, &resumeOptions); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &resumeOptions))
 			resumeOptions.Permissions.OnRequest = PermissionHandler.ApproveAll
 			resumed, err := client.ResumeSession(t.Context(), session.SessionID, &resumeOptions)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer resumed.Disconnect()
 			var update rpc.SessionUpdateOptionsParams
-			if err := json.Unmarshal(data, &update); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &update))
 			if _, err := resumed.RPC.Options.Update(t.Context(), &update); err != nil {
 				t.Fatal(err)
 			}
 			var expected map[string]any
-			if err := json.Unmarshal([]byte(inferenceJSON), &expected); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(inferenceJSON), &expected))
 			recorded := requests.snapshot()
 			for _, method := range []string{"session.create", "session.resume", "session.options.update"} {
 				assertRequestMethod(t, recorded, method)

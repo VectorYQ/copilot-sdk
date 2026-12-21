@@ -28,9 +28,7 @@ func TestLegacyInstalledPluginSourcesPreserveMainDecoding(t *testing.T) {
 					t.Fatalf("%T rejected a source accepted by main: %v", target, err)
 				}
 				wire, err := json.Marshal(target)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				if string(wire) != test.want {
 					t.Errorf("%T encoded as %s; want main's %s", target, wire, test.want)
 				}
@@ -49,9 +47,7 @@ func TestLegacyInstalledPluginSourceDiscriminators(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var source InstalledPluginSource
-			if err := json.Unmarshal([]byte(test.wire), &source); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal([]byte(test.wire), &source))
 			if source.InstalledPluginSourceGitHub == nil {
 				t.Fatalf("legacy source has no GitHub member: %+v", source)
 			}
@@ -59,9 +55,7 @@ func TestLegacyInstalledPluginSourceDiscriminators(t *testing.T) {
 				t.Errorf("legacy discriminator = %q; want %q", got, test.want)
 			}
 			var sessionSource SessionInstalledPluginSource
-			if err := json.Unmarshal([]byte(test.wire), &sessionSource); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal([]byte(test.wire), &sessionSource))
 			if sessionSource.SessionInstalledPluginSourceGitHub == nil {
 				t.Fatalf("legacy session source has no GitHub member: %+v", sessionSource)
 			}
@@ -119,15 +113,11 @@ func TestUISnapshotPreservesLegacySourceDecoding(t *testing.T) {
 				"sidekickBackgroundTasks": []any{}, "startupPrompts": []any{}, "supportsMcpApps": false,
 				"pluginActivationSnapshot": activation, "pluginActivationPolicy": policy,
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			client, requests, stop := startWireRecorder(1, response, "session.ui.snapshot")
 			defer stop()
 			snapshot, err := NewSessionRPC(client, "fixture-session").UI.Snapshot(context.Background())
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			select {
 			case request := <-requests:
 				if string(request) != `{"sessionId":"fixture-session"}` {
@@ -152,9 +142,7 @@ func TestUISnapshotPreservesLegacySourceDecoding(t *testing.T) {
 				source = installed.InstalledSource
 			}
 			wire, err := json.Marshal(source)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if string(wire) != test.want {
 				t.Errorf("snapshot source = %s; want main's %s", wire, test.want)
 			}
@@ -166,9 +154,7 @@ func TestUIPluginActivationSnapshotSourcesCanBeUsedInPreview(t *testing.T) {
 	const unmatched = `{"source":"github"}`
 	const typed = `{"repo":"owner/plugin","source":"github"}`
 	var snapshot UISnapshot
-	if err := json.Unmarshal([]byte(`{"pluginActivationSnapshot":{"plugins":[{"name":"plugin","source":`+unmatched+`,"installed_source":`+typed+`}]}}`), &snapshot); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"pluginActivationSnapshot":{"plugins":[{"name":"plugin","source":`+unmatched+`,"installed_source":`+typed+`}]}}`), &snapshot))
 	preview := MCPDiscoverPluginServersRequest{
 		InstalledPlugins: ToInstalledPluginsWithRawSource(snapshot.PluginActivationSnapshot.Plugins),
 	}
@@ -190,9 +176,7 @@ func TestInstalledPluginSourcePositionalLiterals(t *testing.T) {
 		SessionInstalledPluginSource{nil, nil, nil, &slug},
 	} {
 		wire, err := json.Marshal(source)
-		if err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, err)
 		if want := `"{\"source\":\"future\"}"`; string(wire) != want {
 			t.Errorf("%T encoded as %s, want %s", source, wire, want)
 		}
@@ -202,13 +186,9 @@ func TestInstalledPluginSourcePositionalLiterals(t *testing.T) {
 func TestInstalledPluginSourceWithRawUnknownObject(t *testing.T) {
 	const wire = `{"source":"future","metadata":{"origin":"catalog"}}`
 	var source InstalledPluginSourceWithRaw
-	if err := json.Unmarshal([]byte(wire), &source); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(wire), &source))
 	got, err := json.Marshal(source)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	if string(got) != wire {
 		t.Errorf("source encoded as %s, want %s", got, wire)
 	}
@@ -218,9 +198,7 @@ func TestInstalledPluginSourceWithRawCopies(t *testing.T) {
 	const unknown = `{"source":"unknown","repo":"owner/plugin","metadata":true}`
 	const incomplete = `{"source":"github","metadata":true}`
 	var scan PluginsScanDirectoriesResult
-	if err := json.Unmarshal([]byte(`{"plugins":[{"name":"plugin","marketplace":"","enabled":true,"installed_at":"2026-11-18T00:00:00Z","source":`+unknown+`,"installed_source":`+incomplete+`}],"directories":[],"warnings":[]}`), &scan); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"plugins":[{"name":"plugin","marketplace":"","enabled":true,"installed_at":"2026-11-18T00:00:00Z","source":`+unknown+`,"installed_source":`+incomplete+`}],"directories":[],"warnings":[]}`), &scan))
 	preview := MCPDiscoverPluginServersRequest{InstalledPlugins: scan.Plugins}
 	load := SkillsLoadRequest{AdditionalPlugins: preview.InstalledPlugins}
 	copies := []struct {
@@ -234,9 +212,7 @@ func TestInstalledPluginSourceWithRawCopies(t *testing.T) {
 	*scan.Plugins[0].InstalledSource = InstalledPluginSourceWithRaw{}
 	for _, copy := range copies {
 		wire, err := json.Marshal(copy.value)
-		if err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, err)
 		if string(wire) != copy.want {
 			t.Errorf("copied source = %s, want %s", wire, copy.want)
 		}
@@ -291,9 +267,7 @@ func TestSkillsPluginProvenanceAfterDecoding(t *testing.T) {
 		source := test.source
 		t.Run(source, func(t *testing.T) {
 			var preview MCPDiscoverPluginServersRequest
-			if err := json.Unmarshal([]byte(`{"installedPlugins":[{"name":"plugin","marketplace":"","enabled":true,"installed_at":"2026-11-18T00:00:00Z","source":`+source+`}]}`), &preview); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal([]byte(`{"installedPlugins":[{"name":"plugin","marketplace":"","enabled":true,"installed_at":"2026-11-18T00:00:00Z","source":`+source+`}]}`), &preview))
 			for _, request := range []struct {
 				params any
 				field  string
@@ -302,30 +276,20 @@ func TestSkillsPluginProvenanceAfterDecoding(t *testing.T) {
 				{SkillsLoadRequest{Cwd: "/work", AdditionalPlugins: preview.InstalledPlugins}, "additionalPlugins"},
 			} {
 				wire, err := json.Marshal(request.params)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				var plugins []struct {
 					Source json.RawMessage `json:"source"`
 				}
 				var fields map[string]json.RawMessage
-				if err := json.Unmarshal(wire, &fields); err != nil {
-					t.Fatal(err)
-				}
-				if err := json.Unmarshal(fields[request.field], &plugins); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(wire, &fields))
+				RequireNoError(t, json.Unmarshal(fields[request.field], &plugins))
 				var got, want any
-				if err := json.Unmarshal(plugins[0].Source, &got); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(plugins[0].Source, &got))
 				wantSource := test.want
 				if wantSource == "" {
 					wantSource = source
 				}
-				if err := json.Unmarshal([]byte(wantSource), &want); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal([]byte(wantSource), &want))
 				if !reflect.DeepEqual(got, want) {
 					t.Errorf("%s provenance = %s, want %s", request.field, plugins[0].Source, wantSource)
 				}
@@ -453,17 +417,11 @@ func TestSkillsSourceRequestArraysOnWire(t *testing.T) {
 			case *SkillsRemoveSourceRequest:
 				_, err = api.Skills.RemoveSource(ctx, params)
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			raw := receiveWireParams(t, ctx, requests)
 			var got, want any
-			if err := json.Unmarshal(raw, &got); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal([]byte(test.want), &want); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &got))
+			RequireNoError(t, json.Unmarshal([]byte(test.want), &want))
 			if !reflect.DeepEqual(got, want) {
 				t.Errorf("wire params = %s, want %s", raw, test.want)
 			}

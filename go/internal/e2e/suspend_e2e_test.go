@@ -41,9 +41,7 @@ func TestSuspendE2E(t *testing.T) {
 			return <-releasePermission, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		defer func() {
 			select {
 			case releasePermission <- &rpc.PermissionDecisionUserNotAvailable{}:
@@ -98,9 +96,7 @@ func TestSuspendE2E(t *testing.T) {
 			})
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{tool}}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		defer func() {
 			select {
 			case releaseTool <- "RELEASED_AFTER_SUSPEND":
@@ -117,9 +113,7 @@ func TestSuspendE2E(t *testing.T) {
 		}
 
 		toolEvents, err := waitForExternalToolResults(t, toolEventCh)
-		if err != nil {
-			t.Fatalf("waiting for external tool request: %v", err)
-		}
+		requireNoError(t, err, "waiting for external tool request")
 		requestID := toolEvents["suspend_reject_external_tool"].RequestID
 		if requestID == "" {
 			t.Fatal("Expected external tool request id to be populated")

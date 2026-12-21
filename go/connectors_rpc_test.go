@@ -72,9 +72,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 		}`)
 
 		result, err := session.RPC.Connectors.GetCapabilities(t.Context())
-		if err != nil {
-			t.Fatalf("GetCapabilities: %v", err)
-		}
+		requireNoError(t, err, "GetCapabilities")
 		if result.APIVersion != 1 ||
 			result.Availability != rpc.ConnectorAvailabilityEnabled ||
 			!result.ConsentContinuation ||
@@ -98,9 +96,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			"opaqueAccountSelection":true,"sessionAccountSelection":true,"targetedReconcile":true
 		}`)
 		capabilities, err := session.RPC.Connectors.GetCapabilities(t.Context())
-		if err != nil {
-			t.Fatalf("GetCapabilities: %v", err)
-		}
+		requireNoError(t, err, "GetCapabilities")
 		if capabilities.SessionAccountSelection == nil || !*capabilities.SessionAccountSelection ||
 			capabilities.TargetedReconcile == nil || !*capabilities.TargetedReconcile {
 			t.Fatalf("new capabilities not enabled: %#v", capabilities)
@@ -111,24 +107,16 @@ func TestSessionRPCConnectors(t *testing.T) {
 			"sessionId": "session-1",
 		}, account)
 		result, err := session.RPC.Connectors.GetAccount(t.Context())
-		if err != nil {
-			t.Fatalf("GetAccount: %v", err)
-		}
+		requireNoError(t, err, "GetAccount")
 		if result == nil || result.AccountID != connectorAccountID || result.AuthInfo.Type != "token" ||
 			result.AuthInfo.Host != "github.com" || result.AuthInfo.Login != "alice" {
 			t.Fatalf("GetAccount result = %#v", result)
 		}
 		wire, err := json.Marshal(result)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var got, want any
-		if err := json.Unmarshal(wire, &got); err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal([]byte(account), &want); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(wire, &got))
+		requireNoError(t, json.Unmarshal([]byte(account), &want))
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("credential-free account wire = %s", wire)
 		}
@@ -139,9 +127,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			"sessionId": "session-1",
 		}, `null`)
 		result, err := session.RPC.Connectors.GetAccount(t.Context())
-		if err != nil {
-			t.Fatalf("GetAccount: %v", err)
-		}
+		requireNoError(t, err, "GetAccount")
 		if result != nil {
 			t.Fatalf("null must not become an empty account: %#v", result)
 		}
@@ -162,9 +148,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			"opaqueAccountSelection":true,"sessionAccountSelection":false,"targetedReconcile":false
 		}`)
 		result, err := session.RPC.Connectors.GetCapabilities(t.Context())
-		if err != nil {
-			t.Fatalf("GetCapabilities: %v", err)
-		}
+		requireNoError(t, err, "GetCapabilities")
 		if result.SessionAccountSelection == nil || *result.SessionAccountSelection ||
 			result.TargetedReconcile == nil || *result.TargetedReconcile {
 			t.Fatalf("false capabilities must stay false: %#v", result)
@@ -177,9 +161,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 		}, connectorStatusResult)
 
 		result, err := session.RPC.Connectors.GetStatus(t.Context())
-		if err != nil {
-			t.Fatalf("GetStatus: %v", err)
-		}
+		requireNoError(t, err, "GetStatus")
 		assertConnectorStatus(t, result)
 	})
 
@@ -202,9 +184,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 		result, err := session.RPC.Connectors.List(t.Context(), &rpc.ConnectorAccountRequest{
 			AccountID: connectorAccountID,
 		})
-		if err != nil {
-			t.Fatalf("List: %v", err)
-		}
+		requireNoError(t, err, "List")
 		assertConnectorCatalog(t, result, 7, rpc.ConnectorCatalogStatusConnected)
 		if result.Connectors[0].Logo != nil || result.Connectors[0].Tier != nil || result.Connectors[0].ReleaseTag != nil {
 			t.Fatalf("legacy catalog presentation metadata must stay absent: %#v", result.Connectors[0])
@@ -223,9 +203,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			"refreshedAtMs":1700000000100,"revision":8
 		}`)
 		result, err := session.RPC.Connectors.List(t.Context(), &rpc.ConnectorAccountRequest{AccountID: connectorAccountID})
-		if err != nil {
-			t.Fatalf("List: %v", err)
-		}
+		requireNoError(t, err, "List")
 		assertConnectorCatalog(t, result, 8, rpc.ConnectorCatalogStatusConnected)
 		entry := result.Connectors[0]
 		if entry.Logo == nil || *entry.Logo != "https://example.com/outlook.svg" ||
@@ -250,9 +228,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			AccountID:     connectorAccountID,
 			ConnectorName: "outlook",
 		})
-		if err != nil {
-			t.Fatalf("Connect: %v", err)
-		}
+		requireNoError(t, err, "Connect")
 		consent, ok := result.(*rpc.ConnectorConnectResultConsentRequired)
 		if !ok || consent.ConsentURL != "https://example.com/consent" || consent.ContinuationID != "continuation-1" {
 			t.Fatalf("Connect result = %#v", result)
@@ -274,9 +250,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			MaxAttempts:    4,
 			PollIntervalMs: 500,
 		})
-		if err != nil {
-			t.Fatalf("ContinueConnection: %v", err)
-		}
+		requireNoError(t, err, "ContinueConnection")
 		connected, ok := result.(*rpc.ConnectorConnectResultConnected)
 		if !ok {
 			t.Fatalf("ContinueConnection result = %T", result)
@@ -299,9 +273,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			MaxAttempts:    4,
 			PollIntervalMs: 500,
 		})
-		if err != nil {
-			t.Fatalf("ContinueConnection: %v", err)
-		}
+		requireNoError(t, err, "ContinueConnection")
 		raw, ok := result.(*rpc.RawConnectorConnectResultData)
 		if !ok || raw.Kind() != "future_outcome" {
 			t.Fatalf("unknown outcome must remain raw, got %#v", result)
@@ -322,9 +294,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			AccountID:     connectorAccountID,
 			ConnectorName: "outlook",
 		})
-		if err != nil {
-			t.Fatalf("Disconnect: %v", err)
-		}
+		requireNoError(t, err, "Disconnect")
 		if !result.Disconnected {
 			t.Fatalf("Disconnect result = %#v", result)
 		}
@@ -344,9 +314,7 @@ func TestSessionRPCConnectors(t *testing.T) {
 			RefreshCatalog:     Bool(true),
 			ForceConnectorName: String("outlook"),
 		})
-		if err != nil {
-			t.Fatalf("Reconcile: %v", err)
-		}
+		requireNoError(t, err, "Reconcile")
 		assertConnectorStatus(t, result)
 	})
 }

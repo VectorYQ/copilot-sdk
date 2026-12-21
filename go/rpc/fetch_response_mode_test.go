@@ -23,24 +23,16 @@ func TestFetchResponseModesMatchRequestModesAndRoundTrip(t *testing.T) {
 				wire["endedAtUnverifiedEof"] = false
 			}
 			data, err := json.Marshal(wire)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			result, err := unmarshalFetchSendResult(data)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if result.ResponseMode() != mode {
 				t.Fatalf("mode = %v, want %v", result.ResponseMode(), mode)
 			}
 			data, err = json.Marshal(result)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			var roundTrip map[string]any
-			if err := json.Unmarshal(data, &roundTrip); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(data, &roundTrip))
 			if !reflect.DeepEqual(wire, roundTrip) {
 				t.Fatalf("round trip = %#v, want %#v", roundTrip, wire)
 			}

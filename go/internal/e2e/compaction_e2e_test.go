@@ -30,9 +30,7 @@ func TestCompactionE2E(t *testing.T) {
 			BufferExhaustionThreshold:     &bufferThreshold,
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() {
 			if err := session.Disconnect(); err != nil {
 				t.Errorf("Failed to disconnect compaction session: %v", err)
@@ -77,14 +75,10 @@ func TestCompactionE2E(t *testing.T) {
 		defer unsubscribe()
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Tell me a story about a dragon. Be detailed."})
-		if err != nil {
-			t.Fatalf("Failed to send first message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send first message")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Continue the story with more details about the dragon's castle."})
-		if err != nil {
-			t.Fatalf("Failed to send second message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send second message")
 
 		const compactionTimeout = 60 * time.Second
 
@@ -133,9 +127,7 @@ func TestCompactionE2E(t *testing.T) {
 			} else {
 				var expectedInputTokens *int64
 				exchanges, err := ctx.GetExchanges()
-				if err != nil {
-					t.Fatalf("Failed to get provider responses: %v", err)
-				}
+				requireNoError(t, err, "Failed to get provider responses")
 				var compactions []*testharness.CompactionProviderUsage
 				for _, exchange := range exchanges {
 					if exchange.CompactionUsage != nil &&
@@ -174,15 +166,11 @@ func TestCompactionE2E(t *testing.T) {
 		}
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Now describe the dragon's treasure in great detail."})
-		if err != nil {
-			t.Fatalf("Failed to send third message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send third message")
 
 		// Verify session still works after compaction
 		answer, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "What was the story about?"})
-		if err != nil {
-			t.Fatalf("Failed to send verification message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send verification message")
 		ad, ok := answer.Data.(*copilot.AssistantMessageData)
 		if !ok {
 			t.Fatalf("Expected assistant message data, got %T", answer.Data)

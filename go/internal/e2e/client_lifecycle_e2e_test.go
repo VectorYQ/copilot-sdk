@@ -30,9 +30,7 @@ func TestClientLifecycleE2E(t *testing.T) {
 		defer unsubscribe()
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		select {
 		case evt := <-created:
@@ -68,9 +66,7 @@ func TestClientLifecycleE2E(t *testing.T) {
 		defer unsubscribeActive()
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		select {
 		case evt := <-created:

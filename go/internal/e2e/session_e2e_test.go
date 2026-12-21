@@ -30,9 +30,7 @@ func TestSessionE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Model: "claude-sonnet-5"})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		matched, _ := regexp.MatchString(`^[a-f0-9-]+$`, session.SessionID)
 		if !matched {
@@ -40,9 +38,7 @@ func TestSessionE2E(t *testing.T) {
 		}
 
 		messages, err := session.GetEvents(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get messages: %v", err)
-		}
+		requireNoError(t, err, "Failed to get messages")
 
 		if len(messages) == 0 || messages[0].Type() != "session.start" {
 			t.Fatalf("Expected first message to be session.start, got %v", messages)
@@ -58,23 +54,17 @@ func TestSessionE2E(t *testing.T) {
 		}
 
 		rawEvents, err := session.GetRawEvents(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get raw events: %v", err)
-		}
+		requireNoError(t, err, "Failed to get raw events")
 		if len(rawEvents) == 0 {
 			t.Fatal("Expected initial raw session events")
 		}
 		var rawStart map[string]json.RawMessage
-		if err := json.Unmarshal(rawEvents[0], &rawStart); err != nil {
-			t.Fatalf("Failed to decode raw session.start: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(rawEvents[0], &rawStart), "Failed to decode raw session.start")
 		if string(rawStart["type"]) != `"session.start"` || string(rawStart["parentId"]) != "null" {
 			t.Fatalf("Raw session.start must preserve parentId:null, got %s", rawEvents[0])
 		}
 
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect session: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Failed to disconnect session")
 
 		_, err = session.GetEvents(t.Context())
 		if err == nil || !strings.Contains(err.Error(), "not found") {
@@ -91,14 +81,10 @@ func TestSessionE2E(t *testing.T) {
 			Content: systemMessageSuffix,
 		},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		assistantMessage, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "What is your full name?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		content := ""
 		if assistantMessage != nil {
@@ -116,9 +102,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// Validate the underlying traffic
 		traffic, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("Failed to get exchanges: %v", err)
-		}
+		requireNoError(t, err, "Failed to get exchanges")
 		if len(traffic) == 0 {
 			t.Fatal("Expected at least one exchange")
 		}
@@ -140,21 +124,15 @@ func TestSessionE2E(t *testing.T) {
 			Content: testSystemMessage,
 		},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "What is your full name?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		assistantMessage, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		content := ""
 		if ad, ok := assistantMessage.Data.(*copilot.AssistantMessageData); ok {
@@ -170,9 +148,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// Validate the underlying traffic
 		traffic, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("Failed to get exchanges: %v", err)
-		}
+		requireNoError(t, err, "Failed to get exchanges")
 		if len(traffic) == 0 {
 			t.Fatal("Expected at least one exchange")
 		}
@@ -196,15 +172,11 @@ func TestSessionE2E(t *testing.T) {
 			Content: appendedContent,
 		},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "Who are you?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// Validate the system message sent to the model
 		traffic := ctx.WaitForExchanges(t, 1)
@@ -224,15 +196,11 @@ func TestSessionE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{AvailableTools: []string{"view", "edit"}}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "What is 1+1?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// Validate that only the specified tools are present
 		traffic := ctx.WaitForExchanges(t, 1)
@@ -249,15 +217,11 @@ func TestSessionE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{ExcludedTools: []string{"view"}}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "What is 1+1?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// Validate that excluded tool is not present but others are
 		traffic := ctx.WaitForExchanges(t, 1)
@@ -289,15 +253,11 @@ func TestSessionE2E(t *testing.T) {
 			ExcludedTools: []string{"secret_tool"},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "What is 1+1?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// The real assertion: verify the runtime excluded the tool from the CAPI request
 		traffic := ctx.WaitForExchanges(t, 1)
@@ -312,22 +272,16 @@ func TestSessionE2E(t *testing.T) {
 
 		// Create initial session
 		session1, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		sessionID := session1.SessionID
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session1)
 		defer finalMessage.Close()
 		_, err = session1.Send(t.Context(), copilot.MessageOptions{Prompt: "What is 1+1?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if ad, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "2") {
 			t.Errorf("Expected answer to contain '2', got %v", answer.Data)
@@ -335,18 +289,14 @@ func TestSessionE2E(t *testing.T) {
 
 		// Resume using the same client
 		session2, err := client.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		if session2.SessionID != sessionID {
 			t.Errorf("Expected resumed session ID to match, got %q vs %q", session2.SessionID, sessionID)
 		}
 
 		answer2, err := testharness.GetFinalAssistantMessageFromHistory(t.Context(), session2)
-		if err != nil {
-			t.Fatalf("Failed to get assistant message from resumed session: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message from resumed session")
 
 		if ad, ok := answer2.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "2") {
 			t.Errorf("Expected resumed session answer to contain '2', got %v", answer2.Data)
@@ -354,9 +304,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// Can continue the conversation statefully
 		answer3, err := session2.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Now if you double that, what do you get?"})
-		if err != nil {
-			t.Fatalf("Failed to send follow-up message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send follow-up message")
 		if answer3 == nil {
 			t.Errorf("Expected follow-up answer to contain '4', got nil")
 		} else if ad, ok := answer3.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "4") {
@@ -373,22 +321,16 @@ func TestSessionE2E(t *testing.T) {
 
 		// Create initial session
 		session1, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		sessionID := session1.SessionID
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session1)
 		defer finalMessage.Close()
 		_, err = session1.Send(t.Context(), copilot.MessageOptions{Prompt: "What is 1+1?"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if ad, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "2") {
 			t.Errorf("Expected answer to contain '2', got %v", answer.Data)
@@ -399,9 +341,7 @@ func TestSessionE2E(t *testing.T) {
 		defer newClient.ForceStop()
 
 		session2, err := newClient.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		if session2.SessionID != sessionID {
 			t.Errorf("Expected resumed session ID to match, got %q vs %q", session2.SessionID, sessionID)
@@ -409,9 +349,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// When resuming with a new client, we check messages contain expected types
 		messages, err := session2.GetEvents(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get messages: %v", err)
-		}
+		requireNoError(t, err, "Failed to get messages")
 
 		hasUserMessage := false
 		hasSessionResume := false
@@ -433,9 +371,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// Can continue the conversation statefully
 		answer3, err := session2.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Now if you double that, what do you get?"})
-		if err != nil {
-			t.Fatalf("Failed to send follow-up message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send follow-up message")
 		if answer3 == nil {
 			t.Errorf("Expected follow-up answer to contain '4', got nil")
 		} else if ad, ok := answer3.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "4") {
@@ -450,9 +386,7 @@ func TestSessionE2E(t *testing.T) {
 
 		client1 := ctx.NewClient()
 		session1, err := client1.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, SessionID: sessionID})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		if session1.SessionID != sessionID {
 			t.Fatalf("Expected explicit session ID %q, got %q", sessionID, session1.SessionID)
 		}
@@ -460,25 +394,19 @@ func TestSessionE2E(t *testing.T) {
 		answer, err := session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: `Please remember this exact secret marker for later - MARKER-7f3ac21e. Reply with only the single word "Acknowledged".`,
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		if ad, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "Acknowledged") {
 			t.Errorf("Expected answer to contain 'Acknowledged', got %v", answer.Data)
 		}
 
-		if err := session1.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect session: %v", err)
-		}
+		requireNoError(t, session1.Disconnect(), "Failed to disconnect session")
 		client1.ForceStop()
 
 		client2 := ctx.NewClient()
 		defer client2.ForceStop()
 
 		session2, err := client2.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 		if session2.SessionID != sessionID {
 			t.Errorf("Expected resumed session ID to match, got %q vs %q", session2.SessionID, sessionID)
 		}
@@ -486,9 +414,7 @@ func TestSessionE2E(t *testing.T) {
 		answer2, err := session2.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "What was the exact secret marker I asked you to remember earlier? Reply with only that marker value and nothing else.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message after resume: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message after resume")
 		if ad, ok := answer2.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "MARKER-7f3ac21e") {
 			t.Errorf("Expected resumed answer to contain marker, got %v", answer2.Data)
 		}
@@ -498,9 +424,7 @@ func TestSessionE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Install subscriptions synchronously; starting a goroutine is not a fence.
 		abortCtx := testDeadlineContext(t)
@@ -511,9 +435,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// Send a message that triggers a long-running shell command
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "run the shell command 'sleep 100' (note this works on both bash and PowerShell)"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// Wait for tool.execution_start
 		if _, err := toolStart.Wait(abortCtx); err != nil {
@@ -522,9 +444,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// Abort the session
 		err = session.Abort(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to abort session: %v", err)
-		}
+		requireNoError(t, err, "Failed to abort session")
 
 		// Wait for session.idle after abort
 		if _, err := sessionIdle.Wait(abortCtx); err != nil {
@@ -533,9 +453,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// The session should still be alive and usable after abort
 		messages, err := session.GetEvents(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get messages after abort: %v", err)
-		}
+		requireNoError(t, err, "Failed to get messages after abort")
 		if len(messages) == 0 {
 			t.Error("Expected messages to exist after abort")
 		}
@@ -558,14 +476,10 @@ func TestSessionE2E(t *testing.T) {
 		defer answerWaiter.Close()
 
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "What is 2+2?"})
-		if err != nil {
-			t.Fatalf("Failed to send message after abort: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message after abort")
 
 		answer, err := answerWaiter.Wait(answerCtx)
-		if err != nil {
-			t.Fatalf("Failed waiting for assistant message after abort: %v", err)
-		}
+		requireNoError(t, err, "Failed waiting for assistant message after abort")
 
 		if ad, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "4") {
 			t.Errorf("Expected answer to contain '4', got %v", answer.Data)
@@ -588,9 +502,7 @@ func TestSessionE2E(t *testing.T) {
 			}
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		select {
 		case <-sessionStartCh:
@@ -704,9 +616,7 @@ func TestSessionE2E(t *testing.T) {
 		// session.idle is ephemeral and not in GetEvents(), but we already
 		// confirmed idle via the live event handler above.
 		assistantMessage, err := testharness.GetFinalAssistantMessageFromHistory(t.Context(), session)
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 		if ad, ok := assistantMessage.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "300") {
 			t.Errorf("Expected assistant message to contain '300', got %v", assistantMessage.Data)
 		}
@@ -717,24 +627,16 @@ func TestSessionE2E(t *testing.T) {
 
 		// Create a couple of sessions and send messages to persist them
 		session1, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session1: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session1")
 
 		_, err = session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Say hello"})
-		if err != nil {
-			t.Fatalf("Failed to send message to session1: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message to session1")
 
 		session2, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session2: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session2")
 
 		_, err = session2.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Say goodbye"})
-		if err != nil {
-			t.Fatalf("Failed to send message to session2: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message to session2")
 
 		// List sessions and verify they're included
 		sessions := waitForListedSessions(t, client, session1.SessionID, session2.SessionID)
@@ -787,14 +689,10 @@ func TestSessionE2E(t *testing.T) {
 
 		// Create a session and send a message to persist it
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Hello"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		sessionID := session.SessionID
 
@@ -812,15 +710,11 @@ func TestSessionE2E(t *testing.T) {
 
 		// Delete the session
 		err = client.DeleteSession(t.Context(), sessionID)
-		if err != nil {
-			t.Fatalf("Failed to delete session: %v", err)
-		}
+		requireNoError(t, err, "Failed to delete session")
 
 		// Verify session no longer exists in the list
 		sessionsAfter, err := client.ListSessions(t.Context(), nil)
-		if err != nil {
-			t.Fatalf("Failed to list sessions after delete: %v", err)
-		}
+		requireNoError(t, err, "Failed to list sessions after delete")
 
 		sessionIDsAfter := make([]string, len(sessionsAfter))
 		for i, s := range sessionsAfter {
@@ -842,14 +736,10 @@ func TestSessionE2E(t *testing.T) {
 
 		// Create a session and send a message to persist it
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Say hello"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// Get metadata for the session we just created
 		metadata := waitForPersistedValue(t, "session metadata to persist", func(ctx context.Context) (*copilot.SessionMetadata, error) {
@@ -884,9 +774,7 @@ func TestSessionE2E(t *testing.T) {
 
 		// Verify non-existent session returns nil
 		notFound, err := client.GetSessionMetadata(t.Context(), "non-existent-session-id")
-		if err != nil {
-			t.Fatalf("Expected no error for non-existent session, got: %v", err)
-		}
+		requireNoError(t, err, "Expected no error for non-existent session, got")
 		if notFound != nil {
 			t.Error("Expected nil metadata for non-existent session")
 		}
@@ -896,14 +784,10 @@ func TestSessionE2E(t *testing.T) {
 
 		// Create a session and send a message to persist it
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "Say hello"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		lastSessionID := waitForPersistedValue(t, "last session ID to persist", client.GetLastSessionID, func(id *string) bool {
 			return id != nil && *id == session.SessionID
@@ -918,9 +802,7 @@ func TestSessionE2E(t *testing.T) {
 			t.Errorf("Expected last session ID to be %s, got %s", session.SessionID, *lastSessionID)
 		}
 
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Failed to destroy session: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Failed to destroy session")
 	})
 }
 
@@ -944,14 +826,10 @@ func runSetModelWithReasoningEffortE2E(t *testing.T) {
 	client := ctx.NewClient()
 	t.Cleanup(func() { client.ForceStop() })
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 	session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatalf("Failed to create session: %v", err)
-	}
+	requireNoError(t, err, "Failed to create session")
 
 	modelChanged := make(chan copilot.SessionEvent, 1)
 	session.On(func(event copilot.SessionEvent) {
@@ -963,9 +841,7 @@ func runSetModelWithReasoningEffortE2E(t *testing.T) {
 		}
 	})
 
-	if err := session.SetModel(t.Context(), "gpt-5.4", &copilot.SetModelOptions{ReasoningEffort: copilot.String("high")}); err != nil {
-		t.Fatalf("SetModel returned error: %v", err)
-	}
+	requireNoError(t, session.SetModel(t.Context(), "gpt-5.4", &copilot.SetModelOptions{ReasoningEffort: copilot.String("high")}), "SetModel returned error")
 
 	select {
 	case evt := <-modelChanged:
@@ -995,14 +871,10 @@ func TestSessionLogE2E(t *testing.T) {
 	client := ctx.NewClient()
 	t.Cleanup(func() { client.ForceStop() })
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 	session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatalf("Failed to create session: %v", err)
-	}
+	requireNoError(t, err, "Failed to create session")
 
 	events := make(chan copilot.SessionEvent, 4)
 	unsubscribe := session.On(func(event copilot.SessionEvent) {
@@ -1013,9 +885,7 @@ func TestSessionLogE2E(t *testing.T) {
 	defer unsubscribe()
 
 	t.Run("should log info message (default level)", func(t *testing.T) {
-		if err := session.Log(t.Context(), "Info message", nil); err != nil {
-			t.Fatalf("Log failed: %v", err)
-		}
+		requireNoError(t, session.Log(t.Context(), "Info message", nil), "Log failed")
 
 		evt := waitForLogEvent(t, events, copilot.SessionEventTypeSessionInfo, "Info message")
 		id, idOk := evt.Data.(*copilot.SessionInfoData)
@@ -1028,9 +898,7 @@ func TestSessionLogE2E(t *testing.T) {
 	})
 
 	t.Run("should log warning message", func(t *testing.T) {
-		if err := session.Log(t.Context(), "Warning message", &copilot.LogOptions{Level: rpc.SessionLogLevelWarning}); err != nil {
-			t.Fatalf("Log failed: %v", err)
-		}
+		requireNoError(t, session.Log(t.Context(), "Warning message", &copilot.LogOptions{Level: rpc.SessionLogLevelWarning}), "Log failed")
 
 		evt := waitForLogEvent(t, events, copilot.SessionEventTypeSessionWarning, "Warning message")
 		wd, wdOk := evt.Data.(*copilot.SessionWarningData)
@@ -1043,9 +911,7 @@ func TestSessionLogE2E(t *testing.T) {
 	})
 
 	t.Run("should log error message", func(t *testing.T) {
-		if err := session.Log(t.Context(), "Error message", &copilot.LogOptions{Level: rpc.SessionLogLevelError}); err != nil {
-			t.Fatalf("Log failed: %v", err)
-		}
+		requireNoError(t, session.Log(t.Context(), "Error message", &copilot.LogOptions{Level: rpc.SessionLogLevelError}), "Log failed")
 
 		evt := waitForLogEvent(t, events, copilot.SessionEventTypeSessionError, "Error message")
 		ed, edOk := evt.Data.(*copilot.SessionErrorData)
@@ -1058,9 +924,7 @@ func TestSessionLogE2E(t *testing.T) {
 	})
 
 	t.Run("should log ephemeral message", func(t *testing.T) {
-		if err := session.Log(t.Context(), "Ephemeral message", &copilot.LogOptions{Ephemeral: copilot.Bool(true)}); err != nil {
-			t.Fatalf("Log failed: %v", err)
-		}
+		requireNoError(t, session.Log(t.Context(), "Ephemeral message", &copilot.LogOptions{Ephemeral: copilot.Bool(true)}), "Log failed")
 
 		evt := waitForLogEvent(t, events, copilot.SessionEventTypeSessionInfo, "Ephemeral message")
 		id2, id2Ok := evt.Data.(*copilot.SessionInfoData)
@@ -1113,22 +977,16 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 	client := ctx.NewClient()
 	t.Cleanup(func() { client.ForceStop() })
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 	t.Run("should send with file attachment", func(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		filePath := filepath.Join(ctx.WorkDir, "attached-file.txt")
-		if err := os.WriteFile(filePath, []byte("FILE_ATTACHMENT_SENTINEL"), 0644); err != nil {
-			t.Fatalf("WriteFile failed: %v", err)
-		}
+		requireNoError(t, os.WriteFile(filePath, []byte("FILE_ATTACHMENT_SENTINEL"), 0644), "WriteFile failed")
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		displayName := "attached-file.txt"
 		path := filePath
@@ -1140,9 +998,7 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 				LineRange:   &copilot.AttachmentFileLineRange{Start: 1, End: 1},
 			}},
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		attachment, ok := lastUserAttachment(t, session).(*copilot.AttachmentFile)
 		if !ok {
@@ -1163,17 +1019,11 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		directoryPath := filepath.Join(ctx.WorkDir, "attached-directory")
-		if err := os.MkdirAll(directoryPath, 0755); err != nil {
-			t.Fatalf("MkdirAll failed: %v", err)
-		}
-		if err := os.WriteFile(filepath.Join(directoryPath, "readme.txt"), []byte("DIRECTORY_ATTACHMENT_SENTINEL"), 0644); err != nil {
-			t.Fatalf("WriteFile failed: %v", err)
-		}
+		requireNoError(t, os.MkdirAll(directoryPath, 0755), "MkdirAll failed")
+		requireNoError(t, os.WriteFile(filepath.Join(directoryPath, "readme.txt"), []byte("DIRECTORY_ATTACHMENT_SENTINEL"), 0644), "WriteFile failed")
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		displayName := "attached-directory"
 		path := directoryPath
@@ -1184,9 +1034,7 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 				Path:        path,
 			}},
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		attachment, ok := lastUserAttachment(t, session).(*copilot.AttachmentDirectory)
 		if !ok {
@@ -1204,14 +1052,10 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		filePath := filepath.Join(ctx.WorkDir, "selected-file.cs")
-		if err := os.WriteFile(filePath, []byte(`class C { string Value = "SELECTION_SENTINEL"; }`), 0644); err != nil {
-			t.Fatalf("WriteFile failed: %v", err)
-		}
+		requireNoError(t, os.WriteFile(filePath, []byte(`class C { string Value = "SELECTION_SENTINEL"; }`), 0644), "WriteFile failed")
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		displayName := "selected-file.cs"
 		filePathCopy := filePath
@@ -1228,9 +1072,7 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 				},
 			}},
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		attachment, ok := lastUserAttachment(t, session).(*copilot.AttachmentSelection)
 		if !ok {
@@ -1257,9 +1099,7 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		number := int64(1234)
 		referenceType := copilot.AttachmentGitHubReferenceTypeIssue
@@ -1276,9 +1116,7 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 				URL:           url,
 			}},
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		attachment, ok := lastUserAttachment(t, session).(*copilot.AttachmentGitHubReference)
 		if !ok {
@@ -1306,9 +1144,7 @@ func TestSessionAttachmentsE2E(t *testing.T) {
 func lastUserAttachment(t *testing.T, session *copilot.Session) copilot.Attachment {
 	t.Helper()
 	messages, err := session.GetEvents(t.Context())
-	if err != nil {
-		t.Fatalf("GetEvents failed: %v", err)
-	}
+	requireNoError(t, err, "GetEvents failed")
 	for i := len(messages) - 1; i >= 0; i-- {
 		if messages[i].Type() != copilot.SessionEventTypeUserMessage {
 			continue
@@ -1333,30 +1169,22 @@ func TestSessionMessageOptionsE2E(t *testing.T) {
 	client := ctx.NewClient()
 	t.Cleanup(func() { client.ForceStop() })
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 	t.Run("should send with mode property", func(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt:    "Say mode ok.",
 			AgentMode: copilot.AgentModePlan,
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		messages, err := session.GetEvents(t.Context())
-		if err != nil {
-			t.Fatalf("GetEvents failed: %v", err)
-		}
+		requireNoError(t, err, "GetEvents failed")
 		var userMsg *copilot.UserMessageData
 		for i := len(messages) - 1; i >= 0; i-- {
 			if messages[i].Type() == copilot.SessionEventTypeUserMessage {
@@ -1405,9 +1233,7 @@ func TestSessionModelSwitchConfirmationE2E(t *testing.T) {
 		ctx.ConfigureSnapshot(t, "session/should_report_a_model_switch_confirmation_and_apply_the_decision")
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Model: "claude-sonnet-5", Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		var mu sync.Mutex
@@ -1426,9 +1252,7 @@ func TestSessionModelSwitchConfirmationE2E(t *testing.T) {
 		}
 		currentModel := func() string {
 			current, err := session.RPC.Model.GetCurrent(t.Context())
-			if err != nil {
-				t.Fatalf("Model.GetCurrent failed: %v", err)
-			}
+			requireNoError(t, err, "Model.GetCurrent failed")
 			if current.ModelID == nil {
 				return ""
 			}
@@ -1442,9 +1266,7 @@ func TestSessionModelSwitchConfirmationE2E(t *testing.T) {
 		}
 
 		answer, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "What is 1+1?"})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 		if data, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(data.Content, "2") {
 			t.Fatalf("Expected the seeded answer, got %v", answer.Data)
 		}
@@ -1458,9 +1280,7 @@ func TestSessionModelSwitchConfirmationE2E(t *testing.T) {
 		var targetLimit int64
 		for deadline := time.Now().Add(30 * time.Second); targetLimit != 1000; time.Sleep(100 * time.Millisecond) {
 			info, err := session.RPC.Metadata.ContextInfo(t.Context(), &rpc.MetadataContextInfoRequest{SelectedModel: &target})
-			if err != nil {
-				t.Fatalf("Metadata.ContextInfo failed: %v", err)
-			}
+			requireNoError(t, err, "Metadata.ContextInfo failed")
 			if info.ContextInfo != nil {
 				targetLimit = info.ContextInfo.PromptTokenLimit
 			}
@@ -1486,9 +1306,7 @@ func TestSessionModelSwitchConfirmationE2E(t *testing.T) {
 		}
 
 		cancelled, err := session.SwitchModel(t.Context(), "gpt-5.4", nil, new("cancel"))
-		if err != nil {
-			t.Fatalf("SwitchModel(cancel) failed: %v", err)
-		}
+		requireNoError(t, err, "SwitchModel(cancel) failed")
 		if cancelled.Status == nil || *cancelled.Status != "cancelled" {
 			t.Fatalf("cancel status = %q, want cancelled", statusText(cancelled.Status))
 		}
@@ -1500,9 +1318,7 @@ func TestSessionModelSwitchConfirmationE2E(t *testing.T) {
 		}
 
 		applied, err := session.SwitchModel(t.Context(), "gpt-5.4", nil, new("compact"))
-		if err != nil {
-			t.Fatalf("SwitchModel(compact) failed: %v", err)
-		}
+		requireNoError(t, err, "SwitchModel(compact) failed")
 		if applied.Status == nil || *applied.Status != "applied" {
 			t.Fatalf("compact status = %q, want applied", statusText(applied.Status))
 		}

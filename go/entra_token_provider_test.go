@@ -65,9 +65,7 @@ func TestEntraTokenProviderTypedIdentityAndResource(t *testing.T) {
 			t.Fatalf("acquisition failed: %v", response.Error)
 		}
 		var result map[string]any
-		if err := json.Unmarshal(response.Result, &result); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(response.Result, &result))
 		if result["kind"] != kind || result["accountId"] != "host-account" {
 			t.Fatalf("unexpected result: %v", result)
 		}
@@ -76,21 +74,13 @@ func TestEntraTokenProviderTypedIdentityAndResource(t *testing.T) {
 		}
 		request := waitForEntraValue(t, requests)
 		encoded, err := json.Marshal(request)
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var observed map[string]any
-		if err := json.Unmarshal(encoded, &observed); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(encoded, &observed))
 		expected, err := json.Marshal(entraParams(kind)["request"])
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		var expectedValue map[string]any
-		if err := json.Unmarshal(expected, &expectedValue); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, json.Unmarshal(expected, &expectedValue))
 		if !reflect.DeepEqual(observed, expectedValue) {
 			t.Fatalf("got %v, want %v", observed, expectedValue)
 		}
@@ -135,9 +125,7 @@ func TestEntraTokenProviderConnectionCloseCancelsContext(t *testing.T) {
 	})
 	peer.request(201, "entraToken.getToken", entraParams("identity"))
 	ctx := waitForEntraValue(t, entered)
-	if err := peer.conn.Close(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, peer.conn.Close())
 	waitForClosed(t, ctx.Done(), "Entra connection cancellation")
 	waitForClosed(t, finished, "Entra provider completion")
 }

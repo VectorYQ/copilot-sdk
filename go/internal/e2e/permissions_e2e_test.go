@@ -40,9 +40,7 @@ func TestPermissionsE2E(t *testing.T) {
 		}
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: onPermissionRequest}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		unsubscribe := session.OnWithPermissionEnvelope(func(event copilot.SessionEvent) {
 			if data, ok := event.Data.(*copilot.PermissionRequestedDataWithEnvelope); ok {
 				_, err := session.RPC.Permissions.ManagedReviewRequired(t.Context(), &rpc.SessionPermissionsManagedReviewRequiredRequest{
@@ -57,16 +55,12 @@ func TestPermissionsE2E(t *testing.T) {
 
 		testFile := filepath.Join(ctx.WorkDir, "test.txt")
 		err = os.WriteFile(testFile, []byte("original content"), 0644)
-		if err != nil {
-			t.Fatalf("Failed to write test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to write test file")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Edit test.txt and replace 'original' with 'modified'",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		if len(reviewResults) == 0 {
@@ -101,9 +95,7 @@ func TestPermissionsE2E(t *testing.T) {
 		}
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: onPermissionRequest}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		// Regression check for https://github.com/github/copilot-sdk/issues/1194:
 		// the reject decision must round-trip through the CLI with its discriminator
@@ -128,23 +120,17 @@ func TestPermissionsE2E(t *testing.T) {
 		testFile := filepath.Join(ctx.WorkDir, "protected.txt")
 		originalContent := []byte("protected content")
 		err = os.WriteFile(testFile, originalContent, 0644)
-		if err != nil {
-			t.Fatalf("Failed to write test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to write test file")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{
 			Prompt: "Edit protected.txt and replace 'protected' with 'hacked'.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		_, err = finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get final message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get final message")
 
 		mu.Lock()
 		if !userRejectedToolCall {
@@ -154,9 +140,7 @@ func TestPermissionsE2E(t *testing.T) {
 
 		// Verify the file was NOT modified
 		content, err := os.ReadFile(testFile)
-		if err != nil {
-			t.Fatalf("Failed to read test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to read test file")
 
 		if string(content) != string(originalContent) {
 			t.Errorf("Expected file to remain unchanged after denied permission, got: %s", string(content))
@@ -167,24 +151,18 @@ func TestPermissionsE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session1, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		sessionID := session1.SessionID
 		if _, err = session1.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "What is 1+1?"}); err != nil {
 			t.Fatalf("Failed to send message: %v", err)
 		}
-		if err := session1.Disconnect(); err != nil {
-			t.Fatalf("Failed to disconnect session: %v", err)
-		}
+		requireNoError(t, session1.Disconnect(), "Failed to disconnect session")
 
 		session2, err := client.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: func(request copilot.PermissionRequest, invocation copilot.PermissionInvocation) (rpc.PermissionDecision, error) {
 			return &rpc.PermissionDecisionUserNotAvailable{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to resume session: %v", err)
-		}
+		requireNoError(t, err, "Failed to resume session")
 
 		var mu sync.Mutex
 		permissionDenied := false
@@ -220,16 +198,12 @@ func TestPermissionsE2E(t *testing.T) {
 			return nil, fmt.Errorf("handler error")
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		message, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Run 'echo test'. If you can't, say 'failed'.",
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		ad, ok := message.Data.(*copilot.AssistantMessageData)
 		if !ok {
@@ -291,9 +265,7 @@ func TestPermissionsE2E(t *testing.T) {
 			return &rpc.PermissionDecisionApproveOnce{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		session.On(func(event copilot.SessionEvent) {
@@ -339,9 +311,7 @@ func TestPermissionsE2E(t *testing.T) {
 		close(releaseHandler)
 
 		message, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Waiting for final assistant message failed: %v", err)
-		}
+		requireNoError(t, err, "Waiting for final assistant message failed")
 
 		lifecycleMu.Lock()
 		orderedLifecycle := make([]lifecycleEvent, len(lifecycle))
@@ -443,9 +413,7 @@ func TestPermissionsE2E(t *testing.T) {
 			return &rpc.PermissionDecisionApproveOnce{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		session.On(func(event copilot.SessionEvent) {

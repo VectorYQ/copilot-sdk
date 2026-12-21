@@ -18,9 +18,7 @@ func TestSessionsGetClientMetadataResultUnmarshalJSON(t *testing.T) {
 	]`
 
 	var result SessionsGetClientMetadataResult
-	if err := json.Unmarshal([]byte(input), &result); err != nil {
-		t.Fatalf("Unmarshal failed: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(input), &result), "Unmarshal failed")
 	if len(result) != 5 {
 		t.Fatalf("Expected five entries, got %d", len(result))
 	}
@@ -73,9 +71,7 @@ func TestSessionsGetClientMetadataResultUnmarshalJSONRejectsInvalidEntries(t *te
 func TestSessionsGetClientMetadataResultUnmarshalJSONPreservesUnknownEntries(t *testing.T) {
 	const input = `[{"status":"future-status","sessionId":"future-session","detail":{"attempts":2}}]`
 	var result SessionsGetClientMetadataResult
-	if err := json.Unmarshal([]byte(input), &result); err != nil {
-		t.Fatalf("Unmarshal failed: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(input), &result), "Unmarshal failed")
 	if len(result) != 1 {
 		t.Fatalf("Expected one entry, got %d", len(result))
 	}
@@ -89,9 +85,7 @@ func TestSessionsGetClientMetadataResultUnmarshalJSONPreservesNull(t *testing.T)
 	result := SessionsGetClientMetadataResult{
 		&SessionsClientMetadataEntryNotFound{SessionID: "existing"},
 	}
-	if err := json.Unmarshal([]byte("null"), &result); err != nil {
-		t.Fatalf("Unmarshal failed: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte("null"), &result), "Unmarshal failed")
 	if result != nil {
 		t.Fatalf("Expected nil result, got %#v", result)
 	}

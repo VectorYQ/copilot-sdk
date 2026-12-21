@@ -38,9 +38,7 @@ func TestSessionsOpenLegacyPositionalWire(t *testing.T) {
 		} `json:"metadata"`
 		Options map[string]any `json:"options"`
 	}
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(raw, &payload))
 	if payload.Kind != "handoff" || payload.Metadata.SessionID != "legacy" || payload.Metadata.RemoteSessionIDs == nil {
 		t.Fatalf("legacy handoff or required-list normalization changed: %s", raw)
 	}
@@ -80,9 +78,7 @@ func TestSessionsOpenWithOptionsWire(t *testing.T) {
 				return err
 			})
 			var payload map[string]any
-			if err := json.Unmarshal(raw, &payload); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &payload))
 			if payload["kind"] != string(testCase.params.Kind()) {
 				t.Fatalf("request discriminator changed: %s", raw)
 			}
@@ -155,12 +151,8 @@ func TestSessionsOpenPreservesUnionValuesAndWire(t *testing.T) {
 	suppress := true
 	sessionID := "legacy"
 	var inference SessionOpenInferenceOptions
-	if err := json.Unmarshal([]byte(`{"defaultProvider":"gateway","providers":[{"name":"gateway","baseUrl":"https://provider.invalid"}],"models":[{"provider":"gateway","id":"friendly","wireModel":"deployment"}]}`), &inference); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(`{"reasoningEffort":"high"}`), &inference); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"defaultProvider":"gateway","providers":[{"name":"gateway","baseUrl":"https://provider.invalid"}],"models":[{"provider":"gateway","id":"friendly","wireModel":"deployment"}]}`), &inference))
+	RequireNoError(t, json.Unmarshal([]byte(`{"reasoningEffort":"high"}`), &inference))
 	cases := []struct {
 		params SessionOpenParams
 		want   map[string]any
@@ -224,9 +216,7 @@ func TestSessionsOpenPreservesUnionValuesAndWire(t *testing.T) {
 	sessions := NewServerRPC(client).Sessions
 	for _, testCase := range cases {
 		result, err := sessions.Open(t.Context(), testCase.params)
-		if err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, err)
 		if !reflect.DeepEqual(result, &expected) {
 			t.Fatalf("open result = %#v, want %#v", result, &expected)
 		}
@@ -234,20 +224,14 @@ func TestSessionsOpenPreservesUnionValuesAndWire(t *testing.T) {
 			t.Fatalf("open request = %#v, want %#v", actual, testCase.want)
 		}
 		encoded, err := json.Marshal(result)
-		if err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, err)
 		var publicResult map[string]any
-		if err := json.Unmarshal(encoded, &publicResult); err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, json.Unmarshal(encoded, &publicResult))
 		if plan, exists := publicResult["nativeConstructionPlan"]; exists {
 			t.Fatalf("private host plan reached the public result: %#v", plan)
 		}
 	}
-	if err := json.Unmarshal([]byte(`{"defaultProvider":null,"models":[]}`), &inference); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"defaultProvider":null,"models":[]}`), &inference))
 	if inference.DefaultProvider == nil || *inference.DefaultProvider != nil {
 		t.Fatalf("explicit null did not clear the default provider: %#v", inference.DefaultProvider)
 	}

@@ -19,9 +19,7 @@ func TestFiresSessionTodosChangedAndExposesRowsAndDependencies(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		defer session.Disconnect()
 
 		awaitTodosChanged := waitForMatchingEvent(
@@ -41,16 +39,12 @@ func TestFiresSessionTodosChangedAndExposesRowsAndDependencies(t *testing.T) {
 				"3. INSERT INTO todo_deps (todo_id, depends_on) VALUES ('beta', 'alpha');\n" +
 				"Then stop. Do not insert any other rows or create any other tables.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		awaitEvent(t, awaitTodosChanged)
 
 		result, err := session.RPC.Plan.ReadSqlTodosWithDependencies(t.Context())
-		if err != nil {
-			t.Fatalf("Plan.ReadSqlTodosWithDependencies failed: %v", err)
-		}
+		requireNoError(t, err, "Plan.ReadSqlTodosWithDependencies failed")
 
 		var ids []string
 		for _, row := range result.Rows {

@@ -32,9 +32,7 @@ func TestDiscoveryFormattingRedactsInlineConfiguration(t *testing.T) {
 	request := MCPDiscoverRequest{Options: &options, PluginDirectories: []string{"visible-plugin"}}
 	const resultJSON = `{"diagnostics":[{"message":"visible-warning","reason":"invalid-server","source":"workspace"}],"servers":[{"configuration":{"headers":{"Authorization":"Bearer ` + secret + `"},"type":"http","url":"https://example.test"},"enabled":true,"name":"visible-server","source":"workspace"}]}`
 	var result MCPDiscoverResult
-	if err := json.Unmarshal([]byte(resultJSON), &result); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(resultJSON), &result))
 	for _, tt := range []struct {
 		name    string
 		value   any
@@ -49,9 +47,7 @@ func TestDiscoveryFormattingRedactsInlineConfiguration(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			before, err := json.Marshal(tt.value)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			for _, format := range []string{"%v", "%+v", "%#v", "%s", "%q"} {
 				t.Run(format, func(t *testing.T) {
 					output := fmt.Sprintf(format, tt.value)
@@ -71,9 +67,7 @@ func TestDiscoveryFormattingRedactsInlineConfiguration(t *testing.T) {
 				})
 			}
 			after, err := json.Marshal(tt.value)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if string(after) != string(before) || !strings.Contains(string(after), secret) {
 				t.Fatalf("formatting changed wire configuration:\nbefore: %s\nafter: %s", before, after)
 			}
@@ -133,13 +127,9 @@ func TestDiscoveryCompatibilityOnWire(t *testing.T) {
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.call(); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, tt.call())
 			var actual map[string]any
-			if err := json.Unmarshal(<-requests, &actual); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(<-requests, &actual))
 			if !reflect.DeepEqual(actual, tt.want) {
 				t.Fatalf("wire params = %#v, want %#v", actual, tt.want)
 			}

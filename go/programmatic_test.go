@@ -21,13 +21,9 @@ func TestProgrammaticPermissionOwnershipReachesBothHandlers(t *testing.T) {
 				data["programToolCallId"] = programID
 			}
 			wire, err := json.Marshal(map[string]any{"type": "permission.requested", "data": data})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var event SessionEvent
-			if err := json.Unmarshal(wire, &event); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(wire, &event))
 			session := &Session{SessionID: "permission-session"}
 			var captured PermissionRequest
 			capture := func(request PermissionRequest, invocation PermissionInvocation) (rpc.PermissionDecision, error) {

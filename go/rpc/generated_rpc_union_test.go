@@ -13,18 +13,14 @@ import (
 func TestProtocolSectionOverrideEdits(t *testing.T) {
 	t.Run("static content stays editable after decoding", func(t *testing.T) {
 		var section ProtocolSectionOverride
-		if err := json.Unmarshal([]byte(`{"action":"replace","content":"before"}`), &section); err != nil {
-			t.Fatalf("decode section: %v", err)
-		}
+		RequireNoError(t, json.Unmarshal([]byte(`{"action":"replace","content":"before"}`), &section), "decode section")
 		if section.ProtocolStaticSectionOverride == nil || section.ProtocolMarkerSectionOverride != nil {
 			t.Fatalf("decoded section = %#v, want only a static override", section)
 		}
 		content := "after"
 		section.ProtocolStaticSectionOverride.Content = &content
 		wire, err := json.Marshal(section)
-		if err != nil {
-			t.Fatalf("encode edited section: %v", err)
-		}
+		RequireNoError(t, err, "encode edited section")
 		if string(wire) != `{"action":"replace","content":"after"}` {
 			t.Fatalf("edited section = %s, want replacement content", wire)
 		}
@@ -32,9 +28,7 @@ func TestProtocolSectionOverrideEdits(t *testing.T) {
 
 	t.Run("marker action keeps its typed representation", func(t *testing.T) {
 		var section ProtocolSectionOverride
-		if err := json.Unmarshal([]byte(`{"action":"transform"}`), &section); err != nil {
-			t.Fatalf("decode marker: %v", err)
-		}
+		RequireNoError(t, json.Unmarshal([]byte(`{"action":"transform"}`), &section), "decode marker")
 		if _, ok := section.ProtocolMarkerSectionOverride.(*ProtocolMarkerSectionOverrideTransform); !ok {
 			t.Fatalf("decoded marker = %T, want *ProtocolMarkerSectionOverrideTransform", section.ProtocolMarkerSectionOverride)
 		}
@@ -46,13 +40,9 @@ func TestProtocolSectionOverrideEdits(t *testing.T) {
 	t.Run("unknown action retains its payload", func(t *testing.T) {
 		const payload = `{"action":"future","option":"retained"}`
 		var section ProtocolSectionOverride
-		if err := json.Unmarshal([]byte(payload), &section); err != nil {
-			t.Fatalf("decode future action: %v", err)
-		}
+		RequireNoError(t, json.Unmarshal([]byte(payload), &section), "decode future action")
 		wire, err := json.Marshal(section)
-		if err != nil {
-			t.Fatalf("encode future action: %v", err)
-		}
+		RequireNoError(t, err, "encode future action")
 		if string(wire) != payload {
 			t.Fatalf("future action = %s, want %s", wire, payload)
 		}
@@ -62,18 +52,14 @@ func TestProtocolSectionOverrideEdits(t *testing.T) {
 func TestExternalToolResultJSONUnion(t *testing.T) {
 	var stringResult ExternalToolResult = ExternalToolStringResult("tool result")
 	raw, err := json.Marshal(stringResult)
-	if err != nil {
-		t.Fatalf("marshal string result: %v", err)
-	}
+	RequireNoError(t, err, "marshal string result")
 
 	if string(raw) != `"tool result"` {
 		t.Fatalf("marshal string result = %s", raw)
 	}
 
 	decodedString, err := unmarshalExternalToolResult([]byte(`"tool result"`))
-	if err != nil {
-		t.Fatalf("unmarshal string result: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal string result")
 	decodedStringValue, ok := decodedString.(ExternalToolStringResult)
 	if !ok || string(decodedStringValue) != "tool result" {
 		t.Fatalf("unmarshal string result = %#v", decodedString)
@@ -81,17 +67,13 @@ func TestExternalToolResultJSONUnion(t *testing.T) {
 
 	var objectResult ExternalToolResult = &ExternalToolTextResultForLlm{TextResultForLlm: "expanded"}
 	raw, err = json.Marshal(objectResult)
-	if err != nil {
-		t.Fatalf("marshal object result: %v", err)
-	}
+	RequireNoError(t, err, "marshal object result")
 	if string(raw) != `{"textResultForLlm":"expanded"}` {
 		t.Fatalf("marshal object result = %s", raw)
 	}
 
 	decodedObject, err := unmarshalExternalToolResult([]byte(`{"textResultForLlm":"expanded"}`))
-	if err != nil {
-		t.Fatalf("unmarshal object result: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal object result")
 	decodedObjectValue, ok := decodedObject.(*ExternalToolTextResultForLlm)
 	if !ok || decodedObjectValue.TextResultForLlm != "expanded" {
 		t.Fatalf("unmarshal object result = %#v", decodedObject)
@@ -100,9 +82,7 @@ func TestExternalToolResultJSONUnion(t *testing.T) {
 
 func TestOptionalNullableFieldsPreserveOmittedAndNull(t *testing.T) {
 	unset, err := json.Marshal(TaskClientUpdateProgress{})
-	if err != nil {
-		t.Fatalf("marshal unset progress: %v", err)
-	}
+	RequireNoError(t, err, "marshal unset progress")
 	if string(unset) != `{"kind":"progress"}` {
 		t.Fatalf("marshal unset progress = %s", unset)
 	}
@@ -113,9 +93,7 @@ func TestOptionalNullableFieldsPreserveOmittedAndNull(t *testing.T) {
 		Percentage: &clearedPercentage,
 		Phase:      &clearedPhase,
 	})
-	if err != nil {
-		t.Fatalf("marshal cleared progress: %v", err)
-	}
+	RequireNoError(t, err, "marshal cleared progress")
 	if string(cleared) != `{"kind":"progress","percentage":null,"phase":null}` {
 		t.Fatalf("marshal cleared progress = %s", cleared)
 	}
@@ -124,17 +102,13 @@ func TestOptionalNullableFieldsPreserveOmittedAndNull(t *testing.T) {
 func TestFilterMappingJSONUnion(t *testing.T) {
 	var mapping FilterMapping = FilterMappingEnumMap{"secret": ContentFilterModeHiddenCharacters}
 	raw, err := json.Marshal(mapping)
-	if err != nil {
-		t.Fatalf("marshal filter mapping map: %v", err)
-	}
+	RequireNoError(t, err, "marshal filter mapping map")
 	if string(raw) != `{"secret":"hidden_characters"}` {
 		t.Fatalf("marshal filter mapping map = %s", raw)
 	}
 
 	decodedMap, err := unmarshalFilterMapping([]byte(`{"secret":"hidden_characters"}`))
-	if err != nil {
-		t.Fatalf("unmarshal filter mapping map: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal filter mapping map")
 	decodedMapValue, ok := decodedMap.(FilterMappingEnumMap)
 	if !ok || decodedMapValue["secret"] != ContentFilterModeHiddenCharacters {
 		t.Fatalf("unmarshal filter mapping map = %#v", decodedMap)
@@ -142,17 +116,13 @@ func TestFilterMappingJSONUnion(t *testing.T) {
 
 	var enumValue FilterMapping = ContentFilterModeMarkdown
 	raw, err = json.Marshal(enumValue)
-	if err != nil {
-		t.Fatalf("marshal filter mapping enum: %v", err)
-	}
+	RequireNoError(t, err, "marshal filter mapping enum")
 	if string(raw) != `"markdown"` {
 		t.Fatalf("marshal filter mapping enum = %s", raw)
 	}
 
 	decodedEnum, err := unmarshalFilterMapping([]byte(`"markdown"`))
-	if err != nil {
-		t.Fatalf("unmarshal filter mapping enum: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal filter mapping enum")
 	decodedEnumValue, ok := decodedEnum.(ContentFilterMode)
 	if !ok || decodedEnumValue != ContentFilterModeMarkdown {
 		t.Fatalf("unmarshal filter mapping enum = %#v", decodedEnum)
@@ -165,17 +135,13 @@ func TestMCPServerConfigJSONUnion(t *testing.T) {
 		Command: "node",
 	}
 	raw, err := json.Marshal(localConfig)
-	if err != nil {
-		t.Fatalf("marshal local config: %v", err)
-	}
+	RequireNoError(t, err, "marshal local config")
 	if string(raw) != `{"args":["-v"],"command":"node"}` {
 		t.Fatalf("marshal local config = %s", raw)
 	}
 
 	decodedLocal, err := unmarshalMCPServerConfig([]byte(`{"args":["-v"],"command":"node"}`))
-	if err != nil {
-		t.Fatalf("unmarshal local config: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal local config")
 	decodedLocalValue, ok := decodedLocal.(*MCPServerConfigStdio)
 	if !ok || decodedLocalValue.Command != "node" || len(decodedLocalValue.Args) != 1 || decodedLocalValue.Args[0] != "-v" {
 		t.Fatalf("unmarshal local config = %#v", decodedLocal)
@@ -183,26 +149,20 @@ func TestMCPServerConfigJSONUnion(t *testing.T) {
 
 	var httpConfig MCPServerConfig = &MCPServerConfigHTTP{URL: "https://example.com/mcp"}
 	raw, err = json.Marshal(httpConfig)
-	if err != nil {
-		t.Fatalf("marshal HTTP config: %v", err)
-	}
+	RequireNoError(t, err, "marshal HTTP config")
 	if string(raw) != `{"url":"https://example.com/mcp"}` {
 		t.Fatalf("marshal HTTP config = %s", raw)
 	}
 
 	decodedHTTP, err := unmarshalMCPServerConfig([]byte(`{"url":"https://example.com/mcp"}`))
-	if err != nil {
-		t.Fatalf("unmarshal HTTP config: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal HTTP config")
 	decodedHTTPValue, ok := decodedHTTP.(*MCPServerConfigHTTP)
 	if !ok || decodedHTTPValue.URL != "https://example.com/mcp" {
 		t.Fatalf("unmarshal HTTP config = %#v", decodedHTTP)
 	}
 
 	decodedRaw, err := unmarshalMCPServerConfig([]byte(`{"name":"future"}`))
-	if err != nil {
-		t.Fatalf("unmarshal raw config: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal raw config")
 	if _, ok := decodedRaw.(*RawMCPServerConfigData); !ok {
 		t.Fatalf("unmarshal raw config = %T, want *RawMCPServerConfigData", decodedRaw)
 	}
@@ -226,13 +186,9 @@ func TestMCPStartServerConfigRoundTrip(t *testing.T) {
 		t.Run(reflect.TypeOf(config).String(), func(t *testing.T) {
 			request := MCPStartServerRequest{ServerName: "ide", Config: config}
 			data, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			var decoded MCPStartServerRequest
-			if err := json.Unmarshal(data, &decoded); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(data, &decoded))
 			if !reflect.DeepEqual(decoded.Config, config) {
 				t.Fatalf("decoded config = %#v (%T), want %#v (%T)", decoded.Config, decoded.Config, config, config)
 			}
@@ -250,30 +206,20 @@ func TestMCPStartServerAcceptsListedConfig(t *testing.T) {
 	} {
 		t.Run(config, func(t *testing.T) {
 			var listed MCPConfigList
-			if err := json.Unmarshal([]byte(`{"servers":{"configured":`+config+`}}`), &listed); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal([]byte(`{"servers":{"configured":`+config+`}}`), &listed))
 			request := MCPStartServerRequest{
 				ServerName: "configured",
 				Config:     listed.Servers["configured"],
 			}
 			data, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			var payload struct {
 				Config json.RawMessage `json:"config"`
 			}
-			if err := json.Unmarshal(data, &payload); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(data, &payload))
 			var got, want any
-			if err := json.Unmarshal(payload.Config, &got); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal([]byte(config), &want); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(payload.Config, &got))
+			RequireNoError(t, json.Unmarshal([]byte(config), &want))
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("start config = %s, want %s", payload.Config, config)
 			}
@@ -284,9 +230,7 @@ func TestMCPStartServerAcceptsListedConfig(t *testing.T) {
 func TestMCPConfigListUpdatePreservesAuthRedirectPath(t *testing.T) {
 	var listed MCPConfigList
 	rawList := `{"servers":{"remote":{"type":"http","url":"https://example.test/mcp","tools":["*"],"auth":{"redirectPort":3118,"redirectPath":"/callback"}}}}`
-	if err := json.Unmarshal([]byte(rawList), &listed); err != nil {
-		t.Fatalf("unmarshal listed config: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(rawList), &listed), "unmarshal listed config")
 	httpConfig, ok := listed.Servers["remote"].(*MCPServerConfigHTTP)
 	if !ok {
 		t.Fatalf("expected *MCPServerConfigHTTP, got %T", listed.Servers["remote"])
@@ -307,13 +251,9 @@ func TestMCPConfigListUpdatePreservesAuthRedirectPath(t *testing.T) {
 	httpConfig.DisplayName = &updatedDisplayName
 	updateReq := MCPConfigUpdateRequest{Name: "remote", Config: httpConfig}
 	data, err := json.Marshal(updateReq)
-	if err != nil {
-		t.Fatalf("marshal update request: %v", err)
-	}
+	RequireNoError(t, err, "marshal update request")
 	var wire map[string]any
-	if err := json.Unmarshal(data, &wire); err != nil {
-		t.Fatalf("unmarshal update request: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal(data, &wire), "unmarshal update request")
 	cfg := wire["config"].(map[string]any)
 	wantAuth := map[string]any{"redirectPort": float64(3118), "redirectPath": "/callback"}
 	if !reflect.DeepEqual(cfg["auth"], wantAuth) {
@@ -417,9 +357,7 @@ func TestCommandsInvokeUnmarshalsSlashCommandInvocationResult(t *testing.T) {
 		Input: &input,
 		Name:  "help",
 	})
-	if err != nil {
-		t.Fatalf("invoke command: %v", err)
-	}
+	RequireNoError(t, err, "invoke command")
 	textResult, ok := result.(*SlashCommandTextResult)
 	if !ok {
 		t.Fatalf("invoke result = %T, want *SlashCommandTextResult", result)
@@ -477,17 +415,13 @@ func TestQueuedCommandResultBoolDiscriminatorJSONUnion(t *testing.T) {
 	stopProcessingQueue := true
 	var handled QueuedCommandResult = &QueuedCommandHandled{StopProcessingQueue: &stopProcessingQueue}
 	raw, err := json.Marshal(handled)
-	if err != nil {
-		t.Fatalf("marshal handled result: %v", err)
-	}
+	RequireNoError(t, err, "marshal handled result")
 	if string(raw) != `{"handled":true,"stopProcessingQueue":true}` {
 		t.Fatalf("marshal handled result = %s", raw)
 	}
 
 	decodedHandled, err := unmarshalQueuedCommandResult([]byte(`{"handled":true,"stopProcessingQueue":true}`))
-	if err != nil {
-		t.Fatalf("unmarshal handled result: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal handled result")
 	decodedHandledValue, ok := decodedHandled.(*QueuedCommandHandled)
 	if !ok {
 		t.Fatalf("unmarshal handled result = %T, want *QueuedCommandHandled", decodedHandled)
@@ -498,17 +432,13 @@ func TestQueuedCommandResultBoolDiscriminatorJSONUnion(t *testing.T) {
 
 	var notHandled QueuedCommandResult = &QueuedCommandNotHandled{}
 	raw, err = json.Marshal(notHandled)
-	if err != nil {
-		t.Fatalf("marshal not handled result: %v", err)
-	}
+	RequireNoError(t, err, "marshal not handled result")
 	if string(raw) != `{"handled":false}` {
 		t.Fatalf("marshal not handled result = %s", raw)
 	}
 
 	decodedNotHandled, err := unmarshalQueuedCommandResult([]byte(`{"handled":false}`))
-	if err != nil {
-		t.Fatalf("unmarshal not handled result: %v", err)
-	}
+	RequireNoError(t, err, "unmarshal not handled result")
 	if _, ok := decodedNotHandled.(*QueuedCommandNotHandled); !ok {
 		t.Fatalf("unmarshal not handled result = %T, want *QueuedCommandNotHandled", decodedNotHandled)
 	}
@@ -516,17 +446,13 @@ func TestQueuedCommandResultBoolDiscriminatorJSONUnion(t *testing.T) {
 
 func TestUIElicitationFieldValueJSONUnion(t *testing.T) {
 	raw, err := json.Marshal(UIElicitationBooleanValue(true))
-	if err != nil {
-		t.Fatalf("marshal bool value: %v", err)
-	}
+	RequireNoError(t, err, "marshal bool value")
 	if string(raw) != `true` {
 		t.Fatalf("marshal bool value = %s", raw)
 	}
 
 	var response UIElicitationResponse
-	if err := json.Unmarshal([]byte(`{"action":"accept","content":{"choices":["a","b"]}}`), &response); err != nil {
-		t.Fatalf("unmarshal response with string array value: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"action":"accept","content":{"choices":["a","b"]}}`), &response), "unmarshal response with string array value")
 	decodedArray, ok := response.Content["choices"].(UIElicitationStringArrayValue)
 	if !ok {
 		t.Fatalf("unmarshal string array value = %T, want UIElicitationStringArrayValue", response.Content["choices"])
@@ -608,13 +534,9 @@ func TestUIElicitationSchemaPropertyJSONUnion(t *testing.T) {
 			"confirmed": &UIElicitationSchemaPropertyBoolean{Default: &defaultValue},
 		},
 	})
-	if err != nil {
-		t.Fatalf("marshal elicitation schema: %v", err)
-	}
+	RequireNoError(t, err, "marshal elicitation schema")
 	var roundTrip UIElicitationSchema
-	if err := json.Unmarshal(encoded, &roundTrip); err != nil {
-		t.Fatalf("unmarshal marshaled elicitation schema: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal(encoded, &roundTrip), "unmarshal marshaled elicitation schema")
 	if _, ok := roundTrip.Properties["confirmed"].(*UIElicitationSchemaPropertyBoolean); !ok {
 		t.Fatalf("round-trip confirmed property = %T, want *UIElicitationSchemaPropertyBoolean", roundTrip.Properties["confirmed"])
 	}

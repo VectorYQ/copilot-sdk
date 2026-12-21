@@ -194,9 +194,7 @@ func TestSendAndWaitIgnoresStaleAbortedIdle(t *testing.T) {
 	}
 	captureMessageSourceRequest(t, nil, events, func(session *Session) {
 		result, err := session.SendAndWait(t.Context(), MessageOptions{Prompt: "queued"})
-		if err != nil {
-			t.Fatalf("stale aborted idle ended the wait: %v", err)
-		}
+		requireNoError(t, err, "stale aborted idle ended the wait")
 		if result != nil {
 			t.Fatalf("expected no assistant message, got %+v", result)
 		}

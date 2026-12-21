@@ -14,28 +14,20 @@ func TestGeneratedRPCRoundTrip(t *testing.T) {
 	t.Parallel()
 	client := testharness.NewTestContext(t).NewClient()
 	t.Cleanup(client.ForceStop)
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Start failed: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Start failed")
 
 	result, err := client.RPC.Ping(t.Context(), &rpc.PingRequest{Message: copilot.String("typed rpc test")})
-	if err != nil {
-		t.Fatalf("RPC.Ping failed: %v", err)
-	}
+	requireNoError(t, err, "RPC.Ping failed")
 	if result.Message != "pong: typed rpc test" || result.Timestamp.IsZero() {
 		t.Fatalf("RPC.Ping returned %#v", result)
 	}
 
 	session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
+	requireNoError(t, err, "CreateSession failed")
 	t.Cleanup(func() { _ = session.Disconnect() })
 
 	mode, err := session.RPC.Mode.Get(t.Context())
-	if err != nil {
-		t.Fatalf("RPC.Mode.Get failed: %v", err)
-	}
+	requireNoError(t, err, "RPC.Mode.Get failed")
 	if mode == nil || *mode != rpc.SessionModeInteractive {
 		t.Fatalf("RPC.Mode.Get returned %v, want interactive", mode)
 	}

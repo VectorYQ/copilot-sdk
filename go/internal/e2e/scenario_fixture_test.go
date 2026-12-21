@@ -53,9 +53,7 @@ type generatedRPCFixture struct {
 func newGeneratedRPCFixture(t *testing.T, ctx context.Context) *generatedRPCFixture {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(func() { _ = listener.Close() })
 
 	type serverConnection struct {
@@ -88,9 +86,7 @@ func newGeneratedRPCFixture(t *testing.T, ctx context.Context) *generatedRPCFixt
 	client := copilot.NewClient(&copilot.ClientOptions{Mode: copilot.ModeCodingAgent, Runtime: copilot.TCPConnection{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port}})
 	t.Cleanup(client.ForceStop)
 	session, err := client.CreateSession(ctx, &copilot.CreateSessionOptions{SessionID: "generated-rpc-surface", Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 
 	select {
 	case connection := <-ready:

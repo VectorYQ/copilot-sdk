@@ -15,9 +15,7 @@ func TestClientAPIE2E(t *testing.T) {
 	client := ctx.NewClient()
 	t.Cleanup(func() { client.ForceStop() })
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 	t.Run("should report error when deleting unknown session id", func(t *testing.T) {
 		sessionID := "00000000-0000-0000-0000-000000000000"
@@ -39,14 +37,10 @@ func TestClientAPIE2E(t *testing.T) {
 		})
 		t.Cleanup(func() { freshClient.ForceStop() })
 
-		if err := freshClient.Start(t.Context()); err != nil {
-			t.Fatalf("Failed to start fresh client: %v", err)
-		}
+		requireNoError(t, freshClient.Start(t.Context()), "Failed to start fresh client")
 
 		result, err := freshClient.GetLastSessionID(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get last session id: %v", err)
-		}
+		requireNoError(t, err, "Failed to get last session id")
 		if result != nil {
 			t.Errorf("Expected nil last session id on fresh client, got %q", *result)
 		}
@@ -54,9 +48,7 @@ func TestClientAPIE2E(t *testing.T) {
 
 	t.Run("should report error when setting foreground session in headless mode", func(t *testing.T) {
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { session.Disconnect() })
 
 		err = client.SetForegroundSessionID(t.Context(), session.SessionID)
@@ -67,9 +59,7 @@ func TestClientAPIE2E(t *testing.T) {
 			t.Errorf("Expected error mentioning 'Not running in TUI+server mode', got %v", err)
 		}
 		foreground, err := client.GetForegroundSessionID(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get foreground session id: %v", err)
-		}
+		requireNoError(t, err, "Failed to get foreground session id")
 		if foreground != nil {
 			t.Errorf("Expected nil foreground session id in headless mode, got %q", *foreground)
 		}

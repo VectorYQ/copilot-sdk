@@ -21,9 +21,7 @@ func TestMultiTurnE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		var mu sync.Mutex
@@ -41,9 +39,7 @@ func TestMultiTurnE2E(t *testing.T) {
 		}
 		// File should have been created with the expected content
 		greetingContent, err := os.ReadFile(filepath.Join(ctx.WorkDir, "greeting.txt"))
-		if err != nil {
-			t.Fatalf("Failed to read greeting.txt: %v", err)
-		}
+		requireNoError(t, err, "Failed to read greeting.txt")
 		if !strings.Contains(string(greetingContent), "Hello from multi-turn test") {
 			t.Errorf("Expected greeting.txt to contain 'Hello from multi-turn test', got %q", string(greetingContent))
 		}
@@ -52,9 +48,7 @@ func TestMultiTurnE2E(t *testing.T) {
 		msg, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Read the file 'greeting.txt' and tell me its exact contents.",
 		})
-		if err != nil {
-			t.Fatalf("Second SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "Second SendAndWait failed")
 		if content := assistantContent(t, msg); !strings.Contains(content, "Hello from multi-turn test") {
 			t.Fatalf("Expected response to contain created file contents, got %q", content)
 		}

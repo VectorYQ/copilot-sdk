@@ -17,12 +17,8 @@ func TestErrorResilienceE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Disconnect failed: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
+		requireNoError(t, session.Disconnect(), "Disconnect failed")
 
 		timeoutCtx := testDeadlineContext(t)
 		if _, err := session.SendAndWait(timeoutCtx, copilot.MessageOptions{Prompt: "Hello"}); err == nil {

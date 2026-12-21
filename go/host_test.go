@@ -103,9 +103,7 @@ func TestAhpHostTransportsAndOptionalResults(t *testing.T) {
 				return response, nil
 			})
 			host, err := client.StartAhpHost(t.Context(), options)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if host.Token != nil || host.PID != nil {
 				t.Fatal("absent result fields must remain nil")
 			}
@@ -198,9 +196,7 @@ func TestAhpHostWorkspacesAreForwardedInPrimaryOrder(t *testing.T) {
 	workspaces[0] = "/runtime/replacement"
 	homeWorkingRoots[0] = "/runtime/replacement"
 	releaseStartup()
-	if err := awaitAhpTest(t, started); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, awaitAhpTest(t, started))
 	request := awaitAhpTest(t, startRequest)
 	if !reflect.DeepEqual(request.Workspaces, []string{"/runtime/primary", "/runtime/additional"}) {
 		t.Errorf("workspaces = %v", request.Workspaces)
@@ -235,9 +231,7 @@ func TestAhpHostEmptyWorkspacesAreForwardedForRuntimeValidation(t *testing.T) {
 func TestAhpHostListSessionsUsesOwningHost(t *testing.T) {
 	client, server, _ := ahpFixture(t)
 	host, err := client.StartAhpHost(t.Context(), &AhpHostOptions{Authentication: AhpHostAuthentication{Mode: "github"}, LocalServer: &rpc.HostLocalServerOptions{}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	server.SetRequestHandler("host.listSessions", jsonrpc2.RequestHandlerFor(func(params *rpc.HostListSessionsRequest) (*rpc.HostListSessionsResult, *jsonrpc2.Error) {
 		if params.HostID == nil || *params.HostID != host.HostID {
 			t.Errorf("hostId = %v, want %q", params.HostID, host.HostID)
@@ -245,9 +239,7 @@ func TestAhpHostListSessionsUsesOwningHost(t *testing.T) {
 		return &rpc.HostListSessionsResult{Sessions: []rpc.HostSessionSummary{}}, nil
 	}))
 	result, err := host.ListSessions(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	if result.Sessions == nil || len(result.Sessions) != 0 {
 		t.Fatalf("sessions = %#v, want an empty catalog", result.Sessions)
 	}
@@ -256,9 +248,7 @@ func TestAhpHostListSessionsUsesOwningHost(t *testing.T) {
 func TestAhpHostUnpublishSessionForwardsOwningHostAndResults(t *testing.T) {
 	client, server, _ := ahpFixture(t)
 	host, err := client.StartAhpHost(t.Context(), &AhpHostOptions{Authentication: AhpHostAuthentication{Mode: "github"}, LocalServer: &rpc.HostLocalServerOptions{}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	var calls atomic.Int32
 	server.SetRequestHandler("host.unpublishSession", jsonrpc2.RequestHandlerFor(func(params *rpc.HostUnpublishSessionRequest) (*rpc.HostUnpublishSessionResult, *jsonrpc2.Error) {
 		if params.HostID != host.HostID || params.SessionID != "dormant" {
@@ -268,9 +258,7 @@ func TestAhpHostUnpublishSessionForwardsOwningHostAndResults(t *testing.T) {
 	}))
 	for _, expected := range []bool{true, false} {
 		result, err := host.UnpublishSession(t.Context(), "dormant")
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if result.Unpublished != expected {
 			t.Fatalf("unpublished = %v, want %v", result.Unpublished, expected)
 		}
@@ -302,9 +290,7 @@ func TestAhpFactoryCancellationLogging(t *testing.T) {
 				return nil, fmt.Errorf("factory cancelled: %w", err)
 			},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		done := make(chan error, 1)
 		go func() {
 			_, err := server.Request(t.Context(), "host.materializeSession", &rpc.HostSessionCreateCallback{
@@ -426,18 +412,14 @@ func TestAhpHostOriginalTransportAndExitOnce(t *testing.T) {
 		exits <- event
 		return nil
 	}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	client.RPC = nil
 	done := make(chan error, 2)
 	for range 2 {
 		go func() { done <- host.Dispose(t.Context()) }()
 	}
 	for range 2 {
-		if err := awaitAhpTest(t, done); err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, awaitAhpTest(t, done))
 	}
 	if disposals.Load() != 2 || host.PID != nil {
 		t.Fatalf("incorrect disposal/PID: %d %v", disposals.Load(), host.PID)
@@ -479,9 +461,7 @@ func TestAhpFactoriesPreserveSettingsAndReleaseExactOriginal(t *testing.T) {
 				},
 				OnSessionReleased: func(session *Session) error { released <- session; return nil },
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			config := map[string]any{
 				"sessionId": "original", "workingDirectory": "/workspace",
 				"additionalDirectories":  []string{},
@@ -565,18 +545,14 @@ func TestAhpFactoriesPreserveAppliedBuiltinSkills(t *testing.T) {
 								return client.ResumeSession(ctx, request.SessionID, request.Config)
 							},
 						})
-						if err != nil {
-							t.Fatal(err)
-						}
+						requireNoError(t, err)
 						_, err = server.Request(t.Context(), "host.materializeSession", &rpc.HostSessionCreateCallback{
 							Authentication: rpc.HostSessionAuthenticationGitHub{Identity: "123"},
 							HostID:         host.HostID, HandoffID: "skills", Resume: Bool(resume),
 							Config: map[string]any{"sessionId": "skills", "includedBuiltinSkills": skills, "availableTools": []string{}},
 						})
 						if mutation == "preserve" || (mutation == "omit" && mode == ModeEmpty && len(skills) == 0) {
-							if err != nil {
-								t.Fatal(err)
-							}
+							requireNoError(t, err)
 							patch := awaitAhpTest(t, updates)
 							group, ok := patch["skills"].(map[string]any)
 							if !ok {
@@ -621,9 +597,7 @@ func TestAhpRejectsChangedBooleanSettings(t *testing.T) {
 						return client.ResumeSession(ctx, request.SessionID, request.Config)
 					},
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				config := map[string]any{"sessionId": "changed", setting: expected}
 				_, err = server.Request(t.Context(), "host.materializeSession", &rpc.HostSessionCreateCallback{
 					Authentication: rpc.HostSessionAuthenticationGitHub{Identity: "123"},
@@ -698,9 +672,7 @@ func TestAhpFactoriesPreserveLifecycleMode(t *testing.T) {
 						return client.ResumeSessionWithLifecycleMode(ctx, request.SessionID, request.Config, selectedMode(ctx))
 					},
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				config := map[string]any{"sessionId": "lifecycle"}
 				if scenario.mode != "" {
 					config["sessionLifecycleMode"] = string(scenario.mode)
@@ -811,9 +783,7 @@ func TestAhpCancellationReleasesLateResultAndRejectsDuplicate(t *testing.T) {
 		},
 		OnSessionReleased: func(session *Session) error { released <- session; return nil },
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	params := &rpc.HostSessionCreateCallback{
 		Authentication: rpc.HostSessionAuthenticationGitHub{Identity: "123"},
 		HostID:         host.HostID, HandoffID: "pending", Config: map[string]any{"sessionId": "late"},
@@ -852,9 +822,7 @@ func TestAhpRejectsModifiedSettingsAndAllowsRetainedResume(t *testing.T) {
 		ResumeSession:     func(context.Context, AhpSessionResumeRequest) (*Session, error) { return original, nil },
 		OnSessionReleased: func(session *Session) error { released <- session; return nil },
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	params := &rpc.HostSessionCreateCallback{
 		Authentication: rpc.HostSessionAuthenticationGitHub{Identity: "123"},
 		HostID:         host.HostID, HandoffID: "create", Config: map[string]any{"sessionId": "retained", "workingDirectory": "/selected"},

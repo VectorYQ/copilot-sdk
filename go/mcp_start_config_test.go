@@ -30,18 +30,14 @@ func TestMCPStartConfigDecodesTypedLocalConfig(t *testing.T) {
 	}
 	config.SocketPath = "/ide/second.sock"
 	data, err := json.Marshal(request)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	var wire struct {
 		Config struct {
 			Type       string `json:"type"`
 			SocketPath string `json:"socketPath"`
 		} `json:"config"`
 	}
-	if err := json.Unmarshal(data, &wire); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(data, &wire))
 	if wire.Config.Type != "local-http" || wire.Config.SocketPath != config.SocketPath {
 		t.Fatalf("encoded config = %+v, want the changed local endpoint", wire.Config)
 	}

@@ -53,22 +53,16 @@ func TestSystemMessageTransformE2E(t *testing.T) {
 			},
 		},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		testFile := filepath.Join(ctx.WorkDir, "test.txt")
 		err = os.WriteFile(testFile, []byte("Hello transform!"), 0644)
-		if err != nil {
-			t.Fatalf("Failed to write test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to write test file")
 
 		_, err = session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Read the contents of test.txt and tell me what it says",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		defer mu.Unlock()
@@ -102,28 +96,20 @@ func TestSystemMessageTransformE2E(t *testing.T) {
 			},
 		},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		testFile := filepath.Join(ctx.WorkDir, "hello.txt")
 		err = os.WriteFile(testFile, []byte("Hello!"), 0644)
-		if err != nil {
-			t.Fatalf("Failed to write test file: %v", err)
-		}
+		requireNoError(t, err, "Failed to write test file")
 
 		assistantMessage, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Read the contents of hello.txt",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		// Verify the transform result was actually applied to the system message
 		traffic, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("Failed to get exchanges: %v", err)
-		}
+		requireNoError(t, err, "Failed to get exchanges")
 		if len(traffic) == 0 {
 			t.Fatal("Expected at least one exchange")
 		}

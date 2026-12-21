@@ -13,22 +13,16 @@ import (
 // Generated serialization supplements the real MCP boundary tests in Node and .NET.
 func TestMCPPromptResultsPreserveOpaqueJSON(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "test", "harness", "mcp-prompt-fixtures.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	var fixtures map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &fixtures); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(raw, &fixtures))
 	for _, name := range []string{"firstPage", "secondPage", "richPrompt"} {
 		t.Run(name, func(t *testing.T) {
 			var result any = &MCPPromptsListResult{}
 			if name == "richPrompt" {
 				result = &MCPPromptsGetResult{}
 			}
-			if err := json.Unmarshal(fixtures[name], result); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(fixtures[name], result))
 			assertPromptJSON(t, result, fixtures[name])
 		})
 	}
@@ -41,9 +35,7 @@ func TestMCPPromptRequestsPreserveOptionalArguments(t *testing.T) {
 	} {
 		t.Run(wire, func(t *testing.T) {
 			var request MCPPromptsGetRequest
-			if err := json.Unmarshal([]byte(wire), &request); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal([]byte(wire), &request))
 			assertPromptJSON(t, request, []byte(wire))
 		})
 	}
@@ -51,9 +43,7 @@ func TestMCPPromptRequestsPreserveOptionalArguments(t *testing.T) {
 		`{"serverName":"fixture"}`,
 	} {
 		var request MCPPromptsListRequest
-		if err := json.Unmarshal([]byte(wire), &request); err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, json.Unmarshal([]byte(wire), &request))
 		assertPromptJSON(t, request, []byte(wire))
 	}
 }
@@ -61,16 +51,10 @@ func TestMCPPromptRequestsPreserveOptionalArguments(t *testing.T) {
 func assertPromptJSON(t *testing.T, value any, expected []byte) {
 	t.Helper()
 	actual, err := json.Marshal(value)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	var got, want any
-	if err := json.Unmarshal(actual, &got); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(expected, &want); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(actual, &got))
+	RequireNoError(t, json.Unmarshal(expected, &want))
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("JSON mismatch\n got: %s\nwant: %s", actual, expected)
 	}

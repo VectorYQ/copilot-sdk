@@ -33,32 +33,20 @@ func TestToSavedProviderConfiguration(t *testing.T) {
 				input[key] = value
 			}
 			encoded, err := json.Marshal(input)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			var provider NamedProviderConfig
-			if err := json.Unmarshal(encoded, &provider); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(encoded, &provider))
 			original, err := json.Marshal(provider)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			encoded, err = json.Marshal(ToSavedProviderConfiguration(provider))
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			var saved map[string]any
-			if err := json.Unmarshal(encoded, &saved); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(encoded, &saved))
 			if !reflect.DeepEqual(saved, settings) {
 				t.Fatalf("saved settings = %s; want %#v", encoded, settings)
 			}
 			after, err := json.Marshal(provider)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if string(after) != string(original) {
 				t.Fatalf("source provider changed: %s; was %s", after, original)
 			}
@@ -71,13 +59,9 @@ func TestToSavedProviderConfigurationOmitsAbsentSettings(t *testing.T) {
 		Name: "minimal", BaseURL: "http://127.0.0.1:1234",
 	})
 	encoded, err := json.Marshal(saved)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	var result map[string]any
-	if err := json.Unmarshal(encoded, &result); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(encoded, &result))
 	want := map[string]any{"name": "minimal", "baseUrl": "http://127.0.0.1:1234"}
 	if !reflect.DeepEqual(result, want) {
 		t.Fatalf("saved settings = %s; want %#v", encoded, want)

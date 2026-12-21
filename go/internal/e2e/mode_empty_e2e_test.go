@@ -63,9 +63,7 @@ func TestModeEmptyE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{AvailableTools: copilot.NewToolSet().AddBuiltIn(copilot.BuiltInToolsIsolated...).ToSlice()}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer func() { _ = session.Disconnect() }()
 
 		sendCtx := testDeadlineContext(t)
@@ -93,9 +91,7 @@ func TestModeEmptyE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{AvailableTools: copilot.NewToolSet().AddBuiltIn("*").ToSlice()}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer func() { _ = session.Disconnect() }()
 
 		sendCtx := testDeadlineContext(t)
@@ -111,9 +107,7 @@ func TestModeEmptyE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{AvailableTools: copilot.NewToolSet().AddBuiltIn("*").ToSlice(), ExcludedTools: []string{"builtin:" + shellToolName}}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer func() { _ = session.Disconnect() }()
 
 		sendCtx := testDeadlineContext(t)
@@ -136,16 +130,12 @@ func TestModeEmptyE2E(t *testing.T) {
 			Content: "If the user asks you to name an element, reply with exactly the single word ARGON in all caps and nothing else.",
 		},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		defer func() { _ = session.Disconnect() }()
 
 		sendCtx := testDeadlineContext(t)
 		reply, err := session.SendAndWait(sendCtx, copilot.MessageOptions{Prompt: "Name an element."})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 		if data, ok := reply.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(data.Content, "ARGON") {
 			t.Errorf("expected response to contain ARGON, got %+v", reply.Data)
 		}

@@ -118,9 +118,7 @@ func TestGitHubAuthGetStatusPreservesPositionalResultAndCopilotUserPassthrough(t
 
 	auth := NewSessionRPC(client, "s1").GitHubAuth
 	legacy, err := auth.GetStatus(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	hasToken, login := true, "octocat"
 	want := SessionAuthStatus{nil, nil, &hasToken, nil, true, &login, nil}
 	if legacy.IsAuthenticated != want.IsAuthenticated || legacy.HasGitHubToken == nil ||
@@ -128,13 +126,9 @@ func TestGitHubAuthGetStatusPreservesPositionalResultAndCopilotUserPassthrough(t
 		t.Fatalf("unexpected auth status: %+v", legacy)
 	}
 	status, err := auth.GetStatusWithDetails(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	raw, err := json.Marshal(status.CopilotUser)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	if string(raw) != metadata {
 		t.Errorf("copilotUser = %s, want %s", raw, metadata)
 	}
@@ -195,9 +189,7 @@ func TestCatalogReleaseHandlesEmptyList(t *testing.T) {
 			defer stop()
 			request := CatalogReleaseHandlesRequest{Handles: test.handles}
 			result, err := NewInternalServerRPC(client).Catalog.ReleaseHandles(t.Context(), &request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if result == nil || len(*result) != 0 {
 				t.Fatalf("release result = %#v, want an empty result", result)
 			}
@@ -308,9 +300,7 @@ func TestCloudSessionEventAssemblyLists(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			request := &CloudTasksAssembleSessionEventsParams{Sessions: test.sessions}
 			before, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			raw := captureParams(t, "cloudTasks.assembleSessionEvents", func(ctx context.Context, srv *serverAPI, ses *sessionAPI) error {
 				_, err := (*InternalServerCloudTasksAPI)(&internalServerAPI{client: srv.client}).AssembleSessionEvents(ctx, request)
 				return err
@@ -319,9 +309,7 @@ func TestCloudSessionEventAssemblyLists(t *testing.T) {
 				t.Errorf("sessions = %s (present %v), want []; params %s", got, ok, raw)
 			}
 			after, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if string(after) != string(before) {
 				t.Errorf("request changed from %s to %s", before, after)
 			}
@@ -355,9 +343,7 @@ func TestDefaultModelCatalogWire(t *testing.T) {
 				},
 			}
 			before, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			raw := captureParams(t, "session.model.resolveDefault", func(ctx context.Context, srv *serverAPI, ses *sessionAPI) error {
 				_, err := NewInternalSessionRPC(ses.client, ses.sessionID).Model.ResolveDefault(ctx, request)
 				return err
@@ -366,9 +352,7 @@ func TestDefaultModelCatalogWire(t *testing.T) {
 				t.Errorf("models = %s (present %v), want %s", got, ok, test.want)
 			}
 			after, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if string(after) != string(before) {
 				t.Errorf("request changed from %s to %s", before, after)
 			}

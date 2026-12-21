@@ -30,25 +30,19 @@ func TestAgentsParseMarkdownPreservesOpaqueNumbers(t *testing.T) {
 	defer client.Stop()
 	defer server.Stop()
 	result, err := rpc.NewInternalServerRPC(client).Agents.ParseMarkdown(t.Context(), &rpc.AgentsParseMarkdownRequest{Markdown: "supplied agent"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	success, ok := result.(*rpc.AgentsParseMarkdownResultSuccess)
 	if !ok {
 		t.Fatalf("parse result = %T, want success", result)
 	}
 	encoded, err := json.Marshal(success.Agent)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	decode := func(data []byte) map[string]any {
 		t.Helper()
 		decoder := json.NewDecoder(bytes.NewReader(data))
 		decoder.UseNumber()
 		var value map[string]any
-		if err := decoder.Decode(&value); err != nil {
-			t.Fatal(err)
-		}
+		rpc.RequireNoError(t, decoder.Decode(&value))
 		return value
 	}
 	want, got := decode([]byte(document)), decode(encoded)
@@ -59,9 +53,7 @@ func TestAgentsParseMarkdownPreservesOpaqueNumbers(t *testing.T) {
 	}
 	config := copilot.CustomAgentConfig{Name: success.Agent.Name, Prompt: success.Agent.Prompt, Hooks: success.Agent.Hooks}
 	request, err := json.Marshal(config)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	if gotHooks := decode(request)["hooks"]; !reflect.DeepEqual(gotHooks, want["hooks"]) {
 		t.Errorf("session agent hooks = %#v, want %#v", gotHooks, want["hooks"])
 	}
@@ -70,27 +62,17 @@ func TestAgentsParseMarkdownPreservesOpaqueNumbers(t *testing.T) {
 func TestNormalizedSettingsPreserveWriteValues(t *testing.T) {
 	const document = `{"voice":{"negative":-9007199254740993,"maximum":18446744073709551615,"nested":[9007199254740993,null,1.25]}}`
 	var result rpc.UserSettingsNormalizeResult
-	if err := json.Unmarshal([]byte(`{"settings":`+document+`}`), &result); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal([]byte(`{"settings":`+document+`}`), &result))
 	request, err := json.Marshal(rpc.UserSettingsWriteAllRequest(result))
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(request, &fields); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal(request, &fields))
 	decoder := json.NewDecoder(bytes.NewReader([]byte(document)))
 	decoder.UseNumber()
 	var expected any
-	if err := decoder.Decode(&expected); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, decoder.Decode(&expected))
 	want, err := json.Marshal(expected)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	if !bytes.Equal(fields["settings"], want) {
 		t.Fatalf("normalization changed settings before the write:\ngot: %s\nwant: %s", fields["settings"], want)
 	}
@@ -99,24 +81,18 @@ func TestNormalizedSettingsPreserveWriteValues(t *testing.T) {
 func TestPublicSettingsMetadataPreservesWriteValues(t *testing.T) {
 	const source = `{"settings":{"statusLine":{"value":{"command":"echo before","padding":-9007199254740993,"small":7,"fraction":1.25},"default":{"padding":18446744073709551615},"isDefault":false}}}`
 	var result rpc.UserSettingsGetResult
-	if err := json.Unmarshal([]byte(source), &result); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal([]byte(source), &result))
 	metadata := result.Settings["statusLine"]
 	request, err := json.Marshal(rpc.UserSettingsSetRequest{
 		Settings: map[string]any{"statusLine": metadata.Value},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	const expected = `{"settings":{"statusLine":{"command":"echo before","fraction":1.25,"padding":-9007199254740993,"small":7}}}`
 	if string(request) != expected {
 		t.Fatalf("public settings read changed the write:\ngot: %s\nwant: %s", request, expected)
 	}
 	defaults, err := json.Marshal(metadata.Default)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	if string(defaults) != `{"padding":18446744073709551615}` {
 		t.Fatalf("public settings read changed its default: %s", defaults)
 	}
@@ -160,14 +136,10 @@ func TestSettingsDocumentReadsPreserveWriteValues(t *testing.T) {
 			if test.field != "" {
 				input = `{"` + test.field + `":` + document + `}`
 			}
-			if err := json.Unmarshal([]byte(input), test.result); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal([]byte(input), test.result))
 			settings := test.settings()
 			request, err := json.Marshal(rpc.UserSettingsSetRequest{Settings: settings})
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			for _, number := range []string{"-9007199254740993", "18446744073709551615", "9007199254740993", "1.234567890123456789", "9.223372036854776e18"} {
 				if !bytes.Contains(request, []byte(number)) {
 					t.Errorf("settings read changed %s before the write: %s", number, request)
@@ -262,24 +234,18 @@ func ExampleUserSettingsMergeRepoValueParams() {
 func TestAzureMLCompensationPreservesOpaqueNumbers(t *testing.T) {
 	input := []byte(`{"before":{"providerName":"provider","modelId":"model","provider":{"revision":9007199254740993},"model":{"metadata":{"revision":9007199254740993,"nested":[null,true,9007199254740995]}}}}`)
 	var result rpc.AzureMlRegistrationResult
-	if err := json.Unmarshal(input, &result); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal(input, &result))
 	encoded, err := json.Marshal(rpc.AzureMlRegistrationRequest{
 		Before: result.Before, LeaseID: "lease", Name: "family",
 		Operation: "restore", Registry: "azureml",
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	decode := func(data []byte) map[string]any {
 		t.Helper()
 		decoder := json.NewDecoder(bytes.NewReader(data))
 		decoder.UseNumber()
 		var value map[string]any
-		if err := decoder.Decode(&value); err != nil {
-			t.Fatal(err)
-		}
+		rpc.RequireNoError(t, decoder.Decode(&value))
 		return value
 	}
 	want, got := decode(input)["before"], decode(encoded)["before"]
@@ -297,9 +263,7 @@ func TestLocalModelDescriptorsPreserveOpaqueNumbers(t *testing.T) {
 		decoder := json.NewDecoder(bytes.NewReader(data))
 		decoder.UseNumber()
 		var value map[string]any
-		if err := decoder.Decode(&value); err != nil {
-			t.Fatal(err)
-		}
+		rpc.RequireNoError(t, decoder.Decode(&value))
 		return value
 	}
 	want := decode(input)
@@ -311,13 +275,9 @@ func TestLocalModelDescriptorsPreserveOpaqueNumbers(t *testing.T) {
 		{"prepare result", &prepared},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if err := json.Unmarshal(input, test.result); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal(input, test.result))
 			encoded, err := json.Marshal(test.result)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			got := decode(encoded)
 			for _, field := range []string{"metadata", "serveOptions"} {
 				if !reflect.DeepEqual(got[field], want[field]) {
@@ -330,13 +290,9 @@ func TestLocalModelDescriptorsPreserveOpaqueNumbers(t *testing.T) {
 
 func TestSavedProviderConfigurationPreservesLocalModelNumbers(t *testing.T) {
 	var request rpc.SavedProviderConfigurationAddModelRequest
-	if err := json.Unmarshal([]byte(`{"provider":{"name":"local","baseUrl":"model.gguf","localModel":{"seed":9007199254740993,"nested":[9007199254740995]}},"model":{"id":"model","provider":"local"}}`), &request); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal([]byte(`{"provider":{"name":"local","baseUrl":"model.gguf","localModel":{"seed":9007199254740993,"nested":[9007199254740995]}},"model":{"id":"model","provider":"local"}}`), &request))
 	encoded, err := json.Marshal(request)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	for _, exact := range []string{"9007199254740993", "9007199254740995"} {
 		if !bytes.Contains(encoded, []byte(exact)) {
 			t.Errorf("local-model number %s changed in save request: %s", exact, encoded)
@@ -353,48 +309,34 @@ func TestFeatureFlagAssignmentSnapshotPreservesNumbers(t *testing.T) {
 			switch name {
 			case "configure result":
 				var result rpc.SessionFeatureFlagsConfigureResult
-				if err := json.Unmarshal([]byte(snapshotJSON), &result); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(snapshotJSON), &result))
 				assignmentResponse = result.Response
 			case "update result":
 				var result rpc.SessionFeatureFlagsUpdateResult
-				if err := json.Unmarshal([]byte(snapshotJSON), &result); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(snapshotJSON), &result))
 				assignmentResponse = result.Response
 			case "read snapshot":
 				var result rpc.FeatureFlagServiceReadResult
-				if err := json.Unmarshal([]byte(`{"snapshot":`+snapshotJSON+`}`), &result); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(`{"snapshot":`+snapshotJSON+`}`), &result))
 				assignmentResponse = result.Snapshot.Response
 			case "snapshot":
 				var snapshot rpc.FeatureFlagServiceSnapshot
-				if err := json.Unmarshal([]byte(snapshotJSON), &snapshot); err != nil {
-					t.Fatal(err)
-				}
+				rpc.RequireNoError(t, json.Unmarshal([]byte(snapshotJSON), &snapshot))
 				assignmentResponse = snapshot.Response
 			}
 			update := rpc.FeatureFlagServiceUpdateParams{
 				Assignments: &rpc.FeatureFlagAssignmentsUpdate{Response: &assignmentResponse},
 			}
 			forwarded, err := json.Marshal(update)
-			if err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, err)
 			var decoded struct {
 				Assignments struct {
 					Response json.RawMessage `json:"response"`
 				} `json:"assignments"`
 			}
-			if err := json.Unmarshal(forwarded, &decoded); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal(forwarded, &decoded))
 			var compact bytes.Buffer
-			if err := json.Compact(&compact, decoded.Assignments.Response); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Compact(&compact, decoded.Assignments.Response))
 			if compact.String() != response {
 				t.Fatalf("assignment document changed:\ngot:  %s\nwant: %s", compact.String(), response)
 			}
@@ -466,9 +408,7 @@ func TestExistingRPCResultNumbersRetainFloat64(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if err := json.Unmarshal([]byte(test.input), test.result); err != nil {
-				t.Fatal(err)
-			}
+			rpc.RequireNoError(t, json.Unmarshal([]byte(test.input), test.result))
 			value := test.value()
 			number, ok := value.(float64)
 			if !ok || number != 42 {
@@ -481,9 +421,7 @@ func TestExistingRPCResultNumbersRetainFloat64(t *testing.T) {
 func TestProviderModelMetadataPreservesCompatibleNumbers(t *testing.T) {
 	input := []byte(`{"id":"model","provider":"local","metadata":{"integer":42,"decimal":0.1,"exponent":1e2,"wideInteger":9223372036854776000,"wideExponent":9.223372036854776e18,"nested":[42.0,{"negative":-7,"wide":9223372036854776000}],"large":9007199254740993,"precise":1.234567890123456789}}`)
 	var model rpc.ProviderModelConfig
-	if err := json.Unmarshal(input, &model); err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, json.Unmarshal(input, &model))
 	for key, want := range map[string]float64{
 		"integer": 42, "decimal": 0.1, "exponent": 100,
 		"wideInteger": 9.223372036854776e18, "wideExponent": 9.223372036854776e18,
@@ -505,9 +443,7 @@ func TestProviderModelMetadataPreservesCompatibleNumbers(t *testing.T) {
 		t.Errorf("nested wide integer: expected float64(9.223372036854776e18), got %T (%v)", wide, wide)
 	}
 	encoded, err := json.Marshal(model)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rpc.RequireNoError(t, err)
 	for _, exact := range []string{"9007199254740993", "1.234567890123456789"} {
 		if !bytes.Contains(encoded, []byte(exact)) {
 			t.Errorf("metadata number %s changed: %s", exact, encoded)

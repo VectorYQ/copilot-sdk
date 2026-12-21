@@ -30,13 +30,9 @@ func TestMCPSecretSaveDisplayRedactsWithoutChangingWire(t *testing.T) {
 		}
 	}
 	data, err := json.Marshal(request)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	var wire map[string]string
-	if err := json.Unmarshal(data, &wire); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(data, &wire))
 	if wire["value"] != request.Value || wire["secretId"] != request.SecretID {
 		t.Fatalf("wire fields changed: %s", data)
 	}
@@ -86,9 +82,7 @@ func TestMCPListUsesParameterlessWireContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	configured, err := mcp.ListConfigured(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	want := []MCPServerStatus{"not_configured", "connected", "needs-auth", "stopped", "failed"}
 	if len(configured.Servers) != len(want) {
 		t.Fatalf("configured servers = %#v, want %d entries", configured.Servers, len(want))

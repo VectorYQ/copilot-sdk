@@ -36,9 +36,7 @@ func TestAbortE2E(t *testing.T) {
 		slowTool.SkipPermission = true
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{slowTool}}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		release := func() {
@@ -88,9 +86,7 @@ func TestAbortE2E(t *testing.T) {
 		}
 
 		// Abort while the tool is running
-		if err := session.Abort(t.Context()); err != nil {
-			t.Fatalf("Abort failed: %v", err)
-		}
+		requireNoError(t, session.Abort(t.Context()), "Abort failed")
 
 		// Observe cancellation while the tool is still held, then release it.
 		select {
@@ -112,9 +108,7 @@ func TestAbortE2E(t *testing.T) {
 		msg, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Say 'tool_abort_recovery_ok'.",
 		})
-		if err != nil {
-			t.Fatalf("Recovery SendAndWait failed after tool abort: %v", err)
-		}
+		requireNoError(t, err, "Recovery SendAndWait failed after tool abort")
 		if content := assistantContent(t, msg); !strings.Contains(content, "tool_abort_recovery_ok") {
 			t.Errorf("Expected recovery message to contain 'tool_abort_recovery_ok', got %q", content)
 		}

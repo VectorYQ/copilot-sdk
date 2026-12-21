@@ -152,9 +152,7 @@ func TestResolveToolFilterOptions_emptyModeRequiresAvailableTools(t *testing.T) 
 func TestResolveToolFilterOptions_preservesBothLists(t *testing.T) {
 	c := NewClient(&ClientOptions{Mode: ModeCodingAgent})
 	avail, excl, err := c.resolveToolFilterOptions([]string{"builtin:*"}, []string{"builtin:bash"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
+	requireNoError(t, err, "unexpected error")
 	if !reflect.DeepEqual(avail, []string{"builtin:*"}) {
 		t.Errorf("expected availableTools [builtin:*], got %v", avail)
 	}

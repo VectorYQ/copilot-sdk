@@ -120,9 +120,7 @@ func newInstallationConfirmationHarness(t *testing.T, handler InstallationConfir
 func installationConfirmationRequest(t *testing.T, operation string) InstallationConfirmationRequest {
 	t.Helper()
 	var request InstallationConfirmationRequest
-	if err := json.Unmarshal([]byte(installationConfirmationFixture), &request); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(installationConfirmationFixture), &request))
 	request.OperationID = operation
 	request.ConfirmationID = "challenge-" + operation
 	request.ReviewFingerprint = "fingerprint-" + operation
@@ -267,9 +265,7 @@ func decodeInstallationConfirmationResult(t *testing.T, message installationConf
 		t.Fatalf("unexpected error response: %v", message.Error)
 	}
 	var response rpc.InstallationConfirmationResponse
-	if err := json.Unmarshal(message.Result, &response); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(message.Result, &response))
 	return response
 }
 
@@ -285,9 +281,7 @@ func TestInstallationConfirmationCancelledBeforeCallbackDoesNotStartHandler(t *t
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		raw, err := json.Marshal(installationConfirmationRequest(t, fmt.Sprintf("pre-cancel-%d", i)))
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		result, rpcErr := adapter.handle(ctx, raw)
 		adapter.close()
 
@@ -312,9 +306,7 @@ func TestInstallationConfirmationCancellationBeatsDecisionReadyTogether(t *testi
 		}), connectionClosed)
 
 		raw, err := json.Marshal(installationConfirmationRequest(t, fmt.Sprintf("race-%d", i)))
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		result, rpcErr := adapter.handle(ctx, raw)
 		adapter.close()
 
@@ -493,9 +485,7 @@ func TestInstallationConfirmationConnectionCloseCancelsAllOutstandingReviews(t *
 		second.request.OperationID: second.context,
 	}
 
-	if err := peer.conn.Close(); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, peer.conn.Close())
 	waitForClosed(t, contexts["a"].Done(), "request A connection cancellation")
 	waitForClosed(t, contexts["b"].Done(), "request B connection cancellation")
 }

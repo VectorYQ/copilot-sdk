@@ -71,9 +71,7 @@ func dispatchAndCaptureReply(t *testing.T, configure func(*Session), event Sessi
 			Method string                     `json:"method"`
 			Params map[string]json.RawMessage `json:"params"`
 		}
-		if err := json.Unmarshal(frame, &request); err != nil {
-			t.Fatalf("failed to unmarshal request frame: %v", err)
-		}
+		requireNoError(t, json.Unmarshal(frame, &request), "failed to unmarshal request frame")
 		return request.Method, request.Params
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for the session to answer the request")
@@ -115,9 +113,7 @@ func TestElicitationHandlerFailureCancelsRequest(t *testing.T) {
 			var result struct {
 				Action string `json:"action"`
 			}
-			if err := json.Unmarshal(params["result"], &result); err != nil {
-				t.Fatalf("failed to unmarshal result: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(params["result"], &result), "failed to unmarshal result")
 			if result.Action != "cancel" {
 				t.Errorf("action = %q, want cancel", result.Action)
 			}
@@ -165,9 +161,7 @@ func TestCommandHandlerFailureReportsError(t *testing.T) {
 				t.Errorf("requestId = %s, want \"command-1\"", got)
 			}
 			var errMsg string
-			if err := json.Unmarshal(params["error"], &errMsg); err != nil {
-				t.Fatalf("failed to unmarshal error: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(params["error"], &errMsg), "failed to unmarshal error")
 			if errMsg != tt.wantError {
 				t.Errorf("error = %q, want %q", errMsg, tt.wantError)
 			}

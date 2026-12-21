@@ -33,13 +33,9 @@ func TestSessionEventAutoTier(t *testing.T) {
 					"timestamp": "2026-08-28T00:00:00Z", "parentId": nil,
 					"type": eventType, "data": data,
 				})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				var event SessionEvent
-				if err := json.Unmarshal(wire, &event); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(wire, &event))
 				var actual *AutoTier
 				switch eventType {
 				case "session.start":
@@ -85,14 +81,10 @@ func TestSessionEventAgentIDRoundTripsKnownEvent(t *testing.T) {
 	}
 
 	data, err := event.Marshal()
-	if err != nil {
-		t.Fatalf("failed to marshal session event: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal session event")
 
 	var serialized map[string]any
-	if err := json.Unmarshal(data, &serialized); err != nil {
-		t.Fatalf("failed to unmarshal serialized session event: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &serialized), "failed to unmarshal serialized session event")
 	if serialized["agentId"] != "agent-1" {
 		t.Fatalf("expected serialized agentId to round-trip, got %v", serialized["agentId"])
 	}
@@ -108,14 +100,10 @@ func TestSessionEventTypeDerivedFromData(t *testing.T) {
 	}
 
 	data, err := event.Marshal()
-	if err != nil {
-		t.Fatalf("failed to marshal session event: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal session event")
 
 	var serialized map[string]any
-	if err := json.Unmarshal(data, &serialized); err != nil {
-		t.Fatalf("failed to unmarshal serialized session event: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &serialized), "failed to unmarshal serialized session event")
 	if serialized["type"] != string(SessionEventTypeUserMessage) {
 		t.Fatalf("expected serialized type to be derived from data, got %v", serialized["type"])
 	}
@@ -153,9 +141,7 @@ func TestSessionEventAgentIDRoundTripsUnknownEvent(t *testing.T) {
 		t.Fatalf("expected raw data type to match event type, got %q", rawData.Type())
 	}
 	var rawPayload map[string]any
-	if err := json.Unmarshal(rawData.Raw, &rawPayload); err != nil {
-		t.Fatalf("failed to unmarshal raw payload: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(rawData.Raw, &rawPayload), "failed to unmarshal raw payload")
 	if rawPayload["key"] != "value" {
 		t.Fatalf("expected raw payload to preserve data, got %v", rawPayload)
 	}
@@ -164,14 +150,10 @@ func TestSessionEventAgentIDRoundTripsUnknownEvent(t *testing.T) {
 	}
 
 	data, err := event.Marshal()
-	if err != nil {
-		t.Fatalf("failed to marshal session event: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal session event")
 
 	var serialized map[string]any
-	if err := json.Unmarshal(data, &serialized); err != nil {
-		t.Fatalf("failed to unmarshal serialized session event: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &serialized), "failed to unmarshal serialized session event")
 	if serialized["agentId"] != "future-agent" {
 		t.Fatalf("expected serialized agentId to round-trip, got %v", serialized["agentId"])
 	}
@@ -216,17 +198,13 @@ func TestRawSessionEventDataWithNilRawMarshalsAsNull(t *testing.T) {
 	}
 
 	data, err := event.Marshal()
-	if err != nil {
-		t.Fatalf("failed to marshal session event: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal session event")
 	if !json.Valid(data) {
 		t.Fatalf("expected valid JSON, got %s", data)
 	}
 
 	var serialized map[string]any
-	if err := json.Unmarshal(data, &serialized); err != nil {
-		t.Fatalf("failed to unmarshal serialized session event: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &serialized), "failed to unmarshal serialized session event")
 	if serialized["type"] != "future.event" {
 		t.Fatalf("expected serialized type to round-trip, got %v", serialized["type"])
 	}
@@ -265,9 +243,7 @@ func TestSessionRootUnionEventRoundTrips(t *testing.T) {
 	for _, test := range cases {
 		for _, payload := range test.payloads {
 			var expectedPayload map[string]any
-			if err := json.Unmarshal([]byte(payload), &expectedPayload); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(payload), &expectedPayload))
 			t.Run(string(test.eventType)+"/"+expectedPayload["kind"].(string), func(t *testing.T) {
 				expected := map[string]any{
 					"id":        "00000000-0000-0000-0000-000000000005",
@@ -279,13 +255,9 @@ func TestSessionRootUnionEventRoundTrips(t *testing.T) {
 					"data":      expectedPayload,
 				}
 				wire, err := json.Marshal(expected)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				var event SessionEvent
-				if err := json.Unmarshal(wire, &event); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(wire, &event))
 				if event.Type() != test.eventType {
 					t.Fatalf("expected event type %q, got %q", test.eventType, event.Type())
 				}
@@ -300,13 +272,9 @@ func TestSessionRootUnionEventRoundTrips(t *testing.T) {
 					}
 				}
 				roundTripped, err := event.Marshal()
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				var actual map[string]any
-				if err := json.Unmarshal(roundTripped, &actual); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(roundTripped, &actual))
 				if !reflect.DeepEqual(actual, expected) {
 					t.Fatalf("expected entire union event to round-trip:\nwant %v\ngot %v", expected, actual)
 				}
@@ -334,9 +302,7 @@ func TestSessionManagedSettingsResolvedEventRoundTrips(t *testing.T) {
 		}
 	}`)
 	var event SessionEvent
-	if err := json.Unmarshal(wire, &event); err != nil {
-		t.Fatalf("failed to unmarshal managed settings event: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(wire, &event), "failed to unmarshal managed settings event")
 	resolved, ok := event.Data.(*SessionManagedSettingsResolvedData)
 	if !ok {
 		t.Fatalf("expected managed settings event payload, got %T", event.Data)
@@ -353,16 +319,10 @@ func TestSessionManagedSettingsResolvedEventRoundTrips(t *testing.T) {
 	}
 
 	data, err := event.Marshal()
-	if err != nil {
-		t.Fatalf("failed to marshal managed settings event: %v", err)
-	}
+	requireNoError(t, err, "failed to marshal managed settings event")
 	var expected, actual map[string]any
-	if err := json.Unmarshal(wire, &expected); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(data, &actual); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(wire, &expected))
+	requireNoError(t, json.Unmarshal(data, &actual))
 	if !reflect.DeepEqual(actual, expected) {
 		t.Fatalf("expected entire event to round-trip:\nwant %v\ngot %v", expected, actual)
 	}
@@ -384,13 +344,9 @@ func TestSessionAutoTierSwitchFailedEvent(t *testing.T) {
 					"reason":            reason,
 				},
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var event SessionEvent
-			if err := json.Unmarshal(wire, &event); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(wire, &event))
 			data, ok := event.Data.(*SessionAutoTierSwitchFailedData)
 			if !ok {
 				t.Fatalf("expected *SessionAutoTierSwitchFailedData, got %T", event.Data)
@@ -415,9 +371,7 @@ func TestSessionAutoTierSwitchFailedEventNullRequestedTier(t *testing.T) {
 		`"parentId":null,"type":"session.auto_tier_switch_failed","data":{"effectiveAutoTier":"efficiency",` +
 		`"requestedAutoTier":null,"reason":"unsupported"}}`)
 	var event SessionEvent
-	if err := json.Unmarshal(wire, &event); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(wire, &event))
 	data, ok := event.Data.(*SessionAutoTierSwitchFailedData)
 	if !ok {
 		t.Fatalf("expected *SessionAutoTierSwitchFailedData, got %T", event.Data)

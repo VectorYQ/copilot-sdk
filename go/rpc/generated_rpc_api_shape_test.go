@@ -73,9 +73,7 @@ func TestInstalledPluginSourceLegacyLiterals(t *testing.T) {
 		{SessionInstalledPluginSourceURL{nil, nil, nil, "url", "https://example.com/plugin.git"}, `{"source":"url","url":"https://example.com/plugin.git"}`},
 	} {
 		wire, err := json.Marshal(test.value)
-		if err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, err)
 		if string(wire) != test.want {
 			t.Errorf("%T wire = %s, want %s", test.value, wire, test.want)
 		}
@@ -92,9 +90,7 @@ func TestProviderContextLegacyRequestWire(t *testing.T) {
 			return err
 		})
 		var got map[string]any
-		if err := json.Unmarshal(raw, &got); err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, json.Unmarshal(raw, &got))
 		want := map[string]any{"isExplicitSource": request.IsExplicitSource, "path": request.Path}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("provider context params = %#v, want %#v", got, want)
@@ -149,9 +145,7 @@ func TestModelSelectionPolicyAcceptsCanonicalRequest(t *testing.T) {
 				return err
 			})
 			var got map[string]any
-			if err := json.Unmarshal(raw, &got); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &got))
 			want := map[string]any{
 				"sessionId": "s1",
 				"snapshot":  map[string]any{"modelId": "gpt-5.4", "catalog": tc.wantCatalog},
@@ -240,9 +234,7 @@ func TestSessionsImportSemanticOptionsWire(t *testing.T) {
 func assertSessionImportParams(t *testing.T, raw json.RawMessage, want map[string]any) {
 	t.Helper()
 	var got map[string]any
-	if err := json.Unmarshal(raw, &got); err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, json.Unmarshal(raw, &got))
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("sessions.import params = %#v, want %#v", got, want)
 	}
@@ -259,35 +251,25 @@ func TestSubagentSettingsReadModifyWrite(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			input := []byte(`{"subagents":{"agents":{"rubber-duck":{"model":"model-id","providerId":"provider-id","autoInvoke":false}},"disabledSubagents":["explore"],"maxConcurrency":7,"maxDepth":3` + tc.settings + `}}`)
 			var result ToolsGetSubagentSettingsResult
-			if err := json.Unmarshal(input, &result); err != nil {
-				t.Fatalf("decode getter result: %v", err)
-			}
+			RequireNoError(t, json.Unmarshal(input, &result), "decode getter result")
 			if result.Subagents == nil || result.Subagents.Agents["rubber-duck"].AutoInvoke == nil {
 				t.Fatalf("missing configured agent: %#v", result.Subagents)
 			}
 			*result.Subagents.Agents["rubber-duck"].AutoInvoke = true
 			request := UpdateSubagentSettingsRequest{Subagents: result.Subagents}
 			encoded, err := json.Marshal(request)
-			if err != nil {
-				t.Fatalf("encode setter request: %v", err)
-			}
+			RequireNoError(t, err, "encode setter request")
 			expected := bytes.Replace(input, []byte(`"autoInvoke":false`), []byte(`"autoInvoke":true`), 1)
 			var got, want any
-			if err := json.Unmarshal(encoded, &got); err != nil {
-				t.Fatalf("decode encoded request: %v", err)
-			}
-			if err := json.Unmarshal(expected, &want); err != nil {
-				t.Fatalf("decode expected request: %v", err)
-			}
+			RequireNoError(t, json.Unmarshal(encoded, &got), "decode encoded request")
+			RequireNoError(t, json.Unmarshal(expected, &want), "decode expected request")
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("settings round trip:\ngot: %s\nwant: %s", encoded, expected)
 			}
 		})
 	}
 	var result ToolsGetSubagentSettingsResult
-	if err := json.Unmarshal([]byte(`{"subagents":null}`), &result); err != nil {
-		t.Fatalf("decode absent settings: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"subagents":null}`), &result), "decode absent settings")
 	if result.Subagents != nil {
 		t.Fatalf("null decoded as settings: %#v", result.Subagents)
 	}
@@ -301,9 +283,7 @@ func parseGeneratedRPC(t *testing.T) (*ast.File, *token.FileSet) {
 	}
 	fileSet := token.NewFileSet()
 	file, err := parser.ParseFile(fileSet, filepath.Join(filepath.Dir(currentFile), "zrpc.go"), nil, 0)
-	if err != nil {
-		t.Fatalf("parse zrpc.go: %v", err)
-	}
+	RequireNoError(t, err, "parse zrpc.go")
 	return file, fileSet
 }
 
@@ -352,9 +332,7 @@ func assertStructFieldType(t *testing.T, file *ast.File, fileSet *token.FileSet,
 func assertTypeExpr(t *testing.T, fileSet *token.FileSet, expr ast.Expr, want string) {
 	t.Helper()
 	var buffer bytes.Buffer
-	if err := format.Node(&buffer, fileSet, expr); err != nil {
-		t.Fatalf("format type expression: %v", err)
-	}
+	RequireNoError(t, format.Node(&buffer, fileSet, expr), "format type expression")
 	if got := buffer.String(); got != want {
 		t.Fatalf("type expression = %s, want %s", got, want)
 	}

@@ -33,9 +33,7 @@ func TestExtensionStateNotificationRegistrationPreservesOtherCallbacks(t *testin
 		}
 		return []byte(`{}`), nil
 	})
-	if err := client.SetExtensionHostStateNotificationsEnabled(t.Context(), true); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.SetExtensionHostStateNotificationsEnabled(t.Context(), true))
 	err := client.SetExtensionHostStateNotificationsEnabled(t.Context(), false)
 	var rpcErr *RPCError
 	if !errors.As(err, &rpcErr) || rpcErr.Code != -32000 || rpcErr.Message != "controller rejected" {
@@ -211,9 +209,7 @@ func TestExtensionObserverCanRefreshStateInWireOrder(t *testing.T) {
 			t.Fatalf("expected refresh for %s, got %+v", sessionID, result)
 		}
 	}
-	if err := awaitAhpTest(t, sent); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, awaitAhpTest(t, sent))
 }
 
 func TestExtensionObserverDiscardsRetiredConnectionQueue(t *testing.T) {

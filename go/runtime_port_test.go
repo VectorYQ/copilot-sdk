@@ -149,9 +149,7 @@ func TestClient_RuntimePortAfterFailedStart(t *testing.T) {
 			t.Cleanup(client.ForceStop)
 			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 			defer cancel()
-			if err := client.Start(ctx); err != nil {
-				t.Fatalf("Start failed: %v", err)
-			}
+			requireNoError(t, client.Start(ctx), "Start failed")
 			if port := client.RuntimePort(); port == 0 {
 				t.Fatal("RuntimePort after a successful Start = 0, want the announced port")
 			}
@@ -161,9 +159,7 @@ func TestClient_RuntimePortAfterFailedStart(t *testing.T) {
 			}
 			err := client.Start(ctx)
 			if tc.replacementStarts {
-				if err != nil {
-					t.Fatalf("Start after the runtime exited failed: %v", err)
-				}
+				requireNoError(t, err, "Start after the runtime exited failed")
 				if port := client.RuntimePort(); port == 0 {
 					t.Error("RuntimePort after a successful restart = 0, want the new runtime's port")
 				}
@@ -186,9 +182,7 @@ func TestClient_RuntimePortOfExternalServerAfterFailedStart(t *testing.T) {
 	listen := func(t *testing.T) (net.Listener, int) {
 		t.Helper()
 		listener, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		t.Cleanup(func() { listener.Close() })
 		return listener, listener.Addr().(*net.TCPAddr).Port
 	}
@@ -229,9 +223,7 @@ func TestClient_RuntimePortOfExternalServerAfterFailedStart(t *testing.T) {
 		client := external(t, port)
 		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 		defer cancel()
-		if err := client.Start(ctx); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(ctx), "Start failed")
 		// The server closes the connection and stops listening on this request.
 		if _, err := client.Ping(ctx, ""); err == nil {
 			t.Fatal("Ping succeeded after the server closed the connection")

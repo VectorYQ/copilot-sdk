@@ -17,9 +17,7 @@ func TestExtensionPathsPublicCreateAndResume(t *testing.T) {
 	ctx := testharness.NewTestContext(t)
 	assets := extensionPathAssets(t, ctx.CLIPath)
 	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Fatalf("Find extension host: %v", err)
-	}
+	requireNoError(t, err, "Find extension host")
 	client := ctx.NewClient(func(options *copilot.ClientOptions) {
 		options.Extensions.LaunchProvider = extensionLaunchProviderFunc(func(request *copilot.ExtensionLaunchProviderResolveRequest) (*copilot.ExtensionLaunchProviderResolveResult, error) {
 			return &copilot.ExtensionLaunchProviderResolveResult{
@@ -58,9 +56,7 @@ func TestExtensionPathsPublicCreateAndResume(t *testing.T) {
 			TrustWorkingDirectory: "session",
 		},
 	})
-	if err != nil {
-		t.Fatalf("Create with exact paths: %v", err)
-	}
+	requireNoError(t, err, "Create with exact paths")
 	assertExtensionPathOperation(t, session, first, "first")
 
 	resumed, err := client.ResumeSession(t.Context(), session.SessionID, &copilot.ResumeSessionOptions{
@@ -71,9 +67,7 @@ func TestExtensionPathsPublicCreateAndResume(t *testing.T) {
 		Extensions:            extensions,
 		Permissions:           permissions,
 	})
-	if err != nil {
-		t.Fatalf("Resume with replacement exact paths: %v", err)
-	}
+	requireNoError(t, err, "Resume with replacement exact paths")
 	assertExtensionPathOperation(t, resumed, second, "second")
 }
 
@@ -83,9 +77,7 @@ func assertExtensionPathOperation(t *testing.T, session *copilot.Session, entry,
 		t.Fatalf("Initialize selected extension: %v", err)
 	}
 	inventory, err := session.RPC.Extensions.Reconcile(t.Context())
-	if err != nil {
-		t.Fatalf("Reconcile selected extension: %v", err)
-	}
+	requireNoError(t, err, "Reconcile selected extension")
 	if len(inventory.Extensions) != 1 {
 		t.Fatalf("Expected only %q, got %+v", entry, inventory.Extensions)
 	}
@@ -102,9 +94,7 @@ func assertExtensionPathOperation(t *testing.T, session *copilot.Session, entry,
 	result, err := session.RPC.Canvas.Action().Invoke(t.Context(), &rpc.CanvasActionInvokeRequest{
 		InstanceID: instance, ActionName: "triple", Input: map[string]any{"value": 17},
 	})
-	if err != nil {
-		t.Fatalf("Invoke selected extension: %v", err)
-	}
+	requireNoError(t, err, "Invoke selected extension")
 	value, ok := result.Result.(map[string]any)
 	if !ok || value["tripled"] != float64(51) {
 		t.Fatalf("Expected selected extension to return tripled=51, got %#v", result.Result)
@@ -117,9 +107,7 @@ func assertExtensionPathOperation(t *testing.T, session *copilot.Session, entry,
 func writeExtensionPathProbe(t *testing.T, root, name string) string {
 	t.Helper()
 	entry := filepath.Join(root, name, "extension.mjs")
-	if err := os.MkdirAll(filepath.Dir(entry), 0755); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.MkdirAll(filepath.Dir(entry), 0755))
 	script := fmt.Sprintf(`import { joinSession, createCanvas } from "@microsoft/copilot-sdk/extension";
 await joinSession({ canvases: { definitions: [createCanvas({
   id: %q, displayName: "Go path probe", description: "Exercises a selected extension.",
@@ -131,9 +119,7 @@ await joinSession({ canvases: { definitions: [createCanvas({
   }],
 })] } });
 `, "path-"+name)
-	if err := os.WriteFile(entry, []byte(script), 0644); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, os.WriteFile(entry, []byte(script), 0644))
 	return entry
 }
 

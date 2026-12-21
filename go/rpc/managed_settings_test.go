@@ -40,9 +40,7 @@ func TestSessionManagedPermissionsUnmarshalPreservesOmittedFields(t *testing.T) 
 		Ask:   []string{"Write(**)"},
 		Deny:  []string{"Shell(rm *)"},
 	}
-	if err := json.Unmarshal([]byte(`{"disableBypassPermissionsMode":false}`), &policy); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal([]byte(`{"disableBypassPermissionsMode":false}`), &policy), "unmarshal")
 	if len(policy.Deny) != 1 || policy.Deny[0] != "Shell(rm *)" {
 		t.Fatalf("Deny = %v, want [Shell(rm *)]", policy.Deny)
 	}

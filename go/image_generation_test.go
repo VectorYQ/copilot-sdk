@@ -20,13 +20,9 @@ func TestImageGenerationSerialization(t *testing.T) {
 			resumeSessionRequest{SessionID: "image-test", ImageGeneration: config},
 		} {
 			data, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var payload map[string]json.RawMessage
-			if err := json.Unmarshal(data, &payload); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &payload))
 			value, present := sessionWireGroup(payload, "tools")["imageGeneration"]
 			if enabled == nil {
 				if present {
@@ -34,9 +30,7 @@ func TestImageGenerationSerialization(t *testing.T) {
 				}
 			} else {
 				expected, err := json.Marshal(map[string]bool{"enabled": *enabled})
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if string(value) != string(expected) {
 					t.Fatalf("imageGeneration = %s, want %s", value, expected)
 				}
@@ -58,17 +52,13 @@ func TestImageOptionsSerializeWithoutEnablingImages(t *testing.T) {
 			resumeSessionRequest{SessionID: "image-test", ImageGeneration: config},
 		} {
 			data, err := json.Marshal(request)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			var payload struct {
 				Tools struct {
 					ImageGeneration map[string]bool `json:"imageGeneration"`
 				} `json:"tools"`
 			}
-			if err := json.Unmarshal(data, &payload); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(data, &payload))
 			want := map[string]bool{"watermark": watermark, "saveToDisk": saveToDisk}
 			if !reflect.DeepEqual(payload.Tools.ImageGeneration, want) {
 				t.Fatalf("image options must serialize without enabling images: %s", data)

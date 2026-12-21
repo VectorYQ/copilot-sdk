@@ -68,9 +68,7 @@ func TestPermissionEventSubscriberBeforeSessionReturns(t *testing.T) {
 			} else {
 				session, err = client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "review-session", Events: SessionEventOptions{OnEvent: legacyHandler, OnEventWithPermissionEnvelope: handler}})
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			defer session.Disconnect()
 			if got := <-legacy; got != float64(9007199254740992) {
 				t.Fatalf("legacy event argument = %v (%T), want original float64 decoding", got, got)
@@ -90,9 +88,7 @@ func TestPermissionEventSubscriberPreservesRequest(t *testing.T) {
 		close(callbackDone)
 		return &rpc.PermissionDecisionNoResult{}, nil
 	}}, SessionID: "review-session"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	done := make(chan error, 1)
 	legacy := make(chan any, 1)
 	legacyHandler := func(event SessionEvent) {
@@ -125,9 +121,7 @@ func TestPermissionEventSubscriberPreservesRequest(t *testing.T) {
 			"data": map[string]any{"requestId": "permission-1", "permissionRequest": original},
 		},
 	})
-	if err := <-done; err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, <-done)
 	assertOriginalPermissionRequest(t, <-forwarded, original)
 	if value := <-legacy; value != float64(9007199254740992) {
 		t.Errorf("legacy handler value = %v (%T), want original float64 decoding", value, value)
@@ -166,9 +160,7 @@ func TestPermissionReviewPreservesHandlerRequest(t *testing.T) {
 				original = bytes.Replace(original, []byte(`"Review the original request"`), []byte(`null`), 1)
 			}
 			var expected map[string]json.RawMessage
-			if err := json.Unmarshal(original, &expected); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal(original, &expected))
 			if name == "hook-edited" || name == "shell-commands-edited" {
 				field, value := "toolArgs", `{"items":[{"id":9007199254740993,"label":"original"}]}`
 				if name == "shell-commands-edited" {
@@ -177,9 +169,7 @@ func TestPermissionReviewPreservesHandlerRequest(t *testing.T) {
 				expected[field] = json.RawMessage(value)
 				var err error
 				original, err = json.Marshal(expected)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				if name == "hook-edited" {
 					expected[field] = bytes.Replace(expected[field], []byte(`"original"`), []byte(`"edited"`), 1)
 				} else {
@@ -193,9 +183,7 @@ func TestPermissionReviewPreservesHandlerRequest(t *testing.T) {
 				}
 				var err error
 				original, err = json.Marshal(expected)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				switch name {
 				case "read-grant-edited":
 					expected["sandboxPathGrant"] = bytes.Replace(expected["sandboxPathGrant"], []byte(`"/workspace/original"`), []byte(`"/workspace/changed"`), 1)
@@ -213,9 +201,7 @@ func TestPermissionReviewPreservesHandlerRequest(t *testing.T) {
 				delete(expected, "managedApprovalRequired")
 			}
 			want, err := json.Marshal(expected)
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			client, server, forwarded := newPermissionReviewClient(t)
 			handlerDone := make(chan error, 1)
 			marshaled := make(chan json.RawMessage, 1)
@@ -288,9 +274,7 @@ func TestPermissionReviewPreservesHandlerRequest(t *testing.T) {
 				handlerDone <- err
 				return &rpc.PermissionDecisionNoResult{}, err
 			}}, SessionID: "review-session"})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			sessionReady <- session
 			server.notify("session.event", map[string]any{
 				"sessionId": session.SessionID,
@@ -299,9 +283,7 @@ func TestPermissionReviewPreservesHandlerRequest(t *testing.T) {
 					"data": map[string]any{"requestId": "permission-1", "permissionRequest": original},
 				},
 			})
-			if err := <-handlerDone; err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, <-handlerDone)
 			assertOriginalPermissionRequest(t, <-marshaled, want)
 			assertOriginalPermissionRequest(t, <-forwarded, want)
 		})
@@ -312,52 +294,30 @@ func TestPermissionReviewPreservesCopiedAndEditedEntry(t *testing.T) {
 	t.Parallel()
 	input := `{"kind":"shell","commands":[{"identifier":"first","readOnly":true,"futurePolicy":"first-policy"},{"identifier":"second","readOnly":true,"futurePolicy":{"id":9007199254740993,"nullable":null}}]}`
 	var envelope PermissionRequestEnvelope
-	if err := json.Unmarshal([]byte(input), &envelope); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(input), &envelope))
 	original, err := json.Marshal(envelope)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(original, &fields); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(original, &fields))
 	var commands []json.RawMessage
-	if err := json.Unmarshal(fields["commands"], &commands); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(fields["commands"], &commands))
 	var source map[string]json.RawMessage
-	if err := json.Unmarshal(commands[1], &source); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal(commands[1], &source))
 	source["readOnly"] = json.RawMessage(`false`)
 	commands[0], err = json.Marshal(source)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	fields["commands"], err = json.Marshal(commands)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	replacement, err := json.Marshal(fields)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(replacement, &envelope); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
+	requireNoError(t, json.Unmarshal(replacement, &envelope))
 	client, _, forwarded := newPermissionReviewClient(t)
 	session, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "review-session"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	_, err = session.RPC.Permissions.ManagedReviewRequired(t.Context(), &rpc.SessionPermissionsManagedReviewRequiredRequest{
 		Request: &envelope,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	expected := json.RawMessage(`{"kind":"shell","commands":[{"identifier":"second","readOnly":false,"futurePolicy":{"id":9007199254740993,"nullable":null}},{"identifier":"second","readOnly":true,"futurePolicy":{"id":9007199254740993,"nullable":null}}]}`)
 	assertOriginalPermissionRequest(t, <-forwarded, expected)
 }
@@ -398,13 +358,9 @@ func TestPermissionReviewPreservesExplicitRequest(t *testing.T) {
 			t.Parallel()
 			client, _, forwarded := newPermissionReviewClient(t)
 			session, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "review-session"})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			result, err := session.RPC.Permissions.ManagedReviewRequired(t.Context(), &rpc.SessionPermissionsManagedReviewRequiredRequest{Request: tc.request})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			if result == nil || !bool(*result) {
 				t.Fatalf("managed review result = %v, want true", result)
 			}
@@ -427,17 +383,13 @@ func TestPermissionRequestExternalCompatibility(t *testing.T) {
 func TestPermissionEnvelopeNestedRemovalAndReplacement(t *testing.T) {
 	var envelope PermissionRequestEnvelope
 	original := `{"kind":"custom-tool","toolName":"review","toolDescription":"Review a request","args":{"keep":9007199254740993,"remove":"old","items":[1,2],"object":{"before":true}},"futureDetails":true}`
-	if err := json.Unmarshal([]byte(original), &envelope); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(original), &envelope))
 	args := envelope.Request.(*PermissionRequestCustomTool).Args.(map[string]any)
 	delete(args, "remove")
 	args["items"] = []any{json.Number("3")}
 	args["object"] = "replacement"
 	data, err := json.Marshal(envelope)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	want := json.RawMessage(`{"kind":"custom-tool","toolName":"review","toolDescription":"Review a request","args":{"keep":9007199254740993,"items":[3],"object":"replacement"},"futureDetails":true}`)
 	assertOriginalPermissionRequest(t, data, want)
 }
@@ -487,9 +439,7 @@ func TestPermissionEnvelopeAndLegacyCallbacks(t *testing.T) {
 				} else {
 					session, err = client.CreateSession(t.Context(), create)
 				}
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				original := json.RawMessage(`{"kind":"read","intention":"Read a file","path":"/workspace/file.txt","futureDetails":9007199254740993}`)
 				server.notify("session.event", map[string]any{
 					"sessionId": session.SessionID,
@@ -511,9 +461,7 @@ func TestPermissionEnvelopeAndLegacyCallbacks(t *testing.T) {
 					t.Fatalf("callback lost the concrete read request: %#v", typed)
 				}
 				data, err := json.Marshal(request)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				assertOriginalPermissionRequest(t, data, want)
 
 				events := make(chan PermissionRequest, 1)
@@ -602,9 +550,7 @@ func TestPermissionEnvelopeHandlerSelection(t *testing.T) {
 					t.Fatal("create changed caller-owned handlers")
 				}
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			request, ok := findRequest(requests.snapshot(), method)
 			if !ok || sessionWireGroup(request.Params, "permissions")["request"] != true {
 				t.Fatalf("envelope handler did not register permission interest: %+v", requests.snapshot())
@@ -691,9 +637,7 @@ func TestPermissionEnvelopeAndMCPAuthRuntimeRefresh(t *testing.T) {
 				before := *config
 				session, err = client.CreateSession(t.Context(), config)
 				assertPermissionConfigUnchanged(t, before, *config)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				sessionReady <- session
 				original := json.RawMessage(`{"kind":"read","intention":"Read a file","path":"/workspace/file.txt","futureDetails":9007199254740993}`)
 				peer.notify("session.event", map[string]any{
@@ -782,17 +726,13 @@ func TestPermissionEnvelopeAndMCPAuthRuntimeRefreshComposition(t *testing.T) {
 					method = "session.resume"
 					if mode == "warm resume" {
 						previous, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "review-session", Permissions: SessionPermissionOptions{OnRequest: legacyPermission}, MCP: SessionMCPOptions{OnAuthRequest: legacyAuth}})
-						if err != nil {
-							t.Fatal(err)
-						}
+						requireNoError(t, err)
 						defer previous.Disconnect()
 						requests.clear()
 					}
 					session, err = client.ResumeSession(t.Context(), "review-session", &ResumeSessionOptions{Permissions: SessionPermissionOptions{OnRequestWithEnvelope: envelopeHandler, OnRequest: legacyPermission}, MCP: SessionMCPOptions{OnAuthRuntimeRefresh: refreshHandler, OnAuthRequest: legacyAuth}})
 				}
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				defer session.Disconnect()
 				initialization, ok := findRequest(requests.snapshot(), method)
 				if !ok || sessionWireGroup(initialization.Params, "permissions")["request"] != true {
@@ -806,17 +746,11 @@ func TestPermissionEnvelopeAndMCPAuthRuntimeRefreshComposition(t *testing.T) {
 
 				original := json.RawMessage(`{"kind":"read","intention":"Review a file","path":"/workspace/file.txt","futureDetails":9007199254740993}`)
 				var envelope PermissionRequestEnvelope
-				if err := json.Unmarshal(original, &envelope); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(original, &envelope))
 				_, err = session.getPermissionHandler()(envelope.Request, PermissionInvocation{SessionID: session.SessionID}, nil, nil, nil, &envelope)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				data, err := json.Marshal(observedPermission)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				want := original
 				if envelopeHandler == nil {
 					want = json.RawMessage(`{"kind":"read","intention":"Review a file","path":"/workspace/file.txt"}`)
@@ -865,9 +799,7 @@ func assertPermissionConfigUnchanged(t *testing.T, before, after any) {
 func newPermissionReviewClient(t *testing.T, setup ...func(*jsonrpc2.Client)) (*Client, *installationConfirmationPeer, <-chan json.RawMessage) {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	t.Cleanup(func() { listener.Close() })
 	ready := make(chan struct {
 		server *jsonrpc2.Client
@@ -924,9 +856,7 @@ func newPermissionReviewClient(t *testing.T, setup ...func(*jsonrpc2.Client)) (*
 			server.Stop()
 		}
 	})
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, client.Start(t.Context()))
 	transport := <-ready
 	server = transport.server
 	return client, transport.peer, forwarded
@@ -937,14 +867,10 @@ func assertOriginalPermissionRequest(t *testing.T, got, want json.RawMessage) {
 	var gotValue, wantValue any
 	gotDecoder := json.NewDecoder(bytes.NewReader(got))
 	gotDecoder.UseNumber()
-	if err := gotDecoder.Decode(&gotValue); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, gotDecoder.Decode(&gotValue))
 	wantDecoder := json.NewDecoder(bytes.NewReader(want))
 	wantDecoder.UseNumber()
-	if err := wantDecoder.Decode(&wantValue); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, wantDecoder.Decode(&wantValue))
 	if !reflect.DeepEqual(gotValue, wantValue) {
 		t.Errorf("permission request differs:\ngot:  %s\nwant: %s", got, want)
 	}

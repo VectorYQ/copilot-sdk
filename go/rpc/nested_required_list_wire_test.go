@@ -392,9 +392,7 @@ func TestClientHandlerResultNilRequiredListsSentAsEmpty(t *testing.T) {
 			defer cancel()
 
 			raw, err := runtime.Request(ctx, "sessionFs.sqliteTransaction", map[string]any{"sessionId": "s1", "statements": []any{}})
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			checkWirePaths(t, raw, test.wants)
 			if test.name == "nested lists" && test.result.Results[0].Columns != nil {
 				t.Errorf("handler's result was modified: %#v", test.result.Results[0])

@@ -23,9 +23,7 @@ func TestAutoTierE2E(t *testing.T) {
 	pendingTier := func(t *testing.T, session *copilot.Session) *rpc.AutoTier {
 		t.Helper()
 		current, err := session.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("Model.GetCurrent failed: %v", err)
-		}
+		requireNoError(t, err, "Model.GetCurrent failed")
 		return current.PendingAutoTier
 	}
 
@@ -50,9 +48,7 @@ func TestAutoTierE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 		client := ctx.NewClient()
 		t.Cleanup(func() { client.ForceStop() })
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Failed to start client: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Failed to start client")
 		return ctx, client
 	}
 
@@ -60,9 +56,7 @@ func TestAutoTierE2E(t *testing.T) {
 		t.Helper()
 		_, client := newAutoClient(t)
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Model: "auto", Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		return session
 	}
 
@@ -71,9 +65,7 @@ func TestAutoTierE2E(t *testing.T) {
 		assertNoPending(t, session)
 
 		staged, err := session.SetAutoTier(t.Context(), autoTier(copilot.AutoTierEfficiency))
-		if err != nil {
-			t.Fatalf("SetAutoTier(efficiency) failed: %v", err)
-		}
+		requireNoError(t, err, "SetAutoTier(efficiency) failed")
 		if staged.Status != rpc.ModelSwitchAutoTierStatusPending {
 			t.Fatalf("Expected status pending, got %q", staged.Status)
 		}
@@ -84,9 +76,7 @@ func TestAutoTierE2E(t *testing.T) {
 
 		// A second request replaces the first and reports the one it displaced.
 		superseded, err := session.SetAutoTier(t.Context(), autoTier(copilot.AutoTierFast))
-		if err != nil {
-			t.Fatalf("SetAutoTier(fast) failed: %v", err)
-		}
+		requireNoError(t, err, "SetAutoTier(fast) failed")
 		if superseded.Status != rpc.ModelSwitchAutoTierStatusPending {
 			t.Fatalf("Expected status pending, got %q", superseded.Status)
 		}
@@ -96,9 +86,7 @@ func TestAutoTierE2E(t *testing.T) {
 		assertPending(t, session, rpc.AutoTierFast)
 
 		replacedFast, err := session.SetAutoTier(t.Context(), autoTier(copilot.AutoTierIntelligence))
-		if err != nil {
-			t.Fatalf("SetAutoTier(intelligence) failed: %v", err)
-		}
+		requireNoError(t, err, "SetAutoTier(intelligence) failed")
 		if replacedFast.Status != rpc.ModelSwitchAutoTierStatusPending {
 			t.Fatalf("Expected status pending, got %q", replacedFast.Status)
 		}
@@ -111,9 +99,7 @@ func TestAutoTierE2E(t *testing.T) {
 		// unchanged because provider-default was already the committed preference;
 		// the request's effect is cancelling the staged one.
 		reset, err := session.SetAutoTier(t.Context(), nil)
-		if err != nil {
-			t.Fatalf("SetAutoTier(nil) failed: %v", err)
-		}
+		requireNoError(t, err, "SetAutoTier(nil) failed")
 		if reset.Status != rpc.ModelSwitchAutoTierStatusUnchanged {
 			t.Fatalf("Expected status unchanged, got %q", reset.Status)
 		}
@@ -132,9 +118,7 @@ func TestAutoTierE2E(t *testing.T) {
 		assertPending(t, session, rpc.AutoTierBalance)
 
 		// Leaving AutoTier nil without asking for a reset leaves the staged preference alone.
-		if err := session.SetModel(t.Context(), "auto", nil); err != nil {
-			t.Fatalf("SetModel without options failed: %v", err)
-		}
+		requireNoError(t, session.SetModel(t.Context(), "auto", nil), "SetModel without options failed")
 		assertPending(t, session, rpc.AutoTierBalance)
 
 		// Supplying a tier replaces it.
@@ -162,16 +146,12 @@ func TestAutoTierE2E(t *testing.T) {
 			EnableWebSocketResponses: copilot.Bool(false),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession(fast) failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession(fast) failed")
 		tierlessSession, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Model: "auto", Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, GitHub: copilot.SessionGitHubOptions{Capi: &copilot.CapiSessionOptions{
 			EnableWebSocketResponses: copilot.Bool(false),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession(tierless) failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession(tierless) failed")
 		fastSessionID := fastSession.SessionID
 		tierlessSessionID := tierlessSession.SessionID
 
@@ -186,83 +166,57 @@ func TestAutoTierE2E(t *testing.T) {
 			t.Fatalf("Tierless session turn failed: %v", err)
 		}
 		fastCurrent, err := fastSession.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent(fast) failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent(fast) failed")
 		if fastCurrent.AutoTier == nil || *fastCurrent.AutoTier != rpc.AutoTierFast {
 			t.Fatalf("Expected effective fast tier, got %+v", fastCurrent)
 		}
 		tierlessCurrent, err := tierlessSession.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent(tierless) failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent(tierless) failed")
 		if tierlessCurrent.AutoTier != nil {
 			t.Fatalf("Expected no effective tier, got %+v", tierlessCurrent)
 		}
 
 		fastSession.Disconnect()
 		tierlessSession.Disconnect()
-		if err := client.Stop(); err != nil {
-			t.Fatalf("Stop initial client failed: %v", err)
-		}
+		requireNoError(t, client.Stop(), "Stop initial client failed")
 
 		restoredClient := ctx.NewClient()
 		t.Cleanup(func() { restoredClient.ForceStop() })
-		if err := restoredClient.Start(t.Context()); err != nil {
-			t.Fatalf("Start restored client failed: %v", err)
-		}
+		requireNoError(t, restoredClient.Start(t.Context()), "Start restored client failed")
 		restoredFast, err := restoredClient.ResumeSession(t.Context(), fastSessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("ResumeSession(fast) failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession(fast) failed")
 		restoredTierless, err := restoredClient.ResumeSession(t.Context(), tierlessSessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("ResumeSession(tierless) failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession(tierless) failed")
 		restoredFastCurrent, err := restoredFast.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent(restored fast) failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent(restored fast) failed")
 		if restoredFastCurrent.AutoTier == nil || *restoredFastCurrent.AutoTier != rpc.AutoTierFast {
 			t.Fatalf("Expected restored fast tier, got %+v", restoredFastCurrent)
 		}
 		restoredTierlessCurrent, err := restoredTierless.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent(restored tierless) failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent(restored tierless) failed")
 		if restoredTierlessCurrent.AutoTier != nil {
 			t.Fatalf("Expected restored tierless state, got %+v", restoredTierlessCurrent)
 		}
 		restoredFast.Disconnect()
 		restoredTierless.Disconnect()
-		if err := restoredClient.Stop(); err != nil {
-			t.Fatalf("Stop restored client failed: %v", err)
-		}
+		requireNoError(t, restoredClient.Stop(), "Stop restored client failed")
 
 		overrideClient := ctx.NewClient()
 		t.Cleanup(func() { overrideClient.ForceStop() })
-		if err := overrideClient.Start(t.Context()); err != nil {
-			t.Fatalf("Start override client failed: %v", err)
-		}
+		requireNoError(t, overrideClient.Start(t.Context()), "Start override client failed")
 		overridden, err := overrideClient.ResumeSession(t.Context(), fastSessionID, &copilot.ResumeSessionOptions{Model: "auto", Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, GitHub: copilot.SessionGitHubOptions{Capi: &copilot.CapiSessionOptions{
 			AutoTier:                 copilot.AutoTierBalance,
 			EnableWebSocketResponses: copilot.Bool(false),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("ResumeSession(override) failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession(override) failed")
 		overriddenCurrent, err := overridden.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent(overridden) failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent(overridden) failed")
 		if overriddenCurrent.AutoTier == nil || *overriddenCurrent.AutoTier != rpc.AutoTierBalance {
 			t.Fatalf("Expected balance override, got %+v", overriddenCurrent)
 		}
 		overridden.Disconnect()
-		if err := overrideClient.Stop(); err != nil {
-			t.Fatalf("Stop override client failed: %v", err)
-		}
+		requireNoError(t, overrideClient.Stop(), "Stop override client failed")
 	})
 
 	t.Run("should commit fast auto tier after successful turn", func(t *testing.T) {
@@ -272,9 +226,7 @@ func TestAutoTierE2E(t *testing.T) {
 			EnableWebSocketResponses: copilot.Bool(false),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		modelChanged := make(chan *copilot.SessionModelChangeData, 1)
 		unsubscribe := session.On(func(event copilot.SessionEvent) {
@@ -288,9 +240,7 @@ func TestAutoTierE2E(t *testing.T) {
 		defer unsubscribe()
 
 		staged, err := session.SetAutoTier(t.Context(), autoTier(copilot.AutoTierFast))
-		if err != nil {
-			t.Fatalf("SetAutoTier(fast) failed: %v", err)
-		}
+		requireNoError(t, err, "SetAutoTier(fast) failed")
 		if staged.Status != rpc.ModelSwitchAutoTierStatusPending ||
 			staged.EffectiveAutoTier == nil || *staged.EffectiveAutoTier != rpc.AutoTierEfficiency ||
 			staged.PendingAutoTier == nil || *staged.PendingAutoTier != rpc.AutoTierFast {
@@ -298,9 +248,7 @@ func TestAutoTierE2E(t *testing.T) {
 		}
 
 		beforeTurn, err := session.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent before turn failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent before turn failed")
 		if beforeTurn.AutoTier == nil || *beforeTurn.AutoTier != rpc.AutoTierEfficiency ||
 			beforeTurn.PendingAutoTier == nil || *beforeTurn.PendingAutoTier != rpc.AutoTierFast {
 			t.Fatalf("Unexpected state before turn: %+v", beforeTurn)
@@ -324,9 +272,7 @@ func TestAutoTierE2E(t *testing.T) {
 		}
 
 		committed, err := session.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent after turn failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent after turn failed")
 		if committed.AutoTier == nil || *committed.AutoTier != rpc.AutoTierFast ||
 			committed.PendingAutoTier != nil || committed.ActivatingAutoTier != nil {
 			t.Fatalf("Unexpected committed state: %+v", committed)
@@ -340,9 +286,7 @@ func TestAutoTierE2E(t *testing.T) {
 			EnableWebSocketResponses: copilot.Bool(false),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		sessionID := session.SessionID
 		if _, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Reply with exactly AUTO_TIER_INITIAL_READY.",
@@ -373,9 +317,7 @@ func TestAutoTierE2E(t *testing.T) {
 		})
 
 		staged, err := session.SetAutoTier(t.Context(), autoTier(copilot.AutoTierFast))
-		if err != nil {
-			t.Fatalf("SetAutoTier(fast) failed: %v", err)
-		}
+		requireNoError(t, err, "SetAutoTier(fast) failed")
 		if staged.Status != rpc.ModelSwitchAutoTierStatusPending ||
 			staged.EffectiveAutoTier == nil || *staged.EffectiveAutoTier != rpc.AutoTierEfficiency ||
 			staged.PendingAutoTier == nil || *staged.PendingAutoTier != rpc.AutoTierFast {
@@ -404,9 +346,7 @@ func TestAutoTierE2E(t *testing.T) {
 		}
 
 		current, err := session.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent after failure failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent after failure failed")
 		if current.AutoTier == nil || *current.AutoTier != rpc.AutoTierEfficiency ||
 			current.PendingAutoTier != nil || current.ActivatingAutoTier != nil {
 			t.Fatalf("Unexpected state after failure: %+v", current)
@@ -414,23 +354,15 @@ func TestAutoTierE2E(t *testing.T) {
 
 		unsubscribe()
 		session.Disconnect()
-		if err := client.Stop(); err != nil {
-			t.Fatalf("Stop failed client failed: %v", err)
-		}
+		requireNoError(t, client.Stop(), "Stop failed client failed")
 
 		resumedClient := ctx.NewClient()
 		t.Cleanup(func() { resumedClient.ForceStop() })
-		if err := resumedClient.Start(t.Context()); err != nil {
-			t.Fatalf("Start resumed client failed: %v", err)
-		}
+		requireNoError(t, resumedClient.Start(t.Context()), "Start resumed client failed")
 		resumed, err := resumedClient.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("ResumeSession failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession failed")
 		resumedCurrent, err := resumed.RPC.Model.GetCurrent(t.Context())
-		if err != nil {
-			t.Fatalf("GetCurrent after resume failed: %v", err)
-		}
+		requireNoError(t, err, "GetCurrent after resume failed")
 		if resumedCurrent.AutoTier == nil || *resumedCurrent.AutoTier != rpc.AutoTierEfficiency ||
 			resumedCurrent.PendingAutoTier != nil || resumedCurrent.ActivatingAutoTier != nil {
 			t.Fatalf("Unexpected resumed state: %+v", resumedCurrent)
@@ -441,17 +373,13 @@ func TestAutoTierE2E(t *testing.T) {
 			Max:    &max,
 			WaitMs: &waitMs,
 		})
-		if err != nil {
-			t.Fatalf("EventLog.Read failed: %v", err)
-		}
+		requireNoError(t, err, "EventLog.Read failed")
 		for _, event := range persisted.Events {
 			if event.Type() == copilot.SessionEventTypeSessionAutoTierSwitchFailed {
 				t.Fatal("Ephemeral failure event was replayed after cold resume")
 			}
 		}
 		resumed.Disconnect()
-		if err := resumedClient.Stop(); err != nil {
-			t.Fatalf("Stop resumed client failed: %v", err)
-		}
+		requireNoError(t, resumedClient.Stop(), "Stop resumed client failed")
 	})
 }

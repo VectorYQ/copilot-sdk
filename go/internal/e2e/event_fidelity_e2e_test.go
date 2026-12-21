@@ -21,9 +21,7 @@ func TestEventFidelityE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		var mu sync.Mutex
@@ -76,9 +74,7 @@ func TestEventFidelityE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		var mu sync.Mutex
@@ -124,9 +120,7 @@ func TestEventFidelityE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		// pending_messages.modified and session.idle are independent notifications.
@@ -148,9 +142,7 @@ func TestEventFidelityE2E(t *testing.T) {
 		}
 
 		pendingEvent, err := pendingModified.Wait(waitCtx)
-		if err != nil {
-			t.Fatalf("Failed waiting for pending_messages.modified: %v", err)
-		}
+		requireNoError(t, err, "Failed waiting for pending_messages.modified")
 		if pendingEvent == nil {
 			t.Fatal("Expected a pending_messages.modified event")
 		}
@@ -159,9 +151,7 @@ func TestEventFidelityE2E(t *testing.T) {
 		}
 
 		answer, err := finalAssistant.Wait(waitCtx)
-		if err != nil {
-			t.Fatalf("Failed waiting for final assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed waiting for final assistant message")
 		if ad, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(ad.Content, "18") {
 			t.Errorf("Expected answer to contain '18', got %v", answer.Data)
 		}
@@ -170,14 +160,10 @@ func TestEventFidelityE2E(t *testing.T) {
 	t.Run("should preserve message order in getmessages after tool use", func(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
-		if err := os.WriteFile(filepath.Join(ctx.WorkDir, "order.txt"), []byte("ORDER_CONTENT_42"), 0644); err != nil {
-			t.Fatalf("Failed to write order.txt: %v", err)
-		}
+		requireNoError(t, os.WriteFile(filepath.Join(ctx.WorkDir, "order.txt"), []byte("ORDER_CONTENT_42"), 0644), "Failed to write order.txt")
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		if _, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
@@ -187,9 +173,7 @@ func TestEventFidelityE2E(t *testing.T) {
 		}
 
 		messages, err := session.GetEvents(t.Context())
-		if err != nil {
-			t.Fatalf("GetEvents failed: %v", err)
-		}
+		requireNoError(t, err, "GetEvents failed")
 
 		types := make([]copilot.SessionEventType, 0, len(messages))
 		for _, m := range messages {
@@ -278,9 +262,7 @@ func TestEventFidelityE2E(t *testing.T) {
 		ctx.ConfigureForTest(t)
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		var mu sync.Mutex

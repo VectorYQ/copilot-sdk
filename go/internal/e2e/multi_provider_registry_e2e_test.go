@@ -20,9 +20,7 @@ func TestMultiProviderRegistryE2E(t *testing.T) {
 	client := ctx.NewClient()
 	t.Cleanup(func() { client.ForceStop() })
 
-	if err := client.Start(t.Context()); err != nil {
-		t.Fatalf("Failed to start client: %v", err)
-	}
+	requireNoError(t, client.Start(t.Context()), "Failed to start client")
 
 	t.Run("should register multiple providers with custom agents bound to their models", func(t *testing.T) {
 		ctx.ConfigureForTest(t)
@@ -58,14 +56,10 @@ func TestMultiProviderRegistryE2E(t *testing.T) {
 			{Name: "summarizer", DisplayName: "Summarizer", Description: "Summarizing subagent.", Prompt: "Summarize.", Model: "beta/haiku"},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		result, err := session.RPC.Agent.List(t.Context(), nil)
-		if err != nil {
-			t.Fatalf("Agent.List failed: %v", err)
-		}
+		requireNoError(t, err, "Agent.List failed")
 
 		// All four custom agents coexist in a single session.
 		if len(result.Agents) != 4 {
@@ -139,18 +133,14 @@ func TestMultiProviderRegistryE2E(t *testing.T) {
 			{ID: "turbo", Provider: "delta", WireModel: "byok-gpt-4-turbo"},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 
 		if _, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: "What is 5+5?"}); err != nil {
 			t.Fatalf("SendAndWait failed: %v", err)
 		}
 
 		exchanges, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("GetExchanges failed: %v", err)
-		}
+		requireNoError(t, err, "GetExchanges failed")
 		if len(exchanges) != 1 {
 			t.Fatalf("Expected exactly 1 exchange, got %d", len(exchanges))
 		}

@@ -17,14 +17,10 @@ func TestConnectionToken(t *testing.T) {
 		})
 		t.Cleanup(func() { client.ForceStop() })
 
-		if err := client.Start(t.Context()); err != nil {
-			t.Fatalf("Start failed: %v", err)
-		}
+		requireNoError(t, client.Start(t.Context()), "Start failed")
 
 		resp, err := client.Ping(t.Context(), "hi")
-		if err != nil {
-			t.Fatalf("Ping failed: %v", err)
-		}
+		requireNoError(t, err, "Ping failed")
 		if resp.Message != "pong: hi" {
 			t.Errorf("expected message 'pong: hi', got %q", resp.Message)
 		}
@@ -37,9 +33,7 @@ func TestConnectionToken(t *testing.T) {
 		})
 		t.Cleanup(func() { good.ForceStop() })
 
-		if err := good.Start(t.Context()); err != nil {
-			t.Fatalf("good client Start failed: %v", err)
-		}
+		requireNoError(t, good.Start(t.Context()), "good client Start failed")
 		port := good.RuntimePort()
 		if port == 0 {
 			t.Fatalf("expected non-zero port from TCP mode client")

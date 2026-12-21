@@ -26,9 +26,7 @@ func TestForgeManifestRetainsNullableMetadata(t *testing.T) {
 	for _, metadata := range []string{"", `,"after_hash":null,"before_content":null,"before_hash":null`, `,"after_hash":"after","before_content":"before","before_hash":"hash"`} {
 		wire := []byte(`{"path":".github/skills/demo/SKILL.md","change_type":"added"` + metadata + `}`)
 		var entry ForgeProposalManifestEntry
-		if err := json.Unmarshal(wire, &entry); err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, json.Unmarshal(wire, &entry))
 		client, requests, stop := startWireRecorder(1, json.RawMessage(`{"proposal":null}`), "sessions.forgeProposals.reconcile")
 		defer stop()
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -46,20 +44,14 @@ func TestForgeManifestRetainsNullableMetadata(t *testing.T) {
 		var request struct {
 			Manifest []json.RawMessage `json:"manifest"`
 		}
-		if err := json.Unmarshal(raw, &request); err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, json.Unmarshal(raw, &request))
 		if len(request.Manifest) != 1 {
 			t.Fatalf("wrong manifest count: %s", raw)
 		}
 		encoded := request.Manifest[0]
 		var want, got map[string]any
-		if err := json.Unmarshal(wire, &want); err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal(encoded, &got); err != nil {
-			t.Fatal(err)
-		}
+		RequireNoError(t, json.Unmarshal(wire, &want))
+		RequireNoError(t, json.Unmarshal(encoded, &got))
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("manifest metadata changed: got %s, want %s", encoded, wire)
 		}
@@ -230,29 +222,21 @@ func TestUserSettingsUpdateConditionPresenceOnWire(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			original, err := json.Marshal(test.expected)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			_, err = NewInternalServerRPC(client).User.Settings().Update(ctx, &UserSettingsUpdateRequest{
 				Key:           "voice",
 				Value:         map[string]any{"enabled": false},
 				IfFieldsMatch: test.expected,
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			after, err := json.Marshal(test.expected)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if !bytes.Equal(after, original) {
 				t.Fatalf("caller conditions changed: got %s, want %s", after, original)
 			}
 			raw := receiveWireParams(t, ctx, requests)
 			var fields map[string]json.RawMessage
-			if err := json.Unmarshal(raw, &fields); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &fields))
 			got, present := fields["ifFieldsMatch"]
 			if present != (test.wire != "") || string(got) != test.wire {
 				t.Fatalf("ifFieldsMatch = %s (present %v), want %s; wire params: %s", got, present, test.wire, raw)
@@ -333,9 +317,7 @@ func TestSettingsNestedGeneratedRequestsPreserveCallerEncoders(t *testing.T) {
 	encoded, err := json.Marshal(UserSettingsUpdateRequest{
 		Key: "extensions", Value: []any{shared, shared, custom},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	const expected = `{"key":"extensions","value":[{"settings":0.1},{"settings":0.1},true]}`
 	if string(encoded) != expected {
 		t.Fatalf("nested settings encoding = %s, want %s", encoded, expected)
@@ -415,18 +397,14 @@ func TestFeatureFlagConfigPatchValuePresenceOnWire(t *testing.T) {
 				originalKeys = slices.Clone(patch.UndefinedKeys)
 				var err error
 				originalValues, err = json.Marshal(patch.Values)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 			}
 			if _, err := NewSessionRPC(client, "feature-session").FeatureFlags.Update(ctx, test.params); err != nil {
 				t.Fatal(err)
 			}
 			raw := receiveWireParams(t, ctx, requests)
 			var fields map[string]json.RawMessage
-			if err := json.Unmarshal(raw, &fields); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &fields))
 			if string(fields["sessionId"]) != `"feature-session"` {
 				t.Fatalf("wrong session: %s", raw)
 			}
@@ -446,9 +424,7 @@ func TestFeatureFlagConfigPatchValuePresenceOnWire(t *testing.T) {
 					}
 				}
 				values, err := json.Marshal(patch.Values)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				if !bytes.Equal(values, originalValues) {
 					t.Errorf("caller values changed: got %s, want %s", values, originalValues)
 				}
@@ -473,22 +449,16 @@ func TestSubagentSettingsValuePresenceOnWire(t *testing.T) {
 			_, err := NewSessionRPC(client, "settings-session").Tools.UpdateSubagentSettings(ctx, &UpdateSubagentSettingsRequest{
 				Subagents: test.settings,
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			raw := receiveWireParams(t, ctx, requests)
 			var fields map[string]json.RawMessage
-			if err := json.Unmarshal(raw, &fields); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, json.Unmarshal(raw, &fields))
 			if string(fields["sessionId"]) != `"settings-session"` {
 				t.Fatalf("wrong session: %s", raw)
 			}
 			value, present := fields["subagents"]
 			expected, err := json.Marshal(test.settings)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if !present || string(value) != string(expected) {
 				t.Fatalf("subagents = %s (present %v), want %s; wire params: %s", value, present, expected, raw)
 			}
@@ -518,9 +488,7 @@ func TestSettingsValuePresenceOnWire(t *testing.T) {
 				defer cancel()
 				api := NewInternalServerRPC(client)
 				original, err := json.Marshal(test.value)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				switch method {
 				case "user.settings.applyTopKey":
 					var value *any
@@ -552,21 +520,15 @@ func TestSettingsValuePresenceOnWire(t *testing.T) {
 						Value:         test.value,
 					})
 				}
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				after, err := json.Marshal(test.value)
-				if err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, err)
 				if !bytes.Equal(after, original) {
 					t.Fatalf("caller value changed: got %s, want %s", after, original)
 				}
 				raw := receiveWireParams(t, ctx, requests)
 				var fields map[string]json.RawMessage
-				if err := json.Unmarshal(raw, &fields); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(raw, &fields))
 				value, present := fields["value"]
 				wantPresent := test.present || (method == "user.settings.edit" && !test.delete)
 				if present != wantPresent {
@@ -574,9 +536,7 @@ func TestSettingsValuePresenceOnWire(t *testing.T) {
 				}
 				if present {
 					expected, err := json.Marshal(test.value)
-					if err != nil {
-						t.Fatal(err)
-					}
+					RequireNoError(t, err)
 					if method != "repo.settings.writeKey" && test.settingsWire != "" {
 						expected = []byte(test.settingsWire)
 					}
@@ -677,16 +637,12 @@ func TestSettingsInputRoutesPreserveNumericComparisonsOnWire(t *testing.T) {
 	defer client.Stop()
 	defer server.Stop()
 	original, err := json.Marshal(value)
-	if err != nil {
-		t.Fatal(err)
-	}
+	RequireNoError(t, err)
 	for _, test := range tests {
 		t.Run(test.method, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
-			if err := test.call(ctx); err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, test.call(ctx))
 			select {
 			case request := <-requests:
 				if request.method != test.method {
@@ -694,9 +650,7 @@ func TestSettingsInputRoutesPreserveNumericComparisonsOnWire(t *testing.T) {
 				}
 				raw := request.params
 				var fields map[string]json.RawMessage
-				if err := json.Unmarshal(raw, &fields); err != nil {
-					t.Fatal(err)
-				}
+				RequireNoError(t, json.Unmarshal(raw, &fields))
 				want := expected
 				if test.want != "" {
 					want = test.want
@@ -710,9 +664,7 @@ func TestSettingsInputRoutesPreserveNumericComparisonsOnWire(t *testing.T) {
 				t.Fatal(ctx.Err())
 			}
 			after, err := json.Marshal(value)
-			if err != nil {
-				t.Fatal(err)
-			}
+			RequireNoError(t, err)
 			if !bytes.Equal(after, original) {
 				t.Fatalf("caller settings changed: got %s, want %s", after, original)
 			}

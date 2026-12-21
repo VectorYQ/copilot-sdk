@@ -37,15 +37,11 @@ func TestSetToolsE2E(t *testing.T) {
 			retiredLookupTool(),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		first, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: fruitPrompt})
-		if err != nil {
-			t.Fatalf("first SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "first SendAndWait failed")
 		assertAssistantContains(t, first, "apple")
 
 		if err := session.SetTools(t.Context(), []copilot.Tool{
@@ -56,9 +52,7 @@ func TestSetToolsE2E(t *testing.T) {
 		}
 
 		second, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: fruitAndVegetablePrompt})
-		if err != nil {
-			t.Fatalf("second SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "second SendAndWait failed")
 		assertAssistantContains(t, second, "dragonfruit")
 		assertAssistantContains(t, second, "carrot")
 		assertCalls(t, "original fruit lookups", originalLookups.calls(), []int{42})
@@ -67,9 +61,7 @@ func TestSetToolsE2E(t *testing.T) {
 
 		// Model requests after the replacement offer exactly the new tool set.
 		exchanges, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("GetExchanges failed: %v", err)
-		}
+		requireNoError(t, err, "GetExchanges failed")
 		replacedFrom := indexOfPrompt(exchanges, fruitAndVegetablePrompt)
 		if replacedFrom <= 0 {
 			t.Fatalf("replacement prompt first sent in exchange %d, want an earlier exchange before it", replacedFrom)
@@ -82,42 +74,28 @@ func TestSetToolsE2E(t *testing.T) {
 		ctx.ConfigureSnapshot(t, "set_tools/replaces_tools_on_a_resumed_session")
 		var createdLookups toolCallRecorder
 		created, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Experiments: copilot.SessionExperimentOptions{Flags: controlArm}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{lookupFruitTool("apple", &createdLookups)}}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		sessionID := created.SessionID
 		first, err := created.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: fruitPrompt})
-		if err != nil {
-			t.Fatalf("first SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "first SendAndWait failed")
 		assertAssistantContains(t, first, "apple")
 		assertCalls(t, "created fruit lookups", createdLookups.calls(), []int{42})
-		if err := created.Disconnect(); err != nil {
-			t.Fatalf("Disconnect failed: %v", err)
-		}
+		requireNoError(t, created.Disconnect(), "Disconnect failed")
 
 		var fruitLookups, vegetableLookups toolCallRecorder
 		resumed, err := client.ResumeSession(t.Context(), sessionID, &copilot.ResumeSessionOptions{Experiments: copilot.SessionExperimentOptions{Flags: controlArm}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{lookupFruitTool("apple", &fruitLookups)}}})
-		if err != nil {
-			t.Fatalf("ResumeSession failed: %v", err)
-		}
+		requireNoError(t, err, "ResumeSession failed")
 		t.Cleanup(func() { _ = resumed.Disconnect() })
-		if err := resumed.SetTools(t.Context(), []copilot.Tool{lookupVegetableTool(&vegetableLookups)}); err != nil {
-			t.Fatalf("SetTools failed: %v", err)
-		}
+		requireNoError(t, resumed.SetTools(t.Context(), []copilot.Tool{lookupVegetableTool(&vegetableLookups)}), "SetTools failed")
 
 		answer, err := resumed.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: vegetablePrompt})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 		assertAssistantContains(t, answer, "carrot")
 		assertCalls(t, "vegetable lookups", vegetableLookups.calls(), []int{7})
 		assertCalls(t, "fruit lookups", fruitLookups.calls(), nil)
 
 		exchanges, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("GetExchanges failed: %v", err)
-		}
+		requireNoError(t, err, "GetExchanges failed")
 		replacedFrom := indexOfPrompt(exchanges, vegetablePrompt)
 		if replacedFrom <= 0 {
 			t.Fatalf("replacement prompt first sent in exchange %d, want an earlier exchange before it", replacedFrom)
@@ -128,9 +106,7 @@ func TestSetToolsE2E(t *testing.T) {
 			Name:      "lookup_fruit",
 			Arguments: map[string]any{"code": 42},
 		})
-		if err != nil {
-			t.Fatalf("Tools.Execute failed: %v", err)
-		}
+		requireNoError(t, err, "Tools.Execute failed")
 		unavailable, ok := result.(*rpc.ToolResultExpanded)
 		const failureText = "does not exist"
 		if !ok || unavailable.ResultType != rpc.ToolResultTypeFailure || !strings.Contains(unavailable.TextResultForLlm, failureText) {
@@ -144,9 +120,7 @@ func TestSetToolsE2E(t *testing.T) {
 		ctx.ConfigureSnapshot(t, "set_tools/keeps_the_previous_tools_when_a_replacement_is_rejected")
 		var originalLookups, replacementLookups toolCallRecorder
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{lookupFruitTool("apple", &originalLookups)}}})
-		if err != nil {
-			t.Fatalf("CreateSession failed: %v", err)
-		}
+		requireNoError(t, err, "CreateSession failed")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		err = session.SetTools(t.Context(), []copilot.Tool{
@@ -158,9 +132,7 @@ func TestSetToolsE2E(t *testing.T) {
 		}
 
 		answer, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{Prompt: fruitPrompt})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 		assertAssistantContains(t, answer, "apple")
 		assertCalls(t, "original fruit lookups", originalLookups.calls(), []int{42})
 		assertCalls(t, "replacement fruit lookups", replacementLookups.calls(), nil)

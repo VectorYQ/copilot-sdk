@@ -56,18 +56,12 @@ func TestClient_CustomizationDirectoryAdapters(t *testing.T) {
 				})
 			}
 			_, err := client.CreateSession(t.Context(), &CreateSessionOptions{WorkingDirectory: "request-cwd", EnableConfigDiscovery: Bool(false), Hooks: SessionHookOptions{EnableRepositoryHooks: Bool(false), EnableHostHooks: Bool(false), Directories: directories["hookDirectories"]}, Skills: SessionSkillOptions{Directories: directories["skillDirectories"]}, Agents: SessionAgentOptions{Directories: directories["agentDirectories"]}, Instructions: CreateSessionInstructionOptions{Directories: directories["instructionDirectories"]}})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			_, err = client.ResumeSession(t.Context(), "resumed", &ResumeSessionOptions{WorkingDirectory: "resume-cwd", EnableConfigDiscovery: Bool(false), Hooks: SessionHookOptions{EnableRepositoryHooks: Bool(false), EnableHostHooks: Bool(false), Directories: directories["hookDirectories"]}, Skills: SessionSkillOptions{Directories: directories["skillDirectories"]}, Agents: SessionAgentOptions{Directories: directories["agentDirectories"]}, Instructions: SessionInstructionOptions{Directories: directories["instructionDirectories"]}})
-			if err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, err)
 			for range 2 {
 				var payload map[string]json.RawMessage
-				if err := json.Unmarshal(<-requests, &payload); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(<-requests, &payload))
 				for key, group := range map[string]string{"skillDirectories": "skills", "agentDirectories": "agents", "instructionDirectories": "instructions", "hookDirectories": "hooks"} {
 					value, present := sessionWireGroup(payload, group)["directories"]
 					if tt.roots == nil {
@@ -76,9 +70,7 @@ func TestClient_CustomizationDirectoryAdapters(t *testing.T) {
 						}
 					} else {
 						var actual []string
-						if err := json.Unmarshal(value, &actual); err != nil {
-							t.Fatal(err)
-						}
+						requireNoError(t, json.Unmarshal(value, &actual))
 						if !reflect.DeepEqual(actual, directories[key]) {
 							t.Errorf("%s = %#v, want %#v", key, actual, directories[key])
 						}

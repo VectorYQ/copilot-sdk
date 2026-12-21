@@ -34,9 +34,7 @@ func TestLifecycleDiagnosticEventRoundTrip(t *testing.T) {
 	}`)
 
 	var event LifecycleDiagnosticEvent
-	if err := json.Unmarshal(input, &event); err != nil {
-		t.Fatalf("unmarshal lifecycle diagnostic event: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal(input, &event), "unmarshal lifecycle diagnostic event")
 	if event.Type() != LifecycleDiagnosticEventTypeRuntimeLifecycleSystemState {
 		t.Fatalf("unexpected event type: %q", event.Type())
 	}
@@ -45,13 +43,9 @@ func TestLifecycleDiagnosticEventRoundTrip(t *testing.T) {
 	}
 
 	output, err := json.Marshal(event)
-	if err != nil {
-		t.Fatalf("marshal lifecycle diagnostic event: %v", err)
-	}
+	RequireNoError(t, err, "marshal lifecycle diagnostic event")
 	var decoded map[string]any
-	if err := json.Unmarshal(output, &decoded); err != nil {
-		t.Fatalf("decode marshaled lifecycle diagnostic event: %v", err)
-	}
+	RequireNoError(t, json.Unmarshal(output, &decoded), "decode marshaled lifecycle diagnostic event")
 	if decoded["type"] != "runtime.lifecycle.system_state" {
 		t.Fatalf("marshaled type = %v", decoded["type"])
 	}

@@ -80,9 +80,7 @@ func TestHookIdentityTypedDispatch(t *testing.T) {
 					input["toolCallId"] = "model-call"
 				}
 				raw, err := json.Marshal(input)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				captured = nil
 				if _, err := session.handleHooksInvoke(hook, raw); err != nil {
 					t.Fatal(err)
@@ -108,13 +106,9 @@ func TestHookIdentityTypedDispatch(t *testing.T) {
 					t.Errorf("report ID changed: %+v", captured)
 				}
 				roundtrip, err := json.Marshal(captured)
-				if err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, err)
 				var output map[string]any
-				if err := json.Unmarshal(roundtrip, &output); err != nil {
-					t.Fatal(err)
-				}
+				requireNoError(t, json.Unmarshal(roundtrip, &output))
 				for _, key := range []string{"traceparent", "tracestate", "toolCallId"} {
 					if key == "toolCallId" && fields["ToolCallID"] == "" {
 						continue

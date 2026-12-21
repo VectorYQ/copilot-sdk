@@ -63,9 +63,7 @@ func TestDefineTool(t *testing.T) {
 		}
 
 		_, err := tool.Handler(inv)
-		if err != nil {
-			t.Fatalf("Handler returned error: %v", err)
-		}
+		requireNoError(t, err, "Handler returned error")
 
 		if receivedParams.Name != "Alice" {
 			t.Errorf("Expected name 'Alice', got %q", receivedParams.Name)
@@ -127,9 +125,7 @@ func TestDefineTool(t *testing.T) {
 func TestNormalizeResult(t *testing.T) {
 	t.Run("nil returns empty success result", func(t *testing.T) {
 		result, err := normalizeResult(nil)
-		if err != nil {
-			t.Fatalf("Unexpected error: %v", err)
-		}
+		requireNoError(t, err, "Unexpected error")
 
 		if result.TextResultForLLM != "" {
 			t.Errorf("Expected empty TextResultForLLM, got %q", result.TextResultForLLM)
@@ -141,9 +137,7 @@ func TestNormalizeResult(t *testing.T) {
 
 	t.Run("string passes through directly", func(t *testing.T) {
 		result, err := normalizeResult("hello world")
-		if err != nil {
-			t.Fatalf("Unexpected error: %v", err)
-		}
+		requireNoError(t, err, "Unexpected error")
 
 		if result.TextResultForLLM != "hello world" {
 			t.Errorf("Expected 'hello world', got %q", result.TextResultForLLM)
@@ -161,9 +155,7 @@ func TestNormalizeResult(t *testing.T) {
 		}
 
 		result, err := normalizeResult(input)
-		if err != nil {
-			t.Fatalf("Unexpected error: %v", err)
-		}
+		requireNoError(t, err, "Unexpected error")
 
 		if result.TextResultForLLM != "custom result" {
 			t.Errorf("Expected 'custom result', got %q", result.TextResultForLLM)
@@ -183,9 +175,7 @@ func TestNormalizeResult(t *testing.T) {
 		}
 
 		result, err := normalizeResult(Response{Status: "ok", Count: 5})
-		if err != nil {
-			t.Fatalf("Unexpected error: %v", err)
-		}
+		requireNoError(t, err, "Unexpected error")
 
 		expected := `{"status":"ok","count":5}`
 		if result.TextResultForLLM != expected {
@@ -531,9 +521,7 @@ func TestTypedToolArgumentsFromTheRuntime(t *testing.T) {
 			payload := `{"sessionId":"session-1","event":{"id":"00000000-0000-4000-8000-000000000001","timestamp":"2026-01-01T00:00:00Z",` +
 				`"type":"external_tool.requested","data":{"requestId":"request-1","sessionId":"session-1","toolCallId":"call-1","toolName":"` + tool + `"` + arguments + `}}}`
 			var request sessionEventRequest
-			if err := json.Unmarshal([]byte(payload), &request); err != nil {
-				t.Fatal(err)
-			}
+			requireNoError(t, json.Unmarshal([]byte(payload), &request))
 			client := &Client{sessions: map[string]*Session{session.SessionID: session}}
 			client.handleSessionEvent(request)
 
@@ -572,9 +560,7 @@ func TestExternalToolArgumentsEditedBySubscriber(t *testing.T) {
 		`"type":"external_tool.requested","data":{"requestId":"request-1","sessionId":"session-1","toolCallId":"call-1","toolName":"ignores",` +
 		`"arguments":{"secret":"x","nested":{"id":9007199254740993},"list":[{"id":1}]}}}}`
 	var request sessionEventRequest
-	if err := json.Unmarshal([]byte(payload), &request); err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, json.Unmarshal([]byte(payload), &request))
 	client := &Client{sessions: map[string]*Session{session.SessionID: session}}
 	client.handleSessionEvent(request)
 

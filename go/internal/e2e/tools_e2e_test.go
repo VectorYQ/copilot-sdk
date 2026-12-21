@@ -36,19 +36,13 @@ func TestToolsE2E(t *testing.T) {
 			})
 		tool.OverridesBuiltInTool = true
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{tool}}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "Use apply_patch to apply the supplied patch."})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 		select {
 		case call := <-calls:
 			if call.patch != patch || call.arguments != patch {
@@ -100,23 +94,17 @@ func TestToolsE2E(t *testing.T) {
 			searchItemsTool,
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{
 			Prompt: "First, set the current phase to 'analyzing'. Then search for items with keyword 'copilot'. Report the phase and search results.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if answer == nil {
 			t.Fatalf("Expected non-nil assistant message")
@@ -162,29 +150,21 @@ func TestToolsE2E(t *testing.T) {
 				}),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{
 			Prompt: "What is my location? If you can't find out, just say 'unknown'.",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		// Check the underlying traffic
 		traffic, err := ctx.GetExchanges()
-		if err != nil {
-			t.Fatalf("Failed to get exchanges: %v", err)
-		}
+		requireNoError(t, err, "Failed to get exchanges")
 
 		lastConversation := traffic[len(traffic)-1]
 
@@ -280,9 +260,7 @@ func TestToolsE2E(t *testing.T) {
 				}),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
@@ -290,14 +268,10 @@ func TestToolsE2E(t *testing.T) {
 			Prompt: "Perform a DB query for the 'cities' table using IDs 12 and 19, sorting ascending. " +
 				"Reply only with lines of the form: [cityname] [population]",
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if answer == nil {
 			t.Fatalf("Expected assistant message with content")
@@ -357,21 +331,15 @@ func TestToolsE2E(t *testing.T) {
 			safeLookupTool,
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "Use safe_lookup to look up 'test123'"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if md, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(md.Content, "RESULT: test123") {
 			t.Errorf("Expected answer to contain 'RESULT: test123', got %v", answer.Data)
@@ -414,16 +382,12 @@ func TestToolsE2E(t *testing.T) {
 				}),
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		answer, err := session.SendAndWait(testDeadlineContext(t), copilot.MessageOptions{
 			Prompt: "Use lookup_city with 'Paris' and lookup_country with 'France' at the same time, then combine both results in your reply.",
 		})
-		if err != nil {
-			t.Fatalf("SendAndWait failed: %v", err)
-		}
+		requireNoError(t, err, "SendAndWait failed")
 
 		// Verify both tools were called
 		var cityArg, countryArg string
@@ -474,21 +438,15 @@ func TestToolsE2E(t *testing.T) {
 			grepTool,
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "Use grep to search for the word 'hello'"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if md, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(md.Content, "CUSTOM_GREP_RESULT") {
 			t.Errorf("Expected answer to contain 'CUSTOM_GREP_RESULT', got %v", answer.Data)
@@ -517,21 +475,15 @@ func TestToolsE2E(t *testing.T) {
 			return &rpc.PermissionDecisionApproveOnce{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "Use encrypt_string to encrypt this string: Hello"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		answer, err := finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if md, ok := answer.Data.(*copilot.AssistantMessageData); !ok || !strings.Contains(md.Content, "HELLO") {
 			t.Errorf("Expected answer to contain 'HELLO', got %v", answer.Data)
@@ -573,21 +525,15 @@ func TestToolsE2E(t *testing.T) {
 			return &rpc.PermissionDecisionReject{}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 
 		finalMessage := testharness.SubscribeToFinalAssistantMessage(session)
 		defer finalMessage.Close()
 		_, err = session.Send(t.Context(), copilot.MessageOptions{Prompt: "Use encrypt_string to encrypt this string: Hello"})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		_, err = finalMessage.Wait(t.Context())
-		if err != nil {
-			t.Fatalf("Failed to get assistant message: %v", err)
-		}
+		requireNoError(t, err, "Failed to get assistant message")
 
 		if toolHandlerCalled {
 			t.Errorf("Tool handler should NOT have been called since permission was denied")

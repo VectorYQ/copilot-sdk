@@ -198,9 +198,7 @@ func TestElicitationAnswerSendsDecisionContextBesideResult(t *testing.T) {
 				t.Fatalf("method = %q, want session.ui.handlePendingElicitation", method)
 			}
 			got, err := json.Marshal(params)
-			if err != nil {
-				t.Fatalf("encode params: %v", err)
-			}
+			requireNoError(t, err, "encode params")
 			assertWireJSON(t, "session.ui.handlePendingElicitation params", got, tc.want)
 		})
 	}
@@ -229,9 +227,7 @@ func TestElicitationImageMetadataDoesNotImplyHumanAttribution(t *testing.T) {
 		t.Fatalf("unexpected RPC %q", method)
 	}
 	got, err := json.Marshal(params)
-	if err != nil {
-		t.Fatal(err)
-	}
+	requireNoError(t, err)
 	assertWireJSON(t, "image answer remains unlabeled", got, `{"sessionId":"session-1","requestId":"image-1","result":{"action":"accept","content":{"screenshot":""},"_meta":{"github.com/copilot/ask-user-images":{"version":1,"attachments":{"screenshot":[{"type":"image","data":"aW1hZ2U=","mimeType":"image/png"}]}}}}}`)
 }
 
@@ -416,9 +412,7 @@ func TestPromptHandlersFromSessionConfig(t *testing.T) {
 					}
 					session, err = client.CreateSession(t.Context(), config)
 				}
-				if err != nil {
-					t.Fatalf("open session: %v", err)
-				}
+				requireNoError(t, err, "open session")
 				t.Cleanup(session.stopEventProcessing)
 
 				var flags struct {
@@ -429,9 +423,7 @@ func TestPromptHandlersFromSessionConfig(t *testing.T) {
 					} `json:"interaction"`
 				}
 				params := <-openParams
-				if err := json.Unmarshal(params, &flags); err != nil {
-					t.Fatalf("decode open params: %v", err)
-				}
+				requireNoError(t, json.Unmarshal(params, &flags), "decode open params")
 				for name, flag := range map[string]*bool{
 					"requestUserInput":    flags.Interaction.RequestUserInput,
 					"requestExitPlanMode": flags.Interaction.RequestExitPlanMode,
@@ -454,17 +446,13 @@ func TestPromptHandlersFromSessionConfig(t *testing.T) {
 				reply, err := server.Request(t.Context(), "userInput.request", map[string]any{
 					"sessionId": session.SessionID, "question": "Which files?", "requestId": "req-user-1",
 				})
-				if err != nil {
-					t.Fatalf("userInput.request: %v", err)
-				}
+				requireNoError(t, err, "userInput.request")
 				assertWireJSON(t, "userInput.request reply", reply, wantUserInput)
 
 				reply, err = server.Request(t.Context(), "exitPlanMode.request", map[string]any{
 					"sessionId": session.SessionID, "summary": "Plan", "actions": []string{"interactive"}, "recommendedAction": "interactive",
 				})
-				if err != nil {
-					t.Fatalf("exitPlanMode.request: %v", err)
-				}
+				requireNoError(t, err, "exitPlanMode.request")
 				assertWireJSON(t, "exitPlanMode.request reply", reply, wantPlan)
 
 				event := json.RawMessage(`{"sessionId":"prompt-handlers","event":{"id":"event-1","timestamp":"2026-11-11T00:00:00Z","type":"elicitation.requested","data":{"requestId":"elicitation-1","message":"Pick a region"}}}`)

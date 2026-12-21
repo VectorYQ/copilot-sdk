@@ -44,9 +44,7 @@ func TestExternalToolCancellationE2E(t *testing.T) {
 		slowTool.SkipPermission = true
 
 		session, err := client.CreateSession(t.Context(), &copilot.CreateSessionOptions{Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}, Tools: copilot.SessionToolOptions{Definitions: []copilot.Tool{slowTool}}})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { _ = session.Disconnect() })
 
 		go func() {
@@ -61,9 +59,7 @@ func TestExternalToolCancellationE2E(t *testing.T) {
 			t.Fatal("Timed out waiting for tool handler to start")
 		}
 
-		if err := session.Disconnect(); err != nil {
-			t.Fatalf("Disconnect failed: %v", err)
-		}
+		requireNoError(t, session.Disconnect(), "Disconnect failed")
 
 		select {
 		case <-toolCancelled:

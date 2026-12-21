@@ -44,16 +44,12 @@ func TestModeHandlersE2E(t *testing.T) {
 			GitHub:      copilot.SessionGitHubOptions{Token: modeHandlerToken},
 			Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if caps := session.Capabilities(); caps.UI == nil || !caps.UI.AutoModeRecovery {
 			t.Fatalf("recovery enrollment was not acknowledged: %#v", caps)
 		}
 		legacy, err := client.ResumeSession(t.Context(), session.SessionID, &copilot.ResumeSessionOptions{GitHub: copilot.SessionGitHubOptions{Token: modeHandlerToken}, Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll}})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		if caps := legacy.Capabilities(); caps.UI != nil && caps.UI.AutoModeRecovery {
 			t.Fatalf("legacy resume enrolled in recovery: %#v", caps)
 		}
@@ -62,9 +58,7 @@ func TestModeHandlersE2E(t *testing.T) {
 			GitHub:      copilot.SessionGitHubOptions{Token: modeHandlerToken},
 			Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll},
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
+		requireNoError(t, err)
 		defer resumed.Disconnect()
 		if caps := resumed.Capabilities(); caps.UI == nil || !caps.UI.AutoModeRecovery {
 			t.Fatalf("recovery resume was not acknowledged: %#v", caps)
@@ -96,9 +90,7 @@ func TestModeHandlersE2E(t *testing.T) {
 			}, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		defer session.Disconnect()
 
 		awaitRequested := waitForMatchingEvent(
@@ -124,9 +116,7 @@ func TestModeHandlersE2E(t *testing.T) {
 			Prompt:    planPrompt,
 			AgentMode: copilot.AgentModePlan,
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 
 		mu.Lock()
 		if len(exitPlanModeRequests) != 1 {
@@ -178,9 +168,7 @@ func TestModeHandlersE2E(t *testing.T) {
 			return copilot.AutoModeSwitchResponseYes, nil
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		defer session.Disconnect()
 
 		awaitRequested := waitForMatchingEventAllowingRateLimit(
@@ -225,9 +213,7 @@ func TestModeHandlersE2E(t *testing.T) {
 		messageID, err := session.Send(t.Context(), copilot.MessageOptions{
 			Prompt: autoModePrompt,
 		})
-		if err != nil {
-			t.Fatalf("Failed to send message: %v", err)
-		}
+		requireNoError(t, err, "Failed to send message")
 		if messageID == "" {
 			t.Fatal("Expected non-empty message ID")
 		}

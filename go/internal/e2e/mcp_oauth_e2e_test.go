@@ -36,22 +36,16 @@ func TestMCPOAuthE2E(t *testing.T) {
 			serverName: copilot.MCPHTTPServerConfig{URL: baseURL + "/mcp", Tools: []string{"*"}},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { session.Disconnect() })
 		waitForMCPServerStatus(t, session, serverName, rpc.MCPServerStatusNeedsAuth)
 		result, err := session.RPC.MCP.Oauth().Login(t.Context(), &rpc.MCPOauthLoginRequest{ServerName: serverName})
-		if err != nil {
-			t.Fatalf("MCP OAuth login failed: %v", err)
-		}
+		requireNoError(t, err, "MCP OAuth login failed")
 		if result.AuthorizationURL == nil {
 			t.Fatal("Expected authorization URL")
 		}
 		parsed, err := url.Parse(*result.AuthorizationURL)
-		if err != nil {
-			t.Fatalf("Invalid authorization URL: %v", err)
-		}
+		requireNoError(t, err, "Invalid authorization URL")
 		if parsed.Query().Get("client_id") != "https://github.com/copilot/cli/client-metadata.json" {
 			t.Fatalf("Expected CIMD client_id, got %q", parsed.Query().Get("client_id"))
 		}
@@ -86,16 +80,12 @@ func TestMCPOAuthE2E(t *testing.T) {
 		}},
 			Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { session.Disconnect() })
 
 		waitForMCPServerStatus(t, session, serverName, rpc.MCPServerStatusConnected)
 		tools, err := session.RPC.MCP.ListTools(t.Context(), &rpc.MCPListToolsRequest{ServerName: serverName})
-		if err != nil {
-			t.Fatalf("Failed to list MCP tools: %v", err)
-		}
+		requireNoError(t, err, "Failed to list MCP tools")
 		if len(tools.Tools) != 1 || tools.Tools[0].Name != "whoami" {
 			t.Fatalf("Expected whoami tool, got %#v", tools.Tools)
 		}
@@ -127,9 +117,7 @@ func TestMCPOAuthE2E(t *testing.T) {
 		if observedRequest.ResourceMetadata == nil {
 			t.Fatal("Expected resource metadata to be propagated")
 		}
-		if err := json.Unmarshal([]byte(*observedRequest.ResourceMetadata), &metadata); err != nil {
-			t.Fatalf("Failed to parse resource metadata: %v", err)
-		}
+		requireNoError(t, json.Unmarshal([]byte(*observedRequest.ResourceMetadata), &metadata), "Failed to parse resource metadata")
 		if metadata["resource"] != baseURL+"/mcp" {
 			t.Fatalf("Expected resource %q, got %#v", baseURL+"/mcp", metadata["resource"])
 		}
@@ -192,9 +180,7 @@ func TestMCPOAuthE2E(t *testing.T) {
 			},
 		}}, Experiments: copilot.SessionExperimentOptions{Flags: map[string]bool{"MCP_APPS": true}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { session.Disconnect() })
 
 		if _, err := session.RPC.MCP.Reload(t.Context()); err != nil {
@@ -251,9 +237,7 @@ func TestMCPOAuthE2E(t *testing.T) {
 			},
 		}},
 		})
-		if err != nil {
-			t.Fatalf("Failed to create session: %v", err)
-		}
+		requireNoError(t, err, "Failed to create session")
 		t.Cleanup(func() { session.Disconnect() })
 
 		waitForMCPServerStatus(t, session, serverName, rpc.MCPServerStatusNeedsAuth)
@@ -297,15 +281,11 @@ func startOAuthMCPServer(t *testing.T, cimdSupported ...bool) string {
 		cmd.Env = append(cmd.Env, "CIMD_SUPPORTED=true")
 	}
 	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		t.Fatalf("Failed to pipe OAuth MCP server stdout: %v", err)
-	}
+	requireNoError(t, err, "Failed to pipe OAuth MCP server stdout")
 
 	var stderr syncBuffer
 	cmd.Stderr = &stderr
-	if err := cmd.Start(); err != nil {
-		t.Fatalf("Failed to start OAuth MCP server: %v", err)
-	}
+	requireNoError(t, cmd.Start(), "Failed to start OAuth MCP server")
 	t.Cleanup(func() {
 		if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
 			return
@@ -372,17 +352,13 @@ func fetchOAuthMCPRequests(t *testing.T, baseURL string) []oauthMCPRequest {
 	t.Helper()
 
 	response, err := http.Get(baseURL + "/__requests")
-	if err != nil {
-		t.Fatalf("Failed to fetch OAuth MCP requests: %v", err)
-	}
+	requireNoError(t, err, "Failed to fetch OAuth MCP requests")
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("Failed to fetch OAuth MCP requests: %s", response.Status)
 	}
 	var requests []oauthMCPRequest
-	if err := json.NewDecoder(response.Body).Decode(&requests); err != nil {
-		t.Fatalf("Failed to decode OAuth MCP requests: %v", err)
-	}
+	requireNoError(t, json.NewDecoder(response.Body).Decode(&requests), "Failed to decode OAuth MCP requests")
 	return requests
 }
 

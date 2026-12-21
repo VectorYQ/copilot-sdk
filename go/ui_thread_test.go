@@ -105,9 +105,7 @@ func TestUIThreadRPCRemainsBoundToItsHostAndWaitsForScheduler(t *testing.T) {
 	unblock()
 	select {
 	case err := <-completed:
-		if err != nil {
-			t.Fatalf("UI request failed: %v", err)
-		}
+		requireNoError(t, err, "UI request failed")
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}

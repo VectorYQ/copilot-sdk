@@ -23,14 +23,10 @@ func TestCanvasDeclaration_JSONShape(t *testing.T) {
 	}
 
 	data, err := json.Marshal(decl)
-	if err != nil {
-		t.Fatalf("marshal failed: %v", err)
-	}
+	requireNoError(t, err, "marshal failed")
 
 	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("unmarshal failed: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &decoded), "unmarshal failed")
 
 	if decoded["id"] != "counter" {
 		t.Fatalf("expected id=counter, got %v", decoded["id"])
@@ -57,9 +53,7 @@ func TestCanvasDeclaration_JSONShape(t *testing.T) {
 func TestCanvasDeclaration_OmitsEmptyActions(t *testing.T) {
 	decl := CanvasDeclaration{ID: "x", DisplayName: "X", Description: "y"}
 	data, err := json.Marshal(decl)
-	if err != nil {
-		t.Fatalf("marshal failed: %v", err)
-	}
+	requireNoError(t, err, "marshal failed")
 	var decoded map[string]any
 	_ = json.Unmarshal(data, &decoded)
 	if _, present := decoded["actions"]; present {
@@ -132,9 +126,7 @@ func TestCanvasAdapter_DispatchesToHandler(t *testing.T) {
 		Input:       map[string]any{"x": float64(1)},
 		Session:     wireSession,
 	})
-	if err != nil {
-		t.Fatalf("unexpected open error: %v", err)
-	}
+	requireNoError(t, err, "unexpected open error")
 	if handler.openCtx == nil {
 		t.Fatalf("handler.OnOpen was not called")
 	}
@@ -157,9 +149,7 @@ func TestCanvasAdapter_DispatchesToHandler(t *testing.T) {
 		Input:       map[string]any{"amount": float64(1)},
 		Session:     wireSession,
 	})
-	if err != nil {
-		t.Fatalf("unexpected action error: %v", err)
-	}
+	requireNoError(t, err, "unexpected action error")
 	if handler.actionCtx == nil {
 		t.Fatalf("handler.OnAction was not called")
 	}
@@ -178,9 +168,7 @@ func TestCanvasAdapter_DispatchesToHandler(t *testing.T) {
 		InstanceID:  "echo-1",
 		Session:     wireSession,
 	})
-	if err != nil {
-		t.Fatalf("unexpected close error: %v", err)
-	}
+	requireNoError(t, err, "unexpected close error")
 	if closeResp != nil {
 		t.Fatal("expected nil close response")
 	}
@@ -239,9 +227,7 @@ func TestCanvasAdapter_ResumeStateConcurrentWithResumeHydration(t *testing.T) {
 	}
 	close(stop)
 
-	if err := <-done; err != nil {
-		t.Fatalf("unexpected open error: %v", err)
-	}
+	requireNoError(t, <-done, "unexpected open error")
 	if got := session.WorkspacePath(); got != "/tmp/hydrated-workspace" {
 		t.Fatalf("expected hydrated workspace path, got %q", got)
 	}
@@ -300,17 +286,11 @@ func TestCanvasAdapter_ToolResultGetsToolHandlerResultTypeDefault(t *testing.T) 
 			session.registerCanvasHandler(&recordingCanvasHandler{actionResult: tt.actionResult})
 
 			resp, err := session.clientSessionAPIs.Canvas.Invoke(&rpc.CanvasProviderInvokeActionRequest{SessionID: "s1"})
-			if err != nil {
-				t.Fatalf("unexpected action error: %v", err)
-			}
+			requireNoError(t, err, "unexpected action error")
 			raw, err := json.Marshal(resp)
-			if err != nil {
-				t.Fatalf("marshal action result: %v", err)
-			}
+			requireNoError(t, err, "marshal action result")
 			var decoded ToolResult
-			if err := json.Unmarshal(raw, &decoded); err != nil {
-				t.Fatalf("bad action result JSON: %v", err)
-			}
+			requireNoError(t, json.Unmarshal(raw, &decoded), "bad action result JSON")
 			if decoded.ResultType != tt.wantResultType || decoded.TextResultForLLM != "shot" || len(decoded.BinaryResultsForLLM) != tt.wantImages {
 				t.Fatalf("expected resultType=%q, the text and %d image(s), got %s", tt.wantResultType, tt.wantImages, raw)
 			}
@@ -326,9 +306,7 @@ func TestCanvasAdapter_NilToolResultPointerIsPassedThrough(t *testing.T) {
 	session.registerCanvasHandler(&recordingCanvasHandler{actionResult: (*ToolResult)(nil)})
 
 	resp, err := session.clientSessionAPIs.Canvas.Invoke(&rpc.CanvasProviderInvokeActionRequest{SessionID: "s1"})
-	if err != nil {
-		t.Fatalf("unexpected action error: %v", err)
-	}
+	requireNoError(t, err, "unexpected action error")
 	if r, ok := resp.(*ToolResult); !ok || r != nil {
 		t.Fatalf("expected the nil *ToolResult back, got %#v", resp)
 	}
@@ -375,9 +353,7 @@ func TestCanvasRegisterClientSessionAPIHandlers_RawJSONRoundTrip(t *testing.T) {
 			},
 		},
 	})
-	if err != nil {
-		t.Fatalf("unexpected rpc error: %v", err)
-	}
+	requireNoError(t, err, "unexpected rpc error")
 
 	handler := session.getCanvasHandler().(*recordingCanvasHandler)
 	if handler.openCtx == nil {
@@ -389,9 +365,7 @@ func TestCanvasRegisterClientSessionAPIHandlers_RawJSONRoundTrip(t *testing.T) {
 	}
 
 	var decoded map[string]any
-	if err := json.Unmarshal(raw, &decoded); err != nil {
-		t.Fatalf("bad output JSON: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(raw, &decoded), "bad output JSON")
 	if decoded["status"] != "ready" {
 		t.Fatalf("expected status=ready, got %v", decoded["status"])
 	}
@@ -404,13 +378,9 @@ func TestCanvasRegisterClientSessionAPIHandlers_RawJSONRoundTrip(t *testing.T) {
 		"actionName":  "increment",
 		"input":       map[string]any{"amount": float64(2)},
 	})
-	if err != nil {
-		t.Fatalf("unexpected action rpc error: %v", err)
-	}
+	requireNoError(t, err, "unexpected action rpc error")
 	var actionDecoded map[string]any
-	if err := json.Unmarshal(actionRaw, &actionDecoded); err != nil {
-		t.Fatalf("bad action output JSON: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(actionRaw, &actionDecoded), "bad action output JSON")
 	if actionDecoded["count"] != float64(2) {
 		t.Fatalf("expected raw provider result, got %v", actionDecoded)
 	}
@@ -430,9 +400,7 @@ func TestCanvasResumeSessionResponse_OpenCanvasesParse(t *testing.T) {
 	}`)
 
 	var resp resumeSessionResponse
-	if err := json.Unmarshal(raw, &resp); err != nil {
-		t.Fatalf("unmarshal failed: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(raw, &resp), "unmarshal failed")
 	if len(resp.OpenCanvases) != 1 {
 		t.Fatalf("expected 1 open canvas, got %d", len(resp.OpenCanvases))
 	}
@@ -461,14 +429,10 @@ func TestCanvasResumeSessionRequest_OpenCanvasesWireShape(t *testing.T) {
 	}
 
 	data, err := json.Marshal(req)
-	if err != nil {
-		t.Fatalf("marshal failed: %v", err)
-	}
+	requireNoError(t, err, "marshal failed")
 
 	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("unmarshal failed: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(data, &decoded), "unmarshal failed")
 
 	raw, ok := sessionWireGroup(decoded, "canvases")["open"].([]any)
 	if !ok || len(raw) != 1 {
@@ -484,13 +448,9 @@ func TestCanvasResumeSessionRequest_OpenCanvasesWireShape(t *testing.T) {
 
 	empty := resumeSessionRequest{SessionID: "s1"}
 	emptyData, err := json.Marshal(empty)
-	if err != nil {
-		t.Fatalf("marshal empty failed: %v", err)
-	}
+	requireNoError(t, err, "marshal empty failed")
 	var emptyDecoded map[string]any
-	if err := json.Unmarshal(emptyData, &emptyDecoded); err != nil {
-		t.Fatalf("unmarshal empty failed: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(emptyData, &emptyDecoded), "unmarshal empty failed")
 	if _, present := sessionWireGroup(emptyDecoded, "canvases")["open"]; present {
 		t.Fatalf("openCanvases should be omitted when nil")
 	}
@@ -511,9 +471,7 @@ func assertCanvasJSONRPCError(t *testing.T, err error, wantCode, wantMessage str
 	}
 
 	var data map[string]string
-	if err := json.Unmarshal(rpcErr.Data, &data); err != nil {
-		t.Fatalf("invalid error data: %v", err)
-	}
+	requireNoError(t, json.Unmarshal(rpcErr.Data, &data), "invalid error data")
 	if data["code"] != wantCode {
 		t.Fatalf("expected code=%s, got %q", wantCode, data["code"])
 	}
