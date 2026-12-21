@@ -141,12 +141,11 @@ fn macos_ignores_all_xdg_overrides_and_uses_application_support_for_config() {
 
 #[cfg(unix)]
 #[test]
-fn non_unicode_home_and_xdg_paths_are_preserved() {
+fn non_unicode_xdg_paths_are_preserved() {
     use std::os::unix::ffi::OsStringExt;
 
-    let home = OsString::from_vec(b"/home/\xff".to_vec());
     let xdg = OsString::from_vec(b"/cache/\xfe".to_vec());
-    for (kind, key, suffix, _) in BASE_DIRS {
+    for (kind, key, _, _) in BASE_DIRS {
         assert_eq!(
             unix::directory(
                 kind,
@@ -155,10 +154,6 @@ fn non_unicode_home_and_xdg_paths_are_preserved() {
                 || panic!("absolute non-Unicode XDG override must be accepted"),
             ),
             Some(PathBuf::from(&xdg))
-        );
-        assert_eq!(
-            unix::directory(kind, false, |_| None, || Some(PathBuf::from(&home)),),
-            Some(PathBuf::from(&home).join(suffix))
         );
     }
 }

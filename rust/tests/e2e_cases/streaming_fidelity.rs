@@ -91,12 +91,8 @@ async fn should_emit_assistantmessage_start_before_deltas_with_matching_messagei
                     !start_indices.is_empty(),
                     "expected assistant.message_start"
                 );
-                assert!(
-                    !delta_indices.is_empty(),
-                    "expected assistant.message_delta"
-                );
-                assert!(start_indices[0] < delta_indices[0]);
                 assert_has_content_deltas(&observed);
+                assert!(start_indices[0] < delta_indices[0]);
                 let final_message = observed
                     .iter()
                     .rposition(|event| event.parsed_type() == SessionEventType::AssistantMessage)

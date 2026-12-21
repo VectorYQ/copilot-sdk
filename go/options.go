@@ -181,6 +181,22 @@ type SessionFilesystemOptions struct {
 	// TrustWorkingDirectory declares current host trust before resume loads workspace
 	// configuration. Resume accepts only "session"; re-supply it after runtime restart.
 	TrustWorkingDirectory ResumeWorkingDirectoryTrust
+	// TrustedRoots declares session-scoped trust for absolute local directory roots.
+	// Each root covers itself and physical descendants, but not ancestors or siblings.
+	// Warm omission preserves loaded roots and the same set is accepted, but a changed
+	// set is rejected. Re-supply the current set on cold resume. While loaded, the
+	// current working directory can gain session trust and any root can gain persistent
+	// user trust through folder-trust RPCs. Callers must then use each feature's
+	// supported reconciliation operation. Selecting a new repository settings root,
+	// or otherwise changing session-scoped roots, requires a cold resume.
+	// Trusted roots do not add discovery roots or grant filesystem or tool access.
+	// They do not independently add MCP discovery roots. MCP uses the session's
+	// authoritative workspace root; when TrustWorkingDirectory is also supplied,
+	// MCP remains anchored to that working directory.
+	// Rejections carry JSON-RPC error data with code
+	// "session_filesystem_trust_rejected", a machine-readable reason, the failing
+	// option, and a path or entry index when applicable.
+	TrustedRoots []TrustedRoot
 	// AdditionalDirectories are directories the agent may access beyond WorkingDirectory.
 	// Relative paths are resolved against WorkingDirectory. Re-supply them when resuming.
 	AdditionalDirectories []string
@@ -194,6 +210,22 @@ type CreateSessionFilesystemOptions struct {
 	// TrustWorkingDirectory trusts the working directory for this session
 	// ("session") or persistently for the user ("user"). Empty leaves trust unchanged.
 	TrustWorkingDirectory WorkingDirectoryTrust
+	// TrustedRoots declares session-scoped trust for absolute local directory roots.
+	// Each root covers itself and physical descendants, but not ancestors or siblings.
+	// Warm omission preserves loaded roots and the same set is accepted, but a changed
+	// set is rejected. Re-supply the current set on cold resume. While loaded, the
+	// current working directory can gain session trust and any root can gain persistent
+	// user trust through folder-trust RPCs. Callers must then use each feature's
+	// supported reconciliation operation. Selecting a new repository settings root,
+	// or otherwise changing session-scoped roots, requires a cold resume.
+	// Trusted roots do not add discovery roots or grant filesystem or tool access.
+	// They do not independently add MCP discovery roots. MCP uses the session's
+	// authoritative workspace root; when TrustWorkingDirectory is also supplied,
+	// MCP remains anchored to that working directory.
+	// Rejections carry JSON-RPC error data with code
+	// "session_filesystem_trust_rejected", a machine-readable reason, the failing
+	// option, and a path or entry index when applicable.
+	TrustedRoots []TrustedRoot
 	// AdditionalDirectories are directories the agent may access beyond WorkingDirectory.
 	// Relative paths are resolved against WorkingDirectory. Re-supply them when resuming.
 	AdditionalDirectories []string
@@ -457,6 +489,11 @@ type SessionPermissionOptions struct {
 	// authoritative mode. Empty keeps the default mode. Not supported for cloud
 	// sessions.
 	Mode rpc.PermissionMode
+	// ParkOnAutopilotBlock lets local Assisted Autopilot park an eligible blocked
+	// root action for human review. Requires a permission handler and a host
+	// that can suspend and resume pending work. Off on each create and owner
+	// resume unless explicitly enabled. Experimental.
+	ParkOnAutopilotBlock bool
 }
 
 // SessionMCPOptions configures session mcp.
@@ -728,11 +765,26 @@ type SessionExtensionOptions struct {
 	// authorized by repository configuration. Omission uses legacy launch approval
 	// on create and cold resume, but preserves the loaded value on warm resume;
 	// re-supply it after a runtime restart. Grant trust on create with
-	// Filesystem.TrustWorkingDirectory, or mid-session through folder-trust RPCs
-	// followed by Extensions.Reconcile.
+	// Filesystem.TrustedRoots or Filesystem.TrustWorkingDirectory, or mid-session
+	// through folder-trust RPCs followed by Extensions.Reconcile.
 	RequireRepositoryTrust *bool
+	// DisabledExtensions lists source-qualified extension IDs (for example,
+	// "user:my-ext") disabled for this session only without modifying persisted
+	// user settings or saved launch approvals. Composes restrictively (union)
+	// with persisted global disables and managed policy. Not persisted; re-supply
+	// on cold resume. A nil pointer or nil slice preserves loaded overrides on
+	// warm resume; &[]string{} clears them. The pointer keeps these options
+	// comparable and compares by identity, not slice contents.
+	DisabledExtensions *[]string
 	// Identity identifies the stable extension providing this session's canvases.
 	Identity *ExtensionInfo
+}
+
+func (options SessionExtensionOptions) disabledExtensionIDs() []string {
+	if options.DisabledExtensions == nil {
+		return nil
+	}
+	return *options.DisabledExtensions
 }
 
 // SessionPolicyOptions configures session policy.
@@ -953,6 +1005,7 @@ func (options *CreateSessionOptions) normalize() *sessionOptions {
 		ExtensionSources:                       options.ExtensionSources,
 		ExtensionPaths:                         options.ExtensionPaths,
 		TrustWorkingDirectory:                  options.Filesystem.TrustWorkingDirectory,
+		TrustedRoots:                           options.Filesystem.TrustedRoots,
 		SkipEmbeddingRetrieval:                 options.State.SkipEmbeddingRetrieval,
 		EmbeddingCacheStorage:                  options.State.EmbeddingCacheStorage,
 		OrganizationCustomInstructions:         options.Instructions.OrganizationText,
@@ -1041,6 +1094,7 @@ func (options *CreateSessionOptions) normalize() *sessionOptions {
 		RequestExtensions:                      options.Extensions.Enabled,
 		ExtensionSDKPath:                       options.Extensions.SDKPath,
 		RequireRepositoryTrust:                 options.Extensions.RequireRepositoryTrust,
+		DisabledExtensions:                     options.Extensions.disabledExtensionIDs(),
 		CanvasHandler:                          options.Canvases.Handler,
 		ExtensionInfo:                          options.Extensions.Identity,
 		CanvasProvider:                         options.Canvases.Provider,
@@ -1051,6 +1105,7 @@ func (options *CreateSessionOptions) normalize() *sessionOptions {
 		EnforceManagedModelDefaults:            options.Policy.EnforceManagedModelDefaults,
 		InteractiveUser:                        options.GitHub.InteractiveUser,
 		PermissionMode:                         options.Permissions.Mode,
+		ParkOnAutopilotBlock:                   options.Permissions.ParkOnAutopilotBlock,
 		ManagedSettings:                        options.Policy.ManagedSettings,
 		IncludeAdditionalDirectoryInstructions: options.Instructions.IncludeAdditionalDirectories,
 	}
@@ -1134,6 +1189,7 @@ func (options *ResumeSessionOptions) normalize() *resumeOptions {
 	}
 	result := &resumeOptions{
 		TrustWorkingDirectory:                  options.Filesystem.TrustWorkingDirectory,
+		TrustedRoots:                           options.Filesystem.TrustedRoots,
 		OnPermissionRequestWithEnvelope:        options.Permissions.OnRequestWithEnvelope,
 		OnMCPAuthWithConfiguredScope:           options.MCP.OnAuthWithConfiguredScope,
 		OnMCPAuthRuntimeRefresh:                options.MCP.OnAuthRuntimeRefresh,
@@ -1240,6 +1296,7 @@ func (options *ResumeSessionOptions) normalize() *resumeOptions {
 		RequestExtensions:                      options.Extensions.Enabled,
 		ExtensionSDKPath:                       options.Extensions.SDKPath,
 		RequireRepositoryTrust:                 options.Extensions.RequireRepositoryTrust,
+		DisabledExtensions:                     options.Extensions.disabledExtensionIDs(),
 		CanvasHandler:                          options.Canvases.Handler,
 		ExtensionInfo:                          options.Extensions.Identity,
 		CanvasProvider:                         options.Canvases.Provider,
@@ -1250,6 +1307,7 @@ func (options *ResumeSessionOptions) normalize() *resumeOptions {
 		EnforceManagedModelDefaults:            options.Policy.EnforceManagedModelDefaults,
 		InteractiveUser:                        options.GitHub.InteractiveUser,
 		PermissionMode:                         options.Permissions.Mode,
+		ParkOnAutopilotBlock:                   options.Permissions.ParkOnAutopilotBlock,
 		ManagedSettings:                        options.Policy.ManagedSettings,
 		IncludeAdditionalDirectoryInstructions: options.Instructions.IncludeAdditionalDirectories,
 	}
@@ -1300,6 +1358,7 @@ var sessionWireGroups = map[string][]string{
 	"requestExtensions":                      {"extensions", "enabled"},
 	"extensionSdkPath":                       {"extensions", "sdkPath"},
 	"requireRepositoryTrust":                 {"extensions", "requireRepositoryTrust"},
+	"disabledExtensions":                     {"extensions", "disabledExtensions"},
 	"extensionInfo":                          {"extensions", "identity"},
 	"canvasProvider":                         {"canvases", "provider"},
 	"commands":                               {"interaction", "commands"},
@@ -1337,6 +1396,7 @@ var sessionWireGroups = map[string][]string{
 	"autoModeRecovery":                       {"interaction", "autoModeRecovery"},
 	"hooks":                                  {"hooks", "hasHandlers"},
 	"additionalDirectories":                  {"filesystem", "additionalDirectories"},
+	"trustedRoots":                           {"filesystem", "trustedRoots"},
 	"streaming":                              {"events", "streaming"},
 	"includeSubAgentStreamingEvents":         {"events", "includeSubAgentStreamingEvents"},
 	"mcpOAuthTokenStorage":                   {"mcp", "oauthTokenStorage"},
@@ -1363,6 +1423,7 @@ var sessionWireGroups = map[string][]string{
 	"enforceManagedModelDefaults":            {"policy", "enforceManagedModelDefaults"},
 	"interactiveUser":                        {"github", "interactiveUser"},
 	"permissionMode":                         {"permissions", "mode"},
+	"parkOnAutopilotBlock":                   {"permissions", "parkOnAutopilotBlock"},
 	"managedSettings":                        {"policy", "managedSettings"},
 	"skipEmbeddingRetrieval":                 {"state", "skipEmbeddingRetrieval"},
 	"embeddingCacheStorage":                  {"state", "embeddingCacheStorage"},

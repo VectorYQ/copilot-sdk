@@ -2914,6 +2914,7 @@ export class CopilotClient {
                     enabled: config.extensions?.enabled,
                     sdkPath: config.extensions?.sdkPath,
                     requireRepositoryTrust: config.extensions?.requireRepositoryTrust,
+                    disabledExtensions: config.extensions?.disabledExtensions,
                     identity: config.extensions?.identity,
                 },
                 extensionSources: config.extensionSources,
@@ -2975,6 +2976,7 @@ export class CopilotClient {
                 filesystem: {
                     trackFileChanges: config.filesystem?.trackFileChanges,
                     trustWorkingDirectory: config.filesystem?.trustWorkingDirectory,
+                    trustedRoots: config.filesystem?.trustedRoots,
                     additionalDirectories: config.filesystem?.additionalDirectories,
                 },
                 execution: {
@@ -3214,7 +3216,7 @@ export class CopilotClient {
         sessionId: string,
         config: ResumeSessionOptions,
         contributions: ExtensionOrchestrationContributions = {},
-        extensionOptions?: ExtensionJoinOptions
+        extensionOptions: ExtensionJoinOptions = {}
     ): Promise<CopilotSession> {
         const session = await this.resumeSessionInternal(
             sessionId,
@@ -3307,6 +3309,15 @@ export class CopilotClient {
                     config.policy?.managedSettings !== undefined,
             }
         );
+        // A retained canvas can open before the extension's session.resume returns.
+        if (extensionOptions) {
+            Object.defineProperty(session, "fetch", { get: () => this.rpc.fetch });
+            if (process.env.COPILOT_AUTOIMPROVE_ACTIVATED === "1") {
+                Object.defineProperty(session, "sandbox", {
+                    value: { getHostSupport: this.rpc.sandbox.getHostSupport },
+                });
+            }
+        }
         session.registerTools(config.tools?.definitions);
         session.registerCanvases(config.canvases?.definitions);
         session.registerCommands(config.interaction?.commands);
@@ -3486,6 +3497,7 @@ export class CopilotClient {
                     trackFileChanges: config.filesystem?.trackFileChanges,
                     additionalDirectories: config.filesystem?.additionalDirectories,
                     trustWorkingDirectory: config.filesystem?.trustWorkingDirectory,
+                    trustedRoots: config.filesystem?.trustedRoots,
                 },
                 execution: {
                     limits: config.execution?.limits,
@@ -3503,6 +3515,7 @@ export class CopilotClient {
                     enabled: config.extensions?.enabled,
                     sdkPath: config.extensions?.sdkPath,
                     requireRepositoryTrust: config.extensions?.requireRepositoryTrust,
+                    disabledExtensions: config.extensions?.disabledExtensions,
                     identity: config.extensions?.identity,
                 },
                 extensionSources: config.extensionSources,

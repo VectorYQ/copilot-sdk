@@ -200,6 +200,7 @@ from .client import (
     StopError,
     TcpRuntimeConnection,
     TelemetryConfig,
+    TrustedRoot,
 )
 from .copilot_request_handler import (
     CopilotRequestContext,
@@ -381,6 +382,7 @@ __all__ = [
     "ResumeSessionCanvasOptions",
     "CreateSessionInstructionOptions",
     "CreateSessionFilesystemOptions",
+    "TrustedRoot",
     "SessionPermissionOptions",
     "SessionInferenceOptions",
     "SessionExperimentOptions",

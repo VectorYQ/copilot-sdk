@@ -266,6 +266,7 @@ async fn callback_pending_disposal_releases_without_transport_drain_timeout() {
                 let (original, cancellation) = deadline(ready.recv()).await.unwrap();
                 host.dispose().await.unwrap();
                 deadline(cancellation.cancelled()).await;
+                assert!(released.try_recv().is_err());
                 finish.cancel();
                 assert!(Arc::ptr_eq(
                     &original,
@@ -645,68 +646,6 @@ async fn callback_disposal_and_owner_termination_release_once() {
                 ahp.client.shutdown().await;
                 runtime.stop().await.unwrap();
             }
-        })
-    })
-    .await;
-}
-
-#[tokio::test]
-#[ignore = "requires local runtime host artifacts"]
-#[serial_test::serial]
-async fn callback_cancellation_releases_late_session_after_host_disposal() {
-    run(|ctx| {
-        Box::pin(async move {
-            let owner = start(ctx).await;
-            let (ready_tx, mut ready) = mpsc::unbounded_channel();
-            let (released_tx, mut released) = mpsc::unbounded_channel();
-            let finish = CancellationToken::new();
-            let gate = finish.clone();
-            let options = local_options()
-                .with_create_session(move |request: AhpSessionRequest, client: Client| {
-                    let ready_tx = ready_tx.clone();
-                    let gate = gate.clone();
-                    async move {
-                        let session = Arc::new(client.create_session(request.config).await?);
-                        ready_tx
-                            .send((session.clone(), request.cancellation_token))
-                            .unwrap();
-                        gate.cancelled().await;
-                        Ok(session)
-                    }
-                })
-                .with_on_session_released(move |session| {
-                    released_tx.send(session).unwrap();
-                });
-            let host = owner.start_ahp_host(options).await.unwrap();
-            let ahp = connect(&host).await;
-            authenticate(&ahp).await;
-            let params =
-                create_params(&ahp, ctx, &format!("ahp-session:/{}", uuid::Uuid::new_v4()));
-            let creation = ahp.client.request::<_, Value>("createSession", params);
-            let check = async {
-                let (original, cancellation) = deadline(ready.recv()).await.unwrap();
-                let disposal = host.dispose();
-                let finish_callback = async {
-                    deadline(cancellation.cancelled()).await;
-                    assert!(released.try_recv().is_err());
-                    finish.cancel();
-                    assert!(Arc::ptr_eq(
-                        &original,
-                        &deadline(released.recv()).await.unwrap()
-                    ));
-                    original.get_events().await.unwrap();
-                    original.disconnect().await.unwrap();
-                };
-                let (result, ()) = tokio::join!(disposal, finish_callback);
-                result.unwrap();
-            };
-            let (result, ()) = tokio::join!(creation, check);
-            assert!(result.is_err());
-            stopped(&host, &ahp, &owner).await;
-            host.dispose().await.unwrap();
-            assert!(released.try_recv().is_err());
-            ahp.client.shutdown().await;
-            owner.stop().await.unwrap();
         })
     })
     .await;

@@ -21,14 +21,11 @@ cargo_toml_env_vars(
 )
 
 rust_library(
-    name = "openssl",
+    name = "sqlite_wasm_rs",
     srcs = glob(
         include = ["**/*.rs"],
         allow_empty = True,
     ),
-    aliases = {
-        "@sdk_vendor__openssl-sys-0.9.118//:openssl_sys": "ffi",
-    },
     compile_data = glob(
         include = ["**"],
         allow_empty = True,
@@ -41,14 +38,8 @@ rust_library(
             "WORKSPACE.bazel",
         ],
     ),
-    crate_features = [
-        "default",
-    ],
     crate_root = "src/lib.rs",
     edition = "2021",
-    proc_macro_deps = [
-        "@sdk_vendor__openssl-macros-0.1.2//:openssl_macros",
-    ],
     rustc_env_files = [
         ":cargo_toml_env_vars",
     ],
@@ -57,7 +48,7 @@ rust_library(
     ],
     tags = [
         "cargo-bazel",
-        "crate-name=openssl",
+        "crate-name=sqlite-wasm-rs",
         "manual",
         "noclippy",
         "norustfmt",
@@ -71,14 +62,10 @@ rust_library(
         "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
-    version = "0.10.82",
+    version = "0.7.1",
     deps = [
         ":build_script_build",
-        "@sdk_vendor__bitflags-2.13.2//:bitflags",
-        "@sdk_vendor__cfg-if-1.0.5//:cfg_if",
-        "@sdk_vendor__foreign-types-0.3.2//:foreign_types",
-        "@sdk_vendor__libc-0.2.191//:libc",
-        "@sdk_vendor__openssl-sys-0.9.118//:openssl_sys",
+        "@sdk_vendor__rsqlite-vfs-0.2.0//:rsqlite_vfs",
     ],
 )
 
@@ -104,9 +91,6 @@ cargo_build_script(
             "WORKSPACE.bazel",
         ],
     ),
-    crate_features = [
-        "default",
-    ],
     crate_name = "build_script_build",
     crate_root = "build.rs",
     data = glob(
@@ -123,10 +107,8 @@ cargo_build_script(
     ),
     edition = "2021",
     emit_warnings = False,
-    link_deps = [
-        "@sdk_vendor__openssl-sys-0.9.118//:openssl_sys",
-    ],
-    pkg_name = "openssl",
+    links = "wsqlite3",
+    pkg_name = "sqlite-wasm-rs",
     rustc_env_files = [
         ":cargo_toml_env_vars",
     ],
@@ -135,13 +117,16 @@ cargo_build_script(
     ],
     tags = [
         "cargo-bazel",
-        "crate-name=openssl",
+        "crate-name=sqlite-wasm-rs",
         "manual",
         "noclippy",
         "norustfmt",
     ],
-    version = "0.10.82",
+    version = "0.7.1",
     visibility = ["//visibility:private"],
+    deps = [
+        "@sdk_vendor__cc-1.15.0//:cc",
+    ],
 )
 
 alias(

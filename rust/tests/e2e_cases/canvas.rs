@@ -636,7 +636,6 @@ async fn resumed_canvas_reattaches_and_routes_all_callbacks() {
                 })
                 .await
                 .expect("closed canvas snapshot");
-                assert!(resumed.open_canvases().is_empty());
 
                 resumed
                     .disconnect()

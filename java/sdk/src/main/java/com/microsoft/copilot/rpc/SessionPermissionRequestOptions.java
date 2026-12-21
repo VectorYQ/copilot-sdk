@@ -19,6 +19,10 @@ public class SessionPermissionRequestOptions {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private PermissionMode mode;
 
+    @JsonProperty("parkOnAutopilotBlock")
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean parkOnAutopilotBlock;
+
     /** Gets request permission flag. @return the flag */
     public Boolean getRequest() {
         return request;
@@ -58,6 +62,23 @@ public class SessionPermissionRequestOptions {
     @CopilotExperimental
     public SessionPermissionRequestOptions setMode(PermissionMode mode) {
         this.mode = mode;
+        return this;
+    }
+
+    /** @return whether the host requests Assisted Autopilot permission parking */
+    @CopilotExperimental
+    public boolean isParkOnAutopilotBlock() {
+        return parkOnAutopilotBlock;
+    }
+
+    /**
+     * @param enabled
+     *            whether to request parking on this attachment
+     * @return this request for method chaining
+     */
+    @CopilotExperimental
+    public SessionPermissionRequestOptions setParkOnAutopilotBlock(boolean enabled) {
+        this.parkOnAutopilotBlock = enabled;
         return this;
     }
 

@@ -116,7 +116,7 @@ public class TelemetryExportE2ETests(E2ETestFixture fixture, ITestOutputHelper o
         Assert.Equal($"{{\"value\":\"{marker}\"}}", GetStringAttribute(toolSpan, "gen_ai.tool.call.arguments"));
         using var toolResult = JsonDocument.Parse(GetStringAttribute(toolSpan, "gen_ai.tool.call.result")!);
         var resultProperty = Assert.Single(toolResult.RootElement.EnumerateObject());
-        Assert.Equal("content", resultProperty.Name);
+        Assert.Equal("value", resultProperty.Name);
         Assert.Equal(marker, resultProperty.Value.GetString());
 
         var child = Assert.Single(sdkSpans, span => span.OperationName == "tool work");

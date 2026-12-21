@@ -175,9 +175,9 @@ public final class AssistantUsageEvent extends SessionEvent {
         @JsonProperty("cacheTtlSeconds") Long cacheTtlSeconds,
         /** Request-scoped prompt-cache policy lifetime in seconds; the shortest lifetime for mixed known policies. Does not establish or refresh cache state. Omitted when the policy is unknown. */
         @JsonProperty("cachePolicyTtlSeconds") Long cachePolicyTtlSeconds,
-        /** Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted outside the adaptive TTL experiment. */
+        /** Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted when the policy does not choose the call's TTL. */
         @JsonProperty("promptCacheTtlReason") String promptCacheTtlReason,
-        /** Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted outside the adaptive TTL experiment. */
+        /** Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted when the policy does not choose the call's TTL. */
         @JsonProperty("promptCacheCreditsBucket") String promptCacheCreditsBucket,
         /** Whether the provider reported prompt-cache usage details for this call */
         @JsonProperty("cacheDetailsReported") Boolean cacheDetailsReported,

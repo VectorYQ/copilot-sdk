@@ -45,6 +45,10 @@ pub const SESSION_METHOD_PATHS: &[(&str, &[&str])] = &[
     ("session.extensions.list", &["extensions", "list"]),
     ("session.extensions.enable", &["extensions", "enable"]),
     ("session.extensions.disable", &["extensions", "disable"]),
+    (
+        "session.extensions.setDisabled",
+        &["extensions", "setDisabled"],
+    ),
     ("session.extensions.reload", &["extensions", "reload"]),
     ("session.extensions.reconcile", &["extensions", "reconcile"]),
     (
@@ -161,6 +165,11 @@ pub const SESSION_METHOD_PATHS: &[(&str, &[&str])] = &[
     (
         "session.model.getSelectionCatalog",
         &["model", "getSelectionCatalog"],
+    ),
+    ("session.model.getStatus", &["model", "getStatus"]),
+    (
+        "session.model.initializeSelection",
+        &["model", "initializeSelection"],
     ),
     ("session.model.setServiceTier", &["model", "setServiceTier"]),
     (
@@ -1707,6 +1716,13 @@ impl<'a> ClientRpc<'a> {
     /// `providersSource.*` sub-namespace.
     pub(crate) fn providers_source(&self) -> ClientRpcProvidersSource<'a> {
         ClientRpcProvidersSource {
+            client: self.client,
+        }
+    }
+
+    /// `remote.*` sub-namespace.
+    pub(crate) fn remote(&self) -> ClientRpcRemote<'a> {
+        ClientRpcRemote {
             client: self.client,
         }
     }
@@ -11607,6 +11623,35 @@ impl<'a> ClientRpcModels<'a> {
             .await
     }
 
+    /// Resolves the default model from the calling host's settings, without the managed model of any session.
+    ///
+    /// Wire method: `models.resolveDefault`.
+    ///
+    /// # Parameters
+    ///
+    /// * `params` - Host inputs for resolving the default model without retaining an agent's selection.
+    ///
+    /// # Returns
+    ///
+    /// Default selection facts. Resolution does not change the session or persisted settings.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub(crate) async fn resolve_default(
+        &self,
+        params: ModelResolveDefaultRequest,
+    ) -> Result<ModelResolveDefaultResult, Error> {
+        let wire_params = serde_json::to_value(params)?;
+        self.client
+            .call_typed(rpc_methods::MODELS_RESOLVEDEFAULT, Some(wire_params))
+            .await
+    }
+
     /// Reads Auto picker availability from the controller's local session snapshot.
     ///
     /// Wire method: `models.hostAutoAvailability`.
@@ -13067,6 +13112,46 @@ impl<'a> ClientRpcProvidersSource<'a> {
         let wire_params = serde_json::to_value(params)?;
         self.client
             .call_typed(rpc_methods::PROVIDERSSOURCE_ADDMODEL, Some(wire_params))
+            .await
+    }
+}
+
+/// `remote.*` RPCs.
+#[derive(Clone, Copy)]
+pub(crate) struct ClientRpcRemote<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ClientRpcRemote<'a> {
+    /// Reads the Mission Control task URL that this host registered for a session, or null without a registration.
+    ///
+    /// Wire method: `remote.getRegisteredFrontendUrl`.
+    ///
+    /// # Parameters
+    ///
+    /// * `params` - Reads the task link this host registered for a session it does not own.
+    ///
+    /// # Returns
+    ///
+    /// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub(crate) async fn get_registered_frontend_url(
+        &self,
+        params: RemoteGetRegisteredFrontendUrlRequest,
+    ) -> Result<RemoteGetFrontendUrlResult, Error> {
+        let wire_params = serde_json::to_value(params)?;
+        self.client
+            .call_typed(
+                rpc_methods::REMOTE_GETREGISTEREDFRONTENDURL,
+                Some(wire_params),
+            )
             .await
     }
 }
@@ -22923,6 +23008,40 @@ impl<'a> SessionRpcExtensions<'a> {
         Ok(())
     }
 
+    /// Replaces the session-scoped list of disabled extension IDs without modifying persisted user settings or saved launch approvals. Composes restrictively (union) with persisted global disables and managed policy: global disables and managed denials always win. Stops newly disabled extensions and hides their tools, canvases, and commands, and re-admits newly re-enabled extensions without restarting unrelated running extensions. Callable only by the session owner.
+    ///
+    /// Wire method: `session.extensions.setDisabled`.
+    ///
+    /// # Parameters
+    ///
+    /// * `params` - Session-scoped extension identifiers to disable without modifying persisted user settings.
+    ///
+    /// # Returns
+    ///
+    /// Extensions discovered for the session, with their current status.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub async fn set_disabled(
+        &self,
+        params: ExtensionsSetDisabledRequest,
+    ) -> Result<crate::types::ExtensionListDetails, Error> {
+        let mut wire_params = serde_json::to_value(params)?;
+        wire_params["sessionId"] = serde_json::Value::String(self.session.id().to_string());
+        self.session
+            .client()
+            .call_typed(
+                rpc_methods::SESSION_EXTENSIONS_SETDISABLED,
+                Some(wire_params),
+            )
+            .await
+    }
+
     /// Reloads extension definitions and processes for the session.
     ///
     /// Wire method: `session.extensions.reload`.
@@ -28020,6 +28139,94 @@ impl<'a> SessionRpcModel<'a> {
             .client()
             .call_typed(
                 rpc_methods::SESSION_MODEL_GETSELECTIONCATALOG,
+                Some(wire_params),
+            )
+            .await
+    }
+
+    /// Reads the session's model selection with its status-line label, Auto routing, and Auto billing facts. This read never resolves credentials, fetches a catalog, or changes the selection.
+    ///
+    /// Wire method: `session.model.getStatus`.
+    ///
+    /// # Returns
+    ///
+    /// The session's model selection and the display facts derived from it.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub(crate) async fn get_status(&self) -> Result<ModelStatus, Error> {
+        let wire_params = serde_json::json!({ "sessionId": self.session.id() });
+        self.session
+            .client()
+            .call_typed(rpc_methods::SESSION_MODEL_GETSTATUS, Some(wire_params))
+            .await
+    }
+
+    /// Reads the session's model selection with its status-line label, Auto routing, and Auto billing facts. This read never resolves credentials, fetches a catalog, or changes the selection.
+    ///
+    /// Wire method: `session.model.getStatus`.
+    ///
+    /// # Parameters
+    ///
+    /// * `params` - Presentation options for a model status read.
+    ///
+    /// # Returns
+    ///
+    /// The session's model selection and the display facts derived from it.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub(crate) async fn get_status_with_params(
+        &self,
+        params: ModelGetStatusRequest,
+    ) -> Result<ModelStatus, Error> {
+        let mut wire_params = serde_json::to_value(params)?;
+        wire_params["sessionId"] = serde_json::Value::String(self.session.id().to_string());
+        self.session
+            .client()
+            .call_typed(rpc_methods::SESSION_MODEL_GETSTATUS, Some(wire_params))
+            .await
+    }
+
+    /// Resolves and commits the interactive host's startup model, reasoning effort, and context tier for its own session after the model catalog loads, then returns the resulting status. Requires the trusted in-process CLI host. Returns ready false while the catalog is not loaded.
+    ///
+    /// Wire method: `session.model.initializeSelection`.
+    ///
+    /// # Parameters
+    ///
+    /// * `params` - Startup inputs that an interactive host applies once to its own session.
+    ///
+    /// # Returns
+    ///
+    /// The session's model selection and the display facts derived from it.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub(crate) async fn initialize_selection(
+        &self,
+        params: SessionModelInitializeSelectionParams,
+    ) -> Result<ModelStatus, Error> {
+        let mut wire_params = serde_json::to_value(params)?;
+        wire_params["sessionId"] = serde_json::Value::String(self.session.id().to_string());
+        self.session
+            .client()
+            .call_typed(
+                rpc_methods::SESSION_MODEL_INITIALIZESELECTION,
                 Some(wire_params),
             )
             .await

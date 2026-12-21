@@ -522,6 +522,21 @@ pub(crate) struct ModelGetSelectionPolicyRequest {
 }
 crate::record_serde::wire_record!(ModelGetSelectionPolicyRequest { snapshot: "snapshot" if is_none });
 
+/// Presentation options for a model status read.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ModelGetStatusRequest {
+    /// Masks model names that the catalog marks as hidden in streamer mode.
+    pub streamer_mode: Option<bool>,
+}
+crate::record_serde::wire_record!(ModelGetStatusRequest { streamer_mode: "streamerMode" if is_none });
+
 /// Selects the controller's local session projection for an Auto picker read.
 ///
 /// <div class="warning">
@@ -575,6 +590,33 @@ crate::record_serde::wire_record!(ModelInitializeReasoningSummariesResult {
     config_cleared: "configCleared",
     ready: "ready"
 });
+
+/// Startup inputs that an interactive host applies once to its own session.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ModelInitializeSelectionRequest {
+    /// Context tier requested on the command line.
+    pub cli_context_tier: Option<String>,
+    /// Model requested on the command line or restored by the host.
+    pub cli_model: Option<String>,
+    /// Reasoning effort requested on the command line.
+    pub cli_reasoning_effort: Option<String>,
+    /// Context tier from host settings, used when the session has none.
+    pub fallback_context_tier: Option<String>,
+    /// Reasoning effort from host settings, used when the session has none.
+    pub fallback_reasoning_effort: Option<String>,
+    /// Whether the signed-in user has staff access.
+    pub state_staff: Option<bool>,
+    /// Masks model names that the catalog marks as hidden in streamer mode.
+    pub streamer_mode: Option<bool>,
+}
+crate::record_serde::wire_record!(ModelInitializeSelectionRequest { cli_context_tier: "cliContextTier" if is_none, cli_model: "cliModel" if is_none, cli_reasoning_effort: "cliReasoningEffort" if is_none, fallback_context_tier: "fallbackContextTier" if is_none, fallback_reasoning_effort: "fallbackReasoningEffort" if is_none, state_staff: "stateStaff" if is_none, streamer_mode: "streamerMode" if is_none });
 
 /// List of Copilot models available to the resolved user, including capabilities and billing metadata.
 ///
@@ -1543,6 +1585,57 @@ pub struct ModelStartupAdmissionResult {
 }
 crate::record_serde::wire_record!(ModelStartupAdmissionResult { catalog_ready: "catalogReady", claimed_enablement: "claimedEnablement", model_to_enable: "modelToEnable" if is_none, requires_enablement: "requiresEnablement", selected_model: "selectedModel" if is_none });
 
+/// The session's model selection and the display facts derived from it.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ModelStatus {
+    /// Whether the account can select Auto.
+    pub auto_mode_available: bool,
+    /// Fingerprint of the billing account, stable across token refreshes.
+    pub auto_mode_billing_auth_identity: Option<String>,
+    /// Whether the Auto billing lookup failed.
+    pub auto_mode_discount_lookup_failed: bool,
+    /// Rounded Auto discount percent from live billing.
+    pub auto_mode_discount_percent: Option<f64>,
+    /// Unrounded fractional Auto discount from live billing, never a catalog fallback.
+    pub auto_mode_discount_rate: Option<f64>,
+    /// Whether live Auto billing resolved for the current account, also without a discount.
+    pub auto_mode_discount_resolved: bool,
+    /// Model that Auto routed to.
+    pub auto_mode_resolved_model: Option<String>,
+    /// Committed Auto tier. Omitted for provider-default routing.
+    pub auto_tier: Option<String>,
+    /// Context tier of the selection.
+    pub context_tier: Option<String>,
+    /// One-time warning when the requested model was replaced.
+    pub fallback_message: Option<String>,
+    /// One-time warning when the requested reasoning effort was rejected.
+    pub invalid_reasoning_effort_message: Option<String>,
+    /// Whether the selected model is Auto.
+    pub is_auto: bool,
+    /// Error text when a configured provider offers no supported model.
+    pub missing_model_message: Option<String>,
+    /// Model label for a status line, empty when no model is selected.
+    pub model_display: String,
+    /// Requested Auto tier that a later turn commits.
+    pub pending_auto_tier: Option<String>,
+    /// False while the session's model catalog is not loaded yet.
+    pub ready: bool,
+    /// Reasoning effort of the selection.
+    pub reasoning_effort: Option<String>,
+    /// Selected model identifier.
+    pub selected_model: Option<String>,
+    /// Provider of the selected model.
+    pub selected_provider_id: Option<String>,
+}
+crate::record_serde::wire_record!(ModelStatus { auto_mode_available: "autoModeAvailable", auto_mode_billing_auth_identity: "autoModeBillingAuthIdentity" if is_none, auto_mode_discount_lookup_failed: "autoModeDiscountLookupFailed", auto_mode_discount_percent: "autoModeDiscountPercent" if is_none, auto_mode_discount_rate: "autoModeDiscountRate" if is_none, auto_mode_discount_resolved: "autoModeDiscountResolved", auto_mode_resolved_model: "autoModeResolvedModel" if is_none, auto_tier: "autoTier" if is_none, context_tier: "contextTier" if is_none, fallback_message: "fallbackMessage" if is_none, invalid_reasoning_effort_message: "invalidReasoningEffortMessage" if is_none, is_auto: "isAuto", missing_model_message: "missingModelMessage" if is_none, model_display: "modelDisplay", pending_auto_tier: "pendingAutoTier" if is_none, ready: "ready", reasoning_effort: "reasoningEffort" if is_none, selected_model: "selectedModel" if is_none, selected_provider_id: "selectedProviderId" if is_none });
+
 /// An Auto preference request for the session. This updates Auto configuration only; it does not change the selected model to `auto`.
 ///
 /// <div class="warning">
@@ -2191,6 +2284,29 @@ pub struct ModelsListTokenPriceUnitsResult {
     pub units: Vec<ModelTokenPriceUnit>,
 }
 crate::record_serde::wire_record!(ModelsListTokenPriceUnitsResult { units: "units" });
+
+/// Default selection facts. Resolution does not change the session or persisted settings.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct ModelsResolveDefaultResult {
+    /// Resolved model, omitted when no supported default exists.
+    pub model_id: Option<String>,
+    /// Provider identity attached to the resolved saved selection.
+    pub provider_id: Option<String>,
+    /// Reasoning effort to restore. Null explicitly clears an agent override.
+    pub reasoning_effort: Option<String>,
+    /// Resolver source annotation, distinct from a later model-switch source.
+    pub source: String,
+    /// Nonfatal selection warning. The runtime also logs resolver diagnostics.
+    pub warning: Option<String>,
+}
+crate::record_serde::wire_record!(ModelsResolveDefaultResult { model_id: "modelId" if is_none, provider_id: "providerId" if is_none, reasoning_effort: "reasoningEffort", source: "source", warning: "warning" if is_none });
 
 /// Result of adding a model to the saved provider configuration.
 ///

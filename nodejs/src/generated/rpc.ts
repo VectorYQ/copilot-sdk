@@ -1277,6 +1277,20 @@ export type GrantMatcher =
     }
   | {
       /**
+       * Owning canvas provider identifier (`extensionId`). Must not use the reserved `connection:` prefix.
+       */
+      providerId: string;
+      /**
+       * One to sixteen unique provider-local canvas identifiers (`canvasId`) covered for `open_canvas` under `providerId`.
+       */
+      canvasIds: string[];
+      /**
+       * Authority grant matcher kind discriminator.
+       */
+      kind: "open_canvas";
+    }
+  | {
+      /**
        * One to sixteen unique ASCII program names (`1..=64` chars in `[A-Za-z0-9._-]`, for example `["git", "gh"]`), matched case-insensitively against advisory command basenames (optional `.exe` stripped).
        */
       programs: string[];
@@ -25460,6 +25474,19 @@ export interface ExtensionSources {
   session?: boolean;
 }
 /**
+ * Session-scoped extension identifiers to disable without modifying persisted user settings.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "ExtensionsSetDisabledRequest".
+ */
+/** @experimental */
+export interface ExtensionsSetDisabledRequest {
+  /**
+   * Source-qualified extension IDs to disable for this session only (for example, `user:my-ext`). Replaces this session's prior per-session override list and composes restrictively (union) with persisted global disables and managed policy.
+   */
+  ids: string[];
+}
+/**
  * The live extension management gate for the current session service.
  *
  * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
@@ -41632,6 +41659,20 @@ export interface ModelSelectionSnapshot {
   catalog: (Model | JsonValue)[];
 }
 /**
+ * Presentation options for a model status read.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "ModelGetStatusRequest".
+ */
+/** @experimental */
+/** @internal */
+export interface ModelGetStatusRequest {
+  /**
+   * Masks model names that the catalog marks as hidden in streamer mode.
+   */
+  streamerMode?: boolean;
+}
+/**
  * Selects the controller's local session projection for an Auto picker read.
  *
  * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
@@ -41701,6 +41742,44 @@ export interface ModelInitializeReasoningSummariesResult {
    * Whether this call deleted the redundant `showReasoning` setting from the settings document.
    */
   configCleared: boolean;
+}
+/**
+ * Startup inputs that an interactive host applies once to its own session.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "ModelInitializeSelectionRequest".
+ */
+/** @experimental */
+/** @internal */
+export interface ModelInitializeSelectionRequest {
+  /**
+   * Model requested on the command line or restored by the host.
+   */
+  cliModel?: string;
+  /**
+   * Reasoning effort requested on the command line.
+   */
+  cliReasoningEffort?: string;
+  /**
+   * Context tier requested on the command line.
+   */
+  cliContextTier?: string;
+  /**
+   * Reasoning effort from host settings, used when the session has none.
+   */
+  fallbackReasoningEffort?: string;
+  /**
+   * Context tier from host settings, used when the session has none.
+   */
+  fallbackContextTier?: string;
+  /**
+   * Whether the signed-in user has staff access.
+   */
+  stateStaff?: boolean;
+  /**
+   * Masks model names that the catalog marks as hidden in streamer mode.
+   */
+  streamerMode?: boolean;
 }
 /**
  * List of Copilot models available to the resolved user, including capabilities and billing metadata.
@@ -43370,6 +43449,92 @@ export interface ModelStartupAdmissionResult {
    * The selected model to enable, only for the first successful prompt claim.
    */
   modelToEnable?: string;
+}
+/**
+ * The session's model selection and the display facts derived from it.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "ModelStatus".
+ */
+/** @experimental */
+/** @internal */
+export interface ModelStatus {
+  /**
+   * False while the session's model catalog is not loaded yet.
+   */
+  ready: boolean;
+  /**
+   * Error text when a configured provider offers no supported model.
+   */
+  missingModelMessage?: string;
+  /**
+   * Selected model identifier.
+   */
+  selectedModel?: string;
+  /**
+   * Provider of the selected model.
+   */
+  selectedProviderId?: string;
+  /**
+   * Whether the selected model is Auto.
+   */
+  isAuto: boolean;
+  /**
+   * Committed Auto tier. Omitted for provider-default routing.
+   */
+  autoTier?: string;
+  /**
+   * Requested Auto tier that a later turn commits.
+   */
+  pendingAutoTier?: string;
+  /**
+   * Reasoning effort of the selection.
+   */
+  reasoningEffort?: string;
+  /**
+   * Context tier of the selection.
+   */
+  contextTier?: string;
+  /**
+   * Model label for a status line, empty when no model is selected.
+   */
+  modelDisplay: string;
+  /**
+   * One-time warning when the requested model was replaced.
+   */
+  fallbackMessage?: string;
+  /**
+   * One-time warning when the requested reasoning effort was rejected.
+   */
+  invalidReasoningEffortMessage?: string;
+  /**
+   * Model that Auto routed to.
+   */
+  autoModeResolvedModel?: string;
+  /**
+   * Rounded Auto discount percent from live billing.
+   */
+  autoModeDiscountPercent?: number;
+  /**
+   * Unrounded fractional Auto discount from live billing, never a catalog fallback.
+   */
+  autoModeDiscountRate?: number;
+  /**
+   * Whether live Auto billing resolved for the current account, also without a discount.
+   */
+  autoModeDiscountResolved: boolean;
+  /**
+   * Fingerprint of the billing account, stable across token refreshes.
+   */
+  autoModeBillingAuthIdentity?: string;
+  /**
+   * Whether the Auto billing lookup failed.
+   */
+  autoModeDiscountLookupFailed: boolean;
+  /**
+   * Whether the account can select Auto.
+   */
+  autoModeAvailable: boolean;
 }
 /**
  * An Auto preference request for the session. This updates Auto configuration only; it does not change the selected model to `auto`.
@@ -45612,6 +45777,11 @@ export interface PermissionsCapabilities {
    * `session.permissions.configure`.
    */
   authorityGrants?: boolean;
+  /**
+   * Whether this local session's `authorityGrants` accepts the `attest`-only
+   * `open_canvas` grant matcher.
+   */
+  authorityGrantsOpenCanvas?: boolean;
 }
 /**
  * MCP server whose standing sampling approval should be checked.
@@ -49958,6 +50128,20 @@ export interface RemoteGetFrontendUrlResult {
    * Registered task URL, including its configured frontend origin, or null without an attachment.
    */
   frontendUrl: string | null;
+}
+/**
+ * Reads the task link this host registered for a session it does not own.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "RemoteGetRegisteredFrontendUrlRequest".
+ */
+/** @experimental */
+/** @internal */
+export interface RemoteGetRegisteredFrontendUrlRequest {
+  /**
+   * Public identity of the session that the task link was registered for.
+   */
+  publicSessionId: string;
 }
 /**
  * Authenticate resources using the connection owner's renewable credential.
@@ -69484,6 +69668,73 @@ export interface ModelsListTokenPriceUnitsRequest {
   includeUtilityModels?: boolean;
 }
 /**
+ * Default selection facts. Resolution does not change the session or persisted settings.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "ModelsResolveDefaultResult".
+ */
+/** @experimental */
+export interface ModelsResolveDefaultResult {
+  /**
+   * Resolved model, omitted when no supported default exists.
+   */
+  modelId?: string;
+  /**
+   * Provider identity attached to the resolved saved selection.
+   */
+  providerId?: string;
+  /**
+   * Reasoning effort to restore. Null explicitly clears an agent override.
+   */
+  reasoningEffort: string | null;
+  /**
+   * Resolver source annotation, distinct from a later model-switch source.
+   */
+  source: string;
+  /**
+   * Nonfatal selection warning. The runtime also logs resolver diagnostics.
+   */
+  warning?: string;
+}
+/**
+ * Host inputs for resolving the default model without retaining an agent's selection.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "ModelsResolveDefaultRequest".
+ */
+/** @experimental */
+export interface ModelsResolveDefaultRequest {
+  /**
+   * Original local attachment, supplied only by the trusted CLI bridge.
+   */
+  attachId?: number;
+  /**
+   * Settings paths and host environment, read afresh for this request.
+   */
+  settingsContext: ModelPickerSettingsContext;
+  /**
+   * Explicit command-line selection, when present.
+   */
+  cliModel?: string;
+  /**
+   * The caller's exact catalog snapshot, in its original order.
+   * An unavailable catalog must be an empty array, not a cached session catalog.
+   */
+  models: ModelDefaultResolutionCatalogEntry[];
+  /**
+   * Staff status captured by the host. Missing status means false.
+   */
+  isStaff?: boolean;
+  /**
+   * Whether the session currently permits Auto as a fallback.
+   */
+  autoAvailable: boolean;
+  /**
+   * The host's current GPT-default experiment evaluation.
+   */
+  gptDefaultEnabled: boolean;
+}
+/**
  * Selects the controller's local session projection for an Auto picker read.
  *
  * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
@@ -70737,6 +70988,230 @@ export interface SessionModelGetSelectionCatalogRequest {
    * Excludes Fusion identities offered as enabled, visible tiers by dynamic Auto metadata.
    */
   excludeAutoTierModels?: boolean;
+}
+/**
+ * The session's model selection and the display facts derived from it.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "SessionModelGetStatusResult".
+ */
+/** @experimental */
+/** @internal */
+export interface SessionModelGetStatusResult {
+  /**
+   * False while the session's model catalog is not loaded yet.
+   */
+  ready: boolean;
+  /**
+   * Error text when a configured provider offers no supported model.
+   */
+  missingModelMessage?: string;
+  /**
+   * Selected model identifier.
+   */
+  selectedModel?: string;
+  /**
+   * Provider of the selected model.
+   */
+  selectedProviderId?: string;
+  /**
+   * Whether the selected model is Auto.
+   */
+  isAuto: boolean;
+  /**
+   * Committed Auto tier. Omitted for provider-default routing.
+   */
+  autoTier?: string;
+  /**
+   * Requested Auto tier that a later turn commits.
+   */
+  pendingAutoTier?: string;
+  /**
+   * Reasoning effort of the selection.
+   */
+  reasoningEffort?: string;
+  /**
+   * Context tier of the selection.
+   */
+  contextTier?: string;
+  /**
+   * Model label for a status line, empty when no model is selected.
+   */
+  modelDisplay: string;
+  /**
+   * One-time warning when the requested model was replaced.
+   */
+  fallbackMessage?: string;
+  /**
+   * One-time warning when the requested reasoning effort was rejected.
+   */
+  invalidReasoningEffortMessage?: string;
+  /**
+   * Model that Auto routed to.
+   */
+  autoModeResolvedModel?: string;
+  /**
+   * Rounded Auto discount percent from live billing.
+   */
+  autoModeDiscountPercent?: number;
+  /**
+   * Unrounded fractional Auto discount from live billing, never a catalog fallback.
+   */
+  autoModeDiscountRate?: number;
+  /**
+   * Whether live Auto billing resolved for the current account, also without a discount.
+   */
+  autoModeDiscountResolved: boolean;
+  /**
+   * Fingerprint of the billing account, stable across token refreshes.
+   */
+  autoModeBillingAuthIdentity?: string;
+  /**
+   * Whether the Auto billing lookup failed.
+   */
+  autoModeDiscountLookupFailed: boolean;
+  /**
+   * Whether the account can select Auto.
+   */
+  autoModeAvailable: boolean;
+}
+/**
+ * Presentation options for a model status read.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "SessionModelGetStatusRequest".
+ */
+/** @experimental */
+/** @internal */
+export interface SessionModelGetStatusRequest {
+  /**
+   * Masks model names that the catalog marks as hidden in streamer mode.
+   */
+  streamerMode?: boolean;
+}
+/**
+ * The session's model selection and the display facts derived from it.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "SessionModelInitializeSelectionResult".
+ */
+/** @experimental */
+/** @internal */
+export interface SessionModelInitializeSelectionResult {
+  /**
+   * False while the session's model catalog is not loaded yet.
+   */
+  ready: boolean;
+  /**
+   * Error text when a configured provider offers no supported model.
+   */
+  missingModelMessage?: string;
+  /**
+   * Selected model identifier.
+   */
+  selectedModel?: string;
+  /**
+   * Provider of the selected model.
+   */
+  selectedProviderId?: string;
+  /**
+   * Whether the selected model is Auto.
+   */
+  isAuto: boolean;
+  /**
+   * Committed Auto tier. Omitted for provider-default routing.
+   */
+  autoTier?: string;
+  /**
+   * Requested Auto tier that a later turn commits.
+   */
+  pendingAutoTier?: string;
+  /**
+   * Reasoning effort of the selection.
+   */
+  reasoningEffort?: string;
+  /**
+   * Context tier of the selection.
+   */
+  contextTier?: string;
+  /**
+   * Model label for a status line, empty when no model is selected.
+   */
+  modelDisplay: string;
+  /**
+   * One-time warning when the requested model was replaced.
+   */
+  fallbackMessage?: string;
+  /**
+   * One-time warning when the requested reasoning effort was rejected.
+   */
+  invalidReasoningEffortMessage?: string;
+  /**
+   * Model that Auto routed to.
+   */
+  autoModeResolvedModel?: string;
+  /**
+   * Rounded Auto discount percent from live billing.
+   */
+  autoModeDiscountPercent?: number;
+  /**
+   * Unrounded fractional Auto discount from live billing, never a catalog fallback.
+   */
+  autoModeDiscountRate?: number;
+  /**
+   * Whether live Auto billing resolved for the current account, also without a discount.
+   */
+  autoModeDiscountResolved: boolean;
+  /**
+   * Fingerprint of the billing account, stable across token refreshes.
+   */
+  autoModeBillingAuthIdentity?: string;
+  /**
+   * Whether the Auto billing lookup failed.
+   */
+  autoModeDiscountLookupFailed: boolean;
+  /**
+   * Whether the account can select Auto.
+   */
+  autoModeAvailable: boolean;
+}
+/**
+ * Startup inputs that an interactive host applies once to its own session.
+ *
+ * This interface was referenced by `_RpcSchemaRoot`'s JSON-Schema
+ * via the `definition` "SessionModelInitializeSelectionRequest".
+ */
+/** @experimental */
+/** @internal */
+export interface SessionModelInitializeSelectionRequest {
+  /**
+   * Model requested on the command line or restored by the host.
+   */
+  cliModel?: string;
+  /**
+   * Reasoning effort requested on the command line.
+   */
+  cliReasoningEffort?: string;
+  /**
+   * Context tier requested on the command line.
+   */
+  cliContextTier?: string;
+  /**
+   * Reasoning effort from host settings, used when the session has none.
+   */
+  fallbackReasoningEffort?: string;
+  /**
+   * Context tier from host settings, used when the session has none.
+   */
+  fallbackContextTier?: string;
+  /**
+   * Whether the signed-in user has staff access.
+   */
+  stateStaff?: boolean;
+  /**
+   * Masks model names that the catalog marks as hidden in streamer mode.
+   */
+  streamerMode?: boolean;
 }
 /**
  * Repository policy and the runtime's process-wide missing-directory notice.
@@ -78313,6 +78788,15 @@ export function createInternalServerRpc(connection: MessageConnection) {
             resolveHeadlessConfiguration: async (params: ModelsResolveHeadlessConfigurationRequest): Promise<ModelsResolveHeadlessConfigurationResult> =>
                 connection.sendRequest("models.resolveHeadlessConfiguration", params),
             /**
+             * Resolves the default model from the calling host's settings, without the managed model of any session.
+             *
+             * @param params Host inputs for resolving the default model without retaining an agent's selection.
+             *
+             * @returns Default selection facts. Resolution does not change the session or persisted settings.
+             */
+            resolveDefault: async (params: ModelsResolveDefaultRequest): Promise<ModelsResolveDefaultResult> =>
+                connection.sendRequest("models.resolveDefault", params),
+            /**
              * Reads Auto picker availability from the controller's local session snapshot.
              *
              * @param params Selects the controller's local session projection for an Auto picker read.
@@ -78321,6 +78805,18 @@ export function createInternalServerRpc(connection: MessageConnection) {
              */
             hostAutoAvailability: async (params: ModelsHostAutoAvailabilityRequest): Promise<ModelsHostAutoAvailabilityResult> =>
                 connection.sendRequest("models.hostAutoAvailability", params),
+        },
+        /** @experimental */
+        remote: {
+            /**
+             * Reads the Mission Control task URL that this host registered for a session, or null without a registration.
+             *
+             * @param params Reads the task link this host registered for a session it does not own.
+             *
+             * @returns The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
+             */
+            getRegisteredFrontendUrl: async (params: RemoteGetRegisteredFrontendUrlRequest): Promise<RemoteGetFrontendUrlResult> =>
+                connection.sendRequest("remote.getRegisteredFrontendUrl", params),
         },
         /** @experimental */
         providersSource: {
@@ -79191,6 +79687,15 @@ export function createSessionRpc(connection: MessageConnection, sessionId: strin
              */
             disable: async (params: ExtensionsDisableRequest): Promise<void> =>
                 connection.sendRequest("session.extensions.disable", { ...params, sessionId }),
+            /**
+             * Replaces the session-scoped list of disabled extension IDs without modifying persisted user settings or saved launch approvals. Composes restrictively (union) with persisted global disables and managed policy: global disables and managed denials always win. Stops newly disabled extensions and hides their tools, canvases, and commands, and re-admits newly re-enabled extensions without restarting unrelated running extensions. Callable only by the session owner.
+             *
+             * @param params Session-scoped extension identifiers to disable without modifying persisted user settings.
+             *
+             * @returns Extensions discovered for the session, with their current status.
+             */
+            setDisabled: async (params: ExtensionsSetDisabledRequest): Promise<ExtensionList> =>
+                connection.sendRequest("session.extensions.setDisabled", { ...params, sessionId }),
             /**
              * Reloads extension definitions and processes for the session.
              */
@@ -82479,6 +82984,24 @@ export function createInternalSessionRpc(connection: MessageConnection, sessionI
              */
             getSelectionCatalog: async (params: SessionModelGetSelectionCatalogRequest): Promise<SessionModelGetSelectionCatalogResult> =>
                 connection.sendRequest("session.model.getSelectionCatalog", { ...params, sessionId }),
+            /**
+             * Reads the session's model selection with its status-line label, Auto routing, and Auto billing facts. This read never resolves credentials, fetches a catalog, or changes the selection.
+             *
+             * @param params Presentation options for a model status read.
+             *
+             * @returns The session's model selection and the display facts derived from it.
+             */
+            getStatus: async (params?: SessionModelGetStatusRequest): Promise<SessionModelGetStatusResult> =>
+                connection.sendRequest("session.model.getStatus", { ...params, sessionId }),
+            /**
+             * Resolves and commits the interactive host's startup model, reasoning effort, and context tier for its own session after the model catalog loads, then returns the resulting status. Requires the trusted in-process CLI host. Returns ready false while the catalog is not loaded.
+             *
+             * @param params Startup inputs that an interactive host applies once to its own session.
+             *
+             * @returns The session's model selection and the display facts derived from it.
+             */
+            initializeSelection: async (params: SessionModelInitializeSelectionRequest): Promise<SessionModelInitializeSelectionResult> =>
+                connection.sendRequest("session.model.initializeSelection", { ...params, sessionId }),
             /**
              * Reads canonical repository model restrictions and fallback choice for a directory supplied by the session's host. SDK applications use this to present repository restrictions separately from catalog pricing and host allowlists. The runtime inspects the supplied directory on this host, even for a relay session; it never substitutes the session directory. Missing or empty cwd returns a deny-all policy and a notice only once per runtime process. This read does not change model selection or host restrictions. Policy load errors reject the request.
              *

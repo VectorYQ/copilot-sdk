@@ -81,6 +81,8 @@ public final class ServerRpc {
     public final ServerAzureMlApi azureMl;
     /** API methods for the {@code decisions} namespace. */
     public final ServerDecisionsApi decisions;
+    /** API methods for the {@code remote} namespace. */
+    final ServerRemoteApi remote;
     /** API methods for the {@code providersSource} namespace. */
     final ServerProvidersSourceApi providersSource;
     /** API methods for the {@code contentExclusion} namespace. */
@@ -177,6 +179,7 @@ public final class ServerRpc {
         this.models = new ServerModelsApi(caller);
         this.azureMl = new ServerAzureMlApi(caller);
         this.decisions = new ServerDecisionsApi(caller);
+        this.remote = new ServerRemoteApi(caller);
         this.providersSource = new ServerProvidersSourceApi(caller);
         this.contentExclusion = new ServerContentExclusionApi(caller);
         this.tools = new ServerToolsApi(caller);

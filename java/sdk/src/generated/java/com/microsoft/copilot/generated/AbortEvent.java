@@ -35,7 +35,9 @@ public final class AbortEvent extends SessionEvent {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record AbortEventData(
         /** Finite reason code describing why the current turn was aborted */
-        @JsonProperty("reason") AbortReason reason
+        @JsonProperty("reason") AbortReason reason,
+        /** The originating message ID when the runtime can identify the submission being cancelled. Session-wide aborts and older runtimes may omit it. */
+        @JsonProperty("originatingMessageId") String originatingMessageId
     ) {
 
         /**
@@ -58,6 +60,7 @@ public final class AbortEvent extends SessionEvent {
         public static final class Builder {
             private Builder() {}
             private AbortReason reason;
+            private String originatingMessageId;
 
             /**
              * Sets the {@code reason} property.
@@ -71,6 +74,17 @@ public final class AbortEvent extends SessionEvent {
             }
 
             /**
+             * Sets the {@code originatingMessageId} property.
+             * @param value the property value
+             * @return this builder
+             * @since 2.0.0
+             */
+            public Builder originatingMessageId(String value) {
+                this.originatingMessageId = value;
+                return this;
+            }
+
+            /**
              * Builds a record after checking required property presence.
              * @return a new record
              * @throws IllegalStateException if a required property is missing
@@ -78,7 +92,7 @@ public final class AbortEvent extends SessionEvent {
              */
             public AbortEventData build() {
                 if (reason == null) throw new IllegalStateException("Missing required property: reason");
-                return new AbortEventData(reason);
+                return new AbortEventData(reason, originatingMessageId);
             }
         }
     }

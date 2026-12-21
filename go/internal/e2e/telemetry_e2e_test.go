@@ -172,8 +172,8 @@ func TestTelemetryE2E(t *testing.T) {
 		if err := json.Unmarshal([]byte(stringAttr(toolSpan, "gen_ai.tool.call.result")), &toolResult); err != nil {
 			t.Fatalf("Invalid gen_ai.tool.call.result JSON: %v", err)
 		}
-		if len(toolResult) != 1 || toolResult["content"] != marker {
-			t.Errorf("Expected gen_ai.tool.call.result={\"content\":%q}, got %#v", marker, toolResult)
+		if len(toolResult) != 1 || toolResult["value"] != marker {
+			t.Errorf("Expected gen_ai.tool.call.result={\"value\":%q}, got %#v", marker, toolResult)
 		}
 	})
 

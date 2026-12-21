@@ -1574,13 +1574,7 @@ func TestClient_FailedDisconnectKeepsSessionTracked(t *testing.T) {
 }
 
 func TestClient_FailedResumeDoesNotRestoreDisconnectedSession(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-	}
+	client, server := newTestRPCClient(t)
 	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 		return []byte(`{"sessionId":"` + sessionIDFromParams(t, params) + `"}`), nil
 	})
@@ -1609,13 +1603,7 @@ func TestClient_FailedResumeDoesNotRestoreDisconnectedSession(t *testing.T) {
 }
 
 func TestClient_FailedResumeKeepsFailedDetachTracked(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-	}
+	client, server := newTestRPCClient(t)
 	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 		return []byte(`{"sessionId":"` + sessionIDFromParams(t, params) + `"}`), nil
 	})
@@ -1711,13 +1699,7 @@ func TestClient_DefaultProviderPresence(t *testing.T) {
 func TestClient_FailedResumeDoesNotRestoreResidentAfterForceStop(t *testing.T) {
 	for _, failedDetach := range []bool{false, true} {
 		t.Run(fmt.Sprintf("failedDetach=%t", failedDetach), func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client:   rpcClient,
-				RPC:      rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
+			client, server := newTestRPCClient(t)
 			t.Cleanup(client.ForceStop)
 			server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 				return []byte(`{"sessionId":"` + sessionIDFromParams(t, params) + `"}`), nil
@@ -1758,13 +1740,7 @@ func TestClient_FailedResumeDoesNotRestoreResidentAfterForceStop(t *testing.T) {
 }
 
 func TestClient_FailedResumeKeepsResidentCallbacksUntilStopDetachCompletes(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-	}
+	client, server := newTestRPCClient(t)
 	t.Cleanup(client.ForceStop)
 	server.SetRequestHandler("session.create", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 		return []byte(`{"sessionId":"stopping-session"}`), nil
@@ -3127,6 +3103,17 @@ func TestClient_StartFallsBackToPingWithoutConnect(t *testing.T) {
 	}
 }
 
+func newTestRPCClient(t *testing.T) (*Client, *jsonrpc2.Client) {
+	t.Helper()
+	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
+	t.Cleanup(server.Stop)
+	return &Client{
+		client:   rpcClient,
+		RPC:      rpc.NewServerRPC(rpcClient),
+		sessions: make(map[string]*Session),
+	}, server
+}
+
 func newRuntimeShutdownRpcPair(t *testing.T) (*jsonrpc2.Client, *jsonrpc2.Client, chan struct{}) {
 	t.Helper()
 	client, server, shutdown, _ := newRuntimeShutdownRpcPairWithPeer(t)
@@ -3168,13 +3155,7 @@ func TestClient_ForwardsToolOwnershipToSessionRequests(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client:   rpcClient,
-				RPC:      rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
+			client, server := newTestRPCClient(t)
 			t.Cleanup(func() { client.ForceStop() })
 
 			requests := make(chan json.RawMessage, 1)
@@ -3228,13 +3209,7 @@ func TestClient_ForwardsToolOwnershipToSessionRequests(t *testing.T) {
 
 func newClientWithSessionCreateCapture(t *testing.T) (*Client, *jsonrpc2.Client, <-chan json.RawMessage) {
 	t.Helper()
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-	}
+	client, server := newTestRPCClient(t)
 
 	createParams := make(chan json.RawMessage, 1)
 	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -3324,13 +3299,7 @@ func TestClient_ForwardsPermissionModeToSessionRequests(t *testing.T) {
 			name = "omitted"
 		}
 		t.Run(name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client:   rpcClient,
-				RPC:      rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
+			client, server := newTestRPCClient(t)
 
 			createParams := make(chan json.RawMessage, 1)
 			server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -3459,13 +3428,7 @@ func TestClient_RefreshCustomInstructionsIsCreateOnly(t *testing.T) {
 		{"omitted", nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client:   rpcClient,
-				RPC:      rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
+			client, server := newTestRPCClient(t)
 			server.SetRequestHandler("session.detach", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 				return []byte(`{"success":true}`), nil
 			})
@@ -3518,13 +3481,7 @@ func TestClient_RefreshCustomInstructionsIsCreateOnly(t *testing.T) {
 }
 
 func TestClient_ForwardsAskUserVariantToSessionRequests(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-	}
+	client, server := newTestRPCClient(t)
 
 	createParams := make(chan json.RawMessage, 2)
 	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -3581,13 +3538,7 @@ func TestClient_EnablesSubagentHooksForCreateAndResume(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client:   rpcClient,
-				RPC:      rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
+			client, server := newTestRPCClient(t)
 			requests := make(chan json.RawMessage, 2)
 			for _, method := range []string{"session.create", "session.resume"} {
 				server.SetRequestHandler(method, func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -3629,13 +3580,7 @@ func TestClient_EnablesSubagentHooksForCreateAndResume(t *testing.T) {
 }
 
 func TestClient_ForwardsDiagnosticsToSessionRequests(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-	}
+	client, server := newTestRPCClient(t)
 
 	createParams := make(chan json.RawMessage, 2)
 	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -4107,13 +4052,7 @@ func TestClient_CreateSessionFailureClosesRegisteredSession(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client:   rpcClient,
-				RPC:      rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
+			client, server := newTestRPCClient(t)
 
 			captured := make(chan *Session, 1)
 			server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -4190,21 +4129,20 @@ func TestClient_UnopenedSessionFSProviderValidatesCapabilities(t *testing.T) {
 	}
 }
 
-func TestClient_CreateSessionInitializationFailureClosesRegisteredSession(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-		options: *(&ClientOptions{Mode: ModeCodingAgent, SessionFS: &SessionFSConfig{
-			InitialWorkingDirectory: "/",
-			SessionStatePath:        "/session-state",
-			Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-			Capabilities:            &SessionFSCapabilities{Sqlite: true},
-		}}).normalize(),
-	}
+func newSQLiteSessionFSClient(t *testing.T) *Client {
+	t.Helper()
+	client, _ := newTestRPCClient(t)
+	client.options = *(&ClientOptions{Mode: ModeCodingAgent, SessionFS: &SessionFSConfig{
+		InitialWorkingDirectory: "/",
+		SessionStatePath:        "/session-state",
+		Conventions:             rpc.SessionFSSetProviderConventionsPosix,
+		Capabilities:            &SessionFSCapabilities{Sqlite: true},
+	}}).normalize()
+	return client
+}
 
+func TestClient_CreateSessionInitializationFailureClosesRegisteredSession(t *testing.T) {
+	client := newSQLiteSessionFSClient(t)
 	var captured *Session
 	_, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "failed-session-fs", State: SessionStateOptions{CreateSessionFSProvider: func(session *Session) SessionFSProvider {
 		captured = session
@@ -4245,13 +4183,7 @@ func TestClient_ResumeSessionFailureClosesRegisteredSession(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client:   rpcClient,
-				RPC:      rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
+			client, server := newTestRPCClient(t)
 
 			captured := make(chan *Session, 1)
 			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -4279,20 +4211,7 @@ func TestClient_ResumeSessionFailureClosesRegisteredSession(t *testing.T) {
 }
 
 func TestClient_ResumeSessionInitializationFailureClosesRegisteredSession(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-		options: *(&ClientOptions{Mode: ModeCodingAgent, SessionFS: &SessionFSConfig{
-			InitialWorkingDirectory: "/",
-			SessionStatePath:        "/session-state",
-			Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-			Capabilities:            &SessionFSCapabilities{Sqlite: true},
-		}}).normalize(),
-	}
-
+	client := newSQLiteSessionFSClient(t)
 	var captured *Session
 	_, err := client.ResumeSession(t.Context(), "resumed-session-fs", &ResumeSessionOptions{State: SessionStateOptions{CreateSessionFSProvider: func(session *Session) SessionFSProvider {
 		captured = session
@@ -5305,14 +5224,7 @@ func TestSessionRequests_FieldWireFormat(t *testing.T) {
 	}
 	marshal := func(t *testing.T, req any) map[string]any {
 		t.Helper()
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		return m
 	}
 	lookup := func(m map[string]any, path []string) (any, bool) {
@@ -5525,14 +5437,7 @@ func TestSessionRequests_PluginDirectoriesAndLargeOutput(t *testing.T) {
 
 	t.Run("create includes pluginDirectories and largeOutput in JSON when set", func(t *testing.T) {
 		req := createSessionRequest{PluginDirectories: pluginDirs, DisabledMCPServers: &disabledMCPServers, LargeOutput: largeOutput}
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		if !reflect.DeepEqual(sessionWireGroup(m, "plugins")["directories"], expectedPluginDirs) {
 			t.Errorf("Expected pluginDirectories %v, got %v", expectedPluginDirs, sessionWireGroup(m, "plugins")["directories"])
 		}
@@ -5546,14 +5451,7 @@ func TestSessionRequests_PluginDirectoriesAndLargeOutput(t *testing.T) {
 
 	t.Run("resume includes pluginDirectories and largeOutput in JSON when set", func(t *testing.T) {
 		req := resumeSessionRequest{SessionID: "s1", PluginDirectories: pluginDirs, DisabledMCPServers: &disabledMCPServers, LargeOutput: largeOutput}
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		if !reflect.DeepEqual(sessionWireGroup(m, "plugins")["directories"], expectedPluginDirs) {
 			t.Errorf("Expected pluginDirectories %v, got %v", expectedPluginDirs, sessionWireGroup(m, "plugins")["directories"])
 		}
@@ -5573,14 +5471,7 @@ func TestSessionRequests_PluginDirectoriesAndLargeOutput(t *testing.T) {
 		}
 
 		for _, request := range requests {
-			data, err := json.Marshal(request)
-			if err != nil {
-				t.Fatalf("Failed to marshal: %v", err)
-			}
-			var m map[string]any
-			if err := json.Unmarshal(data, &m); err != nil {
-				t.Fatalf("Failed to unmarshal: %v", err)
-			}
+			m := wireObject(t, request)
 			if value, ok := sessionWireGroup(m, "mcp")["disabledServers"]; !ok || !reflect.DeepEqual(value, []any{}) {
 				t.Errorf("Expected explicit empty disabledMcpServers, got %v", value)
 			}
@@ -5622,14 +5513,7 @@ func TestSessionRequests_PluginDirectoriesAndLargeOutput(t *testing.T) {
 
 	t.Run("create omits pluginDirectories and largeOutput when nil", func(t *testing.T) {
 		req := createSessionRequest{}
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		if _, ok := sessionWireGroup(m, "plugins")["directories"]; ok {
 			t.Errorf("Expected pluginDirectories to be omitted")
 		}
@@ -5643,14 +5527,7 @@ func TestSessionRequests_PluginDirectoriesAndLargeOutput(t *testing.T) {
 
 	t.Run("resume omits disabledMcpServers when nil", func(t *testing.T) {
 		req := resumeSessionRequest{SessionID: "s1"}
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		if _, ok := sessionWireGroup(m, "mcp")["disabledServers"]; ok {
 			t.Error("Expected disabledMcpServers to be omitted")
 		}
@@ -5954,14 +5831,7 @@ func TestSessionRequests_SandboxConfig(t *testing.T) {
 func TestToolDefinitionOptionalFieldsWireFormat(t *testing.T) {
 	marshal := func(t *testing.T, tool Tool) map[string]any {
 		t.Helper()
-		data, err := json.Marshal(tool)
-		if err != nil {
-			t.Fatalf("failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, tool)
 		return m
 	}
 
@@ -6903,14 +6773,7 @@ func TestCreateSessionRequest_Cloud(t *testing.T) {
 				},
 			},
 		}
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		cloud, ok := m["cloud"].(map[string]any)
 		if !ok {
 			t.Fatalf("Expected cloud to be an object, got %T", m["cloud"])
@@ -6944,14 +6807,7 @@ func TestCreateSessionRequest_Cloud(t *testing.T) {
 func TestProviderConfig_Transport(t *testing.T) {
 	t.Run("serializes transport with camelCase key", func(t *testing.T) {
 		cfg := ProviderConfig{BaseURL: "https://example.com", Transport: "websockets"}
-		data, err := json.Marshal(cfg)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, cfg)
 		if m["transport"] != "websockets" {
 			t.Errorf("Expected transport=websockets, got %v", m["transport"])
 		}
@@ -7280,14 +7136,8 @@ func TestTranscriptRecoveryReportCopyIsolation(t *testing.T) {
 }
 
 func TestClient_ForwardsGitHubTelemetryForwardingToSessionRequests(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-		options:  *(&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{OnTelemetry: func(*rpc.GitHubTelemetryNotification) {}}}).normalize(),
-	}
+	client, server := newTestRPCClient(t)
+	client.options = *(&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{OnTelemetry: func(*rpc.GitHubTelemetryNotification) {}}}).normalize()
 
 	createParams := make(chan json.RawMessage, 1)
 	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -7325,14 +7175,8 @@ func assertForwardingFlagTrue(t *testing.T, params json.RawMessage) {
 }
 
 func TestClient_OmitsGitHubTelemetryForwardingWhenNoHandler(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:   rpcClient,
-		RPC:      rpc.NewServerRPC(rpcClient),
-		sessions: make(map[string]*Session),
-		options:  *(&ClientOptions{Mode: ModeCodingAgent}).normalize(),
-	}
+	client, server := newTestRPCClient(t)
+	client.options = *(&ClientOptions{Mode: ModeCodingAgent}).normalize()
 
 	createParams := make(chan json.RawMessage, 1)
 	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -7819,14 +7663,7 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 			EnforceManagedModelDefaults: Bool(true),
 			ManagedSettings:             settings,
 		}
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		if sessionWireGroup(m, "github")["fetchManagedSettings"] != true {
 			t.Errorf("Expected enableManagedSettings true, got %v", sessionWireGroup(m, "github")["fetchManagedSettings"])
 		}
@@ -7851,14 +7688,7 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 
 	t.Run("includes managedSettings on resume when set", func(t *testing.T) {
 		req := resumeSessionRequest{SessionID: "s1", ManagedSettings: settings, ExcludedManagedSettings: []string{"deniedMcpServers"}}
-		data, err := json.Marshal(req)
-		if err != nil {
-			t.Fatalf("Failed to marshal: %v", err)
-		}
-		var m map[string]any
-		if err := json.Unmarshal(data, &m); err != nil {
-			t.Fatalf("Failed to unmarshal: %v", err)
-		}
+		m := wireObject(t, req)
 		if _, ok := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any); !ok {
 			t.Fatalf("Expected managedSettings object, got %v", sessionWireGroup(m, "policy")["managedSettings"])
 		}

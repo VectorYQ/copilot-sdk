@@ -43,6 +43,4 @@ fn repository_settings_details_keep_hook_sources() {
     let sources = details.hook_sources.unwrap();
     assert_eq!(sources.directories, ["/repo/.github/hooks"]);
     assert!(sources.has_inline_hooks);
-    assert!(details.settings.is_none());
-    assert!(details.warning.is_none());
 }

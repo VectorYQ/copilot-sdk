@@ -3,6 +3,8 @@ package com.microsoft.copilot.rpc;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.microsoft.copilot.CopilotExperimental;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Existing extension activation and SDK injection for a session. Source
@@ -14,6 +16,7 @@ public class SessionExtensionOptions {
     private Boolean enabled;
     private String sdkPath;
     private Boolean requireRepositoryTrust;
+    private List<String> disabledExtensions;
 
     /**
      * Gets extension enablement.
@@ -74,6 +77,7 @@ public class SessionExtensionOptions {
     /**
      * Requires repository trust before loading extensions authorized by repository
      * configuration. Grant trust on create with
+     * {@link CreateSessionFilesystemOptions#setTrustedRoots(java.util.List)} or
      * {@link CreateSessionFilesystemOptions#setTrustWorkingDirectory(String)}, or
      * mid-session through folder-trust RPCs followed by extension reconciliation.
      *
@@ -87,6 +91,31 @@ public class SessionExtensionOptions {
     }
 
     /**
+     * Gets source-qualified extension IDs disabled for this session only.
+     *
+     * @return the disabled extension IDs, or {@code null} when omitted
+     */
+    public List<String> getDisabledExtensions() {
+        return disabledExtensions;
+    }
+
+    /**
+     * Sets source-qualified extension IDs (for example, {@code user:my-ext})
+     * disabled for this session only without modifying persisted user settings or
+     * saved launch approvals. Composes restrictively (union) with persisted global
+     * disables and managed policy. Not persisted; re-supply on cold resume.
+     * Omission on warm resume preserves loaded overrides.
+     *
+     * @param disabledExtensions
+     *            the disabled extension IDs, or {@code null} to omit
+     * @return this options instance
+     */
+    public SessionExtensionOptions setDisabledExtensions(List<String> disabledExtensions) {
+        this.disabledExtensions = disabledExtensions == null ? null : new ArrayList<>(disabledExtensions);
+        return this;
+    }
+
+    /**
      * Copies the session extension choices.
      *
      * @return an independent options copy
@@ -94,6 +123,6 @@ public class SessionExtensionOptions {
     @Override
     public SessionExtensionOptions clone() {
         return new SessionExtensionOptions().setEnabled(enabled).setSdkPath(sdkPath)
-                .setRequireRepositoryTrust(requireRepositoryTrust);
+                .setRequireRepositoryTrust(requireRepositoryTrust).setDisabledExtensions(disabledExtensions);
     }
 }

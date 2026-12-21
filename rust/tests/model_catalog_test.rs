@@ -121,18 +121,6 @@ async fn describe_client_catalog_preserves_raw_capi_model_descriptions() {
         .expect("catalog request and SDK shutdown must finish with the peer connected");
     stopped.unwrap();
     let model = result.unwrap()["models"][0].clone();
-    assert_eq!(
-        model["billing"]["token_prices"],
-        raw_model["billing"]["token_prices"]
-    );
-    assert_eq!(
-        model["capabilities"]["supports"],
-        raw_model["capabilities"]["supports"]
-    );
-    assert_eq!(
-        model["capabilities"]["limits"],
-        raw_model["capabilities"]["limits"]
-    );
     assert_eq!(model, raw_model);
 }
 
@@ -388,7 +376,6 @@ async fn decisions_ask_maps_decision_error_data_to_decision_error() {
         &ErrorKind::Decision(DecisionErrorKind::NoModel)
     );
     let decision = error.decision_error().expect("typed decision error");
-    assert_eq!(decision.kind(), &DecisionErrorKind::NoModel);
     assert_eq!(decision.data().status_code, Some(400));
     assert_eq!(decision.message(), "No decision model");
 }

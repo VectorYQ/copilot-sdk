@@ -5281,11 +5281,11 @@ pub struct AssistantUsageData {
     /// Time to first observable model output in milliseconds. Includes text, reasoning, and tool-call output; only available for streaming requests that produce observable output.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output_ttft_ms: Option<f64>,
-    /// Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted outside the adaptive TTL experiment.
+    /// Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted when the policy does not choose the call's TTL.
     #[doc(hidden)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) prompt_cache_credits_bucket: Option<String>,
-    /// Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted outside the adaptive TTL experiment.
+    /// Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted when the policy does not choose the call's TTL.
     #[doc(hidden)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) prompt_cache_ttl_reason: Option<String>,
@@ -5822,10 +5822,12 @@ crate::record_serde::wire_record!(ModelCallStartData { fusion: "fusion" if is_no
 /// Session event "abort". Turn abort information including the reason for termination
 #[derive(Debug, Clone, Default)]
 pub struct AbortData {
+    /// The originating message ID when the runtime can identify the submission being cancelled. Session-wide aborts and older runtimes may omit it.
+    pub originating_message_id: Option<String>,
     /// Finite reason code describing why the current turn was aborted
     pub reason: AbortReason,
 }
-crate::record_serde::wire_record!(AbortData { reason: "reason" });
+crate::record_serde::wire_record!(AbortData { originating_message_id: "originatingMessageId" if is_none, reason: "reason" });
 
 /// Session event "tool.user_requested". User-initiated tool invocation request with tool name and arguments
 #[derive(Debug, Clone, Default)]

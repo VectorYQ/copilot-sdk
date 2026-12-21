@@ -1211,6 +1211,15 @@ func (r *UserMessageData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// T is the union interface, so a failed decode returns nil rather than a typed nil pointer.
+func unmarshalSessionUnionVariant[T any](data []byte, target T) (T, error) {
+	if err := json.Unmarshal(data, target); err != nil {
+		var zero T
+		return zero, err
+	}
+	return target, nil
+}
+
 func unmarshalCitationLocation(data []byte) (CitationLocation, error) {
 	if string(data) == "null" {
 		return nil, nil
@@ -1225,23 +1234,11 @@ func unmarshalCitationLocation(data []byte) (CitationLocation, error) {
 
 	switch raw.Type {
 	case CitationLocationTypeBlock:
-		var d CitationLocationBlock
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[CitationLocation](data, &CitationLocationBlock{})
 	case CitationLocationTypeChar:
-		var d CitationLocationChar
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[CitationLocation](data, &CitationLocationChar{})
 	case CitationLocationTypePage:
-		var d CitationLocationPage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[CitationLocation](data, &CitationLocationPage{})
 	default:
 		return &RawCitationLocation{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -1396,48 +1393,24 @@ func unmarshalPersistedBinaryResult(data []byte) (PersistedBinaryResult, error) 
 	switch raw.Type {
 	case PersistedBinaryResultTypeImage:
 		if matchesPersistedBinaryResultBinaryAssetReference(data) {
-			var d BinaryAssetReference
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalSessionUnionVariant[PersistedBinaryResult](data, &BinaryAssetReference{})
 		}
 		if matchesPersistedBinaryResultOmittedBinaryResult(data) {
-			var d OmittedBinaryResult
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalSessionUnionVariant[PersistedBinaryResult](data, &OmittedBinaryResult{})
 		}
 		if matchesPersistedBinaryResultPersistedBinaryImage(data) {
-			var d PersistedBinaryImage
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalSessionUnionVariant[PersistedBinaryResult](data, &PersistedBinaryImage{})
 		}
 		return &RawPersistedBinaryResult{Discriminator: raw.Type, Raw: data}, nil
 	case PersistedBinaryResultTypeResource:
 		if matchesPersistedBinaryResultBinaryAssetReference(data) {
-			var d BinaryAssetReference
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalSessionUnionVariant[PersistedBinaryResult](data, &BinaryAssetReference{})
 		}
 		if matchesPersistedBinaryResultOmittedBinaryResult(data) {
-			var d OmittedBinaryResult
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalSessionUnionVariant[PersistedBinaryResult](data, &OmittedBinaryResult{})
 		}
 		if matchesPersistedBinaryResultPersistedBinaryImage(data) {
-			var d PersistedBinaryImage
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalSessionUnionVariant[PersistedBinaryResult](data, &PersistedBinaryImage{})
 		}
 		return &RawPersistedBinaryResult{Discriminator: raw.Type, Raw: data}, nil
 	default:
@@ -1503,41 +1476,17 @@ func unmarshalToolExecutionCompleteContent(data []byte) (ToolExecutionCompleteCo
 
 	switch raw.Type {
 	case ToolExecutionCompleteContentTypeAudio:
-		var d ToolExecutionCompleteContentAudio
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[ToolExecutionCompleteContent](data, &ToolExecutionCompleteContentAudio{})
 	case ToolExecutionCompleteContentTypeImage:
-		var d ToolExecutionCompleteContentImage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[ToolExecutionCompleteContent](data, &ToolExecutionCompleteContentImage{})
 	case ToolExecutionCompleteContentTypeResource:
-		var d ToolExecutionCompleteContentResource
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[ToolExecutionCompleteContent](data, &ToolExecutionCompleteContentResource{})
 	case ToolExecutionCompleteContentTypeResourceLink:
-		var d ToolExecutionCompleteContentResourceLink
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[ToolExecutionCompleteContent](data, &ToolExecutionCompleteContentResourceLink{})
 	case ToolExecutionCompleteContentTypeShellExit:
-		var d ToolExecutionCompleteContentShellExit
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[ToolExecutionCompleteContent](data, &ToolExecutionCompleteContentShellExit{})
 	case ToolExecutionCompleteContentTypeText:
-		var d ToolExecutionCompleteContentText
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[ToolExecutionCompleteContent](data, &ToolExecutionCompleteContentText{})
 	default:
 		return &RawToolExecutionCompleteContent{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -1754,53 +1703,21 @@ func unmarshalSystemNotification(data []byte) (SystemNotification, error) {
 
 	switch raw.Type {
 	case SystemNotificationTypeAgentCompleted:
-		var d SystemNotificationAgentCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationAgentCompleted{})
 	case SystemNotificationTypeAgentIdle:
-		var d SystemNotificationAgentIdle
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationAgentIdle{})
 	case SystemNotificationTypeInstructionDiscovered:
-		var d SystemNotificationInstructionDiscovered
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationInstructionDiscovered{})
 	case SystemNotificationTypeNewInboxMessage:
-		var d SystemNotificationNewInboxMessage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationNewInboxMessage{})
 	case SystemNotificationTypeShellCompleted:
-		var d SystemNotificationShellCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationShellCompleted{})
 	case SystemNotificationTypeShellDetachedCompleted:
-		var d SystemNotificationShellDetachedCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationShellDetachedCompleted{})
 	case SystemNotificationTypeUnclassified:
-		var d SystemNotificationUnclassified
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationUnclassified{})
 	case SystemNotificationTypeWorkflowCompleted:
-		var d SystemNotificationWorkflowCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotification](data, &SystemNotificationWorkflowCompleted{})
 	default:
 		return &RawSystemNotification{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -1908,17 +1825,9 @@ func unmarshalSystemNotificationWorkflowPauseInfo(data []byte) (SystemNotificati
 
 	switch raw.Type {
 	case SystemNotificationWorkflowPauseInfoTypeCheckpoint:
-		var d SystemNotificationWorkflowPauseInfoCheckpoint
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotificationWorkflowPauseInfo](data, &SystemNotificationWorkflowPauseInfoCheckpoint{})
 	case SystemNotificationWorkflowPauseInfoTypeUser:
-		var d SystemNotificationWorkflowPauseInfoUser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[SystemNotificationWorkflowPauseInfo](data, &SystemNotificationWorkflowPauseInfoUser{})
 	default:
 		return &RawSystemNotificationWorkflowPauseInfo{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -2046,35 +1955,15 @@ func unmarshalAssistedApprovalAssessment(data []byte) (AssistedApprovalAssessmen
 
 	switch raw.Status {
 	case AssistedApprovalAssessmentStatusCompleted:
-		var d AssistedApprovalAssessmentCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[AssistedApprovalAssessment](data, &AssistedApprovalAssessmentCompleted{})
 	case AssistedApprovalAssessmentStatusExcluded:
-		var d AssistedApprovalAssessmentExcluded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[AssistedApprovalAssessment](data, &AssistedApprovalAssessmentExcluded{})
 	case AssistedApprovalAssessmentStatusFailed:
-		var d AssistedApprovalAssessmentFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[AssistedApprovalAssessment](data, &AssistedApprovalAssessmentFailed{})
 	case AssistedApprovalAssessmentStatusNotRun:
-		var d AssistedApprovalAssessmentNotRun
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[AssistedApprovalAssessment](data, &AssistedApprovalAssessmentNotRun{})
 	case AssistedApprovalAssessmentStatusUnavailable:
-		var d AssistedApprovalAssessmentUnavailable
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[AssistedApprovalAssessment](data, &AssistedApprovalAssessmentUnavailable{})
 	default:
 		return &RawAssistedApprovalAssessment{Discriminator: raw.Status, Raw: data}, nil
 	}
@@ -2160,77 +2049,29 @@ func unmarshalPermissionRequest(data []byte) (PermissionRequest, error) {
 
 	switch raw.Kind {
 	case PermissionRequestKindCustomTool:
-		var d PermissionRequestCustomTool
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestCustomTool{})
 	case PermissionRequestKindExtensionEnvAccess:
-		var d PermissionRequestExtensionEnvAccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestExtensionEnvAccess{})
 	case PermissionRequestKindExtensionLaunch:
-		var d PermissionRequestExtensionLaunch
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestExtensionLaunch{})
 	case PermissionRequestKindExtensionManagement:
-		var d PermissionRequestExtensionManagement
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestExtensionManagement{})
 	case PermissionRequestKindHook:
-		var d PermissionRequestHook
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestHook{})
 	case PermissionRequestKindMCP:
-		var d PermissionRequestMCP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestMCP{})
 	case PermissionRequestKindMemory:
-		var d PermissionRequestMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestMemory{})
 	case PermissionRequestKindRead:
-		var d PermissionRequestRead
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestRead{})
 	case PermissionRequestKindShell:
-		var d PermissionRequestShell
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestShell{})
 	case PermissionRequestKindURL:
-		var d PermissionRequestURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestURL{})
 	case PermissionRequestKindWorkflow:
-		var d PermissionRequestWorkflow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestWorkflow{})
 	case PermissionRequestKindWrite:
-		var d PermissionRequestWrite
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionRequest](data, &PermissionRequestWrite{})
 	default:
 		return &RawPermissionRequest{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2488,83 +2329,31 @@ func unmarshalPermissionPromptRequest(data []byte) (PermissionPromptRequest, err
 
 	switch raw.Kind {
 	case PermissionPromptRequestKindCommands:
-		var d PermissionPromptRequestCommands
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestCommands{})
 	case PermissionPromptRequestKindCustomTool:
-		var d PermissionPromptRequestCustomTool
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestCustomTool{})
 	case PermissionPromptRequestKindExtensionEnvAccess:
-		var d PermissionPromptRequestExtensionEnvAccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestExtensionEnvAccess{})
 	case PermissionPromptRequestKindExtensionLaunch:
-		var d PermissionPromptRequestExtensionLaunch
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestExtensionLaunch{})
 	case PermissionPromptRequestKindExtensionManagement:
-		var d PermissionPromptRequestExtensionManagement
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestExtensionManagement{})
 	case PermissionPromptRequestKindHook:
-		var d PermissionPromptRequestHook
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestHook{})
 	case PermissionPromptRequestKindMCP:
-		var d PermissionPromptRequestMCP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestMCP{})
 	case PermissionPromptRequestKindMemory:
-		var d PermissionPromptRequestMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestMemory{})
 	case PermissionPromptRequestKindPath:
-		var d PermissionPromptRequestPath
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestPath{})
 	case PermissionPromptRequestKindRead:
-		var d PermissionPromptRequestRead
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestRead{})
 	case PermissionPromptRequestKindURL:
-		var d PermissionPromptRequestURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestURL{})
 	case PermissionPromptRequestKindWorkflow:
-		var d PermissionPromptRequestWorkflow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestWorkflow{})
 	case PermissionPromptRequestKindWrite:
-		var d PermissionPromptRequestWrite
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionPromptRequest](data, &PermissionPromptRequestWrite{})
 	default:
 		return &RawPermissionPromptRequest{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2796,65 +2585,25 @@ func unmarshalPermissionResult(data []byte) (PermissionResult, error) {
 
 	switch raw.Kind {
 	case PermissionResultKindApproved:
-		var d PermissionApproved
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionApproved{})
 	case PermissionResultKindApprovedForLocation:
-		var d PermissionApprovedForLocation
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionApprovedForLocation{})
 	case PermissionResultKindApprovedForSession:
-		var d PermissionApprovedForSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionApprovedForSession{})
 	case PermissionResultKindApprovedReadOnlyForSession:
-		var d PermissionApprovedReadOnlyForSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionApprovedReadOnlyForSession{})
 	case PermissionResultKindCancelled:
-		var d PermissionCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionCancelled{})
 	case PermissionResultKindDeniedByContentExclusionPolicy:
-		var d PermissionDeniedByContentExclusionPolicy
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionDeniedByContentExclusionPolicy{})
 	case PermissionResultKindDeniedByPermissionRequestHook:
-		var d PermissionDeniedByPermissionRequestHook
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionDeniedByPermissionRequestHook{})
 	case PermissionResultKindDeniedByRules:
-		var d PermissionDeniedByRules
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionDeniedByRules{})
 	case PermissionResultKindDeniedInteractivelyByUser:
-		var d PermissionDeniedInteractivelyByUser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionDeniedInteractivelyByUser{})
 	case PermissionResultKindDeniedNoApprovalRuleAndCouldNotRequestFromUser:
-		var d PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[PermissionResult](data, &PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser{})
 	default:
 		return &RawPermissionResult{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -3065,23 +2814,11 @@ func unmarshalHumanResponseRecordedResponse(data []byte) (HumanResponseRecordedR
 
 	switch raw.ResponseKind {
 	case HumanResponseRecordedResponseResponseKindAskUser:
-		var d HumanResponseRecordedResponseAskUser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[HumanResponseRecordedResponse](data, &HumanResponseRecordedResponseAskUser{})
 	case HumanResponseRecordedResponseResponseKindExitPlanMode:
-		var d HumanResponseRecordedResponseExitPlanMode
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[HumanResponseRecordedResponse](data, &HumanResponseRecordedResponseExitPlanMode{})
 	case HumanResponseRecordedResponseResponseKindUserInput:
-		var d HumanResponseRecordedResponseUserInput
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalSessionUnionVariant[HumanResponseRecordedResponse](data, &HumanResponseRecordedResponseUserInput{})
 	default:
 		return &RawHumanResponseRecordedResponse{Discriminator: raw.ResponseKind, Raw: data}, nil
 	}

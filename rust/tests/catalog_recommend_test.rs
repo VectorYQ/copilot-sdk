@@ -1,8 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
-use copilot_sdk::rpc::{
-    CatalogCapability, CatalogClientContract, CatalogRecommendRequest, CatalogSearchResult,
-};
+use copilot_sdk::rpc::{CatalogClientContract, CatalogRecommendRequest, CatalogSearchResult};
 use copilot_sdk::{Client, Error};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, duplex};
@@ -37,23 +35,6 @@ fn wire_request() -> Value {
         "query": "  Inspect my database\nand save the report.  ",
         "product": "  PostgreSQL  "
     })
-}
-
-#[test]
-fn recommend_request_has_only_required_fields_and_preserves_text() {
-    assert_eq!(serde_json::to_value(request()).unwrap(), wire_request());
-    for field in ["contract", "policySessionId", "query", "product"] {
-        let mut wire = wire_request();
-        wire.as_object_mut().unwrap().remove(field);
-        assert!(
-            serde_json::from_value::<CatalogRecommendRequest>(wire).is_err(),
-            "accepted missing {field}"
-        );
-    }
-    assert_eq!(
-        serde_json::to_value(CatalogCapability::CatalogRecommend).unwrap(),
-        json!("catalog-recommend")
-    );
 }
 
 async fn exchange(response_payload: Value) -> Result<CatalogSearchResult, Error> {
@@ -106,8 +87,8 @@ async fn exchange(response_payload: Value) -> Result<CatalogSearchResult, Error>
 }
 
 #[tokio::test]
-async fn recommend_returns_the_existing_catalog_result() {
-    let wire = json!({
+async fn recommend_preserves_typed_catalog_results() {
+    let succeeded = json!({
         "kind": "succeeded",
         "candidates": [],
         "negotiated": {
@@ -121,19 +102,13 @@ async fn recommend_returns_the_existing_catalog_result() {
         "searchId": "recommendation-search",
         "truncated": false
     });
-    let result = exchange(json!({"result": wire})).await.unwrap();
-    assert!(matches!(result, CatalogSearchResult::Succeeded(_)));
-    assert_eq!(serde_json::to_value(result).unwrap(), wire);
-}
-
-#[tokio::test]
-async fn recommend_preserves_typed_refusals() {
-    let wire = json!({
+    let refusal = json!({
         "kind": "authentication-required",
         "reason": "credential-rejected",
         "message": "Sign in required"
     });
-    let result = exchange(json!({"result": wire})).await.unwrap();
-    assert!(!matches!(result, CatalogSearchResult::Succeeded(_)));
-    assert_eq!(serde_json::to_value(result).unwrap(), wire);
+    for wire in [succeeded, refusal] {
+        let result = exchange(json!({"result": wire})).await.unwrap();
+        assert_eq!(serde_json::to_value(result).unwrap(), wire);
+    }
 }

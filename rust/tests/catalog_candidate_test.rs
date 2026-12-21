@@ -58,7 +58,7 @@ fn search_result_wire() -> Value {
 }
 
 #[test]
-fn unknown_null_and_missing_candidate_kinds_are_rejected() {
+fn candidate_discriminators_are_enforced() {
     for kind in [Some(json!("future-kind")), Some(Value::Null), None] {
         let mut wire = search_result_wire()["candidates"][0].clone();
         if let Some(kind) = kind {
@@ -71,12 +71,8 @@ fn unknown_null_and_missing_candidate_kinds_are_rejected() {
             "unexpectedly accepted candidate {wire}"
         );
     }
-}
-
-#[test]
-fn typed_mcp_candidate_rejects_an_ai_skill_discriminator() {
-    let wire = search_result_wire()["candidates"][1].clone();
-    assert!(serde_json::from_value::<CatalogMcpServerCandidate>(wire).is_err());
+    let ai_skill = search_result_wire()["candidates"][1].clone();
+    assert!(serde_json::from_value::<CatalogMcpServerCandidate>(ai_skill).is_err());
 }
 
 #[test]

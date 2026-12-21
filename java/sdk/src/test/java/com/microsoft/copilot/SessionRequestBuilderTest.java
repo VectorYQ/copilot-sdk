@@ -1337,6 +1337,40 @@ public class SessionRequestBuilderTest {
 
     @Test
     @AllowCopilotExperimental
+    void autopilotParkingIsOptInAndIndependentOfPermissionRequests() {
+        var mapper = JsonRpcClient.getObjectMapper();
+        var options = new SessionPermissionOptions();
+        assertFalse(mapper.valueToTree(options).has("parkOnAutopilotBlock"));
+        options.setParkOnAutopilotBlock(true);
+        assertTrue(mapper.valueToTree(options).path("parkOnAutopilotBlock").booleanValue());
+
+        for (var mode : CopilotClientMode.values()) {
+            for (boolean enabled : List.of(false, true)) {
+                for (boolean handler : List.of(false, true)) {
+                    var permissions = new SessionPermissionOptions().setParkOnAutopilotBlock(enabled)
+                            .setOnRequest(handler ? PermissionHandler.APPROVE_ALL : null);
+                    var create = new CreateSessionOptions().setPermissions(permissions).clone();
+                    var resume = new ResumeSessionOptions().setPermissions(permissions).clone();
+                    var expected = enabled
+                            ? Map.of("request", handler, "parkOnAutopilotBlock", true)
+                            : Map.of("request", handler);
+                    assertEquals(mapper.valueToTree(expected),
+                            mapper.valueToTree(SessionRequestBuilder.buildCreateRequest(create, "s1", mode))
+                                    .path("permissions"));
+                    assertEquals(mapper.valueToTree(expected),
+                            mapper.valueToTree(SessionRequestBuilder.buildResumeRequest("s1", resume, mode))
+                                    .path("permissions"));
+                }
+            }
+            assertFalse(mapper.valueToTree(SessionRequestBuilder.buildCreateRequest(null, "s1", mode))
+                    .path("permissions").has("parkOnAutopilotBlock"));
+            assertFalse(mapper.valueToTree(SessionRequestBuilder.buildResumeRequest("s1", null, mode))
+                    .path("permissions").has("parkOnAutopilotBlock"));
+        }
+    }
+
+    @Test
+    @AllowCopilotExperimental
     void permissionModeIsMappedAndSerializedForCreateAndResume() throws Exception {
         var mapper = JsonRpcClient.getObjectMapper();
         for (var mode : PermissionMode.values()) {

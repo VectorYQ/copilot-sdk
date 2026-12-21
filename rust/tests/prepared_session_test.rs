@@ -684,6 +684,53 @@ async fn expect_closed(events: &mut EventSubscription) {
     }
 }
 
+#[tokio::test]
+async fn autopilot_parking_is_opt_in_per_attachment_and_does_not_enable_requests() {
+    use copilot_sdk::handler::DenyAllHandler;
+    use copilot_sdk::types::SessionPermissionOptions;
+
+    let handler = SessionPermissionOptions::new().with_on_request(Arc::new(DenyAllHandler));
+    let enabled = handler.clone().with_park_on_autopilot_block(true);
+    let disabled = enabled.clone().with_park_on_autopilot_block(false);
+    let alone = SessionPermissionOptions::new().with_park_on_autopilot_block(true);
+    let parked = json!({"request": true, "parkOnAutopilotBlock": true});
+    let ordinary = json!({"request": true});
+    let no_requests = json!({"request": false, "parkOnAutopilotBlock": true});
+
+    for (create, expected_create, resume, expected_resume) in [
+        (&enabled, &parked, &handler, &ordinary),
+        (&handler, &ordinary, &enabled, &parked),
+        (&disabled, &ordinary, &alone, &no_requests),
+        (&alone, &no_requests, &disabled, &ordinary),
+    ] {
+        let (client, mut server) = make_client();
+        let id = SessionId::new("autopilot-parking");
+        let create = CreateSessionOptions::default()
+            .with_session_id(id.clone())
+            .with_permissions(|_| create.clone());
+        let resume = ResumeSessionOptions::new(id.clone()).with_permissions(|_| resume.clone());
+        for (method, prepared, expected) in [
+            (
+                "session.create",
+                client.prepare_session(create),
+                expected_create,
+            ),
+            (
+                "session.resume",
+                client.prepare_resume_session(resume),
+                expected_resume,
+            ),
+        ] {
+            let start = tokio::spawn(prepared.unwrap().start());
+            let request = server.read_request().await;
+            assert_eq!(request["method"], method);
+            assert_eq!(&request["params"]["permissions"], expected, "{method}");
+            server.respond(&request, create_result(id.as_str())).await;
+            timeout(TIMEOUT, start).await.unwrap().unwrap().unwrap();
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 1 + 4. Loss-free startup events on create
 // ---------------------------------------------------------------------------
@@ -828,6 +875,118 @@ async fn cli_prepared_resume_preserves_cli_policy_and_early_events() {
     let session = timeout(TIMEOUT, start).await.unwrap().unwrap().unwrap();
     expect_startup_burst(&mut events).await;
     drop(session);
+}
+
+#[cfg(all(feature = "local-runtime", copilot_cli_host))]
+#[tokio::test]
+async fn local_attachment_observes_startup_without_changing_owner_options() {
+    for observe_prompt_events in [false, true] {
+        let (client, mut server) = make_client();
+        let session_id = SessionId::new("passive-local-attachment");
+        let prepared = copilot_sdk::cli_host::prepare_local_attachment(
+            &client,
+            session_id.clone(),
+            observe_prompt_events,
+        );
+        let mut events = prepared.subscribe();
+        let start = tokio::spawn(prepared.start());
+        let request = server.read_request().await;
+        let mut expected = json!({
+            "sessionId": session_id,
+            "suppressResumeEvent": true,
+            "events": { "streaming": true },
+            "permissions": { "request": false },
+            "interaction": {
+                "requestUserInput": false,
+                "requestExitPlanMode": false,
+                "requestAutoModeSwitch": false,
+                "requestElicitation": false,
+            },
+        });
+        if observe_prompt_events {
+            expected["observePromptEvents"] = json!(true);
+        }
+        assert_eq!(request["method"], "session.resume");
+        assert_eq!(request["params"], expected);
+        server
+            .send_event(session_id.as_str(), "startup-idle", "session.idle", true)
+            .await;
+        server
+            .respond(&request, json!({ "sessionId": session_id }))
+            .await;
+
+        // The peer does not service option updates. An update would stall startup.
+        let session = timeout(TIMEOUT, start).await.unwrap().unwrap().unwrap();
+        let event = timeout(TIMEOUT, events.recv()).await.unwrap().unwrap();
+        assert_eq!(event.id, "startup-idle");
+        let callback = json!({
+            "jsonrpc": "2.0",
+            "id": 733,
+            "method": "exitPlanMode.request",
+            "params": {"sessionId": session_id},
+        });
+        write_framed(&mut server.write, &serde_json::to_vec(&callback).unwrap()).await;
+        let reply = server.read_request().await;
+        assert_eq!(reply["id"], callback["id"]);
+        assert_eq!(reply["error"]["code"], -32601, "{reply}");
+        drop(session);
+    }
+}
+
+#[cfg(all(feature = "local-runtime", copilot_cli_host))]
+#[tokio::test]
+async fn local_attachment_rejects_an_unverified_target_before_resume() {
+    use copilot_sdk::{SDK_PROTOCOL_VERSION, TcpRuntimeOptions, cli_host};
+
+    for (response, expected) in [
+        (
+            json!({"result": {"ok": false, "protocolVersion": SDK_PROTOCOL_VERSION}}),
+            "'connect' rejected",
+        ),
+        (
+            json!({"result": {"ok": true, "protocolVersion": SDK_PROTOCOL_VERSION - 1}}),
+            "incompatible SDK protocol version",
+        ),
+        (
+            json!({"error": {"code": -32601, "message": "connect is not supported"}}),
+            "connect is not supported",
+        ),
+    ] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let client = cli_host::connect_local_attachment(TcpRuntimeOptions {
+            host: address.ip().to_string(),
+            port: address.port(),
+            connection_token: Some("local-attachment-test".to_owned()),
+        });
+        let peer = async {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let request = read_framed(&mut socket).await;
+            assert_eq!(request["method"], "connect");
+            assert_eq!(
+                request["params"],
+                json!({ "token": "local-attachment-test" })
+            );
+            let mut response = response;
+            response["jsonrpc"] = json!("2.0");
+            response["id"] = request["id"].clone();
+            write_framed(&mut socket, &serde_json::to_vec(&response).unwrap()).await;
+            // Hold the peer open until the client rejects the handshake.
+            socket
+        };
+        let error = timeout(TIMEOUT, async {
+            tokio::pin!(client);
+            let _socket = tokio::select! {
+                biased;
+                socket = peer => socket,
+                result = &mut client => panic!("TCP startup ended before the handshake: {result:?}"),
+            };
+            client.await.unwrap_err()
+        })
+        .await
+        .expect("SDK startup must reject the handshake without a fallback request");
+        assert!(error.to_string().contains(expected), "{error}");
+    }
 }
 
 // ---------------------------------------------------------------------------

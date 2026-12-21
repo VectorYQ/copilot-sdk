@@ -2007,6 +2007,18 @@ type ResumeWorkingDirectoryTrust string
 // ResumeWorkingDirectoryTrustSession trusts the directory for this live session only.
 const ResumeWorkingDirectoryTrustSession ResumeWorkingDirectoryTrust = "session"
 
+// TrustedRootScope selects the lifetime of an explicit trusted-root grant.
+type TrustedRootScope string
+
+// TrustedRootScopeSession trusts the root for this live session only.
+const TrustedRootScopeSession TrustedRootScope = "session"
+
+// TrustedRoot is one explicit local directory root trusted by the session owner.
+type TrustedRoot struct {
+	Path  string           `json:"path"`
+	Scope TrustedRootScope `json:"scope"`
+}
+
 // SkillProvider supplies session-scoped skills from the SDK host.
 //
 // Experimental: this API may change or be removed in future SDK or CLI
@@ -2093,6 +2105,7 @@ type sessionOptions struct {
 	// TrustWorkingDirectory trusts the working directory for this session
 	// ("session") or persistently for the user ("user"). Empty leaves trust unchanged.
 	TrustWorkingDirectory WorkingDirectoryTrust
+	TrustedRoots          []TrustedRoot
 	// SkipEmbeddingRetrieval, when non-nil, controls embedding-based retrieval
 	// for this session. Use in multitenant deployments to prevent cross-session
 	// information leakage through the shared embedding cache.
@@ -2492,6 +2505,8 @@ type sessionOptions struct {
 	// RequireRepositoryTrust requires repository trust before loading extensions
 	// authorized by repository configuration.
 	RequireRepositoryTrust *bool
+	// DisabledExtensions lists source-qualified extension IDs disabled for this session only.
+	DisabledExtensions []string
 	// CanvasHandler receives inbound canvas.open / canvas.close / canvas.action.invoke
 	// requests for this session. The SDK does not maintain a per-canvas registry;
 	// the handler must dispatch on CanvasProviderOpenRequest.CanvasID itself.
@@ -2542,7 +2557,8 @@ type sessionOptions struct {
 	// Session.PermissionModeResult reports whether it was applied and the
 	// authoritative mode. Empty keeps the default mode. Not supported for cloud
 	// sessions.
-	PermissionMode rpc.PermissionMode
+	PermissionMode       rpc.PermissionMode
+	ParkOnAutopilotBlock bool
 	// ManagedSettings supplies host-injected enterprise managed settings for
 	// the session. Unlike EnableManagedSettings (which asks the runtime to
 	// self-fetch account/org and device policy), this provides the managed
@@ -3057,6 +3073,7 @@ type SessionUI struct {
 // ResumeSessionOptions configures options when resuming a session
 type resumeOptions struct {
 	TrustWorkingDirectory ResumeWorkingDirectoryTrust
+	TrustedRoots          []TrustedRoot
 	// OnPermissionRequestWithEnvelope overrides the other permission decision
 	// handlers when non-nil, preserving the complete permission envelope.
 	OnPermissionRequestWithEnvelope PermissionHandlerWithEnvelopeFunc
@@ -3489,6 +3506,8 @@ type resumeOptions struct {
 	// RequireRepositoryTrust requires repository trust before loading extensions
 	// authorized by repository configuration.
 	RequireRepositoryTrust *bool
+	// DisabledExtensions lists source-qualified extension IDs disabled for this session only.
+	DisabledExtensions []string
 	// CanvasHandler receives inbound canvas.* requests for this session. See CreateSessionOptions.Canvases.Handler.
 	CanvasHandler CanvasHandler `json:"-"`
 	// ExtensionInfo identifies the stable extension providing this session's canvases.
@@ -3525,7 +3544,8 @@ type resumeOptions struct {
 	// policy), continued work runs under the mode the session's
 	// PermissionModeResult reports. See CreateSessionOptions.Permissions.Mode. Empty
 	// keeps the restored mode.
-	PermissionMode rpc.PermissionMode
+	PermissionMode       rpc.PermissionMode
+	ParkOnAutopilotBlock bool
 	// ManagedSettings re-injects host-provided managed settings on resume. See
 	// CreateSessionOptions.Policy.ManagedSettings. It must be re-supplied on resume: it
 	// replaces the prior injected layer, and omitting it clears that layer so
@@ -4084,6 +4104,7 @@ type createSessionRequest struct {
 	ExtensionSources                       *ExtensionSources              `json:"extensionSources,omitempty"`
 	ExtensionPaths                         []string                       `json:"extensionPaths,omitzero"`
 	TrustWorkingDirectory                  string                         `json:"trustWorkingDirectory,omitempty"`
+	TrustedRoots                           []TrustedRoot                  `json:"trustedRoots,omitzero"`
 	SkipEmbeddingRetrieval                 *bool                          `json:"skipEmbeddingRetrieval,omitempty"`
 	EmbeddingCacheStorage                  *string                        `json:"embeddingCacheStorage,omitempty"`
 	OrganizationCustomInstructions         *string                        `json:"organizationCustomInstructions,omitempty"`
@@ -4124,6 +4145,7 @@ type createSessionRequest struct {
 	RequestExtensions                      *bool                          `json:"requestExtensions,omitempty"`
 	ExtensionSDKPath                       *string                        `json:"extensionSdkPath,omitempty"`
 	RequireRepositoryTrust                 *bool                          `json:"requireRepositoryTrust,omitempty"`
+	DisabledExtensions                     *[]string                      `json:"disabledExtensions,omitempty"`
 	ExtensionInfo                          *ExtensionInfo                 `json:"extensionInfo,omitempty"`
 	CanvasProvider                         *CanvasProviderIdentity        `json:"canvasProvider,omitempty"`
 	ExpAssignments                         *CopilotExpAssignmentResponse  `json:"expAssignments,omitempty"`
@@ -4133,6 +4155,7 @@ type createSessionRequest struct {
 	EnforceManagedModelDefaults            *bool                          `json:"enforceManagedModelDefaults,omitempty"`
 	InteractiveUser                        *bool                          `json:"interactiveUser,omitempty"`
 	PermissionMode                         rpc.PermissionMode             `json:"permissionMode,omitempty"`
+	ParkOnAutopilotBlock                   bool                           `json:"parkOnAutopilotBlock,omitempty"`
 	ManagedSettings                        *ManagedSettings               `json:"managedSettings,omitempty"`
 	Traceparent                            string                         `json:"traceparent,omitempty"`
 	Tracestate                             string                         `json:"tracestate,omitempty"`
@@ -4156,6 +4179,7 @@ type createSessionResponse struct {
 // resumeSessionRequest is the request for session.resume
 type resumeSessionRequest struct {
 	TrustWorkingDirectory                  string                         `json:"trustWorkingDirectory,omitempty"`
+	TrustedRoots                           []TrustedRoot                  `json:"trustedRoots,omitzero"`
 	AllowMultipleToolCalls                 *bool                          `json:"allowMultipleToolCalls,omitempty"`
 	SessionID                              string                         `json:"sessionId"`
 	ClientName                             string                         `json:"clientName,omitempty"`
@@ -4255,6 +4279,7 @@ type resumeSessionRequest struct {
 	RequestExtensions                      *bool                          `json:"requestExtensions,omitempty"`
 	ExtensionSDKPath                       *string                        `json:"extensionSdkPath,omitempty"`
 	RequireRepositoryTrust                 *bool                          `json:"requireRepositoryTrust,omitempty"`
+	DisabledExtensions                     *[]string                      `json:"disabledExtensions,omitempty"`
 	ExtensionInfo                          *ExtensionInfo                 `json:"extensionInfo,omitempty"`
 	CanvasProvider                         *CanvasProviderIdentity        `json:"canvasProvider,omitempty"`
 	ExpAssignments                         *CopilotExpAssignmentResponse  `json:"expAssignments,omitempty"`
@@ -4264,6 +4289,7 @@ type resumeSessionRequest struct {
 	EnforceManagedModelDefaults            *bool                          `json:"enforceManagedModelDefaults,omitempty"`
 	InteractiveUser                        *bool                          `json:"interactiveUser,omitempty"`
 	PermissionMode                         rpc.PermissionMode             `json:"permissionMode,omitempty"`
+	ParkOnAutopilotBlock                   bool                           `json:"parkOnAutopilotBlock,omitempty"`
 	ManagedSettings                        *ManagedSettings               `json:"managedSettings,omitempty"`
 	Traceparent                            string                         `json:"traceparent,omitempty"`
 	Tracestate                             string                         `json:"tracestate,omitempty"`

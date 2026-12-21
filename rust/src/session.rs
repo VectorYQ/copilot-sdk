@@ -101,6 +101,7 @@ fn validate_event_buffer_capacity(capacity: Option<usize>) -> Result<(), Error> 
 /// are derived from these fields.
 #[derive(Clone)]
 pub(crate) struct SessionHandlers {
+    observe_only: bool,
     pub permission: Option<Arc<dyn PermissionHandler>>,
     pub managed_settings_enabled: bool,
     pub elicitation: Option<Arc<dyn ElicitationHandler>>,
@@ -127,6 +128,7 @@ impl SessionHandlers {
             &mut runtime.tool_handlers,
         )));
         Self {
+            observe_only: false,
             permission,
             managed_settings_enabled,
             elicitation: runtime.elicitation_handler.take(),
@@ -2377,11 +2379,15 @@ impl Session {
         message: &str,
         opts: Option<crate::types::LogOptions>,
     ) -> Result<(), Error> {
+        use crate::generated::api_types::SessionLogLevel;
+        use crate::types::LogLevel;
+
         let opts = opts.unwrap_or_default();
-        let level = match opts.level {
-            Some(level) => Some(serde_json::from_value(serde_json::to_value(level)?)?),
-            None => None,
-        };
+        let level = opts.level.map(|level| match level {
+            LogLevel::Info => SessionLogLevel::Info,
+            LogLevel::Warning => SessionLogLevel::Warning,
+            LogLevel::Error => SessionLogLevel::Error,
+        });
         let request = LogRequest {
             message: message.to_string(),
             level,
@@ -2833,6 +2839,21 @@ impl Client {
         ))
     }
 
+    #[cfg(all(feature = "local-runtime", copilot_cli_host))]
+    pub(crate) fn prepare_local_attachment(
+        &self,
+        session_id: SessionId,
+        observe_prompt_events: bool,
+    ) -> PreparedSession {
+        PreparedSession::new(
+            self.clone(),
+            PreparedKind::LocalAttachment {
+                session_id,
+                observe_prompt_events,
+            },
+        )
+    }
+
     /// Create a new session on the CLI.
     ///
     /// Sends `session.create`, registers the session on the router,
@@ -2916,8 +2937,19 @@ impl Client {
                 Box::pin(self.start_prepared_create(*config, event_tx, shutdown, None, None))
             }
             PreparedKind::Resume(config) => {
-                Box::pin(self.start_prepared_resume(*config, event_tx, shutdown, None))
+                Box::pin(self.start_prepared_resume(*config, event_tx, shutdown, None, None))
             }
+            #[cfg(all(feature = "local-runtime", copilot_cli_host))]
+            PreparedKind::LocalAttachment {
+                session_id,
+                observe_prompt_events,
+            } => Box::pin(self.start_prepared_resume(
+                ResumeSessionOptions::new(session_id),
+                event_tx,
+                shutdown,
+                None,
+                Some(observe_prompt_events),
+            )),
             #[cfg(feature = "local-runtime")]
             PreparedKind::CliCreate {
                 config,
@@ -2931,9 +2963,13 @@ impl Client {
                 handoff,
             )),
             #[cfg(feature = "local-runtime")]
-            PreparedKind::CliResume { config, options } => {
-                Box::pin(self.start_prepared_resume(*config, event_tx, shutdown, Some(options)))
-            }
+            PreparedKind::CliResume { config, options } => Box::pin(self.start_prepared_resume(
+                *config,
+                event_tx,
+                shutdown,
+                Some(options),
+                None,
+            )),
         }
     }
 
@@ -3362,6 +3398,7 @@ impl Client {
         event_tx: crate::event_queue::EventSender,
         shutdown: CancellationToken,
         mut cli_options: Option<Value>,
+        observe_prompt_events: Option<bool>,
     ) -> Result<Session, Error> {
         let total_start = Instant::now();
         let mode = self.inner.mode;
@@ -3446,13 +3483,14 @@ impl Client {
         let (mut wire, mut runtime) = config.into_wire()?;
         wire.github.telemetry_forwarding = self.inner.on_github_telemetry.is_some().then_some(true);
 
-        let handlers = SessionHandlers::take_from(
+        let mut handlers = SessionHandlers::take_from(
             &mut runtime,
             has_managed_settings(
                 wire.github.fetch_managed_settings,
                 wire.policy.managed_settings.as_ref(),
             ),
         );
+        handlers.observe_only = observe_prompt_events.is_some();
         let tool_handlers = handlers.tools.clone();
         let session_creation = handlers.session_creation.clone();
         let hooks = runtime.hooks_handler.take();
@@ -3474,7 +3512,27 @@ impl Client {
         let has_mcp_auth_handler = handlers.mcp_auth.is_some();
         self.validate_session_fs_provider(session_fs_provider.as_deref())?;
 
-        let mut params = serde_json::to_value(&wire)?;
+        let mut params = if let Some(observe_prompt_events) = observe_prompt_events {
+            // A passive observer must not apply the SDK's session defaults to its owner.
+            let mut params = serde_json::json!({
+                "sessionId": &session_id,
+                "suppressResumeEvent": true,
+                "events": { "streaming": true },
+                "permissions": { "request": false },
+                "interaction": {
+                    "requestUserInput": false,
+                    "requestExitPlanMode": false,
+                    "requestAutoModeSwitch": false,
+                    "requestElicitation": false,
+                },
+            });
+            if observe_prompt_events {
+                params["observePromptEvents"] = Value::Bool(true);
+            }
+            params
+        } else {
+            serde_json::to_value(&wire)?
+        };
         if let Some(options) = &cli_options {
             merge_cli_session_options(&mut params, options["options"].clone())?;
             if options["resume"] == false {
@@ -3488,8 +3546,9 @@ impl Client {
 
         let capabilities = Arc::new(parking_lot::RwLock::new(SessionCapabilityState::default()));
         let setup_start = Instant::now();
+        // The passive attachment consumes raw events and does not drain a typed backlog.
         // Active prepared subscribers already retain every startup event.
-        let resume_bootstrap = (event_tx.receiver_count() == 0)
+        let resume_bootstrap = (observe_prompt_events.is_none() && event_tx.receiver_count() == 0)
             .then(|| crate::subscription::ResumeBootstrap::new(&event_tx));
         let initialization = Some(
             acquire_session_initialization(
@@ -3657,14 +3716,19 @@ impl Client {
             github_token_registration: ParkingLotMutex::new(github_token_registration),
             registration_token,
         };
-        let patch = build_mode_post_create_patch(
-            mode,
-            opt_skip_custom_instructions,
-            opt_custom_agents_local_only,
-            opt_coauthor_enabled,
-            opt_manage_schedule_enabled,
-            opt_included_builtin_skills,
-        );
+        let patch = observe_prompt_events
+            .is_none()
+            .then(|| {
+                build_mode_post_create_patch(
+                    mode,
+                    opt_skip_custom_instructions,
+                    opt_custom_agents_local_only,
+                    opt_coauthor_enabled,
+                    opt_manage_schedule_enabled,
+                    opt_included_builtin_skills,
+                )
+            })
+            .flatten();
         finish_session_setup(session, registration, patch, initialization).await
     }
 
@@ -3755,6 +3819,11 @@ pub struct PreparedSession {
 enum PreparedKind {
     Create(Box<CreateSessionOptions>),
     Resume(Box<ResumeSessionOptions>),
+    #[cfg(all(feature = "local-runtime", copilot_cli_host))]
+    LocalAttachment {
+        session_id: SessionId,
+        observe_prompt_events: bool,
+    },
     #[cfg(feature = "local-runtime")]
     CliCreate {
         config: Box<CreateSessionOptions>,
@@ -4312,6 +4381,20 @@ fn spawn_event_loop(
                             requests_open = false;
                             continue;
                         }
+                        if handlers.observe_only {
+                            let message = format!(
+                                "LocalRpcSession: server-to-client request '{}' is not supported",
+                                request.method
+                            );
+                            let _ = send_error_response(
+                                &client,
+                                request.id,
+                                error_codes::METHOD_NOT_FOUND,
+                                &message,
+                            )
+                            .await;
+                            continue;
+                        }
                         // Clone the Arc-backed dispatch context into the task so
                         // the spawned `handle_request` future is `'static`. All
                         // clones are cheap (Arc refcount bumps / small maps).
@@ -4588,8 +4671,8 @@ async fn handle_notification(
         "Session::handle_notification dispatch"
     );
 
-    // Another client already answered this request; see `RoutedEvent::settled`.
-    if settled {
+    // The owner handles requests for observers. A settled request also needs no reply.
+    if handlers.observe_only || settled {
         return;
     }
 
@@ -5000,7 +5083,7 @@ async fn handle_notification(
                 // the form's field order and drops keys it does not model.
                 requested_schema: elicitation_data
                     .requested_schema
-                    .and(event.data.get("requestedSchema").cloned()),
+                    .and_then(|_| event.data.get("requestedSchema").cloned()),
                 mode: elicitation_data.mode.map(|m| match m {
                     crate::generated::session_events::ElicitationRequestedMode::Form => {
                         crate::types::ElicitationMode::Form

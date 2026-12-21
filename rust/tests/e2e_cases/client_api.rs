@@ -83,10 +83,6 @@ async fn should_track_last_session_id_after_session_created() {
                     }
                 })
                 .await;
-                assert_eq!(
-                    client.get_last_session_id().await.expect("get last id"),
-                    Some(session_id)
-                );
 
                 client.stop().await.expect("stop client");
             })

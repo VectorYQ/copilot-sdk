@@ -378,37 +378,25 @@ fn every_escape_class_body() -> String {
 
 #[tokio::test(flavor = "multi_thread")]
 #[parallel]
-async fn an_escaped_json_body_reaches_the_handler_byte_for_byte() {
-    let mut peer = Peer::start().await;
-    let body = every_escape_class_body();
-
-    peer.start_request("escaped", 10).await;
-    peer.chunk(
-        11,
-        json!({"requestId": "escaped", "data": body, "end": true}),
-    )
-    .await;
-
-    let captured = peer.captured().await;
-    assert_eq!(captured.body, body.as_bytes());
-    let wire = peer.finish_response(&[10, 11]).await;
-    assert_wire(&wire, "escaped", &[10, 11]);
-    peer.stop().await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-#[parallel]
-async fn an_empty_body_reaches_the_handler_empty() {
+async fn single_chunk_bodies_reach_the_handler_byte_for_byte() {
     let mut peer = Peer::start().await;
 
-    peer.start_request("empty", 20).await;
-    peer.chunk(21, json!({"requestId": "empty", "data": "", "end": true}))
+    for (request_id, body, ids) in [
+        ("escaped", every_escape_class_body(), [10, 11]),
+        ("empty", String::new(), [20, 21]),
+    ] {
+        peer.start_request(request_id, ids[0]).await;
+        peer.chunk(
+            ids[1],
+            json!({"requestId": request_id, "data": body, "end": true}),
+        )
         .await;
 
-    let captured = peer.captured().await;
-    assert_eq!(captured.body, Vec::<u8>::new());
-    let wire = peer.finish_response(&[20, 21]).await;
-    assert_wire(&wire, "empty", &[20, 21]);
+        let captured = peer.captured().await;
+        assert_eq!(captured.body, body.as_bytes(), "{request_id}");
+        let wire = peer.finish_response(&ids).await;
+        assert_wire(&wire, request_id, &ids);
+    }
     peer.stop().await;
 }
 

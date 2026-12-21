@@ -169,6 +169,8 @@ def _sdk_profile(profile, features):
         "--check-cfg=cfg(test,docsrs,has_bundled_cli,has_extracted_cli,sdk_compiled_protocol,copilot_cli_host)",
         "--check-cfg=cfg(feature,values(%s))" % ",".join(['"%s"' % feature for feature in _FEATURES]),
     ]
+    if profile == "lean-local-runtime":
+        flags.append("--cfg=copilot_cli_host")
     build_deps = all_crate_deps(build = True)
     if "runtime" in features:
         build_deps += crate_deps(["ureq"]) + _platform_deps(
@@ -292,7 +294,7 @@ def _sdk_profile(profile, features):
                 "CARGO_MANIFEST_DIR": "src/sdk/rust",
             }, **(fixture_env if needs_fixtures else {})),
             rustc_cpu = 2 if test == "lib" else 0,
-            rustc_flags = flags + (["--cfg=copilot_cli_host"] if private_host_test else []),
+            rustc_flags = flags,
             tags = ["manual"],
             deps = ([":" + name] if test != "lib" else [":" + name + "_build_script"]) + all_crate_deps(normal = True, normal_dev = True),
         )
@@ -308,6 +310,7 @@ def _sdk_profile(profile, features):
                 crate_root = source,
                 edition = "2024",
                 proc_macro_deps = all_crate_deps(proc_macro = True, proc_macro_dev = True),
+                rustc_flags = flags,
                 tags = ["manual"],
                 deps = [":" + name] + all_crate_deps(normal = True, normal_dev = True),
             )

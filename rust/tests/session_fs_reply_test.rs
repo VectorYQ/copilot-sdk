@@ -472,9 +472,11 @@ async fn dropping_the_client_releases_an_unopened_provider_callback() {
     drop(server);
 }
 
+/// Every escape class, and a sqlite row's `HashMap` keys, go out as the published path's
+/// `Value` wrote them (keys sorted).
 #[tokio::test(flavor = "multi_thread")]
 #[parallel]
-async fn a_read_file_reply_is_written_as_published_for_every_escape_class() {
+async fn provider_replies_are_written_as_published() {
     let content = "quote \" backslash \\ newline \n return \r tab \t backspace \u{8} \
                    formfeed \u{c} controls \u{1}\u{1f} del \u{7f} utf-8 \u{e9}\u{4e2d}\u{1f600}"
         .to_string();
@@ -482,12 +484,6 @@ async fn a_read_file_reply_is_written_as_published_for_every_escape_class() {
     let (_session, mut server) = start(provider).await;
     let result = read_file(&mut server, 7, "/file.txt").await;
     assert_eq!(result, json!({"content": content}));
-}
-
-#[tokio::test(flavor = "multi_thread")]
-#[parallel]
-async fn write_file_stat_and_readdir_replies_are_written_as_published() {
-    let (_session, mut server) = start(FixedProvider::with_file("/file.txt", String::new())).await;
     let written = reply_to(
         &mut server,
         9,
@@ -513,14 +509,6 @@ async fn write_file_stat_and_readdir_replies_are_written_as_published() {
     )
     .await;
     assert_eq!(listing["entries"][1]["name"], "src");
-}
-
-/// A sqlite row is a `HashMap`: its keys must still go out sorted, as the
-/// published path's `Value` wrote them.
-#[tokio::test(flavor = "multi_thread")]
-#[parallel]
-async fn a_sqlite_reply_writes_its_row_keys_sorted() {
-    let (_session, mut server) = start(FixedProvider::with_file("/file.txt", String::new())).await;
     let result = reply_to(
         &mut server,
         12,
@@ -533,7 +521,6 @@ async fn a_sqlite_reply_writes_its_row_keys_sorted() {
         json!({"alpha": "a", "beta": [true, 2.5], "mid": null, "zeta": 1})
     );
 }
-
 /// A sqlite cell is whatever value the app's provider returns, so a reply can
 /// nest deeper than the CLI reads: 127 levels of arrays and objects, counting
 /// the response object. The response, `result`, `rows` and the row take 4, so

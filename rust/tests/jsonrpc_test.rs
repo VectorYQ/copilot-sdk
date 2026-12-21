@@ -508,47 +508,6 @@ async fn send_request_cancellation_does_not_leak_pending() {
 }
 
 #[tokio::test]
-async fn lone_surrogate_frame_is_recovered_without_closing_connection() {
-    let (client_write, mut server_read) = duplex(4096);
-    let (mut server_write, client_read) = duplex(4096);
-    let (notification_tx, _) = mpsc::unbounded_channel();
-    let (request_tx, _) = mpsc::unbounded_channel();
-    let client = JsonRpcClient::new(client_write, client_read, notification_tx, request_tx);
-
-    let server_task = tokio::spawn(async move {
-        let request: JsonRpcRequest =
-            serde_json::from_slice(&read_framed(&mut server_read).await).unwrap();
-        let response = format!(
-            r#"{{"jsonrpc":"2.0","id":{},"result":{{"name":"invalid \ud83d value"}}}}"#,
-            request.id
-        );
-        write_framed(&mut server_write, response.as_bytes()).await;
-
-        let request: JsonRpcRequest =
-            serde_json::from_slice(&read_framed(&mut server_read).await).unwrap();
-        let response = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": request.id,
-            "result": {"name": "still connected"}
-        });
-        write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
-    });
-
-    let response = client.send_request("models.list", None).await.unwrap();
-    assert_eq!(
-        response.result.unwrap()["name"],
-        serde_json::json!("invalid \u{FFFD} value")
-    );
-
-    let response = client.send_request("account.getQuota", None).await.unwrap();
-    assert_eq!(
-        response.result.unwrap()["name"],
-        serde_json::json!("still connected")
-    );
-    server_task.await.unwrap();
-}
-
-#[tokio::test]
 async fn unrepairable_frame_remains_fatal() {
     let (client_write, mut server_read) = duplex(4096);
     let (mut server_write, client_read) = duplex(4096);

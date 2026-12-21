@@ -13,6 +13,7 @@ public class SessionPermissionOptions {
     private PermissionHandler onRequest;
     private SandboxConfig sandbox;
     private PermissionMode mode;
+    private boolean parkOnAutopilotBlock;
 
     /**
      * Gets the permission request handler.
@@ -89,6 +90,32 @@ public class SessionPermissionOptions {
         this.mode = mode;
         return this;
     }
+
+    /**
+     * @return whether this attachment opts into Assisted Autopilot permission
+     *         parking
+     */
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    @CopilotExperimental
+    public boolean isParkOnAutopilotBlock() {
+        return parkOnAutopilotBlock;
+    }
+
+    /**
+     * Lets local Assisted Autopilot park an eligible blocked root action for human
+     * review. Requires a permission handler and a host that can suspend and resume
+     * pending work. Defaults to false on each create and owner resume.
+     *
+     * @param enabled
+     *            whether to opt in for this attachment
+     * @return this config for method chaining
+     */
+    @CopilotExperimental
+    public SessionPermissionOptions setParkOnAutopilotBlock(boolean enabled) {
+        this.parkOnAutopilotBlock = enabled;
+        return this;
+    }
+
     /**
      * Copies the group, retaining callback identity and copying mutable
      * collections.
@@ -101,6 +128,7 @@ public class SessionPermissionOptions {
         copy.onRequest = this.onRequest;
         copy.sandbox = this.sandbox;
         copy.mode = this.mode;
+        copy.parkOnAutopilotBlock = this.parkOnAutopilotBlock;
         return copy;
     }
 

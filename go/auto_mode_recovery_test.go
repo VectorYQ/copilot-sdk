@@ -97,6 +97,25 @@ func resumeAutoModeRecoverySession(ctx context.Context, client *Client, sessionI
 	return client.ResumeSession(ctx, sessionID, &options)
 }
 
+func recoverySessionFS() *SessionFSConfig {
+	return &SessionFSConfig{
+		InitialWorkingDirectory: "/workspace",
+		SessionStatePath:        "/sessions",
+		Conventions:             rpc.SessionFSSetProviderConventionsPosix,
+	}
+}
+
+func sessionOperationQueued(client *Client) bool {
+	client.sessionOperationsMux.Lock()
+	defer client.sessionOperationsMux.Unlock()
+	for _, operation := range client.sessionOperations {
+		if operation.users == 2 {
+			return true
+		}
+	}
+	return false
+}
+
 func mockSessionPrefixLookup(t *testing.T, server *jsonrpc2.Client, canonicalID string) {
 	t.Helper()
 	server.SetRequestHandler("sessions.findByPrefix", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -1529,12 +1548,7 @@ func TestResumePrefixLookupCancellationReleasesCanonicalAdmission(t *testing.T) 
 		createErrors <- err
 	}()
 	for {
-		client.sessionOperationsMux.Lock()
-		queued := false
-		for _, operation := range client.sessionOperations {
-			queued = queued || operation.users == 2
-		}
-		client.sessionOperationsMux.Unlock()
+		queued := sessionOperationQueued(client)
 		if queued {
 			break
 		}
@@ -1625,12 +1639,7 @@ func TestAutoModeRecoveryAbbreviatedResumeFencesCanonicalInitialization(t *testi
 		reused <- err
 	}()
 	for {
-		client.sessionOperationsMux.Lock()
-		queued := false
-		for _, operation := range client.sessionOperations {
-			queued = queued || operation.users == 2
-		}
-		client.sessionOperationsMux.Unlock()
+		queued := sessionOperationQueued(client)
 		if queued {
 			break
 		}
@@ -1744,12 +1753,7 @@ func TestAutoModeRecoveryInFlightAliasCannotBeDetached(t *testing.T) {
 			secondAccepted := false
 		waitForSecond:
 			for {
-				client.sessionOperationsMux.Lock()
-				queued := false
-				for _, operation := range client.sessionOperations {
-					queued = queued || operation.users == 2
-				}
-				client.sessionOperationsMux.Unlock()
+				queued := sessionOperationQueued(client)
 				select {
 				case <-secondEntered:
 					secondAccepted = true
@@ -2404,11 +2408,7 @@ func TestSessionFSCallbackRejectsSameIDInitialization(t *testing.T) {
 	for _, action := range []string{"create", "resume", "delete"} {
 		t.Run(action, func(t *testing.T) {
 			client, server, _ := autoModeRecoveryClient(t, nil)
-			client.options.SessionFS = &SessionFSConfig{
-				InitialWorkingDirectory: "/workspace",
-				SessionStatePath:        "/sessions",
-				Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-			}
+			client.options.SessionFS = recoverySessionFS()
 			nested := make(chan error, 1)
 			config := &CreateSessionOptions{SessionID: "reentry"}
 			config.State.CreateSessionFSProvider = func(*Session) SessionFSProvider {
@@ -2451,11 +2451,7 @@ func TestSessionFSCallbackRejectsSameIDInitialization(t *testing.T) {
 
 func TestSessionFSCallbackAdmissionIsScopedAndCounted(t *testing.T) {
 	client, server, _ := autoModeRecoveryClient(t, nil)
-	client.options.SessionFS = &SessionFSConfig{
-		InitialWorkingDirectory: "/workspace",
-		SessionStatePath:        "/sessions",
-		Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-	}
+	client.options.SessionFS = recoverySessionFS()
 	entered := make(chan struct{}, 2)
 	release := make(chan struct{})
 	defer close(release)
@@ -2544,11 +2540,7 @@ func TestSessionFSCallbackAdmissionIsScopedAndCounted(t *testing.T) {
 
 func TestCanonicalSessionFSCallbackRejectsWaitOnItsAliasPermit(t *testing.T) {
 	client, server, _ := autoModeRecoveryClient(t, nil)
-	client.options.SessionFS = &SessionFSConfig{
-		InitialWorkingDirectory: "/workspace",
-		SessionStatePath:        "/sessions",
-		Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-	}
+	client.options.SessionFS = recoverySessionFS()
 	const canonicalID = "abcdef12-3456-4789-abcd-0123456789ab"
 	mockSessionPrefixLookup(t, server, canonicalID)
 	server.SetRequestHandler("session.resume", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -2593,11 +2585,7 @@ func TestSessionFSFactoryRejectsSameIDDeletion(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			client, server, _ := autoModeRecoveryClient(t, nil)
-			client.options.SessionFS = &SessionFSConfig{
-				InitialWorkingDirectory: "/workspace",
-				SessionStatePath:        "/sessions",
-				Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-			}
+			client.options.SessionFS = recoverySessionFS()
 			if failSetup {
 				client.options.SessionFS.Capabilities = &SessionFSCapabilities{Binary: true}
 			}
@@ -2662,11 +2650,7 @@ func TestSessionFSFactoryRejectsSameIDDeletion(t *testing.T) {
 
 func TestSessionFSInitializationStillSerializesOutsideCallbacks(t *testing.T) {
 	client, server, _ := autoModeRecoveryClient(t, nil)
-	client.options.SessionFS = &SessionFSConfig{
-		InitialWorkingDirectory: "/workspace",
-		SessionStatePath:        "/sessions",
-		Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-	}
+	client.options.SessionFS = recoverySessionFS()
 	entered := make(chan struct{}, 2)
 	release := make(chan struct{})
 	defer close(release)

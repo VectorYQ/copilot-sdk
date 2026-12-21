@@ -41,7 +41,10 @@ declarations. */
     @JsonProperty("delegatedUserMessages") Boolean delegatedUserMessages,
     /** Whether this local session accepts typed `authorityGrants` in
 `session.permissions.configure`. */
-    @JsonProperty("authorityGrants") Boolean authorityGrants
+    @JsonProperty("authorityGrants") Boolean authorityGrants,
+    /** Whether this local session's `authorityGrants` accepts the `attest`-only
+`open_canvas` grant matcher. */
+    @JsonProperty("authorityGrantsOpenCanvas") Boolean authorityGrantsOpenCanvas
 ) {
 
     /**
@@ -71,6 +74,7 @@ declarations. */
         private Boolean boundTargets;
         private Boolean delegatedUserMessages;
         private Boolean authorityGrants;
+        private Boolean authorityGrantsOpenCanvas;
 
         /**
          * Sets the {@code assistedApproval} property.
@@ -145,6 +149,18 @@ declarations. */
         }
 
         /**
+         * Sets the {@code authorityGrantsOpenCanvas} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder authorityGrantsOpenCanvas(Boolean value) {
+            this.authorityGrantsOpenCanvas = value;
+            return this;
+        }
+
+        /**
          * Builds a record after checking required property presence.
          * @return a new record
          * @throws IllegalStateException if a required property is missing
@@ -153,7 +169,7 @@ declarations. */
         public SessionPermissionsGetCapabilitiesResult build() {
             if (assistedApproval == null) throw new IllegalStateException("Missing required property: assistedApproval");
             if (bypassPermissions == null) throw new IllegalStateException("Missing required property: bypassPermissions");
-            return new SessionPermissionsGetCapabilitiesResult(assistedApproval, bypassPermissions, hostPolicyPreCheck, boundTargets, delegatedUserMessages, authorityGrants);
+            return new SessionPermissionsGetCapabilitiesResult(assistedApproval, bypassPermissions, hostPolicyPreCheck, boundTargets, delegatedUserMessages, authorityGrants, authorityGrantsOpenCanvas);
         }
     }
 }

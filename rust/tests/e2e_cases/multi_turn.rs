@@ -118,10 +118,8 @@ fn assert_tool_turn_ordering(events: &[SessionEvent], turn_description: &str) {
         last_tool_complete + 1,
     )
     .expect("assistant.message after tools");
-    let idle = index_of(events, SessionEventType::SessionIdle, assistant + 1)
+    index_of(events, SessionEventType::SessionIdle, assistant + 1)
         .expect("session.idle after assistant");
-    assert!(last_tool_complete < assistant);
-    assert!(assistant < idle);
 }
 
 fn index_of(

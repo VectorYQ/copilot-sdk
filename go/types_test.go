@@ -9,6 +9,19 @@ import (
 	"github.com/microsoft/copilot-sdk/go/v2/rpc"
 )
 
+func wireObject(t *testing.T, value any) map[string]any {
+	t.Helper()
+	data, err := json.Marshal(value)
+	if err != nil {
+		t.Fatalf("failed to marshal %T: %v", value, err)
+	}
+	var decoded map[string]any
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatalf("failed to unmarshal %T: %v", value, err)
+	}
+	return decoded
+}
+
 func TestPersistedLocalModelOptionsPreserveOpaqueNumbers(t *testing.T) {
 	provider := `{"name":"local","type":"winml","baseUrl":"model.gguf","localModel":{"device":"gpu","seed":9007199254740993,"future":[null,true,-9007199254740995,1.234567890123456789]}}`
 	model := `{"id":"model","provider":"local","autoLocal":{"source":"azureml","revision":9007199254740993,"future":[null,true,-9007199254740995,1.234567890123456789]},"metadata":{"autoLocal":{"source":"azureml","revision":9007199254740993},"future":[null,true,-9007199254740995,1.234567890123456789]}}`
@@ -103,15 +116,7 @@ func TestMCPHTTPServerConfig_JSONIncludesOAuthConfiguration(t *testing.T) {
 		OAuthGrantType:    &grantType,
 	}
 
-	data, err := json.Marshal(config)
-	if err != nil {
-		t.Fatalf("failed to marshal MCP HTTP server config: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal MCP HTTP server config: %v", err)
-	}
+	decoded := wireObject(t, config)
 
 	if decoded["type"] != "http" {
 		t.Errorf("expected type 'http', got %v", decoded["type"])
@@ -179,15 +184,7 @@ func TestSessionSendRequest_JSONIncludesRequestHeaders(t *testing.T) {
 		RequestHeaders: map[string]string{"Authorization": "Bearer turn-token"},
 	}
 
-	data, err := json.Marshal(req)
-	if err != nil {
-		t.Fatalf("failed to marshal session send request: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal session send request: %v", err)
-	}
+	decoded := wireObject(t, req)
 
 	if decoded["prompt"] != "hello" {
 		t.Fatalf("expected prompt to round-trip, got %v", decoded["prompt"])
@@ -213,15 +210,7 @@ func TestProviderConfig_JSONIncludesAllFields(t *testing.T) {
 		MaxOutputTokens: 4096,
 	}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal ProviderConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal ProviderConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	if decoded["baseUrl"] != "https://example.com/provider" {
 		t.Errorf("expected baseUrl to round-trip, got %v", decoded["baseUrl"])
@@ -253,15 +242,7 @@ func TestProviderConfig_JSONIncludesAllFields(t *testing.T) {
 func TestProviderConfig_JSONOmitsUnsetTokenFields(t *testing.T) {
 	cfg := ProviderConfig{BaseURL: "https://example.com/provider"}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal ProviderConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal ProviderConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	for _, field := range []string{"modelId", "wireModel", "modelProvider", "maxPromptTokens", "maxOutputTokens", "headers"} {
 		if _, present := decoded[field]; present {
@@ -314,15 +295,7 @@ func TestNamedProviderConfig_JSONIncludesModelProvider(t *testing.T) {
 		ModelProvider: "ollama",
 	}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal NamedProviderConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal NamedProviderConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	if decoded["modelProvider"] != "ollama" {
 		t.Errorf("expected modelProvider 'ollama', got %v", decoded["modelProvider"])
@@ -336,15 +309,7 @@ func TestCustomAgentConfig_JSONIncludesModel(t *testing.T) {
 		Model:  "claude-haiku-4.5",
 	}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal CustomAgentConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal CustomAgentConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	if decoded["model"] != "claude-haiku-4.5" {
 		t.Errorf("expected model 'claude-haiku-4.5', got %v", decoded["model"])
@@ -361,15 +326,7 @@ func TestCustomAgentConfig_JSONIncludesReasoningEffort(t *testing.T) {
 		ReasoningEffort: "high",
 	}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal CustomAgentConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal CustomAgentConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	if decoded["reasoningEffort"] != "high" {
 		t.Errorf("expected reasoningEffort 'high', got %v", decoded["reasoningEffort"])
@@ -383,15 +340,7 @@ func TestCustomAgentConfig_JSONIncludesEmptyTools(t *testing.T) {
 		Tools:  []string{},
 	}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal CustomAgentConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal CustomAgentConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	rawTools, present := decoded["tools"]
 	if !present {
@@ -412,15 +361,7 @@ func TestCustomAgentConfig_JSONOmitsNilTools(t *testing.T) {
 		Prompt: "You are an agent with default tools.",
 	}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal CustomAgentConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal CustomAgentConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	if _, present := decoded["tools"]; present {
 		t.Errorf("expected tools to be omitted for nil slice, got %v", decoded["tools"])
@@ -434,15 +375,7 @@ func TestToolResult_JSONIncludesToolReferences(t *testing.T) {
 		ToolReferences:   []string{"get_weather", "check_status"},
 	}
 
-	data, err := json.Marshal(result)
-	if err != nil {
-		t.Fatalf("failed to marshal ToolResult: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal ToolResult: %v", err)
-	}
+	decoded := wireObject(t, result)
 
 	rawRefs, present := decoded["toolReferences"]
 	if !present {
@@ -463,15 +396,7 @@ func TestToolResult_JSONOmitsNilToolReferences(t *testing.T) {
 		ResultType:       "success",
 	}
 
-	data, err := json.Marshal(result)
-	if err != nil {
-		t.Fatalf("failed to marshal ToolResult: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal ToolResult: %v", err)
-	}
+	decoded := wireObject(t, result)
 
 	if _, present := decoded["toolReferences"]; present {
 		t.Errorf("expected toolReferences to be omitted for nil slice, got %v", decoded["toolReferences"])
@@ -484,15 +409,7 @@ func TestCustomAgentConfig_JSONOmitsModelWhenEmpty(t *testing.T) {
 		Prompt: "You are an agent without a model.",
 	}
 
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatalf("failed to marshal CustomAgentConfig: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal CustomAgentConfig: %v", err)
-	}
+	decoded := wireObject(t, cfg)
 
 	if _, present := decoded["model"]; present {
 		t.Errorf("expected model to be omitted when empty, got %v", decoded["model"])
@@ -508,15 +425,7 @@ func TestTool_JSONIncludesEmptyParameters(t *testing.T) {
 		Parameters: map[string]any{},
 	}
 
-	data, err := json.Marshal(tool)
-	if err != nil {
-		t.Fatalf("failed to marshal Tool: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal Tool: %v", err)
-	}
+	decoded := wireObject(t, tool)
 
 	rawParameters, present := decoded["parameters"]
 	if !present {
@@ -534,15 +443,7 @@ func TestTool_JSONIncludesEmptyParameters(t *testing.T) {
 func TestTool_JSONOmitsNilParameters(t *testing.T) {
 	tool := Tool{Name: "no_parameters"}
 
-	data, err := json.Marshal(tool)
-	if err != nil {
-		t.Fatalf("failed to marshal Tool: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal Tool: %v", err)
-	}
+	decoded := wireObject(t, tool)
 
 	if _, present := decoded["parameters"]; present {
 		t.Errorf("expected parameters to be omitted for nil map, got %v", decoded["parameters"])
@@ -557,15 +458,7 @@ func TestCanvasDeclaration_JSONIncludesEmptyInputSchema(t *testing.T) {
 		InputSchema: map[string]any{},
 	}
 
-	data, err := json.Marshal(canvas)
-	if err != nil {
-		t.Fatalf("failed to marshal CanvasDeclaration: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal CanvasDeclaration: %v", err)
-	}
+	decoded := wireObject(t, canvas)
 
 	rawInputSchema, present := decoded["inputSchema"]
 	if !present {
@@ -587,15 +480,7 @@ func TestCanvasDeclaration_JSONOmitsNilInputSchema(t *testing.T) {
 		Description: "Does not declare input.",
 	}
 
-	data, err := json.Marshal(canvas)
-	if err != nil {
-		t.Fatalf("failed to marshal CanvasDeclaration: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal CanvasDeclaration: %v", err)
-	}
+	decoded := wireObject(t, canvas)
 
 	if _, present := decoded["inputSchema"]; present {
 		t.Errorf("expected inputSchema to be omitted for nil map, got %v", decoded["inputSchema"])
@@ -608,15 +493,7 @@ func TestElicitationResult_JSONIncludesEmptyContent(t *testing.T) {
 		Content: map[string]any{},
 	}
 
-	data, err := json.Marshal(result)
-	if err != nil {
-		t.Fatalf("failed to marshal ElicitationResult: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal ElicitationResult: %v", err)
-	}
+	decoded := wireObject(t, result)
 
 	rawContent, present := decoded["content"]
 	if !present {
@@ -634,15 +511,7 @@ func TestElicitationResult_JSONIncludesEmptyContent(t *testing.T) {
 func TestElicitationResult_JSONOmitsNilContent(t *testing.T) {
 	result := ElicitationResult{Action: ElicitationActionCancel}
 
-	data, err := json.Marshal(result)
-	if err != nil {
-		t.Fatalf("failed to marshal ElicitationResult: %v", err)
-	}
-
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("failed to unmarshal ElicitationResult: %v", err)
-	}
+	decoded := wireObject(t, result)
 
 	if _, present := decoded["content"]; present {
 		t.Errorf("expected content to be omitted for nil map, got %v", decoded["content"])

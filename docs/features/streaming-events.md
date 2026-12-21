@@ -918,6 +918,7 @@ The current turn was aborted.
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
 | `reason` | `"user_initiated" \| "remote_command" \| "user_abort" \| "autopilot_credit_limit"` | ✅ | Why the turn was aborted |
+| `originatingMessageId` | `string` | | ID of the cancelled submission, when known. Session-wide aborts and older runtimes can omit it. |
 
 ### `user.message`
 

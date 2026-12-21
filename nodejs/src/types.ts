@@ -28,7 +28,7 @@ import type {
     UserInputImageAttachmentConstraints,
 } from "./generated/session-events.js";
 import type { CopilotSession } from "./session.js";
-import type { JsonValue } from "./workflow.js";
+import type { JsonValue, WorkflowAgentOptions } from "./workflow.js";
 import type {
     AgentMarkdownJsonValue,
     ExtensionLaunchProviderHandler as GeneratedExtensionLaunchProvider,
@@ -1189,6 +1189,40 @@ export interface InternalExecArgvResult {
 /** @internal */
 export interface InternalShellContext {
     execArgv(request: InternalExecArgvRequest): Promise<InternalExecArgvResult>;
+}
+
+/** @internal */
+export interface InternalShellRunOptions {
+    /** Seconds the command may run in total, including any wait after the shell tool's own. */
+    readonly timeoutSeconds: number;
+    /** Shown with the permission request. */
+    readonly description?: string;
+    readonly label?: string;
+    readonly workingDirectory?: string;
+    readonly sandbox?: Readonly<Exclude<WorkflowAgentOptions["sandbox"], boolean | undefined>>;
+    readonly signal?: AbortSignal;
+}
+
+/** @internal */
+export type InternalShellRunResult =
+    | { readonly outcome: "completed"; readonly exitCode: number; readonly output: string }
+    | { readonly outcome: "timedOut"; readonly output: string }
+    | { readonly outcome: "denied" | "failed"; readonly reason: string };
+
+/**
+ * A workflow's shell. `run` executes one exact command line in a sandboxed
+ * workflow child through its shell tool, so the session's permission decision
+ * applies, without a model turn. It requires AUTOIMPROVE and host-attested
+ * developer admission, and always runs sandboxed: writes stay in the working
+ * directory unless the sandbox options keep temp storage or developer-tool
+ * caches, and network follows the session unless `network` is "none".
+ * Like `agent`, the result of a command that ran to its exit, whatever its
+ * exit code, is memoized for the workflow run; a denied, failed or timed-out
+ * command runs again when retried.
+ * @internal
+ */
+export interface InternalWorkflowShellContext extends InternalShellContext {
+    run(command: string, options: InternalShellRunOptions): Promise<InternalShellRunResult>;
 }
 
 /**
@@ -2854,6 +2888,17 @@ export type ContextTier = "default" | "long_context";
  */
 export type WorkingDirectoryTrust = "session" | "user";
 
+/** Scope of an explicit trusted-root grant. */
+export type TrustedRootScope = "session";
+
+/** One explicit local directory root trusted by the session owner. */
+export interface TrustedRoot {
+    /** Absolute path to an existing local directory. */
+    path: string;
+    /** Lifetime of this trust grant. */
+    scope: TrustedRootScope;
+}
+
 /** Parsed parameters from an MCP server's WWW-Authenticate response. */
 export interface McpAuthWwwAuthenticateParams {
     /** Parsed resource_metadata URL used for protected-resource metadata discovery, if present. */
@@ -4419,11 +4464,21 @@ export interface SessionExtensionOptions {
      * configuration, including direct project extensions and repository-enabled
      * plugin extensions. Omission uses legacy launch approval on create and cold
      * resume, but preserves the loaded value on warm resume; re-supply it after a
-     * runtime restart. Grant trust on create with
+     * runtime restart. Grant trust on create with `filesystem.trustedRoots` or
      * `filesystem.trustWorkingDirectory`, or mid-session through folder-trust RPCs
      * followed by `extensions.reconcile()`.
      */
     requireRepositoryTrust?: boolean;
+    /**
+     * Source-qualified extension IDs (for example, `user:my-ext`) disabled for this
+     * session only, without modifying persisted user settings or saved launch
+     * approvals. Composes restrictively (union) with persisted global
+     * `extensions.disabledExtensions` and enterprise managed policy. Not persisted;
+     * re-supply on cold resume. Omission on warm resume preserves the loaded
+     * session's per-session overrides; an explicit empty array clears only this
+     * session's overrides.
+     */
+    disabledExtensions?: readonly string[];
     /**
      * Stable extension identity for canvas providers on this connection. When
      * set, the runtime uses `${source}:${name}` as the agent-facing extension
@@ -4680,6 +4735,26 @@ export type SessionGitHubOptions = {
 
 /** Directory access and tracking changes to project files; not session-state storage. */
 export interface SessionFilesystemOptions {
+    /**
+     * Declares session-scoped trust for explicit absolute local directory roots.
+     * Each root covers itself and physical descendants, but not ancestors or siblings.
+     * Warm omission preserves loaded roots and the same set is accepted, but a changed
+     * set is rejected. Re-supply the current set on cold resume. While loaded, the
+     * current working directory can gain session trust and any root can gain persistent
+     * user trust through folder-trust RPCs. Callers must then use each feature's
+     * supported reconciliation operation. Selecting a new repository settings root,
+     * or otherwise changing session-scoped roots, requires a cold resume.
+     *
+     * Trusted roots communicate authority only. They do not add discovery roots or grant
+     * filesystem access, sandbox bypass, tool permissions, environment variables, or secrets.
+     * They do not independently add MCP discovery roots. MCP uses the session's
+     * authoritative workspace root; when `trustWorkingDirectory` is also supplied,
+     * MCP remains anchored to that working directory.
+     * Rejections carry JSON-RPC error data with code `session_filesystem_trust_rejected`,
+     * a machine-readable `reason`, the failing `option`, and `path` or `entryIndex`
+     * when applicable.
+     */
+    trustedRoots?: TrustedRoot[];
     /**
      * Opt in to capturing file changes for session rewind and cumulative session
      * diff. On create, capture starts with the first turn. On resume, this can

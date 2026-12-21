@@ -9,6 +9,7 @@ import type {
     CanvasProviderOpenRequest,
     CanvasProviderOpenResult,
 } from "./generated/rpc.js";
+import type { JoinedSession } from "./extension.js";
 import type { CopilotSession } from "./session.js";
 
 export type {
@@ -33,6 +34,8 @@ export type {
  * and may change or be removed in future SDK or CLI releases.
  */
 export type CanvasCallbackSession = CopilotSession & {
+    readonly fetch?: JoinedSession["fetch"];
+    readonly sandbox?: JoinedSession["sandbox"];
     /** @deprecated Use `ctx.workingDirectory` instead. */
     readonly workingDirectory?: string;
 };

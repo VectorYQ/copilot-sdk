@@ -10603,13 +10603,13 @@ export interface AssistantUsageData {
    */
   outputTtftMs?: number;
   /**
-   * Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted outside the adaptive TTL experiment.
+   * Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted when the policy does not choose the call's TTL.
    *
    * @internal
    */
   promptCacheCreditsBucket?: string;
   /**
-   * Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted outside the adaptive TTL experiment.
+   * Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted when the policy does not choose the call's TTL.
    *
    * @internal
    */
@@ -11396,6 +11396,10 @@ export interface AbortEvent {
  * Turn abort information including the reason for termination
  */
 export interface AbortData {
+  /**
+   * The originating message ID when the runtime can identify the submission being cancelled. Session-wide aborts and older runtimes may omit it.
+   */
+  originatingMessageId?: string;
   /**
    * Finite reason code describing why the current turn was aborted
    */

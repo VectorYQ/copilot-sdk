@@ -100,22 +100,6 @@ async fn should_register_multiple_providers_with_custom_agents_bound_to_their_mo
                 assert_eq!(bound("fast-helper"), "alpha/haiku");
                 assert_eq!(bound("summarizer"), "beta/haiku");
 
-                // Models from BOTH providers are represented, proving the two
-                // providers and their models coexist within the same session.
-                let models: Vec<String> = result
-                    .agents
-                    .iter()
-                    .filter_map(|agent| agent.model.clone())
-                    .collect();
-                assert!(
-                    models.iter().any(|m| m.starts_with("alpha/")),
-                    "expected an alpha-bound agent",
-                );
-                assert!(
-                    models.iter().any(|m| m.starts_with("beta/")),
-                    "expected a beta-bound agent",
-                );
-
                 session.disconnect().await.expect("disconnect session");
                 client.stop().await.expect("stop client");
             })

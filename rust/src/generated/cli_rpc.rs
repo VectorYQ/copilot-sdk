@@ -95,6 +95,13 @@ impl<'a> ClientRpc<'a> {
         }
     }
 
+    /// `remote.*` sub-namespace.
+    pub fn remote(&self) -> ClientRpcRemote<'a> {
+        ClientRpcRemote {
+            client: self.client,
+        }
+    }
+
     /// `session.*` sub-namespace.
     pub fn session(&self) -> ClientRpcSession<'a> {
         ClientRpcSession {
@@ -1178,6 +1185,35 @@ impl<'a> ClientRpcModels<'a> {
             .await
     }
 
+    /// Resolves the default model from the calling host's settings, without the managed model of any session.
+    ///
+    /// Wire method: `models.resolveDefault`.
+    ///
+    /// # Parameters
+    ///
+    /// * `params` - Host inputs for resolving the default model without retaining an agent's selection.
+    ///
+    /// # Returns
+    ///
+    /// Default selection facts. Resolution does not change the session or persisted settings.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub async fn resolve_default(
+        &self,
+        params: ModelResolveDefaultRequest,
+    ) -> Result<ModelResolveDefaultResult, Error> {
+        let wire_params = serde_json::to_value(params)?;
+        self.client
+            .call_typed(rpc_methods::MODELS_RESOLVEDEFAULT, Some(wire_params))
+            .await
+    }
+
     /// Reads Auto picker availability from the controller's local session snapshot.
     ///
     /// Wire method: `models.hostAutoAvailability`.
@@ -1278,6 +1314,46 @@ impl<'a> ClientRpcProvidersSource<'a> {
         let wire_params = serde_json::to_value(params)?;
         self.client
             .call_typed(rpc_methods::PROVIDERSSOURCE_ADDMODEL, Some(wire_params))
+            .await
+    }
+}
+
+/// `remote.*` RPCs.
+#[derive(Clone, Copy)]
+pub struct ClientRpcRemote<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ClientRpcRemote<'a> {
+    /// Reads the Mission Control task URL that this host registered for a session, or null without a registration.
+    ///
+    /// Wire method: `remote.getRegisteredFrontendUrl`.
+    ///
+    /// # Parameters
+    ///
+    /// * `params` - Reads the task link this host registered for a session it does not own.
+    ///
+    /// # Returns
+    ///
+    /// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
+    ///
+    /// <div class="warning">
+    ///
+    /// **Experimental.** This API is part of an experimental wire-protocol surface
+    /// and may change or be removed in future SDK or CLI releases. Pin both the
+    /// SDK and CLI versions if your code depends on it.
+    ///
+    /// </div>
+    pub async fn get_registered_frontend_url(
+        &self,
+        params: RemoteGetRegisteredFrontendUrlRequest,
+    ) -> Result<RemoteGetFrontendUrlResult, Error> {
+        let wire_params = serde_json::to_value(params)?;
+        self.client
+            .call_typed(
+                rpc_methods::REMOTE_GETREGISTEREDFRONTENDURL,
+                Some(wire_params),
+            )
             .await
     }
 }

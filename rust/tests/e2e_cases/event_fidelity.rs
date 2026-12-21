@@ -53,75 +53,13 @@ async fn should_include_valid_fields_on_all_events() {
                     .expect("assistant.message");
                 assert!(!assistant.message_id.is_empty());
                 assert!(!assistant.content.is_empty());
-
-                session.disconnect().await.expect("disconnect session");
-                client.stop().await.expect("stop client");
-            })
-        },
-    )
-    .await;
-}
-
-#[tokio::test]
-async fn should_emit_assistant_usage_event_after_model_call() {
-    super::support::with_shared_e2e_context(
-        &E2E,
-        "event_fidelity",
-        "should_emit_assistant_usage_event_after_model_call",
-        |ctx| {
-            Box::pin(async move {
-                ctx.set_default_copilot_user();
-                let client = ctx.start_client().await;
-                let session = client
-                    .create_session(ctx.approve_all_session_config())
-                    .await
-                    .expect("create session");
-                let events = session.subscribe();
-
-                session
-                    .send_and_wait("What is 5+5? Reply with just the number.")
-                    .await
-                    .expect("send");
-
-                let observed = collect_until_idle(events).await;
-                let usage = observed
+                let assistant_usage = observed
                     .iter()
                     .rev()
                     .find(|event| event.parsed_type() == SessionEventType::AssistantUsage)
                     .and_then(|event| event.typed_data::<AssistantUsageData>())
                     .expect("assistant.usage");
-                assert!(!usage.model.is_empty());
-
-                session.disconnect().await.expect("disconnect session");
-                client.stop().await.expect("stop client");
-            })
-        },
-    )
-    .await;
-}
-
-#[tokio::test]
-async fn should_emit_session_usage_info_event_after_model_call() {
-    super::support::with_shared_e2e_context(
-        &E2E,
-        "event_fidelity",
-        "should_emit_session_usage_info_event_after_model_call",
-        |ctx| {
-            Box::pin(async move {
-                ctx.set_default_copilot_user();
-                let client = ctx.start_client().await;
-                let session = client
-                    .create_session(ctx.approve_all_session_config())
-                    .await
-                    .expect("create session");
-                let events = session.subscribe();
-
-                session
-                    .send_and_wait("What is 5+5? Reply with just the number.")
-                    .await
-                    .expect("send");
-
-                let observed = collect_until_idle(events).await;
+                assert!(!assistant_usage.model.is_empty());
                 let usage = observed
                     .iter()
                     .rev()
@@ -443,4 +381,4 @@ impl ToolHandler for SequencedBlockingTool {
     }
 }
 static E2E: super::support::SharedE2eGroup =
-    super::support::SharedE2eGroup::standard("event_fidelity", 5);
+    super::support::SharedE2eGroup::standard("event_fidelity", 3);

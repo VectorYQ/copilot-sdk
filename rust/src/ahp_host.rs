@@ -1212,7 +1212,7 @@ impl Client {
                         .ok_or_else(|| handoff_error("AHP owner connection is closed"))?;
                     let client = Client::from_inner(inner);
                     let params: HostValidateAuthenticationRequest = serde_json::from_value(params)?;
-                    let request_id = params.request_id.to_string();
+                    let request_id = params.request_id.into_inner();
                     let sessions = client.host_sessions()?;
                     let attempt = Arc::new(AuthenticationAttempt {
                         host_id: params.host_id.clone(),
@@ -1359,7 +1359,7 @@ impl Client {
         let work = tokio::spawn(async move {
             let result = std::panic::AssertUnwindSafe(async {
                 let authentication: AhpSessionAuthentication =
-                    serde_json::from_value(params.authentication.clone().ok_or_else(|| {
+                    serde_json::from_value(params.authentication.ok_or_else(|| {
                         handoff_error("AHP session handoff authentication is required")
                     })?)?;
                 if resume {

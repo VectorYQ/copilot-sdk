@@ -16,6 +16,15 @@ import (
 	"reflect"
 )
 
+// T is the union interface, so a failed decode returns nil rather than a typed nil pointer.
+func unmarshalRpcUnionVariant[T any](data []byte, target T) (T, error) {
+	if err := json.Unmarshal(data, target); err != nil {
+		var zero T
+		return zero, err
+	}
+	return target, nil
+}
+
 func unmarshalAccountAuthenticateBeginRequest(data []byte) (AccountAuthenticateBeginRequest, error) {
 	if string(data) == "null" {
 		return nil, nil
@@ -30,35 +39,15 @@ func unmarshalAccountAuthenticateBeginRequest(data []byte) (AccountAuthenticateB
 
 	switch raw.Kind {
 	case AccountAuthenticateBeginRequestKindEntra:
-		var d AccountAuthenticateBeginRequestEntra
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateBeginRequest](data, &AccountAuthenticateBeginRequestEntra{})
 	case AccountAuthenticateBeginRequestKindEntraEmu:
-		var d AccountAuthenticateBeginRequestEntraEmu
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateBeginRequest](data, &AccountAuthenticateBeginRequestEntraEmu{})
 	case AccountAuthenticateBeginRequestKindGitHub:
-		var d AccountAuthenticateBeginRequestGitHub
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateBeginRequest](data, &AccountAuthenticateBeginRequestGitHub{})
 	case AccountAuthenticateBeginRequestKindGitHubEnterpriseCloud:
-		var d AccountAuthenticateBeginRequestGitHubEnterpriseCloud
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateBeginRequest](data, &AccountAuthenticateBeginRequestGitHubEnterpriseCloud{})
 	case AccountAuthenticateBeginRequestKindMicrosoft365Copilot:
-		var d AccountAuthenticateBeginRequestMicrosoft365Copilot
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateBeginRequest](data, &AccountAuthenticateBeginRequestMicrosoft365Copilot{})
 	default:
 		return &RawAccountAuthenticateBeginRequestData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -144,35 +133,15 @@ func unmarshalAccountAuthenticateStep(data []byte) (AccountAuthenticateStep, err
 
 	switch raw.Kind {
 	case AccountAuthenticateStepKindCompleted:
-		var d AccountAuthenticateStepCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateStep](data, &AccountAuthenticateStepCompleted{})
 	case AccountAuthenticateStepKindDeviceCode:
-		var d AccountAuthenticateStepDeviceCode
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateStep](data, &AccountAuthenticateStepDeviceCode{})
 	case AccountAuthenticateStepKindFailed:
-		var d AccountAuthenticateStepFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateStep](data, &AccountAuthenticateStepFailed{})
 	case AccountAuthenticateStepKindOpenURL:
-		var d AccountAuthenticateStepOpenURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateStep](data, &AccountAuthenticateStepOpenURL{})
 	case AccountAuthenticateStepKindPlaintextConsentRequired:
-		var d AccountAuthenticateStepPlaintextConsentRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountAuthenticateStep](data, &AccountAuthenticateStepPlaintextConsentRequired{})
 	default:
 		return &RawAccountAuthenticateStepData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -258,71 +227,27 @@ func unmarshalAccountLoginProcessRequest(data []byte) (AccountLoginProcessReques
 
 	switch raw.Operation {
 	case AccountLoginProcessRequestOperationCancelFlow:
-		var d AccountLoginProcessRequestCancelFlow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestCancelFlow{})
 	case AccountLoginProcessRequestOperationClose:
-		var d AccountLoginProcessRequestClose
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestClose{})
 	case AccountLoginProcessRequestOperationComplete:
-		var d AccountLoginProcessRequestComplete
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestComplete{})
 	case AccountLoginProcessRequestOperationContinue:
-		var d AccountLoginProcessRequestContinue
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestContinue{})
 	case AccountLoginProcessRequestOperationDiscard:
-		var d AccountLoginProcessRequestDiscard
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestDiscard{})
 	case AccountLoginProcessRequestOperationOpen:
-		var d AccountLoginProcessRequestOpen
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestOpen{})
 	case AccountLoginProcessRequestOperationOpenBrowser:
-		var d AccountLoginProcessRequestOpenBrowser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestOpenBrowser{})
 	case AccountLoginProcessRequestOperationPolicy:
-		var d AccountLoginProcessRequestPolicy
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestPolicy{})
 	case AccountLoginProcessRequestOperationStartDevice:
-		var d AccountLoginProcessRequestStartDevice
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestStartDevice{})
 	case AccountLoginProcessRequestOperationStartWeb:
-		var d AccountLoginProcessRequestStartWeb
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestStartWeb{})
 	case AccountLoginProcessRequestOperationToken:
-		var d AccountLoginProcessRequestToken
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessRequest](data, &AccountLoginProcessRequestToken{})
 	default:
 		return &RawAccountLoginProcessRequestData{Discriminator: raw.Operation, Raw: data}, nil
 	}
@@ -474,47 +399,19 @@ func unmarshalAccountLoginProcessResult(data []byte) (AccountLoginProcessResult,
 
 	switch raw.Kind {
 	case AccountLoginProcessResultKindDeviceCode:
-		var d AccountLoginProcessResultDeviceCode
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessResult](data, &AccountLoginProcessResultDeviceCode{})
 	case AccountLoginProcessResultKindDiscarded:
-		var d AccountLoginProcessResultDiscarded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessResult](data, &AccountLoginProcessResultDiscarded{})
 	case AccountLoginProcessResultKindDone:
-		var d AccountLoginProcessResultDone
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessResult](data, &AccountLoginProcessResultDone{})
 	case AccountLoginProcessResultKindOpened:
-		var d AccountLoginProcessResultOpened
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessResult](data, &AccountLoginProcessResultOpened{})
 	case AccountLoginProcessResultKindPersistence:
-		var d AccountLoginProcessResultPersistence
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessResult](data, &AccountLoginProcessResultPersistence{})
 	case AccountLoginProcessResultKindPolicy:
-		var d AccountLoginProcessResultPolicy
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessResult](data, &AccountLoginProcessResultPolicy{})
 	case AccountLoginProcessResultKindWeb:
-		var d AccountLoginProcessResultWeb
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AccountLoginProcessResult](data, &AccountLoginProcessResultWeb{})
 	default:
 		return &RawAccountLoginProcessResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -622,17 +519,9 @@ func unmarshalAgentMetadataGenerationResult(data []byte) (agentMetadataGeneratio
 
 	switch raw.Kind {
 	case agentMetadataGenerationResultKindError:
-		var d agentMetadataGenerationResultError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[agentMetadataGenerationResult](data, &agentMetadataGenerationResultError{})
 	case agentMetadataGenerationResultKindSuccess:
-		var d agentMetadataGenerationResultSuccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[agentMetadataGenerationResult](data, &agentMetadataGenerationResultSuccess{})
 	default:
 		return &rawAgentMetadataGenerationResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -685,29 +574,13 @@ func unmarshalAgentRegistrySpawnResult(data []byte) (AgentRegistrySpawnResult, e
 
 	switch raw.Kind {
 	case AgentRegistrySpawnResultKindRegistryTimeout:
-		var d AgentRegistrySpawnRegistryTimeout
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentRegistrySpawnResult](data, &AgentRegistrySpawnRegistryTimeout{})
 	case AgentRegistrySpawnResultKindSpawnError:
-		var d AgentRegistrySpawnError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentRegistrySpawnResult](data, &AgentRegistrySpawnError{})
 	case AgentRegistrySpawnResultKindSpawned:
-		var d AgentRegistrySpawnSpawned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentRegistrySpawnResult](data, &AgentRegistrySpawnSpawned{})
 	case AgentRegistrySpawnResultKindValidationError:
-		var d AgentRegistrySpawnValidationError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentRegistrySpawnResult](data, &AgentRegistrySpawnValidationError{})
 	default:
 		return &RawAgentRegistrySpawnResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -782,17 +655,9 @@ func unmarshalAgentsCreateFileResult(data []byte) (AgentsCreateFileResult, error
 
 	switch raw.Kind {
 	case AgentsCreateFileResultKindError:
-		var d AgentsCreateFileResultError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentsCreateFileResult](data, &AgentsCreateFileResultError{})
 	case AgentsCreateFileResultKindSuccess:
-		var d AgentsCreateFileResultSuccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentsCreateFileResult](data, &AgentsCreateFileResultSuccess{})
 	default:
 		return &RawAgentsCreateFileResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -845,17 +710,9 @@ func unmarshalAgentsParseMarkdownResult(data []byte) (AgentsParseMarkdownResult,
 
 	switch raw.Kind {
 	case AgentsParseMarkdownResultKindError:
-		var d AgentsParseMarkdownResultError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentsParseMarkdownResult](data, &AgentsParseMarkdownResultError{})
 	case AgentsParseMarkdownResultKindSuccess:
-		var d AgentsParseMarkdownResultSuccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AgentsParseMarkdownResult](data, &AgentsParseMarkdownResultSuccess{})
 	default:
 		return &RawAgentsParseMarkdownResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -915,17 +772,9 @@ func unmarshalAhpConnectionTransport(data []byte) (AhpConnectionTransport, error
 
 	switch raw.Kind {
 	case AhpConnectionTransportKindDirect:
-		var d AhpConnectionTransportDirect
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AhpConnectionTransport](data, &AhpConnectionTransportDirect{})
 	case AhpConnectionTransportKindMissionControl:
-		var d AhpConnectionTransportMissionControl
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AhpConnectionTransport](data, &AhpConnectionTransportMissionControl{})
 	default:
 		return &RawAhpConnectionTransportData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -1002,17 +851,9 @@ func unmarshalAhpConnectionEvent(data []byte) (AhpConnectionEvent, error) {
 
 	switch raw.Kind {
 	case AhpConnectionEventKindProjected:
-		var d AhpConnectionEventProjected
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AhpConnectionEvent](data, &AhpConnectionEventProjected{})
 	case AhpConnectionEventKindState:
-		var d AhpConnectionEventState
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AhpConnectionEvent](data, &AhpConnectionEventState{})
 	default:
 		return &RawAhpConnectionEventData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -1107,17 +948,9 @@ func unmarshalAhpSessionLeasePhase(data []byte) (AhpSessionLeasePhase, error) {
 
 	switch raw.Operation {
 	case AhpSessionLeasePhaseOperationRelease:
-		var d AhpSessionLeasePhaseRelease
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AhpSessionLeasePhase](data, &AhpSessionLeasePhaseRelease{})
 	case AhpSessionLeasePhaseOperationRestore:
-		var d AhpSessionLeasePhaseRestore
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AhpSessionLeasePhase](data, &AhpSessionLeasePhaseRestore{})
 	default:
 		return &RawAhpSessionLeasePhaseData{Discriminator: raw.Operation, Raw: data}, nil
 	}
@@ -1188,17 +1021,9 @@ func unmarshalProtocolMarkerSectionOverride(data []byte) (ProtocolMarkerSectionO
 
 	switch raw.Action {
 	case ProtocolMarkerSectionOverrideActionPreserve:
-		var d ProtocolMarkerSectionOverridePreserve
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ProtocolMarkerSectionOverride](data, &ProtocolMarkerSectionOverridePreserve{})
 	case ProtocolMarkerSectionOverrideActionTransform:
-		var d ProtocolMarkerSectionOverrideTransform
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ProtocolMarkerSectionOverride](data, &ProtocolMarkerSectionOverrideTransform{})
 	default:
 		return &RawProtocolMarkerSectionOverrideData{Discriminator: raw.Action, Raw: data}, nil
 	}
@@ -1355,101 +1180,37 @@ func unmarshalAttachment(data []byte) (Attachment, error) {
 
 	switch raw.Type {
 	case AttachmentTypeBlob:
-		var d AttachmentBlob
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentBlob{})
 	case AttachmentTypeDirectory:
-		var d AttachmentDirectory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentDirectory{})
 	case AttachmentTypeExtensionContext:
-		var d AttachmentExtensionContext
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentExtensionContext{})
 	case AttachmentTypeFile:
-		var d AttachmentFile
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentFile{})
 	case AttachmentTypeGitHubActionsJob:
-		var d AttachmentGitHubActionsJob
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubActionsJob{})
 	case AttachmentTypeGitHubCommit:
-		var d AttachmentGitHubCommit
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubCommit{})
 	case AttachmentTypeGitHubFile:
-		var d AttachmentGitHubFile
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubFile{})
 	case AttachmentTypeGitHubFileDiff:
-		var d AttachmentGitHubFileDiff
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubFileDiff{})
 	case AttachmentTypeGitHubReference:
-		var d AttachmentGitHubReference
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubReference{})
 	case AttachmentTypeGitHubRelease:
-		var d AttachmentGitHubRelease
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubRelease{})
 	case AttachmentTypeGitHubRepository:
-		var d AttachmentGitHubRepository
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubRepository{})
 	case AttachmentTypeGitHubSnippet:
-		var d AttachmentGitHubSnippet
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubSnippet{})
 	case AttachmentTypeGitHubTreeComparison:
-		var d AttachmentGitHubTreeComparison
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubTreeComparison{})
 	case AttachmentTypeGitHubURL:
-		var d AttachmentGitHubURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentGitHubURL{})
 	case AttachmentTypeSelection:
-		var d AttachmentSelection
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentSelection{})
 	case AttachmentTypeSessionReference:
-		var d AttachmentSessionReference
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[Attachment](data, &AttachmentSessionReference{})
 	default:
 		return &RawAttachmentData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -1656,59 +1417,23 @@ func unmarshalAuthInfo(data []byte) (AuthInfo, error) {
 
 	switch raw.Type {
 	case AuthInfoTypeAccount:
-		var d AccountAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &AccountAuthInfo{})
 	case AuthInfoTypeAPIKey:
-		var d APIKeyAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &APIKeyAuthInfo{})
 	case AuthInfoTypeCopilotAPIToken:
-		var d CopilotAPITokenAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &CopilotAPITokenAuthInfo{})
 	case AuthInfoTypeEnv:
-		var d EnvAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &EnvAuthInfo{})
 	case AuthInfoTypeGhCLI:
-		var d GhCLIAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &GhCLIAuthInfo{})
 	case AuthInfoTypeHMAC:
-		var d HMACAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &HMACAuthInfo{})
 	case AuthInfoTypeToken:
-		var d TokenAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &TokenAuthInfo{})
 	case AuthInfoTypeTokenProvider:
-		var d TokenProviderAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &TokenProviderAuthInfo{})
 	case AuthInfoTypeUser:
-		var d UserAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthInfo](data, &UserAuthInfo{})
 	default:
 		return &RawAuthInfoData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -1838,47 +1563,19 @@ func unmarshalAuthLoginStep(data []byte) (AuthLoginStep, error) {
 
 	switch raw.Kind {
 	case AuthLoginStepKindAwaiting:
-		var d AuthLoginStepAwaiting
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthLoginStep](data, &AuthLoginStepAwaiting{})
 	case AuthLoginStepKindCompleted:
-		var d AuthLoginStepCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthLoginStep](data, &AuthLoginStepCompleted{})
 	case AuthLoginStepKindDeviceCode:
-		var d AuthLoginStepDeviceCode
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthLoginStep](data, &AuthLoginStepDeviceCode{})
 	case AuthLoginStepKindError:
-		var d AuthLoginStepError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthLoginStep](data, &AuthLoginStepError{})
 	case AuthLoginStepKindInputRequired:
-		var d AuthLoginStepInputRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthLoginStep](data, &AuthLoginStepInputRequired{})
 	case AuthLoginStepKindNeedsInteraction:
-		var d AuthLoginStepNeedsInteraction
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthLoginStep](data, &AuthLoginStepNeedsInteraction{})
 	case AuthLoginStepKindOpenURL:
-		var d AuthLoginStepOpenURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[AuthLoginStep](data, &AuthLoginStepOpenURL{})
 	default:
 		return &RawAuthLoginStepData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2006,17 +1703,9 @@ func unmarshalGrantEffect(data []byte) (GrantEffect, error) {
 
 	switch raw.Kind {
 	case GrantEffectKindAllow:
-		var d GrantEffectAllow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GrantEffect](data, &GrantEffectAllow{})
 	case GrantEffectKindAttest:
-		var d GrantEffectAttest
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GrantEffect](data, &GrantEffectAttest{})
 	default:
 		return &RawGrantEffectData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2069,29 +1758,15 @@ func unmarshalGrantMatcher(data []byte) (GrantMatcher, error) {
 
 	switch raw.Kind {
 	case GrantMatcherKindBoundTarget:
-		var d GrantMatcherBoundTarget
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GrantMatcher](data, &GrantMatcherBoundTarget{})
+	case GrantMatcherKindOpenCanvas:
+		return unmarshalRpcUnionVariant[GrantMatcher](data, &GrantMatcherOpenCanvas{})
 	case GrantMatcherKindResourceHandle:
-		var d GrantMatcherResourceHandle
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GrantMatcher](data, &GrantMatcherResourceHandle{})
 	case GrantMatcherKindShellPrograms:
-		var d GrantMatcherShellPrograms
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GrantMatcher](data, &GrantMatcherShellPrograms{})
 	case GrantMatcherKindToolArgs:
-		var d GrantMatcherToolArgs
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GrantMatcher](data, &GrantMatcherToolArgs{})
 	default:
 		return &RawGrantMatcherData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2110,6 +1785,17 @@ func (r RawGrantMatcherData) MarshalJSON() ([]byte, error) {
 
 func (r GrantMatcherBoundTarget) MarshalJSON() ([]byte, error) {
 	type alias GrantMatcherBoundTarget
+	return json.Marshal(struct {
+		Kind GrantMatcherKind `json:"kind"`
+		alias
+	}{
+		Kind:  r.Kind(),
+		alias: alias(r),
+	})
+}
+
+func (r GrantMatcherOpenCanvas) MarshalJSON() ([]byte, error) {
+	type alias GrantMatcherOpenCanvas
 	return json.Marshal(struct {
 		Kind GrantMatcherKind `json:"kind"`
 		alias
@@ -2155,23 +1841,11 @@ func unmarshalExactArgValue(data []byte) (ExactArgValue, error) {
 
 	switch raw.Kind {
 	case ExactArgValueKindBool:
-		var d ExactArgValueBool
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExactArgValue](data, &ExactArgValueBool{})
 	case ExactArgValueKindInteger:
-		var d ExactArgValueInteger
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExactArgValue](data, &ExactArgValueInteger{})
 	case ExactArgValueKindString:
-		var d ExactArgValueString
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExactArgValue](data, &ExactArgValueString{})
 	default:
 		return &RawExactArgValueData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2354,17 +2028,9 @@ func unmarshalCafeMetricsResolveAdmissionRequest(data []byte) (CafeMetricsResolv
 
 	switch raw.Kind {
 	case CafeMetricsResolveAdmissionRequestKindFailed:
-		var d CafeMetricsResolveAdmissionRequestFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CafeMetricsResolveAdmissionRequest](data, &CafeMetricsResolveAdmissionRequestFailed{})
 	case CafeMetricsResolveAdmissionRequestKindSuccess:
-		var d CafeMetricsResolveAdmissionRequestSuccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CafeMetricsResolveAdmissionRequest](data, &CafeMetricsResolveAdmissionRequestSuccess{})
 	default:
 		return &RawCafeMetricsResolveAdmissionRequestData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2417,29 +2083,13 @@ func unmarshalCafeMetricsResolveAdmissionResult(data []byte) (CafeMetricsResolve
 
 	switch raw.Kind {
 	case CafeMetricsResolveAdmissionResultKindAlreadyResolved:
-		var d CafeMetricsResolveAdmissionResultAlreadyResolved
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CafeMetricsResolveAdmissionResult](data, &CafeMetricsResolveAdmissionResultAlreadyResolved{})
 	case CafeMetricsResolveAdmissionResultKindApplied:
-		var d CafeMetricsResolveAdmissionResultApplied
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CafeMetricsResolveAdmissionResult](data, &CafeMetricsResolveAdmissionResultApplied{})
 	case CafeMetricsResolveAdmissionResultKindNotStarted:
-		var d CafeMetricsResolveAdmissionResultNotStarted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CafeMetricsResolveAdmissionResult](data, &CafeMetricsResolveAdmissionResultNotStarted{})
 	case CafeMetricsResolveAdmissionResultKindShutdown:
-		var d CafeMetricsResolveAdmissionResultShutdown
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CafeMetricsResolveAdmissionResult](data, &CafeMetricsResolveAdmissionResultShutdown{})
 	default:
 		return &RawCafeMetricsResolveAdmissionResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2514,23 +2164,11 @@ func unmarshalCatalogAgentPluginInstallSource(data []byte) (CatalogAgentPluginIn
 
 	switch raw.Kind {
 	case CatalogAgentPluginInstallSourceKindMarketplace:
-		var d CatalogAgentPluginMarketplaceSource
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogAgentPluginInstallSource](data, &CatalogAgentPluginMarketplaceSource{})
 	case CatalogAgentPluginInstallSourceKindMaterialization:
-		var d CatalogAgentPluginMaterializationSource
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogAgentPluginInstallSource](data, &CatalogAgentPluginMaterializationSource{})
 	case CatalogAgentPluginInstallSourceKindRepository:
-		var d CatalogAgentPluginRepositorySource
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogAgentPluginInstallSource](data, &CatalogAgentPluginRepositorySource{})
 	default:
 		return &RawCatalogAgentPluginInstallSourceData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2631,23 +2269,11 @@ func unmarshalCatalogCandidate(data []byte) (CatalogCandidate, error) {
 
 	switch raw.Kind {
 	case CatalogCandidateKindAiSkill:
-		var d CatalogAiSkillCandidate
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogCandidate](data, &CatalogAiSkillCandidate{})
 	case CatalogCandidateKindMCPServer:
-		var d CatalogMCPServerCandidate
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogCandidate](data, &CatalogMCPServerCandidate{})
 	case CatalogCandidateKindPlugin:
-		var d CatalogAgentPluginCandidate
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogCandidate](data, &CatalogAgentPluginCandidate{})
 	default:
 		return &RawCatalogCandidateData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -2852,53 +2478,25 @@ func unmarshalCatalogTrustSnapshot(data []byte) (CatalogTrustSnapshot, error) {
 	switch raw.SchemaVersion {
 	case CatalogTrustSnapshotSchemaVersionV1:
 		if matchesCatalogTrustSnapshotAbsent(data) {
-			var d CatalogTrustSnapshotAbsent
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[CatalogTrustSnapshot](data, &CatalogTrustSnapshotAbsent{})
 		}
 		if matchesCatalogTrustSnapshotCurrent(data) {
-			var d CatalogTrustSnapshotCurrent
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[CatalogTrustSnapshot](data, &CatalogTrustSnapshotCurrent{})
 		}
 		if matchesCatalogTrustSnapshotDowngraded(data) {
-			var d CatalogTrustSnapshotDowngraded
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[CatalogTrustSnapshot](data, &CatalogTrustSnapshotDowngraded{})
 		}
 		if matchesCatalogTrustSnapshotMalformed(data) {
-			var d CatalogTrustSnapshotMalformed
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[CatalogTrustSnapshot](data, &CatalogTrustSnapshotMalformed{})
 		}
 		if matchesCatalogTrustSnapshotRevoked(data) {
-			var d CatalogTrustSnapshotRevoked
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[CatalogTrustSnapshot](data, &CatalogTrustSnapshotRevoked{})
 		}
 		if matchesCatalogTrustSnapshotStale(data) {
-			var d CatalogTrustSnapshotStale
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[CatalogTrustSnapshot](data, &CatalogTrustSnapshotStale{})
 		}
 		if matchesCatalogTrustSnapshotUnsupported(data) {
-			var d CatalogTrustSnapshotUnsupported
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[CatalogTrustSnapshot](data, &CatalogTrustSnapshotUnsupported{})
 		}
 		return &RawCatalogTrustSnapshotData{Discriminator: raw.SchemaVersion, Raw: data}, nil
 	default:
@@ -3071,17 +2669,9 @@ func unmarshalCatalogCandidateSource(data []byte) (CatalogCandidateSource, error
 
 	switch raw.Kind {
 	case CatalogCandidateSourceKindEmbedded:
-		var d CatalogCandidateSourceEmbedded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogCandidateSource](data, &CatalogCandidateSourceEmbedded{})
 	case CatalogCandidateSourceKindURL:
-		var d CatalogCandidateSourceURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogCandidateSource](data, &CatalogCandidateSourceURL{})
 	default:
 		return &RawCatalogCandidateSourceData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -3256,23 +2846,11 @@ func unmarshalCatalogFeedEntry(data []byte) (CatalogFeedEntry, error) {
 
 	switch raw.Status {
 	case CatalogFeedEntryStatusAvailable:
-		var d CatalogFeedAvailableEntry
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogFeedEntry](data, &CatalogFeedAvailableEntry{})
 	case CatalogFeedEntryStatusFiltered:
-		var d CatalogFeedFilteredEntry
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogFeedEntry](data, &CatalogFeedFilteredEntry{})
 	case CatalogFeedEntryStatusUnavailable:
-		var d CatalogFeedUnavailableEntry
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogFeedEntry](data, &CatalogFeedUnavailableEntry{})
 	default:
 		return &RawCatalogFeedEntryData{Discriminator: raw.Status, Raw: data}, nil
 	}
@@ -3356,29 +2934,13 @@ func unmarshalCatalogReferenceInstallationOutcome(data []byte) (CatalogReference
 
 	switch raw.Kind {
 	case CatalogReferenceInstallationOutcomeKindMCPInstallPlanned:
-		var d CatalogReferenceInstallationOutcomeMCPInstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationOutcome](data, &CatalogReferenceInstallationOutcomeMCPInstallPlanned{})
 	case CatalogReferenceInstallationOutcomeKindPluginInstallPlanned:
-		var d CatalogReferenceInstallationOutcomePluginInstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationOutcome](data, &CatalogReferenceInstallationOutcomePluginInstallPlanned{})
 	case CatalogReferenceInstallationOutcomeKindRefused:
-		var d CatalogReferenceInstallationOutcomeRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationOutcome](data, &CatalogReferenceInstallationOutcomeRefused{})
 	case CatalogReferenceInstallationOutcomeKindSkillInstallPlanned:
-		var d CatalogReferenceInstallationOutcomeSkillInstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationOutcome](data, &CatalogReferenceInstallationOutcomeSkillInstallPlanned{})
 	default:
 		return &RawCatalogReferenceInstallationOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -3409,29 +2971,13 @@ func unmarshalMCPPlanTransportChoice(data []byte) (MCPPlanTransportChoice, error
 
 	switch raw.Transport {
 	case MCPPlanTransportChoiceTransportHTTP:
-		var d MCPPlanTransportChoiceRemote
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanTransportChoice](data, &MCPPlanTransportChoiceRemote{})
 	case MCPPlanTransportChoiceTransportSSE:
-		var d MCPPlanTransportChoiceRemote
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanTransportChoice](data, &MCPPlanTransportChoiceRemote{})
 	case MCPPlanTransportChoiceTransportStdio:
-		var d MCPPlanTransportChoicePackage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanTransportChoice](data, &MCPPlanTransportChoicePackage{})
 	case MCPPlanTransportChoiceTransportStreamableHTTP:
-		var d MCPPlanTransportChoiceRemote
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanTransportChoice](data, &MCPPlanTransportChoiceRemote{})
 	default:
 		return &RawMCPPlanTransportChoiceData{Discriminator: raw.Transport, Raw: data}, nil
 	}
@@ -3462,17 +3008,9 @@ func unmarshalMCPPlanRequiredValue(data []byte) (MCPPlanRequiredValue, error) {
 
 	switch raw.Kind {
 	case MCPPlanRequiredValueKindEnum:
-		var d MCPPlanRequiredValueEnum
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanRequiredValue](data, &MCPPlanRequiredValueEnum{})
 	case MCPPlanRequiredValueKindScalar:
-		var d MCPPlanRequiredValueScalar
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanRequiredValue](data, &MCPPlanRequiredValueScalar{})
 	default:
 		return &RawMCPPlanRequiredValueData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -3650,17 +3188,9 @@ func unmarshalMCPServerCardReference(data []byte) (MCPServerCardReference, error
 
 	switch raw.Kind {
 	case MCPServerCardReferenceKindEmbedded:
-		var d MCPServerCardEmbedded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPServerCardReference](data, &MCPServerCardEmbedded{})
 	case MCPServerCardReferenceKindURL:
-		var d MCPServerCardURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPServerCardReference](data, &MCPServerCardURL{})
 	default:
 		return &RawMCPServerCardReferenceData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -3800,17 +3330,9 @@ func unmarshalSkillInstallationReview(data []byte) (SkillInstallationReview, err
 
 	switch raw.Action {
 	case SkillInstallationReviewActionInstall:
-		var d SkillInstallationReviewInstall
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationReview](data, &SkillInstallationReviewInstall{})
 	case SkillInstallationReviewActionUninstall:
-		var d SkillInstallationReviewUninstall
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationReview](data, &SkillInstallationReviewUninstall{})
 	default:
 		return &RawSkillInstallationReviewData{Discriminator: raw.Action, Raw: data}, nil
 	}
@@ -3898,29 +3420,13 @@ func unmarshalCatalogReferenceInstallationResult(data []byte) (CatalogReferenceI
 
 	switch raw.Kind {
 	case CatalogReferenceInstallationResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationResult](data, &CatalogInvalidRequestError{})
 	case CatalogReferenceInstallationResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationResult](data, &CatalogNegotiationRefusedError{})
 	case CatalogReferenceInstallationResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationResult](data, &CatalogNetworkFailureError{})
 	case CatalogReferenceInstallationResultKindOutcome:
-		var d CatalogReferenceInstallationResultOutcome
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogReferenceInstallationResult](data, &CatalogReferenceInstallationResultOutcome{})
 	default:
 		return &RawCatalogReferenceInstallationResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -4023,59 +3529,23 @@ func unmarshalCatalogResourceGeneratedFeedResult(data []byte) (CatalogResourceGe
 
 	switch raw.Kind {
 	case CatalogResourceGeneratedFeedResultKindAuthenticationRequired:
-		var d CatalogAuthenticationRequiredError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogAuthenticationRequiredError{})
 	case CatalogResourceGeneratedFeedResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogInvalidRequestError{})
 	case CatalogResourceGeneratedFeedResultKindMalformedCard:
-		var d CatalogMalformedCardError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogMalformedCardError{})
 	case CatalogResourceGeneratedFeedResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogNegotiationRefusedError{})
 	case CatalogResourceGeneratedFeedResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogNetworkFailureError{})
 	case CatalogResourceGeneratedFeedResultKindPolicyRejected:
-		var d CatalogPolicyRejectedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogPolicyRejectedError{})
 	case CatalogResourceGeneratedFeedResultKindSucceeded:
-		var d CatalogGetGeneratedFeedSucceeded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogGetGeneratedFeedSucceeded{})
 	case CatalogResourceGeneratedFeedResultKindUnavailable:
-		var d CatalogUnavailableError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogUnavailableError{})
 	case CatalogResourceGeneratedFeedResultKindUnsafeRetrieval:
-		var d CatalogUnsafeRetrievalError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceGeneratedFeedResult](data, &CatalogUnsafeRetrievalError{})
 	default:
 		return &RawCatalogResourceGeneratedFeedResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -4199,59 +3669,23 @@ func unmarshalCatalogResourceSavedFeedResult(data []byte) (CatalogResourceSavedF
 
 	switch raw.Kind {
 	case CatalogResourceSavedFeedResultKindAuthenticationRequired:
-		var d CatalogAuthenticationRequiredError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogAuthenticationRequiredError{})
 	case CatalogResourceSavedFeedResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogInvalidRequestError{})
 	case CatalogResourceSavedFeedResultKindMalformedCard:
-		var d CatalogMalformedCardError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogMalformedCardError{})
 	case CatalogResourceSavedFeedResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogNegotiationRefusedError{})
 	case CatalogResourceSavedFeedResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogNetworkFailureError{})
 	case CatalogResourceSavedFeedResultKindPolicyRejected:
-		var d CatalogPolicyRejectedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogPolicyRejectedError{})
 	case CatalogResourceSavedFeedResultKindSucceeded:
-		var d CatalogGetSavedFeedSucceeded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogGetSavedFeedSucceeded{})
 	case CatalogResourceSavedFeedResultKindUnavailable:
-		var d CatalogUnavailableError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogUnavailableError{})
 	case CatalogResourceSavedFeedResultKindUnsafeRetrieval:
-		var d CatalogUnsafeRetrievalError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogResourceSavedFeedResult](data, &CatalogUnsafeRetrievalError{})
 	default:
 		return &RawCatalogResourceSavedFeedResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -4320,71 +3754,27 @@ func unmarshalCatalogSearchResult(data []byte) (CatalogSearchResult, error) {
 
 	switch raw.Kind {
 	case CatalogSearchResultKindAuthenticationRequired:
-		var d CatalogAuthenticationRequiredError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogAuthenticationRequiredError{})
 	case CatalogSearchResultKindContractViolation:
-		var d CatalogContractViolationError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogContractViolationError{})
 	case CatalogSearchResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogInvalidRequestError{})
 	case CatalogSearchResultKindMalformedCard:
-		var d CatalogMalformedCardError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogMalformedCardError{})
 	case CatalogSearchResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogNegotiationRefusedError{})
 	case CatalogSearchResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogNetworkFailureError{})
 	case CatalogSearchResultKindPolicyRejected:
-		var d CatalogPolicyRejectedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogPolicyRejectedError{})
 	case CatalogSearchResultKindSucceeded:
-		var d CatalogSearchSucceeded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogSearchSucceeded{})
 	case CatalogSearchResultKindUnavailable:
-		var d CatalogUnavailableError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogUnavailableError{})
 	case CatalogSearchResultKindUnsafeRetrieval:
-		var d CatalogUnsafeRetrievalError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogUnsafeRetrievalError{})
 	case CatalogSearchResultKindUnsupportedKind:
-		var d CatalogUnsupportedKindError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSearchResult](data, &CatalogUnsupportedKindError{})
 	default:
 		return &RawCatalogSearchResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -4477,77 +3867,29 @@ func unmarshalCatalogSelectionResult(data []byte) (CatalogSelectionResult, error
 
 	switch raw.Kind {
 	case CatalogSelectionResultKindCancelled:
-		var d CatalogSelectionCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionCancelled{})
 	case CatalogSelectionResultKindDeclined:
-		var d CatalogSelectionDeclined
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionDeclined{})
 	case CatalogSelectionResultKindForeign:
-		var d CatalogSelectionForeign
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionForeign{})
 	case CatalogSelectionResultKindInvalid:
-		var d CatalogSelectionInvalid
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionInvalid{})
 	case CatalogSelectionResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogInvalidRequestError{})
 	case CatalogSelectionResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogNegotiationRefusedError{})
 	case CatalogSelectionResultKindReplayed:
-		var d CatalogSelectionReplayed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionReplayed{})
 	case CatalogSelectionResultKindSelected:
-		var d CatalogSelectionSelected
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionSelected{})
 	case CatalogSelectionResultKindStale:
-		var d CatalogSelectionStale
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionStale{})
 	case CatalogSelectionResultKindTimedOut:
-		var d CatalogSelectionTimedOut
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionTimedOut{})
 	case CatalogSelectionResultKindUnavailable:
-		var d CatalogUnavailableError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogUnavailableError{})
 	case CatalogSelectionResultKindWrongKind:
-		var d CatalogSelectionWrongKind
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[CatalogSelectionResult](data, &CatalogSelectionWrongKind{})
 	default:
 		return &RawCatalogSelectionResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -4680,17 +4022,9 @@ func unmarshalQueuedCommandResult(data []byte) (QueuedCommandResult, error) {
 
 	switch *raw.Handled {
 	case false:
-		var d QueuedCommandNotHandled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[QueuedCommandResult](data, &QueuedCommandNotHandled{})
 	case true:
-		var d QueuedCommandHandled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[QueuedCommandResult](data, &QueuedCommandHandled{})
 	}
 	return nil, errors.New("data did not match any union variant for QueuedCommandResult")
 }
@@ -4751,17 +4085,9 @@ func unmarshalConnectorEndpoints(data []byte) (ConnectorEndpoints, error) {
 
 	switch raw.Kind {
 	case ConnectorEndpointsKindRegional:
-		var d ConnectorEndpointsRegional
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ConnectorEndpoints](data, &ConnectorEndpointsRegional{})
 	case ConnectorEndpointsKindSingle:
-		var d ConnectorEndpointsSingle
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ConnectorEndpoints](data, &ConnectorEndpointsSingle{})
 	default:
 		return &RawConnectorEndpointsData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -4850,23 +4176,11 @@ func unmarshalConnectorConnectResult(data []byte) (ConnectorConnectResult, error
 
 	switch raw.Kind {
 	case ConnectorConnectResultKindConnected:
-		var d ConnectorConnectResultConnected
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ConnectorConnectResult](data, &ConnectorConnectResultConnected{})
 	case ConnectorConnectResultKindConsentRequired:
-		var d ConnectorConnectResultConsentRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ConnectorConnectResult](data, &ConnectorConnectResultConsentRequired{})
 	case ConnectorConnectResultKindPending:
-		var d ConnectorConnectResultPending
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ConnectorConnectResult](data, &ConnectorConnectResultPending{})
 	default:
 		return &RawConnectorConnectResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -4979,17 +4293,9 @@ func unmarshalDebugCollectLogsDestination(data []byte) (DebugCollectLogsDestinat
 
 	switch raw.Kind {
 	case DebugCollectLogsDestinationKindArchive:
-		var d DebugCollectLogsDestinationArchive
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DebugCollectLogsDestination](data, &DebugCollectLogsDestinationArchive{})
 	case DebugCollectLogsDestinationKindDirectory:
-		var d DebugCollectLogsDestinationDirectory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DebugCollectLogsDestination](data, &DebugCollectLogsDestinationDirectory{})
 	default:
 		return &RawDebugCollectLogsDestinationData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -5064,29 +4370,13 @@ func unmarshalDecisionAnswer(data []byte) (DecisionAnswer, error) {
 
 	switch raw.Kind {
 	case DecisionAnswerKindBoolean:
-		var d DecisionAnswerBoolean
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionAnswer](data, &DecisionAnswerBoolean{})
 	case DecisionAnswerKindChoice:
-		var d DecisionAnswerChoice
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionAnswer](data, &DecisionAnswerChoice{})
 	case DecisionAnswerKindRefused:
-		var d DecisionAnswerRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionAnswer](data, &DecisionAnswerRefused{})
 	case DecisionAnswerKindScore:
-		var d DecisionAnswerScore
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionAnswer](data, &DecisionAnswerScore{})
 	default:
 		return &RawDecisionAnswerData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -5161,17 +4451,9 @@ func unmarshalDecisionContext(data []byte) (DecisionContext, error) {
 
 	switch raw.Kind {
 	case DecisionContextKindJSON:
-		var d DecisionContextJSON
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionContext](data, &DecisionContextJSON{})
 	case DecisionContextKindText:
-		var d DecisionContextText
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionContext](data, &DecisionContextText{})
 	default:
 		return &RawDecisionContextData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -5224,23 +4506,11 @@ func unmarshalDecisionQuestion(data []byte) (DecisionQuestion, error) {
 
 	switch raw.Kind {
 	case DecisionQuestionKindBoolean:
-		var d DecisionQuestionBoolean
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionQuestion](data, &DecisionQuestionBoolean{})
 	case DecisionQuestionKindChoice:
-		var d DecisionQuestionChoice
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionQuestion](data, &DecisionQuestionChoice{})
 	case DecisionQuestionKindScore:
-		var d DecisionQuestionScore
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[DecisionQuestion](data, &DecisionQuestionScore{})
 	default:
 		return &RawDecisionQuestionData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -5464,25 +4734,13 @@ func unmarshalMCPDiscoveryServerConfig(data []byte) (MCPDiscoveryServerConfig, e
 		return nil, nil
 	}
 	if matchesMCPDiscoveryServerConfigMCPDiscoveryMemoryConfig(data) {
-		var d MCPDiscoveryMemoryConfig
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPDiscoveryServerConfig](data, &MCPDiscoveryMemoryConfig{})
 	}
 	if matchesMCPDiscoveryServerConfigMCPServerConfigHTTP(data) {
-		var d MCPServerConfigHTTP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPDiscoveryServerConfig](data, &MCPServerConfigHTTP{})
 	}
 	if matchesMCPDiscoveryServerConfigMCPServerConfigStdio(data) {
-		var d MCPServerConfigStdio
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPDiscoveryServerConfig](data, &MCPServerConfigStdio{})
 	}
 	return &RawMCPDiscoveryServerConfigData{Raw: data}, nil
 }
@@ -5857,29 +5115,13 @@ func unmarshalEmbedderAgentRegistrySpawnResult(data []byte) (EmbedderAgentRegist
 
 	switch raw.Kind {
 	case EmbedderAgentRegistrySpawnResultKindMessage:
-		var d EmbedderAgentRegistrySpawnResultMessage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EmbedderAgentRegistrySpawnResult](data, &EmbedderAgentRegistrySpawnResultMessage{})
 	case EmbedderAgentRegistrySpawnResultKindResponse:
-		var d EmbedderAgentRegistrySpawnResultResponse
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EmbedderAgentRegistrySpawnResult](data, &EmbedderAgentRegistrySpawnResultResponse{})
 	case EmbedderAgentRegistrySpawnResultKindResult:
-		var d EmbedderAgentRegistrySpawnResultResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EmbedderAgentRegistrySpawnResult](data, &EmbedderAgentRegistrySpawnResultResult{})
 	case EmbedderAgentRegistrySpawnResultKindUnexpected:
-		var d EmbedderAgentRegistrySpawnResultUnexpected
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EmbedderAgentRegistrySpawnResult](data, &EmbedderAgentRegistrySpawnResultUnexpected{})
 	default:
 		return &RawEmbedderAgentRegistrySpawnResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -5975,17 +5217,9 @@ func unmarshalEnqueueCommandResult(data []byte) (EnqueueCommandResult, error) {
 
 	switch *raw.Queued {
 	case false:
-		var d UnsupportedEnqueueCommandResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EnqueueCommandResult](data, &UnsupportedEnqueueCommandResult{})
 	case true:
-		var d AcceptedEnqueueCommandResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EnqueueCommandResult](data, &AcceptedEnqueueCommandResult{})
 	}
 	return nil, errors.New("data did not match any union variant for EnqueueCommandResult")
 }
@@ -6026,17 +5260,9 @@ func unmarshalEntraTokenAcquireRequest(data []byte) (EntraTokenAcquireRequest, e
 
 	switch raw.Kind {
 	case EntraTokenAcquireRequestKindIdentity:
-		var d EntraTokenAcquireRequestIdentity
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EntraTokenAcquireRequest](data, &EntraTokenAcquireRequestIdentity{})
 	case EntraTokenAcquireRequestKindToken:
-		var d EntraTokenAcquireRequestToken
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EntraTokenAcquireRequest](data, &EntraTokenAcquireRequestToken{})
 	default:
 		return &RawEntraTokenAcquireRequestData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -6089,29 +5315,13 @@ func unmarshalEntraTokenAcquireResult(data []byte) (EntraTokenAcquireResult, err
 
 	switch raw.Kind {
 	case EntraTokenAcquireResultKindCancelled:
-		var d EntraTokenAcquireResultCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EntraTokenAcquireResult](data, &EntraTokenAcquireResultCancelled{})
 	case EntraTokenAcquireResultKindIdentity:
-		var d EntraTokenAcquireResultIdentity
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EntraTokenAcquireResult](data, &EntraTokenAcquireResultIdentity{})
 	case EntraTokenAcquireResultKindToken:
-		var d EntraTokenAcquireResultToken
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EntraTokenAcquireResult](data, &EntraTokenAcquireResultToken{})
 	case EntraTokenAcquireResultKindUnavailable:
-		var d EntraTokenAcquireResultUnavailable
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[EntraTokenAcquireResult](data, &EntraTokenAcquireResultUnavailable{})
 	default:
 		return &RawEntraTokenAcquireResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -6247,47 +5457,19 @@ func unmarshalExternalToolTextResultForLlmContent(data []byte) (ExternalToolText
 
 	switch raw.Type {
 	case ExternalToolTextResultForLlmContentTypeAudio:
-		var d ExternalToolTextResultForLlmContentAudio
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContent](data, &ExternalToolTextResultForLlmContentAudio{})
 	case ExternalToolTextResultForLlmContentTypeImage:
-		var d ExternalToolTextResultForLlmContentImage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContent](data, &ExternalToolTextResultForLlmContentImage{})
 	case ExternalToolTextResultForLlmContentTypeResource:
-		var d ExternalToolTextResultForLlmContentResource
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContent](data, &ExternalToolTextResultForLlmContentResource{})
 	case ExternalToolTextResultForLlmContentTypeResourceLink:
-		var d ExternalToolTextResultForLlmContentResourceLink
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContent](data, &ExternalToolTextResultForLlmContentResourceLink{})
 	case ExternalToolTextResultForLlmContentTypeShellExit:
-		var d ExternalToolTextResultForLlmContentShellExit
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContent](data, &ExternalToolTextResultForLlmContentShellExit{})
 	case ExternalToolTextResultForLlmContentTypeTerminal:
-		var d ExternalToolTextResultForLlmContentTerminal
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContent](data, &ExternalToolTextResultForLlmContentTerminal{})
 	case ExternalToolTextResultForLlmContentTypeText:
-		var d ExternalToolTextResultForLlmContentText
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContent](data, &ExternalToolTextResultForLlmContentText{})
 	default:
 		return &RawExternalToolTextResultForLlmContentData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -6359,18 +5541,10 @@ func unmarshalExternalToolTextResultForLlmContentResourceDetails(data []byte) (E
 		return nil, nil
 	}
 	if matchesExternalToolTextResultForLlmContentResourceDetailsEmbeddedBlobResourceContents(data) {
-		var d EmbeddedBlobResourceContents
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContentResourceDetails](data, &EmbeddedBlobResourceContents{})
 	}
 	if matchesExternalToolTextResultForLlmContentResourceDetailsEmbeddedTextResourceContents(data) {
-		var d EmbeddedTextResourceContents
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[ExternalToolTextResultForLlmContentResourceDetails](data, &EmbeddedTextResourceContents{})
 	}
 	return &RawExternalToolTextResultForLlmContentResourceDetailsData{Raw: data}, nil
 }
@@ -6644,23 +5818,11 @@ func unmarshalFetchSendResult(data []byte) (FetchSendResult, error) {
 
 	switch raw.ResponseMode {
 	case FetchResponseModeFile:
-		var d FetchSendResultFile
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[FetchSendResult](data, &FetchSendResultFile{})
 	case FetchResponseModeStream:
-		var d FetchSendResultStream
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[FetchSendResult](data, &FetchSendResultStream{})
 	case FetchResponseModeText:
-		var d FetchSendResultText
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[FetchSendResult](data, &FetchSendResultText{})
 	default:
 		return &RawFetchSendResultData{Discriminator: raw.ResponseMode, Raw: data}, nil
 	}
@@ -6751,29 +5913,13 @@ func unmarshalGitHubFetchResult(data []byte) (GitHubFetchResult, error) {
 
 	switch raw.Kind {
 	case GitHubFetchResultKindCircuitBreaker:
-		var d GitHubFetchResultCircuitBreaker
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubFetchResult](data, &GitHubFetchResultCircuitBreaker{})
 	case GitHubFetchResultKindFailed:
-		var d GitHubFetchResultFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubFetchResult](data, &GitHubFetchResultFailed{})
 	case GitHubFetchResultKindProxyResponse:
-		var d GitHubFetchResultProxyResponse
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubFetchResult](data, &GitHubFetchResultProxyResponse{})
 	case GitHubFetchResultKindResponse:
-		var d GitHubFetchResultResponse
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubFetchResult](data, &GitHubFetchResultResponse{})
 	default:
 		return &RawGitHubFetchResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -6848,17 +5994,9 @@ func unmarshalGitHubReleaseSnapshotResult(data []byte) (GitHubReleaseSnapshotRes
 
 	switch raw.Outcome {
 	case GitHubReleaseSnapshotResultOutcomeFailed:
-		var d GitHubReleaseSnapshotResultFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubReleaseSnapshotResult](data, &GitHubReleaseSnapshotResultFailed{})
 	case GitHubReleaseSnapshotResultOutcomeSuccess:
-		var d GitHubReleaseSnapshotResultSuccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubReleaseSnapshotResult](data, &GitHubReleaseSnapshotResultSuccess{})
 	default:
 		return &RawGitHubReleaseSnapshotResultData{Discriminator: raw.Outcome, Raw: data}, nil
 	}
@@ -6911,17 +6049,9 @@ func unmarshalGitHubTokenAcquireResult(data []byte) (GitHubTokenAcquireResult, e
 
 	switch raw.Kind {
 	case GitHubTokenAcquireResultKindCancelled:
-		var d GitHubTokenAcquireResultCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubTokenAcquireResult](data, &GitHubTokenAcquireResultCancelled{})
 	case GitHubTokenAcquireResultKindToken:
-		var d GitHubTokenAcquireResultToken
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[GitHubTokenAcquireResult](data, &GitHubTokenAcquireResultToken{})
 	default:
 		return &RawGitHubTokenAcquireResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -7048,29 +6178,13 @@ func unmarshalHistoryImportConversationEvent(data []byte) (HistoryImportConversa
 
 	switch raw.Type {
 	case HistoryImportConversationEventTypeAssistantMessage:
-		var d HistoryImportConversationEventAssistantMessage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HistoryImportConversationEvent](data, &HistoryImportConversationEventAssistantMessage{})
 	case HistoryImportConversationEventTypeToolExecutionComplete:
-		var d HistoryImportConversationEventToolExecutionComplete
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HistoryImportConversationEvent](data, &HistoryImportConversationEventToolExecutionComplete{})
 	case HistoryImportConversationEventTypeToolExecutionStart:
-		var d HistoryImportConversationEventToolExecutionStart
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HistoryImportConversationEvent](data, &HistoryImportConversationEventToolExecutionStart{})
 	case HistoryImportConversationEventTypeUserMessage:
-		var d HistoryImportConversationEventUserMessage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HistoryImportConversationEvent](data, &HistoryImportConversationEventUserMessage{})
 	default:
 		return &RawHistoryImportConversationEventData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -7166,17 +6280,9 @@ func unmarshalHostAgentRegistryPrepareSpawnResult(data []byte) (HostAgentRegistr
 
 	switch raw.Kind {
 	case HostAgentRegistryPrepareSpawnResultKindPrepared:
-		var d HostAgentRegistrySpawnPrepared
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostAgentRegistryPrepareSpawnResult](data, &HostAgentRegistrySpawnPrepared{})
 	case HostAgentRegistryPrepareSpawnResultKindValidationError:
-		var d AgentRegistrySpawnValidationError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostAgentRegistryPrepareSpawnResult](data, &AgentRegistrySpawnValidationError{})
 	default:
 		return &RawHostAgentRegistryPrepareSpawnResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -7218,23 +6324,11 @@ func unmarshalHostAuthentication(data []byte) (HostAuthentication, error) {
 
 	switch raw.Mode {
 	case HostAuthenticationModeCustom:
-		var d HostAuthenticationCustom
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostAuthentication](data, &HostAuthenticationCustom{})
 	case HostAuthenticationModeGitHub:
-		var d HostAuthenticationGitHub
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostAuthentication](data, &HostAuthenticationGitHub{})
 	case HostAuthenticationModeNone:
-		var d HostAuthenticationNone
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostAuthentication](data, &HostAuthenticationNone{})
 	default:
 		return &RawHostAuthenticationData{Discriminator: raw.Mode, Raw: data}, nil
 	}
@@ -7354,23 +6448,11 @@ func unmarshalHostSessionAuthentication(data []byte) (HostSessionAuthentication,
 
 	switch raw.Mode {
 	case HostSessionAuthenticationModeCustom:
-		var d HostSessionAuthenticationCustom
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostSessionAuthentication](data, &HostSessionAuthenticationCustom{})
 	case HostSessionAuthenticationModeGitHub:
-		var d HostSessionAuthenticationGitHub
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostSessionAuthentication](data, &HostSessionAuthenticationGitHub{})
 	case HostSessionAuthenticationModeNone:
-		var d HostSessionAuthenticationNone
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostSessionAuthentication](data, &HostSessionAuthenticationNone{})
 	default:
 		return &RawHostSessionAuthenticationData{Discriminator: raw.Mode, Raw: data}, nil
 	}
@@ -7434,17 +6516,9 @@ func unmarshalHostSessionCleanupError(data []byte) (HostSessionCleanupError, err
 
 	switch raw.Kind {
 	case HostSessionCleanupErrorKindRendered:
-		var d HostSessionCleanupErrorRendered
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostSessionCleanupError](data, &HostSessionCleanupErrorRendered{})
 	case HostSessionCleanupErrorKindRenderingFailure:
-		var d HostSessionCleanupErrorRenderingFailure
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[HostSessionCleanupError](data, &HostSessionCleanupErrorRenderingFailure{})
 	default:
 		return &RawHostSessionCleanupErrorData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -7611,23 +6685,11 @@ func unmarshalInstallationReview(data []byte) (InstallationReview, error) {
 
 	switch raw.Resource {
 	case InstallationReviewResourceMCP:
-		var d InstallationReviewMCP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[InstallationReview](data, &InstallationReviewMCP{})
 	case InstallationReviewResourcePlugin:
-		var d InstallationReviewPlugin
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[InstallationReview](data, &InstallationReviewPlugin{})
 	case InstallationReviewResourceSkill:
-		var d InstallationReviewSkill
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[InstallationReview](data, &InstallationReviewSkill{})
 	default:
 		return &RawInstallationReviewData{Discriminator: raw.Resource, Raw: data}, nil
 	}
@@ -7658,17 +6720,9 @@ func unmarshalMCPInstallationReview(data []byte) (MCPInstallationReview, error) 
 
 	switch raw.Action {
 	case MCPInstallationReviewActionInstall:
-		var d MCPInstallationReviewInstall
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationReview](data, &MCPInstallationReviewInstall{})
 	case MCPInstallationReviewActionUninstall:
-		var d MCPInstallationReviewUninstall
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationReview](data, &MCPInstallationReviewUninstall{})
 	default:
 		return &RawMCPInstallationReviewData{Discriminator: raw.Action, Raw: data}, nil
 	}
@@ -8001,23 +7055,11 @@ func unmarshalLocalModelDiskRequirement(data []byte) (LocalModelDiskRequirement,
 
 	switch raw.Kind {
 	case LocalModelDiskRequirementKindInsufficient:
-		var d LocalModelDiskRequirementInsufficient
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelDiskRequirement](data, &LocalModelDiskRequirementInsufficient{})
 	case LocalModelDiskRequirementKindOk:
-		var d LocalModelDiskRequirementOk
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelDiskRequirement](data, &LocalModelDiskRequirementOk{})
 	case LocalModelDiskRequirementKindUnknown:
-		var d LocalModelDiskRequirementUnknown
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelDiskRequirement](data, &LocalModelDiskRequirementUnknown{})
 	default:
 		return &RawLocalModelDiskRequirementData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -8081,29 +7123,13 @@ func unmarshalLocalModelGpuRequirement(data []byte) (LocalModelGpuRequirement, e
 
 	switch raw.Kind {
 	case LocalModelGpuRequirementKindInsufficient:
-		var d LocalModelGpuRequirementInsufficient
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelGpuRequirement](data, &LocalModelGpuRequirementInsufficient{})
 	case LocalModelGpuRequirementKindOk:
-		var d LocalModelGpuRequirementOk
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelGpuRequirement](data, &LocalModelGpuRequirementOk{})
 	case LocalModelGpuRequirementKindUnknown:
-		var d LocalModelGpuRequirementUnknown
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelGpuRequirement](data, &LocalModelGpuRequirementUnknown{})
 	case LocalModelGpuRequirementKindUnspecified:
-		var d LocalModelGpuRequirementUnspecified
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelGpuRequirement](data, &LocalModelGpuRequirementUnspecified{})
 	default:
 		return &RawLocalModelGpuRequirementData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -8178,23 +7204,11 @@ func unmarshalLocalModelStatus(data []byte) (LocalModelStatus, error) {
 
 	switch raw.Kind {
 	case LocalModelStatusKindDownloaded:
-		var d LocalModelStatusDownloaded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelStatus](data, &LocalModelStatusDownloaded{})
 	case LocalModelStatusKindDownloading:
-		var d LocalModelStatusDownloading
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelStatus](data, &LocalModelStatusDownloading{})
 	case LocalModelStatusKindNotDownloaded:
-		var d LocalModelStatusNotDownloaded
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[LocalModelStatus](data, &LocalModelStatusNotDownloaded{})
 	default:
 		return &RawLocalModelStatusData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -8304,17 +7318,9 @@ func unmarshalMCPAdditionalConfigSource(data []byte) (MCPAdditionalConfigSource,
 
 	switch raw.Kind {
 	case MCPAdditionalConfigSourceKindFile:
-		var d MCPAdditionalConfigSourceFile
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPAdditionalConfigSource](data, &MCPAdditionalConfigSourceFile{})
 	case MCPAdditionalConfigSourceKindJSON:
-		var d MCPAdditionalConfigSourceJSON
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPAdditionalConfigSource](data, &MCPAdditionalConfigSourceJSON{})
 	default:
 		return &RawMCPAdditionalConfigSourceData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -8420,18 +7426,10 @@ func unmarshalMCPSerializableServerConfig(data []byte) (MCPSerializableServerCon
 		return nil, nil
 	}
 	if matchesMCPSerializableServerConfigMCPServerConfigHTTP(data) {
-		var d MCPServerConfigHTTP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPSerializableServerConfig](data, &MCPServerConfigHTTP{})
 	}
 	if matchesMCPSerializableServerConfigMCPServerConfigStdio(data) {
-		var d MCPServerConfigStdio
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPSerializableServerConfig](data, &MCPServerConfigStdio{})
 	}
 	return &RawMCPSerializableServerConfigData{Raw: data}, nil
 }
@@ -8600,77 +7598,29 @@ func unmarshalMCPExternalClientRequest(data []byte) (MCPExternalClientRequest, e
 
 	switch raw.Operation {
 	case MCPExternalClientRequestOperationCompleteMemory:
-		var d MCPExternalClientRequestCompleteMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestCompleteMemory{})
 	case MCPExternalClientRequestOperationConfigure:
-		var d MCPExternalClientRequestConfigure
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestConfigure{})
 	case MCPExternalClientRequestOperationConfigureMemory:
-		var d MCPExternalClientRequestConfigureMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestConfigureMemory{})
 	case MCPExternalClientRequestOperationNext:
-		var d MCPExternalClientRequestNext
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestNext{})
 	case MCPExternalClientRequestOperationNotifyListChanged:
-		var d MCPExternalClientRequestNotifyListChanged
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestNotifyListChanged{})
 	case MCPExternalClientRequestOperationOpenMemory:
-		var d MCPExternalClientRequestOpenMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestOpenMemory{})
 	case MCPExternalClientRequestOperationRefresh:
-		var d MCPExternalClientRequestRefresh
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestRefresh{})
 	case MCPExternalClientRequestOperationRemove:
-		var d MCPExternalClientRequestRemove
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestRemove{})
 	case MCPExternalClientRequestOperationRespond:
-		var d MCPExternalClientRequestRespond
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestRespond{})
 	case MCPExternalClientRequestOperationSendMemoryFrame:
-		var d MCPExternalClientRequestSendMemoryFrame
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestSendMemoryFrame{})
 	case MCPExternalClientRequestOperationSendNotification:
-		var d MCPExternalClientRequestSendNotification
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestSendNotification{})
 	case MCPExternalClientRequestOperationSendRequest:
-		var d MCPExternalClientRequestSendRequest
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPExternalClientRequest](data, &MCPExternalClientRequestSendRequest{})
 	default:
 		return &RawMCPExternalClientRequestData{Discriminator: raw.Operation, Raw: data}, nil
 	}
@@ -8851,23 +7801,11 @@ func unmarshalMCPHeadersHandlePendingHeadersRefreshRequest(data []byte) (MCPHead
 
 	switch raw.Kind {
 	case MCPHeadersHandlePendingHeadersRefreshRequestKindError:
-		var d MCPHeadersHandlePendingHeadersRefreshRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPHeadersHandlePendingHeadersRefreshRequest](data, &MCPHeadersHandlePendingHeadersRefreshRequestError{})
 	case MCPHeadersHandlePendingHeadersRefreshRequestKindHeaders:
-		var d MCPHeadersHandlePendingHeadersRefreshRequestHeaders
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPHeadersHandlePendingHeadersRefreshRequest](data, &MCPHeadersHandlePendingHeadersRefreshRequestHeaders{})
 	case MCPHeadersHandlePendingHeadersRefreshRequestKindNone:
-		var d MCPHeadersHandlePendingHeadersRefreshRequestNone
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPHeadersHandlePendingHeadersRefreshRequest](data, &MCPHeadersHandlePendingHeadersRefreshRequestNone{})
 	default:
 		return &RawMCPHeadersHandlePendingHeadersRefreshRequestData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -8951,41 +7889,17 @@ func unmarshalMCPIdeClientOperation(data []byte) (MCPIdeClientOperation, error) 
 
 	switch raw.Action {
 	case MCPIdeClientOperationActionListChanged:
-		var d MCPIdeClientOperationListChanged
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPIdeClientOperation](data, &MCPIdeClientOperationListChanged{})
 	case MCPIdeClientOperationActionNotification:
-		var d MCPIdeClientOperationNotification
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPIdeClientOperation](data, &MCPIdeClientOperationNotification{})
 	case MCPIdeClientOperationActionProgress:
-		var d MCPIdeClientOperationProgress
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPIdeClientOperation](data, &MCPIdeClientOperationProgress{})
 	case MCPIdeClientOperationActionRefresh:
-		var d MCPIdeClientOperationRefresh
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPIdeClientOperation](data, &MCPIdeClientOperationRefresh{})
 	case MCPIdeClientOperationActionRegister:
-		var d MCPIdeClientOperationRegister
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPIdeClientOperation](data, &MCPIdeClientOperationRegister{})
 	case MCPIdeClientOperationActionRemove:
-		var d MCPIdeClientOperationRemove
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPIdeClientOperation](data, &MCPIdeClientOperationRemove{})
 	default:
 		return &RawMCPIdeClientOperationData{Discriminator: raw.Action, Raw: data}, nil
 	}
@@ -9100,47 +8014,19 @@ func unmarshalMCPInstallationManagementOutcome(data []byte) (MCPInstallationMana
 
 	switch raw.Kind {
 	case MCPInstallationManagementOutcomeKindInstallPrepared:
-		var d MCPInstallationManagementOutcomeInstallPrepared
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementOutcome](data, &MCPInstallationManagementOutcomeInstallPrepared{})
 	case MCPInstallationManagementOutcomeKindListed:
-		var d MCPInstallationManagementOutcomeListed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementOutcome](data, &MCPInstallationManagementOutcomeListed{})
 	case MCPInstallationManagementOutcomeKindOperation:
-		var d MCPInstallationManagementOutcomeOperation
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementOutcome](data, &MCPInstallationManagementOutcomeOperation{})
 	case MCPInstallationManagementOutcomeKindRecovered:
-		var d MCPInstallationManagementOutcomeRecovered
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementOutcome](data, &MCPInstallationManagementOutcomeRecovered{})
 	case MCPInstallationManagementOutcomeKindRecoveryRequired:
-		var d MCPInstallationManagementOutcomeRecoveryRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementOutcome](data, &MCPInstallationManagementOutcomeRecoveryRequired{})
 	case MCPInstallationManagementOutcomeKindRefused:
-		var d MCPInstallationManagementOutcomeRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementOutcome](data, &MCPInstallationManagementOutcomeRefused{})
 	case MCPInstallationManagementOutcomeKindUninstallPlanned:
-		var d MCPInstallationManagementOutcomeUninstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementOutcome](data, &MCPInstallationManagementOutcomeUninstallPlanned{})
 	default:
 		return &RawMCPInstallationManagementOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -9193,41 +8079,17 @@ func unmarshalMCPInstallationOperationStatus(data []byte) (MCPInstallationOperat
 
 	switch raw.Phase {
 	case MCPInstallationOperationStatusPhaseApplying:
-		var d MCPInstallationOperationStatusApplying
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOperationStatus](data, &MCPInstallationOperationStatusApplying{})
 	case MCPInstallationOperationStatusPhaseAwaitingConfirmation:
-		var d MCPInstallationOperationStatusAwaitingConfirmation
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOperationStatus](data, &MCPInstallationOperationStatusAwaitingConfirmation{})
 	case MCPInstallationOperationStatusPhaseCompleted:
-		var d MCPInstallationOperationStatusCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOperationStatus](data, &MCPInstallationOperationStatusCompleted{})
 	case MCPInstallationOperationStatusPhasePrepared:
-		var d MCPInstallationOperationStatusPrepared
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOperationStatus](data, &MCPInstallationOperationStatusPrepared{})
 	case MCPInstallationOperationStatusPhasePreparing:
-		var d MCPInstallationOperationStatusPreparing
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOperationStatus](data, &MCPInstallationOperationStatusPreparing{})
 	case MCPInstallationOperationStatusPhaseRevalidating:
-		var d MCPInstallationOperationStatusRevalidating
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOperationStatus](data, &MCPInstallationOperationStatusRevalidating{})
 	default:
 		return &RawMCPInstallationOperationStatusData{Discriminator: raw.Phase, Raw: data}, nil
 	}
@@ -9280,47 +8142,19 @@ func unmarshalMCPInstallationOutcome(data []byte) (MCPInstallationOutcome, error
 
 	switch raw.Kind {
 	case MCPInstallationOutcomeKindCancelled:
-		var d MCPInstallationOutcomeCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOutcome](data, &MCPInstallationOutcomeCancelled{})
 	case MCPInstallationOutcomeKindDeclined:
-		var d MCPInstallationOutcomeDeclined
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOutcome](data, &MCPInstallationOutcomeDeclined{})
 	case MCPInstallationOutcomeKindInstalled:
-		var d MCPInstallationOutcomeInstalled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOutcome](data, &MCPInstallationOutcomeInstalled{})
 	case MCPInstallationOutcomeKindRecoveryRequired:
-		var d MCPInstallationOutcomeRecoveryRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOutcome](data, &MCPInstallationOutcomeRecoveryRequired{})
 	case MCPInstallationOutcomeKindRefused:
-		var d MCPInstallationOutcomeRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOutcome](data, &MCPInstallationOutcomeRefused{})
 	case MCPInstallationOutcomeKindRolledBack:
-		var d MCPInstallationOutcomeRolledBack
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOutcome](data, &MCPInstallationOutcomeRolledBack{})
 	case MCPInstallationOutcomeKindUninstalled:
-		var d MCPInstallationOutcomeUninstalled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationOutcome](data, &MCPInstallationOutcomeUninstalled{})
 	default:
 		return &RawMCPInstallationOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -9567,23 +8401,11 @@ func unmarshalMCPInstallationManagementResult(data []byte) (MCPInstallationManag
 
 	switch raw.Kind {
 	case MCPInstallationManagementResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementResult](data, &CatalogInvalidRequestError{})
 	case MCPInstallationManagementResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementResult](data, &CatalogNegotiationRefusedError{})
 	case MCPInstallationManagementResultKindOutcome:
-		var d MCPInstallationManagementResultOutcome
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationManagementResult](data, &MCPInstallationManagementResultOutcome{})
 	default:
 		return &RawMCPInstallationManagementResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -9645,23 +8467,11 @@ func unmarshalMCPInstallationResult(data []byte) (MCPInstallationResult, error) 
 
 	switch raw.Kind {
 	case MCPInstallationResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationResult](data, &CatalogInvalidRequestError{})
 	case MCPInstallationResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationResult](data, &CatalogNegotiationRefusedError{})
 	case MCPInstallationResultKindOutcome:
-		var d MCPInstallationResultOutcome
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPInstallationResult](data, &MCPInstallationResultOutcome{})
 	default:
 		return &RawMCPInstallationResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -9730,29 +8540,13 @@ func unmarshalMCPOauthFlowStore(data []byte) (MCPOauthFlowStore, error) {
 
 	switch raw.Kind {
 	case MCPOauthFlowStoreKindCallback:
-		var d MCPOauthFlowStoreCallback
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthFlowStore](data, &MCPOauthFlowStoreCallback{})
 	case MCPOauthFlowStoreKindMemory:
-		var d MCPOauthFlowStoreMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthFlowStore](data, &MCPOauthFlowStoreMemory{})
 	case MCPOauthFlowStoreKindPersistent:
-		var d MCPOauthFlowStorePersistent
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthFlowStore](data, &MCPOauthFlowStorePersistent{})
 	case MCPOauthFlowStoreKindSession:
-		var d MCPOauthFlowStoreSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthFlowStore](data, &MCPOauthFlowStoreSession{})
 	default:
 		return &RawMCPOauthFlowStoreData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -9893,23 +8687,11 @@ func unmarshalMCPOauthPendingRequestResponse(data []byte) (MCPOauthPendingReques
 
 	switch raw.Kind {
 	case MCPOauthPendingRequestResponseKindCancelled:
-		var d MCPOauthPendingRequestResponseCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthPendingRequestResponse](data, &MCPOauthPendingRequestResponseCancelled{})
 	case MCPOauthPendingRequestResponseKindRuntimeRefresh:
-		var d MCPOauthPendingRequestResponseRuntimeRefresh
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthPendingRequestResponse](data, &MCPOauthPendingRequestResponseRuntimeRefresh{})
 	case MCPOauthPendingRequestResponseKindToken:
-		var d MCPOauthPendingRequestResponseToken
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthPendingRequestResponse](data, &MCPOauthPendingRequestResponseToken{})
 	default:
 		return &RawMCPOauthPendingRequestResponseData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -9993,29 +8775,13 @@ func unmarshalMCPOauthProbeResult(data []byte) (MCPOauthProbeResult, error) {
 
 	switch raw.Status {
 	case MCPOauthProbeResultStatusAuthenticated:
-		var d MCPOauthProbeResultAuthenticated
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthProbeResult](data, &MCPOauthProbeResultAuthenticated{})
 	case MCPOauthProbeResultStatusFailed:
-		var d MCPOauthProbeResultFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthProbeResult](data, &MCPOauthProbeResultFailed{})
 	case MCPOauthProbeResultStatusNeedsAuth:
-		var d MCPOauthProbeResultNeedsAuth
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthProbeResult](data, &MCPOauthProbeResultNeedsAuth{})
 	case MCPOauthProbeResultStatusNoAuthRequired:
-		var d MCPOauthProbeResultNoAuthRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthProbeResult](data, &MCPOauthProbeResultNoAuthRequired{})
 	default:
 		return &RawMCPOauthProbeResultData{Discriminator: raw.Status, Raw: data}, nil
 	}
@@ -10206,25 +8972,13 @@ func unmarshalMCPServerConfig(data []byte) (MCPServerConfig, error) {
 		return nil, nil
 	}
 	if matchesMCPServerConfigHTTP(data) {
-		var d MCPServerConfigHTTP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPServerConfig](data, &MCPServerConfigHTTP{})
 	}
 	if matchesMCPServerConfigMemory(data) {
-		var d MCPServerConfigMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPServerConfig](data, &MCPServerConfigMemory{})
 	}
 	if matchesMCPServerConfigStdio(data) {
-		var d MCPServerConfigStdio
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPServerConfig](data, &MCPServerConfigStdio{})
 	}
 	return &RawMCPServerConfigData{Raw: data}, nil
 }
@@ -10390,23 +9144,11 @@ func unmarshalMCPOauthTestConnectionResult(data []byte) (MCPOauthTestConnectionR
 
 	switch raw.Status {
 	case MCPOauthTestConnectionResultStatusConnected:
-		var d MCPOauthTestConnectionResultConnected
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthTestConnectionResult](data, &MCPOauthTestConnectionResultConnected{})
 	case MCPOauthTestConnectionResultStatusFailed:
-		var d MCPOauthTestConnectionResultFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthTestConnectionResult](data, &MCPOauthTestConnectionResultFailed{})
 	case MCPOauthTestConnectionResultStatusNeedsAuth:
-		var d MCPOauthTestConnectionResultNeedsAuth
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPOauthTestConnectionResult](data, &MCPOauthTestConnectionResultNeedsAuth{})
 	default:
 		return &RawMCPOauthTestConnectionResultData{Discriminator: raw.Status, Raw: data}, nil
 	}
@@ -10470,17 +9212,9 @@ func unmarshalMCPPlanInstallSource(data []byte) (MCPPlanInstallSource, error) {
 
 	switch raw.Kind {
 	case MCPPlanInstallSourceKindCandidate:
-		var d MCPPlanInstallSourceCandidate
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallSource](data, &MCPPlanInstallSourceCandidate{})
 	case MCPPlanInstallSourceKindCard:
-		var d MCPPlanInstallSourceCard
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallSource](data, &MCPPlanInstallSourceCard{})
 	default:
 		return &RawMCPPlanInstallSourceData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -10575,83 +9309,31 @@ func unmarshalMCPPlanInstallResult(data []byte) (MCPPlanInstallResult, error) {
 
 	switch raw.Kind {
 	case MCPPlanInstallResultKindAuthenticationRequired:
-		var d CatalogAuthenticationRequiredError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogAuthenticationRequiredError{})
 	case MCPPlanInstallResultKindContractViolation:
-		var d CatalogContractViolationError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogContractViolationError{})
 	case MCPPlanInstallResultKindHandleRejected:
-		var d CatalogHandleRejectedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogHandleRejectedError{})
 	case MCPPlanInstallResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogInvalidRequestError{})
 	case MCPPlanInstallResultKindMalformedCard:
-		var d CatalogMalformedCardError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogMalformedCardError{})
 	case MCPPlanInstallResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogNegotiationRefusedError{})
 	case MCPPlanInstallResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogNetworkFailureError{})
 	case MCPPlanInstallResultKindNotInstallable:
-		var d CatalogNotInstallableError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogNotInstallableError{})
 	case MCPPlanInstallResultKindPlanned:
-		var d MCPPlanInstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &MCPPlanInstallPlanned{})
 	case MCPPlanInstallResultKindPolicyRejected:
-		var d CatalogPolicyRejectedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogPolicyRejectedError{})
 	case MCPPlanInstallResultKindUnavailable:
-		var d CatalogUnavailableError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogUnavailableError{})
 	case MCPPlanInstallResultKindUnavailableTransport:
-		var d CatalogUnavailableTransportError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogUnavailableTransportError{})
 	case MCPPlanInstallResultKindUnsafeRetrieval:
-		var d CatalogUnsafeRetrievalError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPPlanInstallResult](data, &CatalogUnsafeRetrievalError{})
 	default:
 		return &RawMCPPlanInstallResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -11097,25 +9779,13 @@ func unmarshalMCPStartServerConfig(data []byte) (MCPStartServerConfig, error) {
 		return nil, nil
 	}
 	if matchesMCPStartServerConfigMCPServerConfigHTTP(data) {
-		var d MCPServerConfigHTTP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPStartServerConfig](data, &MCPServerConfigHTTP{})
 	}
 	if matchesMCPStartServerConfigMCPServerConfigLocal(data) {
-		var d MCPServerConfigLocal
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPStartServerConfig](data, &MCPServerConfigLocal{})
 	}
 	if matchesMCPStartServerConfigMCPServerConfigStdio(data) {
-		var d MCPServerConfigStdio
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[MCPStartServerConfig](data, &MCPServerConfigStdio{})
 	}
 	return &RawMCPStartServerConfigData{Raw: data}, nil
 }
@@ -11220,101 +9890,37 @@ func unmarshalPermissionDecision(data []byte) (PermissionDecision, error) {
 
 	switch raw.Kind {
 	case PermissionDecisionKindApproveForLocation:
-		var d PermissionDecisionApproveForLocation
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApproveForLocation{})
 	case PermissionDecisionKindApproveForSession:
-		var d PermissionDecisionApproveForSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApproveForSession{})
 	case PermissionDecisionKindApproveOnce:
-		var d PermissionDecisionApproveOnce
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApproveOnce{})
 	case PermissionDecisionKindApprovePermanently:
-		var d PermissionDecisionApprovePermanently
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApprovePermanently{})
 	case PermissionDecisionKindApproveReadOnlyForSession:
-		var d PermissionDecisionApproveReadOnlyForSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApproveReadOnlyForSession{})
 	case PermissionDecisionKindApproved:
-		var d PermissionDecisionApproved
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApproved{})
 	case PermissionDecisionKindApprovedForLocation:
-		var d PermissionDecisionApprovedForLocation
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApprovedForLocation{})
 	case PermissionDecisionKindApprovedForSession:
-		var d PermissionDecisionApprovedForSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionApprovedForSession{})
 	case PermissionDecisionKindCancelled:
-		var d PermissionDecisionCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionCancelled{})
 	case PermissionDecisionKindDeniedByContentExclusionPolicy:
-		var d PermissionDecisionDeniedByContentExclusionPolicy
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionDeniedByContentExclusionPolicy{})
 	case PermissionDecisionKindDeniedByPermissionRequestHook:
-		var d PermissionDecisionDeniedByPermissionRequestHook
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionDeniedByPermissionRequestHook{})
 	case PermissionDecisionKindDeniedByRules:
-		var d PermissionDecisionDeniedByRules
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionDeniedByRules{})
 	case PermissionDecisionKindDeniedInteractivelyByUser:
-		var d PermissionDecisionDeniedInteractivelyByUser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionDeniedInteractivelyByUser{})
 	case PermissionDecisionKindDeniedNoApprovalRuleAndCouldNotRequestFromUser:
-		var d PermissionDecisionDeniedNoApprovalRuleAndCouldNotRequestFromUser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionDeniedNoApprovalRuleAndCouldNotRequestFromUser{})
 	case PermissionDecisionKindReject:
-		var d PermissionDecisionReject
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionReject{})
 	case PermissionDecisionKindUserNotAvailable:
-		var d PermissionDecisionUserNotAvailable
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecision](data, &PermissionDecisionUserNotAvailable{})
 	default:
 		return &RawPermissionDecisionData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -11356,65 +9962,25 @@ func unmarshalUserToolSessionApproval(data []byte) (UserToolSessionApproval, err
 
 	switch raw.Kind {
 	case UserToolSessionApprovalKindCommands:
-		var d UserToolSessionApprovalCommands
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalCommands{})
 	case UserToolSessionApprovalKindCustomTool:
-		var d UserToolSessionApprovalCustomTool
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalCustomTool{})
 	case UserToolSessionApprovalKindExtensionEnvAccess:
-		var d UserToolSessionApprovalExtensionEnvAccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalExtensionEnvAccess{})
 	case UserToolSessionApprovalKindExtensionLaunch:
-		var d UserToolSessionApprovalExtensionLaunch
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalExtensionLaunch{})
 	case UserToolSessionApprovalKindExtensionManagement:
-		var d UserToolSessionApprovalExtensionManagement
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalExtensionManagement{})
 	case UserToolSessionApprovalKindMCP:
-		var d UserToolSessionApprovalMCP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalMCP{})
 	case UserToolSessionApprovalKindMemory:
-		var d UserToolSessionApprovalMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalMemory{})
 	case UserToolSessionApprovalKindRead:
-		var d UserToolSessionApprovalRead
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalRead{})
 	case UserToolSessionApprovalKindWorkflow:
-		var d UserToolSessionApprovalWorkflow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalWorkflow{})
 	case UserToolSessionApprovalKindWrite:
-		var d UserToolSessionApprovalWrite
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UserToolSessionApproval](data, &UserToolSessionApprovalWrite{})
 	default:
 		return &RawUserToolSessionApprovalData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -11615,71 +10181,27 @@ func unmarshalPermissionDecisionApproveForLocationApproval(data []byte) (Permiss
 
 	switch raw.Kind {
 	case PermissionDecisionApproveForLocationApprovalKindCommands:
-		var d PermissionDecisionApproveForLocationApprovalCommands
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalCommands{})
 	case PermissionDecisionApproveForLocationApprovalKindCustomTool:
-		var d PermissionDecisionApproveForLocationApprovalCustomTool
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalCustomTool{})
 	case PermissionDecisionApproveForLocationApprovalKindExtensionEnvAccess:
-		var d PermissionDecisionApproveForLocationApprovalExtensionEnvAccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalExtensionEnvAccess{})
 	case PermissionDecisionApproveForLocationApprovalKindExtensionLaunch:
-		var d PermissionDecisionApproveForLocationApprovalExtensionLaunch
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalExtensionLaunch{})
 	case PermissionDecisionApproveForLocationApprovalKindExtensionManagement:
-		var d PermissionDecisionApproveForLocationApprovalExtensionManagement
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalExtensionManagement{})
 	case PermissionDecisionApproveForLocationApprovalKindMCP:
-		var d PermissionDecisionApproveForLocationApprovalMCP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalMCP{})
 	case PermissionDecisionApproveForLocationApprovalKindMCPSampling:
-		var d PermissionDecisionApproveForLocationApprovalMCPSampling
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalMCPSampling{})
 	case PermissionDecisionApproveForLocationApprovalKindMemory:
-		var d PermissionDecisionApproveForLocationApprovalMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalMemory{})
 	case PermissionDecisionApproveForLocationApprovalKindRead:
-		var d PermissionDecisionApproveForLocationApprovalRead
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalRead{})
 	case PermissionDecisionApproveForLocationApprovalKindWorkflow:
-		var d PermissionDecisionApproveForLocationApprovalWorkflow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalWorkflow{})
 	case PermissionDecisionApproveForLocationApprovalKindWrite:
-		var d PermissionDecisionApproveForLocationApprovalWrite
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForLocationApproval](data, &PermissionDecisionApproveForLocationApprovalWrite{})
 	default:
 		return &RawPermissionDecisionApproveForLocationApprovalData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -11862,71 +10384,27 @@ func unmarshalPermissionDecisionApproveForSessionApproval(data []byte) (Permissi
 
 	switch raw.Kind {
 	case PermissionDecisionApproveForSessionApprovalKindCommands:
-		var d PermissionDecisionApproveForSessionApprovalCommands
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalCommands{})
 	case PermissionDecisionApproveForSessionApprovalKindCustomTool:
-		var d PermissionDecisionApproveForSessionApprovalCustomTool
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalCustomTool{})
 	case PermissionDecisionApproveForSessionApprovalKindExtensionEnvAccess:
-		var d PermissionDecisionApproveForSessionApprovalExtensionEnvAccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalExtensionEnvAccess{})
 	case PermissionDecisionApproveForSessionApprovalKindExtensionLaunch:
-		var d PermissionDecisionApproveForSessionApprovalExtensionLaunch
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalExtensionLaunch{})
 	case PermissionDecisionApproveForSessionApprovalKindExtensionManagement:
-		var d PermissionDecisionApproveForSessionApprovalExtensionManagement
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalExtensionManagement{})
 	case PermissionDecisionApproveForSessionApprovalKindMCP:
-		var d PermissionDecisionApproveForSessionApprovalMCP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalMCP{})
 	case PermissionDecisionApproveForSessionApprovalKindMCPSampling:
-		var d PermissionDecisionApproveForSessionApprovalMCPSampling
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalMCPSampling{})
 	case PermissionDecisionApproveForSessionApprovalKindMemory:
-		var d PermissionDecisionApproveForSessionApprovalMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalMemory{})
 	case PermissionDecisionApproveForSessionApprovalKindRead:
-		var d PermissionDecisionApproveForSessionApprovalRead
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalRead{})
 	case PermissionDecisionApproveForSessionApprovalKindWorkflow:
-		var d PermissionDecisionApproveForSessionApprovalWorkflow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalWorkflow{})
 	case PermissionDecisionApproveForSessionApprovalKindWrite:
-		var d PermissionDecisionApproveForSessionApprovalWrite
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionDecisionApproveForSessionApproval](data, &PermissionDecisionApproveForSessionApprovalWrite{})
 	default:
 		return &RawPermissionDecisionApproveForSessionApprovalData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -12254,71 +10732,27 @@ func unmarshalPermissionsLocationsAddToolApprovalDetails(data []byte) (Permissio
 
 	switch raw.Kind {
 	case PermissionsLocationsAddToolApprovalDetailsKindCommands:
-		var d PermissionsLocationsAddToolApprovalDetailsCommands
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsCommands{})
 	case PermissionsLocationsAddToolApprovalDetailsKindCustomTool:
-		var d PermissionsLocationsAddToolApprovalDetailsCustomTool
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsCustomTool{})
 	case PermissionsLocationsAddToolApprovalDetailsKindExtensionEnvAccess:
-		var d PermissionsLocationsAddToolApprovalDetailsExtensionEnvAccess
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsExtensionEnvAccess{})
 	case PermissionsLocationsAddToolApprovalDetailsKindExtensionLaunch:
-		var d PermissionsLocationsAddToolApprovalDetailsExtensionLaunch
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsExtensionLaunch{})
 	case PermissionsLocationsAddToolApprovalDetailsKindExtensionManagement:
-		var d PermissionsLocationsAddToolApprovalDetailsExtensionManagement
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsExtensionManagement{})
 	case PermissionsLocationsAddToolApprovalDetailsKindMCP:
-		var d PermissionsLocationsAddToolApprovalDetailsMCP
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsMCP{})
 	case PermissionsLocationsAddToolApprovalDetailsKindMCPSampling:
-		var d PermissionsLocationsAddToolApprovalDetailsMCPSampling
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsMCPSampling{})
 	case PermissionsLocationsAddToolApprovalDetailsKindMemory:
-		var d PermissionsLocationsAddToolApprovalDetailsMemory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsMemory{})
 	case PermissionsLocationsAddToolApprovalDetailsKindRead:
-		var d PermissionsLocationsAddToolApprovalDetailsRead
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsRead{})
 	case PermissionsLocationsAddToolApprovalDetailsKindWorkflow:
-		var d PermissionsLocationsAddToolApprovalDetailsWorkflow
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsWorkflow{})
 	case PermissionsLocationsAddToolApprovalDetailsKindWrite:
-		var d PermissionsLocationsAddToolApprovalDetailsWrite
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PermissionsLocationsAddToolApprovalDetails](data, &PermissionsLocationsAddToolApprovalDetailsWrite{})
 	default:
 		return &RawPermissionsLocationsAddToolApprovalDetailsData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -12508,17 +10942,9 @@ func unmarshalPluginInstallationManagementOutcome(data []byte) (PluginInstallati
 
 	switch raw.Kind {
 	case PluginInstallationManagementOutcomeKindInstallPlanned:
-		var d PluginInstallationManagementOutcomeInstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationManagementOutcome](data, &PluginInstallationManagementOutcomeInstallPlanned{})
 	case PluginInstallationManagementOutcomeKindRefused:
-		var d PluginInstallationManagementOutcomeRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationManagementOutcome](data, &PluginInstallationManagementOutcomeRefused{})
 	default:
 		return &RawPluginInstallationManagementOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -12571,29 +10997,13 @@ func unmarshalPluginInstallationManagementResult(data []byte) (PluginInstallatio
 
 	switch raw.Kind {
 	case PluginInstallationManagementResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationManagementResult](data, &CatalogInvalidRequestError{})
 	case PluginInstallationManagementResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationManagementResult](data, &CatalogNegotiationRefusedError{})
 	case PluginInstallationManagementResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationManagementResult](data, &CatalogNetworkFailureError{})
 	case PluginInstallationManagementResultKindOutcome:
-		var d PluginInstallationManagementResultOutcome
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationManagementResult](data, &PluginInstallationManagementResultOutcome{})
 	default:
 		return &RawPluginInstallationManagementResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -12655,29 +11065,13 @@ func unmarshalPluginInstallationOutcome(data []byte) (PluginInstallationOutcome,
 
 	switch raw.Kind {
 	case PluginInstallationOutcomeKindCancelled:
-		var d PluginInstallationOutcomeCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationOutcome](data, &PluginInstallationOutcomeCancelled{})
 	case PluginInstallationOutcomeKindDeclined:
-		var d PluginInstallationOutcomeDeclined
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationOutcome](data, &PluginInstallationOutcomeDeclined{})
 	case PluginInstallationOutcomeKindInstalled:
-		var d PluginInstallationOutcomeInstalled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationOutcome](data, &PluginInstallationOutcomeInstalled{})
 	case PluginInstallationOutcomeKindRefused:
-		var d PluginInstallationOutcomeRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationOutcome](data, &PluginInstallationOutcomeRefused{})
 	default:
 		return &RawPluginInstallationOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -12752,29 +11146,13 @@ func unmarshalPluginInstallationResult(data []byte) (PluginInstallationResult, e
 
 	switch raw.Kind {
 	case PluginInstallationResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationResult](data, &CatalogInvalidRequestError{})
 	case PluginInstallationResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationResult](data, &CatalogNegotiationRefusedError{})
 	case PluginInstallationResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationResult](data, &CatalogNetworkFailureError{})
 	case PluginInstallationResultKindOutcome:
-		var d PluginInstallationResultOutcome
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PluginInstallationResult](data, &PluginInstallationResultOutcome{})
 	default:
 		return &RawPluginInstallationResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -12844,95 +11222,35 @@ func unmarshalPushAttachment(data []byte) (PushAttachment, error) {
 
 	switch raw.Type {
 	case PushAttachmentTypeBlob:
-		var d PushAttachmentBlob
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentBlob{})
 	case PushAttachmentTypeDirectory:
-		var d PushAttachmentDirectory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentDirectory{})
 	case PushAttachmentTypeExtensionContext:
-		var d ExtensionContextPushInput
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &ExtensionContextPushInput{})
 	case PushAttachmentTypeFile:
-		var d PushAttachmentFile
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentFile{})
 	case PushAttachmentTypeGitHubActionsJob:
-		var d PushAttachmentGitHubActionsJob
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubActionsJob{})
 	case PushAttachmentTypeGitHubCommit:
-		var d PushAttachmentGitHubCommit
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubCommit{})
 	case PushAttachmentTypeGitHubFile:
-		var d PushAttachmentGitHubFile
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubFile{})
 	case PushAttachmentTypeGitHubFileDiff:
-		var d PushAttachmentGitHubFileDiff
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubFileDiff{})
 	case PushAttachmentTypeGitHubReference:
-		var d PushAttachmentGitHubReference
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubReference{})
 	case PushAttachmentTypeGitHubRelease:
-		var d PushAttachmentGitHubRelease
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubRelease{})
 	case PushAttachmentTypeGitHubRepository:
-		var d PushAttachmentGitHubRepository
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubRepository{})
 	case PushAttachmentTypeGitHubSnippet:
-		var d PushAttachmentGitHubSnippet
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubSnippet{})
 	case PushAttachmentTypeGitHubTreeComparison:
-		var d PushAttachmentGitHubTreeComparison
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubTreeComparison{})
 	case PushAttachmentTypeGitHubURL:
-		var d PushAttachmentGitHubURL
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentGitHubURL{})
 	case PushAttachmentTypeSelection:
-		var d PushAttachmentSelection
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[PushAttachment](data, &PushAttachmentSelection{})
 	default:
 		return &RawPushAttachmentData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -13202,29 +11520,13 @@ func unmarshalRemoteControlStatus(data []byte) (RemoteControlStatus, error) {
 
 	switch raw.State {
 	case RemoteControlStatusStateActive:
-		var d RemoteControlStatusActive
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteControlStatus](data, &RemoteControlStatusActive{})
 	case RemoteControlStatusStateConnecting:
-		var d RemoteControlStatusConnecting
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteControlStatus](data, &RemoteControlStatusConnecting{})
 	case RemoteControlStatusStateError:
-		var d RemoteControlStatusError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteControlStatus](data, &RemoteControlStatusError{})
 	case RemoteControlStatusStateOff:
-		var d RemoteControlStatusOff
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteControlStatus](data, &RemoteControlStatusOff{})
 	default:
 		return &RawRemoteControlStatusData{Discriminator: raw.State, Raw: data}, nil
 	}
@@ -13357,209 +11659,73 @@ func unmarshalRemoteHostCommand(data []byte) (RemoteHostCommand, error) {
 
 	switch raw.Type {
 	case RemoteHostCommandTypeAnnounceActiveClient:
-		var d RemoteHostCommandAnnounceActiveClient
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandAnnounceActiveClient{})
 	case RemoteHostCommandTypeAuthorizeMCPResource:
-		var d RemoteHostCommandAuthorizeMCPResource
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandAuthorizeMCPResource{})
 	case RemoteHostCommandTypeBindUserRequestedShell:
-		var d RemoteHostCommandBindUserRequestedShell
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandBindUserRequestedShell{})
 	case RemoteHostCommandTypeCancelTurn:
-		var d RemoteHostCommandCancelTurn
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandCancelTurn{})
 	case RemoteHostCommandTypeClientID:
-		var d RemoteHostCommandClientID
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandClientID{})
 	case RemoteHostCommandTypeCompleteExitPlanInput:
-		var d RemoteHostCommandCompleteExitPlanInput
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandCompleteExitPlanInput{})
 	case RemoteHostCommandTypeCompleteToolCall:
-		var d RemoteHostCommandCompleteToolCall
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandCompleteToolCall{})
 	case RemoteHostCommandTypeCompleteUserInput:
-		var d RemoteHostCommandCompleteUserInput
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandCompleteUserInput{})
 	case RemoteHostCommandTypeCompletions:
-		var d RemoteHostCommandCompletions
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandCompletions{})
 	case RemoteHostCommandTypeConfirmToolCall:
-		var d RemoteHostCommandConfirmToolCall
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandConfirmToolCall{})
 	case RemoteHostCommandTypeConfirmToolResult:
-		var d RemoteHostCommandConfirmToolResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandConfirmToolResult{})
 	case RemoteHostCommandTypeDisableSandboxForSession:
-		var d RemoteHostCommandDisableSandboxForSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandDisableSandboxForSession{})
 	case RemoteHostCommandTypeGetAutopilotObjectiveState:
-		var d RemoteHostCommandGetAutopilotObjectiveState
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandGetAutopilotObjectiveState{})
 	case RemoteHostCommandTypeGetPlan:
-		var d RemoteHostCommandGetPlan
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandGetPlan{})
 	case RemoteHostCommandTypeGetSessionModels:
-		var d RemoteHostCommandGetSessionModels
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandGetSessionModels{})
 	case RemoteHostCommandTypeListCheckpoints:
-		var d RemoteHostCommandListCheckpoints
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandListCheckpoints{})
 	case RemoteHostCommandTypeListWorkspaceFiles:
-		var d RemoteHostCommandListWorkspaceFiles
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandListWorkspaceFiles{})
 	case RemoteHostCommandTypePrepareAttachments:
-		var d RemoteHostCommandPrepareAttachments
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandPrepareAttachments{})
 	case RemoteHostCommandTypePublishViewState:
-		var d RemoteHostCommandPublishViewState
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandPublishViewState{})
 	case RemoteHostCommandTypeReadCheckpoint:
-		var d RemoteHostCommandReadCheckpoint
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandReadCheckpoint{})
 	case RemoteHostCommandTypeRemoveActiveClient:
-		var d RemoteHostCommandRemoveActiveClient
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandRemoveActiveClient{})
 	case RemoteHostCommandTypeRemovePendingMessage:
-		var d RemoteHostCommandRemovePendingMessage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandRemovePendingMessage{})
 	case RemoteHostCommandTypeSelectAgent:
-		var d RemoteHostCommandSelectAgent
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSelectAgent{})
 	case RemoteHostCommandTypeSelectSession:
-		var d RemoteHostCommandSelectSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSelectSession{})
 	case RemoteHostCommandTypeSessionDiff:
-		var d RemoteHostCommandSessionDiff
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSessionDiff{})
 	case RemoteHostCommandTypeSetAllowedModels:
-		var d RemoteHostCommandSetAllowedModels
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetAllowedModels{})
 	case RemoteHostCommandTypeSetApprovalMode:
-		var d RemoteHostCommandSetApprovalMode
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetApprovalMode{})
 	case RemoteHostCommandTypeSetDraftText:
-		var d RemoteHostCommandSetDraftText
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetDraftText{})
 	case RemoteHostCommandTypeSetMode:
-		var d RemoteHostCommandSetMode
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetMode{})
 	case RemoteHostCommandTypeSetModel:
-		var d RemoteHostCommandSetModel
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetModel{})
 	case RemoteHostCommandTypeSetPendingMessage:
-		var d RemoteHostCommandSetPendingMessage
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetPendingMessage{})
 	case RemoteHostCommandTypeSetSessionApproveAll:
-		var d RemoteHostCommandSetSessionApproveAll
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetSessionApproveAll{})
 	case RemoteHostCommandTypeSetTitle:
-		var d RemoteHostCommandSetTitle
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandSetTitle{})
 	case RemoteHostCommandTypeStartTurn:
-		var d RemoteHostCommandStartTurn
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostCommand](data, &RemoteHostCommandStartTurn{})
 	default:
 		return &RawRemoteHostCommandData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -13986,17 +12152,9 @@ func unmarshalRemoteHostTransport(data []byte) (RemoteHostTransport, error) {
 
 	switch raw.Kind {
 	case RemoteHostTransportKindDirect:
-		var d RemoteHostTransportDirect
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostTransport](data, &RemoteHostTransportDirect{})
 	case RemoteHostTransportKindMissionControl:
-		var d RemoteHostTransportMissionControl
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[RemoteHostTransport](data, &RemoteHostTransportMissionControl{})
 	default:
 		return &RawRemoteHostTransportData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -14073,35 +12231,15 @@ func unmarshalSandboxOwnedOperation(data []byte) (SandboxOwnedOperation, error) 
 
 	switch raw.Method {
 	case SandboxOwnedOperationMethodDisableForSession:
-		var d SandboxOwnedOperationDisableForSession
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SandboxOwnedOperation](data, &SandboxOwnedOperationDisableForSession{})
 	case SandboxOwnedOperationMethodGetCredentialSuggestions:
-		var d SandboxOwnedOperationGetCredentialSuggestions
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SandboxOwnedOperation](data, &SandboxOwnedOperationGetCredentialSuggestions{})
 	case SandboxOwnedOperationMethodGetEnforcementStatus:
-		var d SandboxOwnedOperationGetEnforcementStatus
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SandboxOwnedOperation](data, &SandboxOwnedOperationGetEnforcementStatus{})
 	case SandboxOwnedOperationMethodGetState:
-		var d SandboxOwnedOperationGetState
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SandboxOwnedOperation](data, &SandboxOwnedOperationGetState{})
 	case SandboxOwnedOperationMethodGrantPathForRequest:
-		var d SandboxOwnedOperationGrantPathForRequest
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SandboxOwnedOperation](data, &SandboxOwnedOperationGrantPathForRequest{})
 	default:
 		return &RawSandboxOwnedOperationData{Discriminator: raw.Method, Raw: data}, nil
 	}
@@ -14187,17 +12325,9 @@ func unmarshalSandboxTransportOwner(data []byte) (SandboxTransportOwner, error) 
 
 	switch raw.Kind {
 	case SandboxTransportOwnerKindAhp:
-		var d SandboxTransportOwnerAhp
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SandboxTransportOwner](data, &SandboxTransportOwnerAhp{})
 	case SandboxTransportOwnerKindLocalRPC:
-		var d SandboxTransportOwnerLocalRPC
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SandboxTransportOwner](data, &SandboxTransportOwnerLocalRPC{})
 	default:
 		return &RawSandboxTransportOwnerData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -14594,23 +12724,11 @@ func unmarshalSessionGitHubAuthRefreshCopilotUserResult(data []byte) (SessionGit
 
 	switch raw.Status {
 	case SessionGitHubAuthRefreshCopilotUserResultStatusAuthenticationRequired:
-		var d SessionGitHubAuthRefreshCopilotUserResultAuthenticationRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionGitHubAuthRefreshCopilotUserResult](data, &SessionGitHubAuthRefreshCopilotUserResultAuthenticationRequired{})
 	case SessionGitHubAuthRefreshCopilotUserResultStatusRefreshed:
-		var d SessionGitHubAuthRefreshCopilotUserResultRefreshed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionGitHubAuthRefreshCopilotUserResult](data, &SessionGitHubAuthRefreshCopilotUserResultRefreshed{})
 	case SessionGitHubAuthRefreshCopilotUserResultStatusUnavailable:
-		var d SessionGitHubAuthRefreshCopilotUserResultUnavailable
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionGitHubAuthRefreshCopilotUserResult](data, &SessionGitHubAuthRefreshCopilotUserResultUnavailable{})
 	default:
 		return &RawSessionGitHubAuthRefreshCopilotUserResultData{Discriminator: raw.Status, Raw: data}, nil
 	}
@@ -14747,17 +12865,9 @@ func unmarshalSessionLimitPredictionResult(data []byte) (SessionLimitPredictionR
 
 	switch raw.Kind {
 	case SessionLimitPredictionResultKindAvailable:
-		var d SessionLimitPredictionResultAvailable
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionLimitPredictionResult](data, &SessionLimitPredictionResultAvailable{})
 	case SessionLimitPredictionResultKindUnavailable:
-		var d SessionLimitPredictionResultUnavailable
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionLimitPredictionResult](data, &SessionLimitPredictionResultUnavailable{})
 	default:
 		return &RawSessionLimitPredictionResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -14813,17 +12923,9 @@ func unmarshalSessionListEntry(data []byte) (SessionListEntry, error) {
 
 	switch *raw.IsRemote {
 	case false:
-		var d LocalSessionMetadataValue
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionListEntry](data, &LocalSessionMetadataValue{})
 	case true:
-		var d RemoteSessionMetadataValue
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionListEntry](data, &RemoteSessionMetadataValue{})
 	}
 	return nil, errors.New("data did not match any union variant for SessionListEntry")
 }
@@ -15095,23 +13197,11 @@ func unmarshalSessionMCPOauthTestConnectionResult(data []byte) (SessionMCPOauthT
 
 	switch raw.Status {
 	case SessionMCPOauthTestConnectionResultStatusConnected:
-		var d SessionMCPOauthTestConnectionResultConnected
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionMCPOauthTestConnectionResult](data, &SessionMCPOauthTestConnectionResultConnected{})
 	case SessionMCPOauthTestConnectionResultStatusFailed:
-		var d SessionMCPOauthTestConnectionResultFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionMCPOauthTestConnectionResult](data, &SessionMCPOauthTestConnectionResultFailed{})
 	case SessionMCPOauthTestConnectionResultStatusNeedsAuth:
-		var d SessionMCPOauthTestConnectionResultNeedsAuth
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionMCPOauthTestConnectionResult](data, &SessionMCPOauthTestConnectionResultNeedsAuth{})
 	default:
 		return &RawSessionMCPOauthTestConnectionResultData{Discriminator: raw.Status, Raw: data}, nil
 	}
@@ -15287,47 +13377,19 @@ func unmarshalSessionOpenParams(data []byte) (SessionOpenParams, error) {
 
 	switch raw.Kind {
 	case SessionOpenParamsKindAttach:
-		var d SessionsOpenAttach
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionOpenParams](data, &SessionsOpenAttach{})
 	case SessionOpenParamsKindCloud:
-		var d SessionsOpenCloud
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionOpenParams](data, &SessionsOpenCloud{})
 	case SessionOpenParamsKindCreate:
-		var d SessionsOpenCreate
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionOpenParams](data, &SessionsOpenCreate{})
 	case SessionOpenParamsKindHandoff:
-		var d SessionsOpenHandoff
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionOpenParams](data, &SessionsOpenHandoff{})
 	case SessionOpenParamsKindRemote:
-		var d SessionsOpenRemote
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionOpenParams](data, &SessionsOpenRemote{})
 	case SessionOpenParamsKindResume:
-		var d SessionsOpenResume
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionOpenParams](data, &SessionsOpenResume{})
 	case SessionOpenParamsKindResumeLast:
-		var d SessionsOpenResumeLast
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionOpenParams](data, &SessionsOpenResumeLast{})
 	default:
 		return &RawSessionOpenParamsData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -15497,35 +13559,15 @@ func unmarshalSessionsClientMetadataEntry(data []byte) (SessionsClientMetadataEn
 
 	switch raw.Status {
 	case SessionsClientMetadataEntryStatusCorrupt:
-		var d SessionsClientMetadataEntryCorrupt
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionsClientMetadataEntry](data, &SessionsClientMetadataEntryCorrupt{})
 	case SessionsClientMetadataEntryStatusNotFound:
-		var d SessionsClientMetadataEntryNotFound
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionsClientMetadataEntry](data, &SessionsClientMetadataEntryNotFound{})
 	case SessionsClientMetadataEntryStatusOk:
-		var d SessionsClientMetadataEntryOk
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionsClientMetadataEntry](data, &SessionsClientMetadataEntryOk{})
 	case SessionsClientMetadataEntryStatusUnavailable:
-		var d SessionsClientMetadataEntryUnavailable
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionsClientMetadataEntry](data, &SessionsClientMetadataEntryUnavailable{})
 	case SessionsClientMetadataEntryStatusUnsupportedVersion:
-		var d SessionsClientMetadataEntryUnsupportedVersion
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SessionsClientMetadataEntry](data, &SessionsClientMetadataEntryUnsupportedVersion{})
 	default:
 		return &RawSessionsClientMetadataEntryData{Discriminator: raw.Status, Raw: data}, nil
 	}
@@ -15611,53 +13653,21 @@ func unmarshalSettableAuthInfo(data []byte) (SettableAuthInfo, error) {
 
 	switch raw.Type {
 	case SettableAuthInfoTypeAccount:
-		var d AccountAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &AccountAuthInfo{})
 	case SettableAuthInfoTypeAPIKey:
-		var d APIKeyAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &APIKeyAuthInfo{})
 	case SettableAuthInfoTypeCopilotAPIToken:
-		var d CopilotAPITokenAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &CopilotAPITokenAuthInfo{})
 	case SettableAuthInfoTypeEnv:
-		var d EnvAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &EnvAuthInfo{})
 	case SettableAuthInfoTypeGhCLI:
-		var d GhCLIAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &GhCLIAuthInfo{})
 	case SettableAuthInfoTypeHMAC:
-		var d HMACAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &HMACAuthInfo{})
 	case SettableAuthInfoTypeToken:
-		var d SettableTokenAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &SettableTokenAuthInfo{})
 	case SettableAuthInfoTypeUser:
-		var d UserAuthInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SettableAuthInfo](data, &UserAuthInfo{})
 	default:
 		return &RawSettableAuthInfoData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -15952,59 +13962,23 @@ func unmarshalSkillInstallationManagementOutcome(data []byte) (SkillInstallation
 
 	switch raw.Kind {
 	case SkillInstallationManagementOutcomeKindEnabledChanged:
-		var d SkillInstallationManagementOutcomeEnabledChanged
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeEnabledChanged{})
 	case SkillInstallationManagementOutcomeKindInstallPlanned:
-		var d SkillInstallationManagementOutcomeInstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeInstallPlanned{})
 	case SkillInstallationManagementOutcomeKindListed:
-		var d SkillInstallationManagementOutcomeListed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeListed{})
 	case SkillInstallationManagementOutcomeKindOperation:
-		var d SkillInstallationManagementOutcomeOperation
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeOperation{})
 	case SkillInstallationManagementOutcomeKindRecovered:
-		var d SkillInstallationManagementOutcomeRecovered
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeRecovered{})
 	case SkillInstallationManagementOutcomeKindRecoveryRequired:
-		var d SkillInstallationManagementOutcomeRecoveryRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeRecoveryRequired{})
 	case SkillInstallationManagementOutcomeKindRefused:
-		var d SkillInstallationManagementOutcomeRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeRefused{})
 	case SkillInstallationManagementOutcomeKindRolledBack:
-		var d SkillInstallationManagementOutcomeRolledBack
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeRolledBack{})
 	case SkillInstallationManagementOutcomeKindUninstallPlanned:
-		var d SkillInstallationManagementOutcomeUninstallPlanned
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementOutcome](data, &SkillInstallationManagementOutcomeUninstallPlanned{})
 	default:
 		return &RawSkillInstallationManagementOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -16068,41 +14042,17 @@ func unmarshalSkillInstallationOperationStatus(data []byte) (SkillInstallationOp
 
 	switch raw.Phase {
 	case SkillInstallationOperationStatusPhaseApplying:
-		var d SkillInstallationOperationStatusApplying
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOperationStatus](data, &SkillInstallationOperationStatusApplying{})
 	case SkillInstallationOperationStatusPhaseAwaitingConfirmation:
-		var d SkillInstallationOperationStatusAwaitingConfirmation
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOperationStatus](data, &SkillInstallationOperationStatusAwaitingConfirmation{})
 	case SkillInstallationOperationStatusPhaseCompleted:
-		var d SkillInstallationOperationStatusCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOperationStatus](data, &SkillInstallationOperationStatusCompleted{})
 	case SkillInstallationOperationStatusPhasePrepared:
-		var d SkillInstallationOperationStatusPrepared
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOperationStatus](data, &SkillInstallationOperationStatusPrepared{})
 	case SkillInstallationOperationStatusPhasePreparing:
-		var d SkillInstallationOperationStatusPreparing
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOperationStatus](data, &SkillInstallationOperationStatusPreparing{})
 	case SkillInstallationOperationStatusPhaseRevalidating:
-		var d SkillInstallationOperationStatusRevalidating
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOperationStatus](data, &SkillInstallationOperationStatusRevalidating{})
 	default:
 		return &RawSkillInstallationOperationStatusData{Discriminator: raw.Phase, Raw: data}, nil
 	}
@@ -16155,47 +14105,19 @@ func unmarshalSkillInstallationOutcome(data []byte) (SkillInstallationOutcome, e
 
 	switch raw.Kind {
 	case SkillInstallationOutcomeKindCancelled:
-		var d SkillInstallationOutcomeCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOutcome](data, &SkillInstallationOutcomeCancelled{})
 	case SkillInstallationOutcomeKindDeclined:
-		var d SkillInstallationOutcomeDeclined
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOutcome](data, &SkillInstallationOutcomeDeclined{})
 	case SkillInstallationOutcomeKindInstalled:
-		var d SkillInstallationOutcomeInstalled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOutcome](data, &SkillInstallationOutcomeInstalled{})
 	case SkillInstallationOutcomeKindRecoveryRequired:
-		var d SkillInstallationOutcomeRecoveryRequired
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOutcome](data, &SkillInstallationOutcomeRecoveryRequired{})
 	case SkillInstallationOutcomeKindRefused:
-		var d SkillInstallationOutcomeRefused
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOutcome](data, &SkillInstallationOutcomeRefused{})
 	case SkillInstallationOutcomeKindRolledBack:
-		var d SkillInstallationOutcomeRolledBack
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOutcome](data, &SkillInstallationOutcomeRolledBack{})
 	case SkillInstallationOutcomeKindUninstalled:
-		var d SkillInstallationOutcomeUninstalled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationOutcome](data, &SkillInstallationOutcomeUninstalled{})
 	default:
 		return &RawSkillInstallationOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -16479,29 +14401,13 @@ func unmarshalSkillInstallationManagementResult(data []byte) (SkillInstallationM
 
 	switch raw.Kind {
 	case SkillInstallationManagementResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementResult](data, &CatalogInvalidRequestError{})
 	case SkillInstallationManagementResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementResult](data, &CatalogNegotiationRefusedError{})
 	case SkillInstallationManagementResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementResult](data, &CatalogNetworkFailureError{})
 	case SkillInstallationManagementResultKindOutcome:
-		var d SkillInstallationManagementResultOutcome
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationManagementResult](data, &SkillInstallationManagementResultOutcome{})
 	default:
 		return &RawSkillInstallationManagementResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -16563,29 +14469,13 @@ func unmarshalSkillInstallationResult(data []byte) (SkillInstallationResult, err
 
 	switch raw.Kind {
 	case SkillInstallationResultKindInvalidRequest:
-		var d CatalogInvalidRequestError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationResult](data, &CatalogInvalidRequestError{})
 	case SkillInstallationResultKindNegotiationRefused:
-		var d CatalogNegotiationRefusedError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationResult](data, &CatalogNegotiationRefusedError{})
 	case SkillInstallationResultKindNetworkFailure:
-		var d CatalogNetworkFailureError
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationResult](data, &CatalogNetworkFailureError{})
 	case SkillInstallationResultKindOutcome:
-		var d SkillInstallationResultOutcome
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillInstallationResult](data, &SkillInstallationResultOutcome{})
 	default:
 		return &RawSkillInstallationResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -16680,17 +14570,9 @@ func unmarshalSkillsRemoveSourceOutcome(data []byte) (SkillsRemoveSourceOutcome,
 
 	switch raw.Kind {
 	case SkillsRemoveSourceOutcomeKindNeedsInventory:
-		var d SkillsRemoveSourceOutcomeNeedsInventory
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillsRemoveSourceOutcome](data, &SkillsRemoveSourceOutcomeNeedsInventory{})
 	case SkillsRemoveSourceOutcomeKindRemoved:
-		var d SkillsRemoveSourceOutcomeRemoved
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SkillsRemoveSourceOutcome](data, &SkillsRemoveSourceOutcomeRemoved{})
 	default:
 		return &RawSkillsRemoveSourceOutcomeData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -16751,53 +14633,21 @@ func unmarshalSlashCommandInvocationResult(data []byte) (SlashCommandInvocationR
 
 	switch raw.Kind {
 	case SlashCommandInvocationResultKindAddTimelineEntry:
-		var d SlashCommandAddTimelineEntryResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandAddTimelineEntryResult{})
 	case SlashCommandInvocationResultKindAgentPrompt:
-		var d SlashCommandAgentPromptResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandAgentPromptResult{})
 	case SlashCommandInvocationResultKindCompleted:
-		var d SlashCommandCompletedResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandCompletedResult{})
 	case SlashCommandInvocationResultKindSelectSubcommand:
-		var d SlashCommandSelectSubcommandResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandSelectSubcommandResult{})
 	case SlashCommandInvocationResultKindSetModel:
-		var d SlashCommandSetModelResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandSetModelResult{})
 	case SlashCommandInvocationResultKindSetPlanModel:
-		var d SlashCommandSetPlanModelResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandSetPlanModelResult{})
 	case SlashCommandInvocationResultKindShowDialog:
-		var d SlashCommandShowDialogResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandShowDialogResult{})
 	case SlashCommandInvocationResultKindText:
-		var d SlashCommandTextResult
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[SlashCommandInvocationResult](data, &SlashCommandTextResult{})
 	default:
 		return &RawSlashCommandInvocationResultData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -16916,29 +14766,13 @@ func unmarshalTaskClientUpdate(data []byte) (TaskClientUpdate, error) {
 
 	switch raw.Kind {
 	case TaskClientUpdateKindCancelled:
-		var d TaskClientUpdateCancelled
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskClientUpdate](data, &TaskClientUpdateCancelled{})
 	case TaskClientUpdateKindCompleted:
-		var d TaskClientUpdateCompleted
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskClientUpdate](data, &TaskClientUpdateCompleted{})
 	case TaskClientUpdateKindFailed:
-		var d TaskClientUpdateFailed
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskClientUpdate](data, &TaskClientUpdateFailed{})
 	case TaskClientUpdateKindProgress:
-		var d TaskClientUpdateProgress
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskClientUpdate](data, &TaskClientUpdateProgress{})
 	default:
 		return &RawTaskClientUpdateData{Discriminator: raw.Kind, Raw: data}, nil
 	}
@@ -17013,23 +14847,11 @@ func unmarshalTaskInfo(data []byte) (TaskInfo, error) {
 
 	switch raw.Type {
 	case TaskInfoTypeAgent:
-		var d TaskAgentInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskInfo](data, &TaskAgentInfo{})
 	case TaskInfoTypeClient:
-		var d TaskClientInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskInfo](data, &TaskClientInfo{})
 	case TaskInfoTypeShell:
-		var d TaskShellInfo
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskInfo](data, &TaskShellInfo{})
 	default:
 		return &RawTaskInfoData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -17114,23 +14936,11 @@ func unmarshalTaskProgress(data []byte) (TaskProgress, error) {
 
 	switch raw.Type {
 	case TaskProgressTypeAgent:
-		var d TaskAgentProgress
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskProgress](data, &TaskAgentProgress{})
 	case TaskProgressTypeClient:
-		var d TaskClientProgress
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskProgress](data, &TaskClientProgress{})
 	case TaskProgressTypeShell:
-		var d TaskShellProgress
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[TaskProgress](data, &TaskShellProgress{})
 	default:
 		return &RawTaskProgressData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -17403,17 +15213,9 @@ func unmarshalUIElicitationPrompt(data []byte) (UIElicitationPrompt, error) {
 
 	switch raw.Mode {
 	case UIElicitationPromptModeForm:
-		var d UIFormElicitationPrompt
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UIElicitationPrompt](data, &UIFormElicitationPrompt{})
 	case UIElicitationPromptModeURL:
-		var d UIURLElicitationPrompt
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UIElicitationPrompt](data, &UIURLElicitationPrompt{})
 	default:
 		return &RawUIElicitationPromptData{Discriminator: raw.Mode, Raw: data}, nil
 	}
@@ -17550,59 +15352,27 @@ func unmarshalUIElicitationSchemaProperty(data []byte) (UIElicitationSchemaPrope
 	switch raw.Type {
 	case UIElicitationSchemaPropertyTypeArray:
 		if matchesUIElicitationSchemaPropertyUIElicitationArrayAnyOfField(data) {
-			var d UIElicitationArrayAnyOfField
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationArrayAnyOfField{})
 		}
 		if matchesUIElicitationSchemaPropertyUIElicitationArrayEnumField(data) {
-			var d UIElicitationArrayEnumField
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationArrayEnumField{})
 		}
 		return &RawUIElicitationSchemaPropertyData{Discriminator: raw.Type, Raw: data}, nil
 	case UIElicitationSchemaPropertyTypeBoolean:
-		var d UIElicitationSchemaPropertyBoolean
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationSchemaPropertyBoolean{})
 	case UIElicitationSchemaPropertyTypeInteger:
-		var d UIElicitationSchemaPropertyNumber
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationSchemaPropertyNumber{})
 	case UIElicitationSchemaPropertyTypeNumber:
-		var d UIElicitationSchemaPropertyNumber
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationSchemaPropertyNumber{})
 	case UIElicitationSchemaPropertyTypeString:
 		if matchesUIElicitationSchemaPropertyString(data) {
-			var d UIElicitationSchemaPropertyString
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationSchemaPropertyString{})
 		}
 		if matchesUIElicitationSchemaPropertyUIElicitationStringEnumField(data) {
-			var d UIElicitationStringEnumField
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationStringEnumField{})
 		}
 		if matchesUIElicitationSchemaPropertyUIElicitationStringOneOfField(data) {
-			var d UIElicitationStringOneOfField
-			if err := json.Unmarshal(data, &d); err != nil {
-				return nil, err
-			}
-			return &d, nil
+			return unmarshalRpcUnionVariant[UIElicitationSchemaProperty](data, &UIElicitationStringOneOfField{})
 		}
 		return &RawUIElicitationSchemaPropertyData{Discriminator: raw.Type, Raw: data}, nil
 	default:
@@ -18058,35 +15828,15 @@ func unmarshalWorkflowRunFailure(data []byte) (WorkflowRunFailure, error) {
 
 	switch raw.Type {
 	case WorkflowRunFailureTypeWorkflowAccountingIncomplete:
-		var d WorkflowRunFailureWorkflowAccountingIncomplete
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[WorkflowRunFailure](data, &WorkflowRunFailureWorkflowAccountingIncomplete{})
 	case WorkflowRunFailureTypeWorkflowDurableFailure:
-		var d WorkflowRunFailureWorkflowDurableFailure
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[WorkflowRunFailure](data, &WorkflowRunFailureWorkflowDurableFailure{})
 	case WorkflowRunFailureTypeWorkflowLimitReached:
-		var d WorkflowRunFailureWorkflowLimitReached
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[WorkflowRunFailure](data, &WorkflowRunFailureWorkflowLimitReached{})
 	case WorkflowRunFailureTypeWorkflowProviderDisconnected:
-		var d WorkflowRunFailureWorkflowProviderDisconnected
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[WorkflowRunFailure](data, &WorkflowRunFailureWorkflowProviderDisconnected{})
 	case WorkflowRunFailureTypeWorkflowResumeDeclined:
-		var d WorkflowRunFailureWorkflowResumeDeclined
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[WorkflowRunFailure](data, &WorkflowRunFailureWorkflowResumeDeclined{})
 	default:
 		return &RawWorkflowRunFailureData{Discriminator: raw.Type, Raw: data}, nil
 	}
@@ -18172,17 +15922,9 @@ func unmarshalWorkflowPauseInfo(data []byte) (WorkflowPauseInfo, error) {
 
 	switch raw.Type {
 	case WorkflowPauseInfoTypeCheckpoint:
-		var d WorkflowPauseInfoCheckpoint
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[WorkflowPauseInfo](data, &WorkflowPauseInfoCheckpoint{})
 	case WorkflowPauseInfoTypeUser:
-		var d WorkflowPauseInfoUser
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		return unmarshalRpcUnionVariant[WorkflowPauseInfo](data, &WorkflowPauseInfoUser{})
 	default:
 		return &RawWorkflowPauseInfoData{Discriminator: raw.Type, Raw: data}, nil
 	}

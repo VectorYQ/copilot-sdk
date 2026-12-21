@@ -109,10 +109,7 @@ async fn uuid_prefix_resume_routes_early_callbacks_and_cleanup_to_canonical_id()
         .unwrap()
         .err()
         .unwrap();
-    assert_eq!(
-        *error.kind(),
-        ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-    );
+    assert_recovery_not_supported(&error);
     assert_eq!(client.registered_session_count_for_test(), 0);
 }
 
@@ -338,6 +335,27 @@ fn cloud_options() -> CreateSessionOptions {
     ))
 }
 
+fn create_recovery_options() -> CreateSessionOptions {
+    CreateSessionOptions::default()
+        .with_session_id("recovery-session")
+        .with_interaction(|group| group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler)))
+        .with_interaction(|group| group.with_auto_mode_recovery(true))
+}
+
+fn resume_recovery_options() -> ResumeSessionOptions {
+    ResumeSessionOptions::new(SessionId::from("recovery-session"))
+        .with_interaction(|group| group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler)))
+        .with_interaction(|group| group.with_auto_mode_recovery(true))
+}
+
+#[track_caller]
+fn assert_recovery_not_supported(error: &copilot_sdk::Error) {
+    assert_eq!(
+        *error.kind(),
+        ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
+    );
+}
+
 fn cloud_recovery_options() -> CreateSessionOptions {
     cloud_options()
         .with_interaction(|group| group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler)))
@@ -436,10 +454,7 @@ async fn missing_or_false_acknowledgment_detaches_and_unregisters() {
         let (result, client, _server, request) =
             open(resume, true, acknowledged, Arc::new(LegacyHandler)).await;
         let error = result.err().expect("unsupported enrollment must fail");
-        assert_eq!(
-            *error.kind(),
-            ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-        );
+        assert_recovery_not_supported(&error);
         assert_eq!(
             request["params"]["interaction"]["requestAutoModeRecovery"],
             true
@@ -457,26 +472,9 @@ async fn start_unsupported_attachment(
         let client = client.clone();
         async move {
             if resume {
-                client
-                    .resume_session(
-                        ResumeSessionOptions::new(SessionId::from("recovery-session"))
-                            .with_interaction(|group| {
-                                group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler))
-                            })
-                            .with_interaction(|group| group.with_auto_mode_recovery(true)),
-                    )
-                    .await
+                client.resume_session(resume_recovery_options()).await
             } else {
-                client
-                    .create_session(
-                        CreateSessionOptions::default()
-                            .with_session_id("recovery-session")
-                            .with_interaction(|group| {
-                                group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler))
-                            })
-                            .with_interaction(|group| group.with_auto_mode_recovery(true)),
-                    )
-                    .await
+                client.create_session(create_recovery_options()).await
             }
         }
     });
@@ -603,15 +601,7 @@ async fn assert_recovery_waits_for_ordinary_initialization(
         );
     }
 
-    let mut recovery = Box::pin(
-        client.resume_session(
-            ResumeSessionOptions::new(SessionId::from("recovery-session"))
-                .with_interaction(|group| {
-                    group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler))
-                })
-                .with_interaction(|group| group.with_auto_mode_recovery(true)),
-        ),
-    );
+    let mut recovery = Box::pin(client.resume_session(resume_recovery_options()));
     assert!(futures_util::poll!(&mut recovery).is_pending());
     initialization_wire_fence(&client, &mut server).await;
 
@@ -671,10 +661,7 @@ async fn assert_recovery_waits_for_ordinary_initialization(
     .unwrap()
     .err()
     .expect("unsupported recovery enrollment must fail");
-    assert_eq!(
-        *error.kind(),
-        ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-    );
+    assert_recovery_not_supported(&error);
     assert_eq!(
         client.registered_session_count_for_test(),
         usize::from(resident.is_some()),
@@ -739,10 +726,7 @@ async fn cancelled_displaced_startup_is_not_restored_as_a_resident_session() {
         .unwrap()
         .err()
         .expect("nonresident recovery must reject enrollment");
-    assert_eq!(
-        *error.kind(),
-        ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-    );
+    assert_recovery_not_supported(&error);
     assert_eq!(client.registered_session_count_for_test(), 0);
     client.force_stop();
 }
@@ -796,10 +780,7 @@ async fn pending_recovery_cleanup_blocks_same_id_initialization() {
             .await;
         if let Some(start) = start {
             let error = start.await.unwrap().err().expect("enrollment must fail");
-            assert_eq!(
-                *error.kind(),
-                ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-            );
+            assert_recovery_not_supported(&error);
         }
         let (session, ()) = tokio::join!(retry, async {
             let request = timeout(TIMEOUT, server.read_request()).await.unwrap();
@@ -865,10 +846,7 @@ async fn failed_recovery_cleanup_fences_same_id_after_failure_timeout_or_cancell
         }
         if let Some(start) = start {
             let error = start.await.unwrap().err().expect("enrollment must fail");
-            assert_eq!(
-                *error.kind(),
-                ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-            );
+            assert_recovery_not_supported(&error);
             assert!(
                 std::error::Error::source(&error).is_some(),
                 "cleanup failure must remain available: {error:?}"
@@ -879,10 +857,7 @@ async fn failed_recovery_cleanup_fences_same_id_after_failure_timeout_or_cancell
             .expect("waiting resume must settle after cleanup")
             .err()
             .expect("ambiguous cleanup must block reuse");
-        assert_eq!(
-            *error.kind(),
-            ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-        );
+        assert_recovery_not_supported(&error);
         for retry_resume in [false, true] {
             let result = if retry_resume {
                 client
@@ -965,10 +940,7 @@ async fn server_assigned_create_cannot_replace_pending_or_failed_cleanup() {
                 .unwrap()
                 .err()
                 .expect("enrollment must fail");
-            assert_eq!(
-                *error.kind(),
-                ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-            );
+            assert_recovery_not_supported(&error);
         }
     }
     initialization_wire_fence(&client, &mut server).await;
@@ -1331,12 +1303,7 @@ async fn assert_session_fs_callback_reentry(spawn: bool) {
         async move {
             client
                 .create_session(
-                    CreateSessionOptions::default()
-                        .with_session_id("recovery-session")
-                        .with_interaction(|group| {
-                            group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler))
-                        })
-                        .with_interaction(|group| group.with_auto_mode_recovery(true))
+                    create_recovery_options()
                         .with_state(|group| group.with_session_fs_provider(provider)),
                 )
                 .await
@@ -1419,13 +1386,7 @@ async fn recovery_resume_waits_for_an_ordinary_resume_rpc_before_replacing_regis
     let recovery_resume = tokio::spawn({
         let client = client.clone();
         async move {
-            let recovery = client.resume_session(
-                ResumeSessionOptions::new(SessionId::from("recovery-session"))
-                    .with_interaction(|group| {
-                        group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler))
-                    })
-                    .with_interaction(|group| group.with_auto_mode_recovery(true)),
-            );
+            let recovery = client.resume_session(resume_recovery_options());
             tokio::pin!(recovery);
             assert!(
                 futures_util::poll!(&mut recovery).is_pending(),
@@ -1557,12 +1518,7 @@ async fn assert_session_end_hook_reentry(spawn: bool) {
         async move {
             client
                 .resume_session(
-                    ResumeSessionOptions::new(SessionId::from("recovery-session"))
-                        .with_interaction(|group| {
-                            group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler))
-                        })
-                        .with_interaction(|group| group.with_auto_mode_recovery(true))
-                        .with_hooks(|group| group.with_handlers(hooks)),
+                    resume_recovery_options().with_hooks(|group| group.with_handlers(hooks)),
                 )
                 .await
         }
@@ -1732,17 +1688,7 @@ async fn pending_recovery_consent_allows_same_id_initialization_without_a_lock_w
         } else {
             Some(tokio::spawn({
                 let client = client.clone();
-                async move {
-                    client
-                        .resume_session(
-                            ResumeSessionOptions::new(SessionId::from("recovery-session"))
-                                .with_interaction(|group| {
-                                    group.with_on_auto_mode_switch_request(Arc::new(LegacyHandler))
-                                })
-                                .with_interaction(|group| group.with_auto_mode_recovery(true)),
-                        )
-                        .await
-                }
+                async move { client.resume_session(resume_recovery_options()).await }
             }))
         };
         let resume = timeout(TIMEOUT, server.read_request())
@@ -1990,10 +1936,7 @@ async fn assert_resume_callback_owner(acknowledged: Option<bool>, rpc_rejected: 
     if rpc_rejected {
         assert!(error.to_string().contains("resume rejected"), "{error}");
     } else {
-        assert_eq!(
-            *error.kind(),
-            ErrorKind::Session(SessionErrorKind::AutoModeRecoveryNotSupported)
-        );
+        assert_recovery_not_supported(&error);
     }
     assert!(
         !detached,

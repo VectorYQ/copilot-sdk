@@ -1459,6 +1459,7 @@ func (c *Client) createSession(ctx context.Context, config *sessionOptions) (*Se
 	req.ExtensionSources = config.ExtensionSources
 	req.ExtensionPaths = config.ExtensionPaths
 	req.TrustWorkingDirectory = string(config.TrustWorkingDirectory)
+	req.TrustedRoots = config.TrustedRoots
 	req.SkipEmbeddingRetrieval = config.SkipEmbeddingRetrieval
 	req.EmbeddingCacheStorage = config.EmbeddingCacheStorage
 	req.OrganizationCustomInstructions = config.OrganizationCustomInstructions
@@ -1547,6 +1548,9 @@ func (c *Client) createSession(ctx context.Context, config *sessionOptions) (*Se
 	req.RequestExtensions = config.RequestExtensions
 	req.ExtensionSDKPath = config.ExtensionSDKPath
 	req.RequireRepositoryTrust = config.RequireRepositoryTrust
+	if config.DisabledExtensions != nil {
+		req.DisabledExtensions = &config.DisabledExtensions
+	}
 	req.ExtensionInfo = config.ExtensionInfo
 	req.ExpAssignments = config.ExpAssignments
 	if config.FeatureFlags != nil {
@@ -1557,6 +1561,7 @@ func (c *Client) createSession(ctx context.Context, config *sessionOptions) (*Se
 	req.EnforceManagedModelDefaults = config.EnforceManagedModelDefaults
 	req.InteractiveUser = config.InteractiveUser
 	req.PermissionMode = config.PermissionMode
+	req.ParkOnAutopilotBlock = config.ParkOnAutopilotBlock
 	req.ManagedSettings = config.ManagedSettings
 
 	if config.Commands != nil {
@@ -2057,6 +2062,7 @@ func (c *Client) resumeSession(ctx context.Context, sessionID string, config *re
 	req.EnableCitations = config.EnableCitations
 	req.EnableFileChangeTracking = config.EnableFileChangeTracking
 	req.TrustWorkingDirectory = string(config.TrustWorkingDirectory)
+	req.TrustedRoots = config.TrustedRoots
 	req.SessionLimits = config.SessionLimits
 	req.MaxToolTurns = config.maxToolTurns
 	req.Autopilot = config.Autopilot
@@ -2156,6 +2162,9 @@ func (c *Client) resumeSession(ctx context.Context, sessionID string, config *re
 	req.RequestExtensions = config.RequestExtensions
 	req.ExtensionSDKPath = config.ExtensionSDKPath
 	req.RequireRepositoryTrust = config.RequireRepositoryTrust
+	if config.DisabledExtensions != nil {
+		req.DisabledExtensions = &config.DisabledExtensions
+	}
 	req.ExtensionInfo = config.ExtensionInfo
 	req.ExpAssignments = config.ExpAssignments
 	if config.FeatureFlags != nil {
@@ -2166,6 +2175,7 @@ func (c *Client) resumeSession(ctx context.Context, sessionID string, config *re
 	req.EnforceManagedModelDefaults = config.EnforceManagedModelDefaults
 	req.InteractiveUser = config.InteractiveUser
 	req.PermissionMode = config.PermissionMode
+	req.ParkOnAutopilotBlock = config.ParkOnAutopilotBlock
 	req.ManagedSettings = config.ManagedSettings
 	if config.OnPermissionRequest != nil || config.OnPermissionRequestWithPrompt != nil || permissionEnvelopeHandler != nil {
 		req.RequestPermission = Bool(true)

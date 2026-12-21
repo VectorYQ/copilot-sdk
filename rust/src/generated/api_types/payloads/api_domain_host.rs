@@ -3751,6 +3751,23 @@ crate::record_serde::wire_record!(RemoteGetFrontendUrlResult {
     frontend_url: "frontendUrl"
 });
 
+/// Reads the task link this host registered for a session it does not own.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub(crate) struct RemoteGetRegisteredFrontendUrlRequest {
+    /// Public identity of the session that the task link was registered for.
+    pub public_session_id: String,
+}
+crate::record_serde::wire_record!(RemoteGetRegisteredFrontendUrlRequest {
+    public_session_id: "publicSessionId"
+});
+
 /// Authenticate resources using the connection owner's renewable credential.
 ///
 /// <div class="warning">
@@ -5840,6 +5857,23 @@ pub struct GitWorkingDirectoryContextResult {
     pub repository_host: Option<String>,
 }
 crate::record_serde::wire_record!(GitWorkingDirectoryContextResult { base_commit: "baseCommit" if is_none, branch: "branch" if is_none, cwd: "cwd", default_branch: "defaultBranch" if is_none, git_root: "gitRoot" if is_none, head_commit: "headCommit" if is_none, host_type: "hostType" if is_none, repository: "repository" if is_none, repository_host: "repositoryHost" if is_none });
+
+/// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct RemoteGetRegisteredFrontendUrlResult {
+    /// Registered task URL, including its configured frontend origin, or null without an attachment.
+    pub frontend_url: Option<String>,
+}
+crate::record_serde::wire_record!(RemoteGetRegisteredFrontendUrlResult {
+    frontend_url: "frontendUrl"
+});
 
 /// The repository the requested id names, when the credential can see one.
 ///

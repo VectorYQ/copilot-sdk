@@ -11,6 +11,7 @@ public class CreateSessionFilesystemOptions {
 
     private Boolean trackFileChanges;
     private List<String> additionalDirectories;
+    private List<TrustedRoot> trustedRoots;
     private WorkingDirectoryTrust trustWorkingDirectory;
 
     /**
@@ -59,6 +60,41 @@ public class CreateSessionFilesystemOptions {
     }
 
     /**
+     * Gets the session-scoped trusted directory roots.
+     *
+     * @return the trusted roots
+     */
+    public List<TrustedRoot> getTrustedRoots() {
+        return trustedRoots;
+    }
+
+    /**
+     * Sets absolute local roots that are trusted for this session.
+     * <p>
+     * Warm omission preserves loaded roots and the same set is accepted, but a
+     * changed set is rejected. Re-supply the current set on cold resume. While
+     * loaded, the current working directory can gain session trust and any root can
+     * gain persistent user trust through folder-trust RPCs. Callers must then use
+     * each feature's supported reconciliation operation. Selecting a new repository
+     * settings root, or otherwise changing session-scoped roots, requires a cold
+     * resume. Trusted roots do not add discovery roots or grant filesystem or tool
+     * access. They do not independently add MCP discovery roots. MCP uses the
+     * session's authoritative workspace root; when {@code trustWorkingDirectory} is
+     * also supplied, MCP remains anchored to that working directory. Rejections
+     * carry JSON-RPC error data with code
+     * {@code session_filesystem_trust_rejected}, a machine-readable reason, the
+     * failing option, and a path or entry index when applicable.
+     *
+     * @param trustedRoots
+     *            the trusted roots
+     * @return this config instance for method chaining
+     */
+    public CreateSessionFilesystemOptions setTrustedRoots(List<TrustedRoot> trustedRoots) {
+        this.trustedRoots = trustedRoots;
+        return this;
+    }
+
+    /**
      * Gets the working-directory trust scope.
      *
      * @return {@code "session"}, {@code "user"}, or {@code null} to leave trust
@@ -95,6 +131,12 @@ public class CreateSessionFilesystemOptions {
         copy.additionalDirectories = this.additionalDirectories != null
                 ? new ArrayList<>(this.additionalDirectories)
                 : null;
+        if (this.trustedRoots != null) {
+            copy.trustedRoots = new ArrayList<>();
+            for (TrustedRoot root : this.trustedRoots) {
+                copy.trustedRoots.add(root.cloneRoot());
+            }
+        }
         copy.trustWorkingDirectory = this.trustWorkingDirectory;
         return copy;
     }

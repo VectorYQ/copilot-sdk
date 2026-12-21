@@ -31,7 +31,7 @@ use crate::types::{
     ImageGenerationConfig, InfiniteSessionConfig, LargeToolOutputConfig, McpServerConfig,
     MemoryConfiguration, NamedProviderConfig, ProgrammaticToolCallingConfig, ProviderModelConfig,
     ResumeWorkingDirectoryTrust, SessionId, SessionLimitsConfig, SystemMessageConfig, Tool,
-    ToolSearchConfig, WorkingDirectoryTrust,
+    ToolSearchConfig, TrustedRoot, WorkingDirectoryTrust,
 };
 
 /// Wire representation of a slash command (name + description only). The
@@ -267,6 +267,8 @@ pub(crate) struct SessionExtensionWire {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub require_repository_trust: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub disabled_extensions: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub identity: Option<ExtensionInfo>,
 }
 
@@ -329,6 +331,8 @@ pub(crate) struct SessionCreateFilesystemWire {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trust_working_directory: Option<WorkingDirectoryTrust>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub trusted_roots: Option<Vec<TrustedRoot>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub track_file_changes: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub additional_directories: Option<Vec<PathBuf>>,
@@ -389,6 +393,8 @@ pub(crate) struct SessionPermissionWire {
     pub sandbox: Option<SandboxConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode: Option<PermissionMode>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub park_on_autopilot_block: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -472,6 +478,8 @@ pub(crate) struct SessionResumeInstructionWire {
 pub(crate) struct SessionResumeFilesystemWire {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trust_working_directory: Option<ResumeWorkingDirectoryTrust>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trusted_roots: Option<Vec<TrustedRoot>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub track_file_changes: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

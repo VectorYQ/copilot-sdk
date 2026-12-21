@@ -220,6 +220,79 @@ func TestGroupedSessionOptionsWireOwnership(t *testing.T) {
 	}
 }
 
+// Existing callers can compare extension options and use them as map keys.
+var _ map[SessionExtensionOptions]struct{}
+
+func createAndResumeRequests(t *testing.T, create CreateSessionOptions, resume ResumeSessionOptions) []recordedRequest {
+	t.Helper()
+	client, requests, cleanup := newInMemoryClient(t)
+	defer cleanup()
+	session, err := client.CreateSession(t.Context(), &create)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Disconnect()
+	resumed, err := client.ResumeSession(t.Context(), session.SessionID, &resume)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resumed.Disconnect()
+	recorded := requests.snapshot()
+	assertRequestMethod(t, recorded, "session.create")
+	assertRequestMethod(t, recorded, "session.resume")
+	var result []recordedRequest
+	for _, req := range recorded {
+		if req.Method == "session.create" || req.Method == "session.resume" {
+			result = append(result, req)
+		}
+	}
+	return result
+}
+
+func TestDisabledExtensionsOnCreateAndResume(t *testing.T) {
+	var nilIDs []string
+	for _, tt := range []struct {
+		name string
+		ids  *[]string
+		want []any
+	}{
+		{"omitted", nil, nil},
+		{"nil slice", &nilIDs, nil},
+		{"clear", &[]string{}, []any{}},
+		{"disable", &[]string{"user:one"}, []any{"user:one"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			extensions := SessionExtensionOptions{DisabledExtensions: tt.ids}
+			for _, req := range createAndResumeRequests(t, CreateSessionOptions{Extensions: extensions}, ResumeSessionOptions{Extensions: extensions}) {
+				got, present := sessionWireGroup(req.Params, "extensions")["disabledExtensions"]
+				if present != (tt.want != nil) || (present && !reflect.DeepEqual(got, tt.want)) {
+					t.Errorf("%s disabledExtensions = %#v (present=%t), want %#v", req.Method, got, present, tt.want)
+				}
+			}
+		})
+	}
+}
+
+func TestAutopilotParkingOnCreateAndResume(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		options SessionPermissionOptions
+		want    map[string]any
+	}{
+		{"off", SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, map[string]any{"request": true}},
+		{"on", SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll, ParkOnAutopilotBlock: true}, map[string]any{"request": true, "parkOnAutopilotBlock": true}},
+		{"no handler", SessionPermissionOptions{ParkOnAutopilotBlock: true}, map[string]any{"parkOnAutopilotBlock": true}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, req := range createAndResumeRequests(t, CreateSessionOptions{Permissions: tt.options}, ResumeSessionOptions{Permissions: tt.options}) {
+				if got := sessionWireGroup(req.Params, "permissions"); !reflect.DeepEqual(got, tt.want) {
+					t.Errorf("%s permissions = %#v, want %#v", req.Method, got, tt.want)
+				}
+			}
+		})
+	}
+}
+
 func TestForDefaultResolvesAtInvocation(t *testing.T) {
 	t.Setenv(defaultConnectionEnvVar, "StDiO")
 	first := ForDefault(&OwnedRuntimeOptions{BaseDirectory: "first"})

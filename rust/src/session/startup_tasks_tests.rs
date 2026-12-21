@@ -63,6 +63,7 @@ async fn check_aborted_nested_dispatches(nested_first: bool) {
     let (entered_tx, mut entered_rx) = tokio::sync::mpsc::unbounded_channel();
     let handler = Arc::new(PendingNestedCallback(entered_tx));
     let handlers = SessionHandlers {
+        observe_only: false,
         permission: None,
         managed_settings_enabled: false,
         elicitation: Some(handler.clone()),

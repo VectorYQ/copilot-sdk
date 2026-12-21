@@ -9964,6 +9964,16 @@ type ExtensionSources struct {
 	User *bool `json:"user,omitempty"`
 }
 
+// Session-scoped extension identifiers to disable without modifying persisted user settings.
+// Experimental: ExtensionsSetDisabledRequest is part of an experimental API and may change
+// or be removed.
+type ExtensionsSetDisabledRequest struct {
+	// Source-qualified extension IDs to disable for this session only (for example,
+	// `user:my-ext`). Replaces this session's prior per-session override list and composes
+	// restrictively (union) with persisted global disables and managed policy.
+	IDs []string `json:"ids"`
+}
+
 // The live extension management gate for the current session service.
 // Experimental: ExtensionsSetManagementToolsRequest is part of an experimental API and may
 // change or be removed.
@@ -13100,6 +13110,23 @@ type GrantMatcherBoundTarget struct {
 func (GrantMatcherBoundTarget) grantMatcher() {}
 func (GrantMatcherBoundTarget) Kind() GrantMatcherKind {
 	return GrantMatcherKindBoundTarget
+}
+
+// Matches an `open_canvas` call targeting a currently registered, non-`connection:*`
+// canvas declared by `providerId` whose canvas ID is in `canvasIds`. Strictly `attest`-only;
+// never attests arbitrary `input` payloads or agent-chosen `instanceId` values.
+type GrantMatcherOpenCanvas struct {
+	// One to sixteen unique provider-local canvas identifiers (`canvasId`) covered for
+	// `open_canvas` under `providerId`.
+	CanvasIDs []string `json:"canvasIds"`
+	// Owning canvas provider identifier (`extensionId`). Must not use the reserved
+	// `connection:` prefix.
+	ProviderID string `json:"providerId"`
+}
+
+func (GrantMatcherOpenCanvas) grantMatcher() {}
+func (GrantMatcherOpenCanvas) Kind() GrantMatcherKind {
+	return GrantMatcherKindOpenCanvas
 }
 
 // Matches an `invoke_canvas_action` call on a live, ready canvas instance. Strictly
@@ -24425,6 +24452,16 @@ type ModelGetSelectionPolicyRequest struct {
 	Snapshot *ModelSelectionSnapshot `json:"snapshot,omitempty"`
 }
 
+// Presentation options for a model status read.
+// Experimental: ModelGetStatusRequest is part of an experimental API and may change or be
+// removed.
+// Internal: ModelGetStatusRequest is an internal SDK API and is not part of the public
+// surface.
+type ModelGetStatusRequest struct {
+	// Masks model names that the catalog marks as hidden in streamer mode.
+	StreamerMode *bool `json:"streamerMode,omitempty"`
+}
+
 // Selects the controller's local session projection for an Auto picker read.
 // Experimental: ModelHostAutoAvailabilityRequest is part of an experimental API and may
 // change or be removed.
@@ -24459,6 +24496,28 @@ type ModelInitializeReasoningSummariesResult struct {
 	// False until the session has a model catalog and a selected model. While false, the
 	// runtime changes no file.
 	Ready bool `json:"ready"`
+}
+
+// Startup inputs that an interactive host applies once to its own session.
+// Experimental: ModelInitializeSelectionRequest is part of an experimental API and may
+// change or be removed.
+// Internal: ModelInitializeSelectionRequest is an internal SDK API and is not part of the
+// public surface.
+type ModelInitializeSelectionRequest struct {
+	// Context tier requested on the command line.
+	CLIContextTier *string `json:"cliContextTier,omitempty"`
+	// Model requested on the command line or restored by the host.
+	CLIModel *string `json:"cliModel,omitempty"`
+	// Reasoning effort requested on the command line.
+	CLIReasoningEffort *string `json:"cliReasoningEffort,omitempty"`
+	// Context tier from host settings, used when the session has none.
+	FallbackContextTier *string `json:"fallbackContextTier,omitempty"`
+	// Reasoning effort from host settings, used when the session has none.
+	FallbackReasoningEffort *string `json:"fallbackReasoningEffort,omitempty"`
+	// Whether the signed-in user has staff access.
+	StateStaff *bool `json:"stateStaff,omitempty"`
+	// Masks model names that the catalog marks as hidden in streamer mode.
+	StreamerMode *bool `json:"streamerMode,omitempty"`
 }
 
 // List of Copilot models available to the resolved user, including capabilities and billing
@@ -25385,6 +25444,22 @@ type ModelsListTokenPriceUnitsRequest struct {
 	StreamerMode *bool `json:"streamerMode,omitempty"`
 }
 
+// Default selection facts. Resolution does not change the session or persisted settings.
+// Experimental: ModelsResolveDefaultResult is part of an experimental API and may change or
+// be removed.
+type ModelsResolveDefaultResult struct {
+	// Resolved model, omitted when no supported default exists.
+	ModelID *string `json:"modelId,omitempty"`
+	// Provider identity attached to the resolved saved selection.
+	ProviderID *string `json:"providerId,omitempty"`
+	// Reasoning effort to restore. Null explicitly clears an agent override.
+	ReasoningEffort *string `json:"reasoningEffort"`
+	// Resolver source annotation, distinct from a later model-switch source.
+	Source string `json:"source"`
+	// Nonfatal selection warning. The runtime also logs resolver diagnostics.
+	Warning *string `json:"warning,omitempty"`
+}
+
 // The model selection a non-interactive host validates before its first turn.
 // Experimental: ModelsResolveHeadlessConfigurationRequest is part of an experimental API
 // and may change or be removed.
@@ -25560,6 +25635,50 @@ type ModelStartupAdmissionResult struct {
 	RequiresEnablement bool `json:"requiresEnablement"`
 	// The selected model, when the session has one.
 	SelectedModel *string `json:"selectedModel,omitempty"`
+}
+
+// The session's model selection and the display facts derived from it.
+// Experimental: ModelStatus is part of an experimental API and may change or be removed.
+// Internal: ModelStatus is an internal SDK API and is not part of the public surface.
+type ModelStatus struct {
+	// Whether the account can select Auto.
+	AutoModeAvailable bool `json:"autoModeAvailable"`
+	// Fingerprint of the billing account, stable across token refreshes.
+	AutoModeBillingAuthIdentity *string `json:"autoModeBillingAuthIdentity,omitempty"`
+	// Whether the Auto billing lookup failed.
+	AutoModeDiscountLookupFailed bool `json:"autoModeDiscountLookupFailed"`
+	// Rounded Auto discount percent from live billing.
+	AutoModeDiscountPercent *float64 `json:"autoModeDiscountPercent,omitempty"`
+	// Unrounded fractional Auto discount from live billing, never a catalog fallback.
+	AutoModeDiscountRate *float64 `json:"autoModeDiscountRate,omitempty"`
+	// Whether live Auto billing resolved for the current account, also without a discount.
+	AutoModeDiscountResolved bool `json:"autoModeDiscountResolved"`
+	// Model that Auto routed to.
+	AutoModeResolvedModel *string `json:"autoModeResolvedModel,omitempty"`
+	// Committed Auto tier. Omitted for provider-default routing.
+	AutoTier *string `json:"autoTier,omitempty"`
+	// Context tier of the selection.
+	ContextTier *string `json:"contextTier,omitempty"`
+	// One-time warning when the requested model was replaced.
+	FallbackMessage *string `json:"fallbackMessage,omitempty"`
+	// One-time warning when the requested reasoning effort was rejected.
+	InvalidReasoningEffortMessage *string `json:"invalidReasoningEffortMessage,omitempty"`
+	// Whether the selected model is Auto.
+	IsAuto bool `json:"isAuto"`
+	// Error text when a configured provider offers no supported model.
+	MissingModelMessage *string `json:"missingModelMessage,omitempty"`
+	// Model label for a status line, empty when no model is selected.
+	ModelDisplay string `json:"modelDisplay"`
+	// Requested Auto tier that a later turn commits.
+	PendingAutoTier *string `json:"pendingAutoTier,omitempty"`
+	// False while the session's model catalog is not loaded yet.
+	Ready bool `json:"ready"`
+	// Reasoning effort of the selection.
+	ReasoningEffort *string `json:"reasoningEffort,omitempty"`
+	// Selected model identifier.
+	SelectedModel *string `json:"selectedModel,omitempty"`
+	// Provider of the selected model.
+	SelectedProviderID *string `json:"selectedProviderId,omitempty"`
 }
 
 // An Auto preference request for the session. This updates Auto configuration only; it does
@@ -27394,6 +27513,9 @@ type PermissionsCapabilities struct {
 	// Whether this local session accepts typed `authorityGrants` in
 	// `session.permissions.configure`.
 	AuthorityGrants *bool `json:"authorityGrants,omitempty"`
+	// Whether this local session's `authorityGrants` accepts the `attest`-only
+	// `open_canvas` grant matcher.
+	AuthorityGrantsOpenCanvas *bool `json:"authorityGrantsOpenCanvas,omitempty"`
 	// Whether this local session accepts `boundTargets` in
 	// `session.permissions.configure` and honors tool `targetBinding`
 	// declarations.
@@ -31433,6 +31555,16 @@ type RemoteGetFrontendURLResult struct {
 	// Registered task URL, including its configured frontend origin, or null without an
 	// attachment.
 	FrontendURL *string `json:"frontendUrl"`
+}
+
+// Reads the task link this host registered for a session it does not own.
+// Experimental: RemoteGetRegisteredFrontendURLRequest is part of an experimental API and
+// may change or be removed.
+// Internal: RemoteGetRegisteredFrontendURLRequest is an internal SDK API and is not part of
+// the public surface.
+type RemoteGetRegisteredFrontendURLRequest struct {
+	// Public identity of the session that the task link was registered for.
+	PublicSessionID string `json:"publicSessionId"`
 }
 
 // Authenticate resources using the connection owner's renewable credential.
@@ -38111,6 +38243,130 @@ type SessionModelGetSelectionPolicyRequest = ModelGetSelectionPolicyRequest
 // Experimental: SessionModelGetSelectionPolicyResult is part of an experimental API and may
 // change or be removed.
 type SessionModelGetSelectionPolicyResult = ModelSelectionPolicy
+
+// Presentation options for a model status read.
+// Experimental: SessionModelGetStatusRequest is part of an experimental API and may change
+// or be removed.
+// Internal: SessionModelGetStatusRequest is an internal SDK API and is not part of the
+// public surface.
+type SessionModelGetStatusRequest struct {
+	// Masks model names that the catalog marks as hidden in streamer mode.
+	StreamerMode *bool `json:"streamerMode,omitempty"`
+}
+
+// The session's model selection and the display facts derived from it.
+// Experimental: SessionModelGetStatusResult is part of an experimental API and may change
+// or be removed.
+// Internal: SessionModelGetStatusResult is an internal SDK API and is not part of the
+// public surface.
+type SessionModelGetStatusResult struct {
+	// Whether the account can select Auto.
+	AutoModeAvailable bool `json:"autoModeAvailable"`
+	// Fingerprint of the billing account, stable across token refreshes.
+	AutoModeBillingAuthIdentity *string `json:"autoModeBillingAuthIdentity,omitempty"`
+	// Whether the Auto billing lookup failed.
+	AutoModeDiscountLookupFailed bool `json:"autoModeDiscountLookupFailed"`
+	// Rounded Auto discount percent from live billing.
+	AutoModeDiscountPercent *float64 `json:"autoModeDiscountPercent,omitempty"`
+	// Unrounded fractional Auto discount from live billing, never a catalog fallback.
+	AutoModeDiscountRate *float64 `json:"autoModeDiscountRate,omitempty"`
+	// Whether live Auto billing resolved for the current account, also without a discount.
+	AutoModeDiscountResolved bool `json:"autoModeDiscountResolved"`
+	// Model that Auto routed to.
+	AutoModeResolvedModel *string `json:"autoModeResolvedModel,omitempty"`
+	// Committed Auto tier. Omitted for provider-default routing.
+	AutoTier *string `json:"autoTier,omitempty"`
+	// Context tier of the selection.
+	ContextTier *string `json:"contextTier,omitempty"`
+	// One-time warning when the requested model was replaced.
+	FallbackMessage *string `json:"fallbackMessage,omitempty"`
+	// One-time warning when the requested reasoning effort was rejected.
+	InvalidReasoningEffortMessage *string `json:"invalidReasoningEffortMessage,omitempty"`
+	// Whether the selected model is Auto.
+	IsAuto bool `json:"isAuto"`
+	// Error text when a configured provider offers no supported model.
+	MissingModelMessage *string `json:"missingModelMessage,omitempty"`
+	// Model label for a status line, empty when no model is selected.
+	ModelDisplay string `json:"modelDisplay"`
+	// Requested Auto tier that a later turn commits.
+	PendingAutoTier *string `json:"pendingAutoTier,omitempty"`
+	// False while the session's model catalog is not loaded yet.
+	Ready bool `json:"ready"`
+	// Reasoning effort of the selection.
+	ReasoningEffort *string `json:"reasoningEffort,omitempty"`
+	// Selected model identifier.
+	SelectedModel *string `json:"selectedModel,omitempty"`
+	// Provider of the selected model.
+	SelectedProviderID *string `json:"selectedProviderId,omitempty"`
+}
+
+// Startup inputs that an interactive host applies once to its own session.
+// Experimental: SessionModelInitializeSelectionRequest is part of an experimental API and
+// may change or be removed.
+// Internal: SessionModelInitializeSelectionRequest is an internal SDK API and is not part
+// of the public surface.
+type SessionModelInitializeSelectionRequest struct {
+	// Context tier requested on the command line.
+	CLIContextTier *string `json:"cliContextTier,omitempty"`
+	// Model requested on the command line or restored by the host.
+	CLIModel *string `json:"cliModel,omitempty"`
+	// Reasoning effort requested on the command line.
+	CLIReasoningEffort *string `json:"cliReasoningEffort,omitempty"`
+	// Context tier from host settings, used when the session has none.
+	FallbackContextTier *string `json:"fallbackContextTier,omitempty"`
+	// Reasoning effort from host settings, used when the session has none.
+	FallbackReasoningEffort *string `json:"fallbackReasoningEffort,omitempty"`
+	// Whether the signed-in user has staff access.
+	StateStaff *bool `json:"stateStaff,omitempty"`
+	// Masks model names that the catalog marks as hidden in streamer mode.
+	StreamerMode *bool `json:"streamerMode,omitempty"`
+}
+
+// The session's model selection and the display facts derived from it.
+// Experimental: SessionModelInitializeSelectionResult is part of an experimental API and
+// may change or be removed.
+// Internal: SessionModelInitializeSelectionResult is an internal SDK API and is not part of
+// the public surface.
+type SessionModelInitializeSelectionResult struct {
+	// Whether the account can select Auto.
+	AutoModeAvailable bool `json:"autoModeAvailable"`
+	// Fingerprint of the billing account, stable across token refreshes.
+	AutoModeBillingAuthIdentity *string `json:"autoModeBillingAuthIdentity,omitempty"`
+	// Whether the Auto billing lookup failed.
+	AutoModeDiscountLookupFailed bool `json:"autoModeDiscountLookupFailed"`
+	// Rounded Auto discount percent from live billing.
+	AutoModeDiscountPercent *float64 `json:"autoModeDiscountPercent,omitempty"`
+	// Unrounded fractional Auto discount from live billing, never a catalog fallback.
+	AutoModeDiscountRate *float64 `json:"autoModeDiscountRate,omitempty"`
+	// Whether live Auto billing resolved for the current account, also without a discount.
+	AutoModeDiscountResolved bool `json:"autoModeDiscountResolved"`
+	// Model that Auto routed to.
+	AutoModeResolvedModel *string `json:"autoModeResolvedModel,omitempty"`
+	// Committed Auto tier. Omitted for provider-default routing.
+	AutoTier *string `json:"autoTier,omitempty"`
+	// Context tier of the selection.
+	ContextTier *string `json:"contextTier,omitempty"`
+	// One-time warning when the requested model was replaced.
+	FallbackMessage *string `json:"fallbackMessage,omitempty"`
+	// One-time warning when the requested reasoning effort was rejected.
+	InvalidReasoningEffortMessage *string `json:"invalidReasoningEffortMessage,omitempty"`
+	// Whether the selected model is Auto.
+	IsAuto bool `json:"isAuto"`
+	// Error text when a configured provider offers no supported model.
+	MissingModelMessage *string `json:"missingModelMessage,omitempty"`
+	// Model label for a status line, empty when no model is selected.
+	ModelDisplay string `json:"modelDisplay"`
+	// Requested Auto tier that a later turn commits.
+	PendingAutoTier *string `json:"pendingAutoTier,omitempty"`
+	// False while the session's model catalog is not loaded yet.
+	Ready bool `json:"ready"`
+	// Reasoning effort of the selection.
+	ReasoningEffort *string `json:"reasoningEffort,omitempty"`
+	// Selected model identifier.
+	SelectedModel *string `json:"selectedModel,omitempty"`
+	// Provider of the selected model.
+	SelectedProviderID *string `json:"selectedProviderId,omitempty"`
+}
 
 // Whether Auto is available in the model picker.
 // Experimental: SessionModelIsAutoAvailableForPickerResult is part of an experimental API
@@ -51571,6 +51827,7 @@ type GrantMatcherKind string
 
 const (
 	GrantMatcherKindBoundTarget    GrantMatcherKind = "bound_target"
+	GrantMatcherKindOpenCanvas     GrantMatcherKind = "open_canvas"
 	GrantMatcherKindResourceHandle GrantMatcherKind = "resource_handle"
 	GrantMatcherKindShellPrograms  GrantMatcherKind = "shell_programs"
 	GrantMatcherKindToolArgs       GrantMatcherKind = "tool_args"
@@ -57217,6 +57474,18 @@ const (
 	WorkspacesWorkspaceDetailsHostTypeGitHub WorkspacesWorkspaceDetailsHostType = "github"
 )
 
+func requestRPCResult[T any](ctx context.Context, client *jsonrpc2.Client, method string, params any) (*T, error) {
+	raw, err := client.Request(ctx, method, params)
+	if err != nil {
+		return nil, err
+	}
+	var result T
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
 type serverAPI struct {
 	client *jsonrpc2.Client
 }
@@ -57230,15 +57499,7 @@ type ServerAccountAPI serverAPI
 //
 // Returns: List of all authenticated users
 func (a *ServerAccountAPI) GetAllUsers(ctx context.Context) (*AccountGetAllUsersResult, error) {
-	raw, err := a.client.Request(ctx, "account.getAllUsers", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetAllUsersResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetAllUsersResult](ctx, a.client, "account.getAllUsers", nil)
 }
 
 // GetCurrentAuth gets the currently active authentication credentials from the global auth
@@ -57248,15 +57509,7 @@ func (a *ServerAccountAPI) GetAllUsers(ctx context.Context) (*AccountGetAllUsers
 //
 // Returns: Current authentication state
 func (a *ServerAccountAPI) GetCurrentAuth(ctx context.Context) (*AccountGetCurrentAuthResult, error) {
-	raw, err := a.client.Request(ctx, "account.getCurrentAuth", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetCurrentAuthResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetCurrentAuthResult](ctx, a.client, "account.getCurrentAuth", nil)
 }
 
 // GetQuota gets Copilot quota usage for the current or opaquely selected authenticated user.
@@ -57272,15 +57525,7 @@ func (a *ServerAccountAPI) GetQuota(ctx context.Context, params *AccountGetQuota
 	if params == nil {
 		params = &AccountGetQuotaRequest{}
 	}
-	raw, err := a.client.Request(ctx, "account.getQuota", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetQuotaResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetQuotaResult](ctx, a.client, "account.getQuota", params)
 }
 
 // GetQuotaWithOptions gets Copilot quota usage for the current or opaquely selected
@@ -57297,15 +57542,7 @@ func (a *ServerAccountAPI) GetQuotaWithOptions(ctx context.Context, params *Acco
 	if params == nil {
 		params = &AccountGetQuotaOptions{}
 	}
-	raw, err := a.client.Request(ctx, "account.getQuota", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetQuotaResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetQuotaResult](ctx, a.client, "account.getQuota", params)
 }
 
 // Lists the calling connection's saved accounts, including identities with unavailable
@@ -57315,15 +57552,7 @@ func (a *ServerAccountAPI) GetQuotaWithOptions(ctx context.Context, params *Acco
 //
 // Returns: Known shared accounts, one entry per canonical account identifier.
 func (a *ServerAccountAPI) List(ctx context.Context) (*AccountList, error) {
-	raw, err := a.client.Request(ctx, "account.list", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountList](ctx, a.client, "account.list", nil)
 }
 
 // Login validates and stores authentication credentials. When login is omitted, resolves
@@ -57336,15 +57565,7 @@ func (a *ServerAccountAPI) List(ctx context.Context) (*AccountList, error) {
 //
 // Returns: Result of a successful login; throws on failure
 func (a *ServerAccountAPI) Login(ctx context.Context, params *AccountLoginRequest) (*AccountLoginResult, error) {
-	raw, err := a.client.Request(ctx, "account.login", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountLoginResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountLoginResult](ctx, a.client, "account.login", params)
 }
 
 // Logout removes user authentication from keychain and persisted state.
@@ -57358,15 +57579,7 @@ func (a *ServerAccountAPI) Logout(ctx context.Context, params *AccountLogoutRequ
 	if params == nil {
 		params = &AccountLogoutRequest{}
 	}
-	raw, err := a.client.Request(ctx, "account.logout", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountLogoutResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountLogoutResult](ctx, a.client, "account.logout", params)
 }
 
 // LogoutWithOptions removes user authentication from keychain and persisted state.
@@ -57380,15 +57593,7 @@ func (a *ServerAccountAPI) LogoutWithOptions(ctx context.Context, params *Accoun
 	if params == nil {
 		params = &AccountLogoutOptions{}
 	}
-	raw, err := a.client.Request(ctx, "account.logout", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountLogoutResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountLogoutResult](ctx, a.client, "account.logout", params)
 }
 
 // LogoutCurrent signs out the original connection's active Copilot-managed GitHub identity
@@ -57401,15 +57606,7 @@ func (a *ServerAccountAPI) LogoutWithOptions(ctx context.Context, params *Accoun
 //
 // Returns: Whether an active Copilot-managed identity was signed out.
 func (a *ServerAccountAPI) LogoutCurrent(ctx context.Context) (*AccountLogoutCurrentResult, error) {
-	raw, err := a.client.Request(ctx, "account.logoutCurrent", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountLogoutCurrentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountLogoutCurrentResult](ctx, a.client, "account.logoutCurrent", nil)
 }
 
 // Experimental: ServerAccountAuthenticateAPI contains experimental APIs that may change or
@@ -57446,15 +57643,7 @@ func (a *ServerAccountAuthenticateAPI) Advance(ctx context.Context, params *Acco
 // Returns: An opaque authentication identifier owned by the SDK connection.
 func (a *ServerAccountAuthenticateAPI) Begin(ctx context.Context, params AccountAuthenticateBeginRequest) (*AccountAuthenticateFlow, error) {
 	// Keep nil interface requests as explicit JSON null, matching typed nil pointers.
-	raw, err := a.client.Request(ctx, "account.authenticate.begin", &params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountAuthenticateFlow
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountAuthenticateFlow](ctx, a.client, "account.authenticate.begin", &params)
 }
 
 // Cancels a flow owned by this connection. Does not undo an already saved account.
@@ -57463,15 +57652,7 @@ func (a *ServerAccountAuthenticateAPI) Begin(ctx context.Context, params Account
 //
 // Parameters: An opaque authentication identifier owned by the SDK connection.
 func (a *ServerAccountAuthenticateAPI) Cancel(ctx context.Context, params *AccountAuthenticateFlow) (*AccountAuthenticateCancelResult, error) {
-	raw, err := a.client.Request(ctx, "account.authenticate.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountAuthenticateCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountAuthenticateCancelResult](ctx, a.client, "account.authenticate.cancel", params)
 }
 
 // Experimental: Authenticate returns experimental APIs that may change or be removed.
@@ -57490,15 +57671,7 @@ type ServerAccountAuthProviderAPI serverAPI
 //
 // Returns: Authentication providers offered for interactive login.
 func (a *ServerAccountAuthProviderAPI) List(ctx context.Context) (*AuthProvidersList, error) {
-	raw, err := a.client.Request(ctx, "account.authProvider.list", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AuthProvidersList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AuthProvidersList](ctx, a.client, "account.authProvider.list", nil)
 }
 
 // Experimental: AuthProvider returns experimental APIs that may change or be removed.
@@ -57567,15 +57740,7 @@ func (a *ServerAgentsAPI) Discover(ctx context.Context, params *AgentsDiscoverRe
 	if params == nil {
 		params = &AgentsDiscoverRequest{}
 	}
-	raw, err := a.client.Request(ctx, "agents.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ServerAgentList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ServerAgentList](ctx, a.client, "agents.discover", params)
 }
 
 // GenerateFileContent renders agent Markdown without writing a file. Omitted tools allow
@@ -57587,15 +57752,7 @@ func (a *ServerAgentsAPI) Discover(ctx context.Context, params *AgentsDiscoverRe
 //
 // Returns: Rendered agent Markdown.
 func (a *ServerAgentsAPI) GenerateFileContent(ctx context.Context, params *AgentsGenerateFileContentRequest) (*AgentsGenerateFileContentResult, error) {
-	raw, err := a.client.Request(ctx, "agents.generateFileContent", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsGenerateFileContentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsGenerateFileContentResult](ctx, a.client, "agents.generateFileContent", params)
 }
 
 // GetDiscoveryPaths returns the canonical directories where a client may create custom
@@ -57614,15 +57771,7 @@ func (a *ServerAgentsAPI) GetDiscoveryPaths(ctx context.Context, params *AgentsG
 	if params == nil {
 		params = &AgentsGetDiscoveryPathsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "agents.getDiscoveryPaths", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentDiscoveryPathList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentDiscoveryPathList](ctx, a.client, "agents.getDiscoveryPaths", params)
 }
 
 // ListToolCategories lists the closed agent tool groups in canonical display order for
@@ -57632,15 +57781,7 @@ func (a *ServerAgentsAPI) GetDiscoveryPaths(ctx context.Context, params *AgentsG
 //
 // Returns: The canonical tool groups in display order.
 func (a *ServerAgentsAPI) ListToolCategories(ctx context.Context) (*AgentsListToolCategoriesResult, error) {
-	raw, err := a.client.Request(ctx, "agents.listToolCategories", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsListToolCategoriesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsListToolCategoriesResult](ctx, a.client, "agents.listToolCategories", nil)
 }
 
 // ValidateName checks whether an agent name produces a usable filename, without filesystem
@@ -57652,15 +57793,7 @@ func (a *ServerAgentsAPI) ListToolCategories(ctx context.Context) (*AgentsListTo
 //
 // Returns: Whether the name produces a nonempty filename.
 func (a *ServerAgentsAPI) ValidateName(ctx context.Context, params *AgentsValidateNameRequest) (*AgentsValidateNameResult, error) {
-	raw, err := a.client.Request(ctx, "agents.validateName", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsValidateNameResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsValidateNameResult](ctx, a.client, "agents.validateName", params)
 }
 
 // ValidateSpawnAgentName validates an agent name against caller-visible custom agents and
@@ -57685,15 +57818,7 @@ func (a *ServerAgentsAPI) ValidateSpawnAgentName(ctx context.Context, params *Ag
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "agents.validateSpawnAgentName", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsValidateSpawnAgentNameResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsValidateSpawnAgentNameResult](ctx, a.client, "agents.validateSpawnAgentName", params)
 }
 
 // ValidateSpawnCwd validates a local working directory before spawn using the runtime host
@@ -57706,15 +57831,7 @@ func (a *ServerAgentsAPI) ValidateSpawnAgentName(ctx context.Context, params *Ag
 //
 // Returns: Working directory validation outcome. All stat errors produce cwd-not-found.
 func (a *ServerAgentsAPI) ValidateSpawnCwd(ctx context.Context, params *AgentsValidateSpawnCwdRequest) (*AgentsValidateSpawnCwdResult, error) {
-	raw, err := a.client.Request(ctx, "agents.validateSpawnCwd", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsValidateSpawnCwdResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsValidateSpawnCwdResult](ctx, a.client, "agents.validateSpawnCwd", params)
 }
 
 // Experimental: ServerAzureMlAPI contains experimental APIs that may change or be removed.
@@ -57729,15 +57846,7 @@ type ServerAzureMlAPI serverAPI
 //
 // Returns: Opaque handle to a connection-owned family mutation interval.
 func (a *ServerAzureMlAPI) AcquireFamily(ctx context.Context, params *AzureMlFamilyRequest) (*AzureMlAcquireFamilyResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.acquireFamily", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlAcquireFamilyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlAcquireFamilyResult](ctx, a.client, "azureMl.acquireFamily", params)
 }
 
 // Cancels a connection-owned download; the download call reports terminal cleanup
@@ -57749,15 +57858,7 @@ func (a *ServerAzureMlAPI) AcquireFamily(ctx context.Context, params *AzureMlFam
 //
 // Returns: Whether an active connection-owned transfer accepted cancellation.
 func (a *ServerAzureMlAPI) Cancel(ctx context.Context, params *AzureMlDownloadIDRequest) (*AzureMlCancelResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlCancelResult](ctx, a.client, "azureMl.cancel", params)
 }
 
 // Catalog lists eligible Azure ML local models and redacted warnings before a chat session
@@ -57769,15 +57870,7 @@ func (a *ServerAzureMlAPI) Cancel(ctx context.Context, params *AzureMlDownloadID
 //
 // Returns: Eligible models and redacted validation warnings.
 func (a *ServerAzureMlAPI) Catalog(ctx context.Context, params *AzureMlCatalogRequest) (*AzureMlCatalogResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.catalog", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlCatalogResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlCatalogResult](ctx, a.client, "azureMl.catalog", params)
 }
 
 // Discards an inactive model version under the server-owned Azure ML library.
@@ -57788,15 +57881,7 @@ func (a *ServerAzureMlAPI) Catalog(ctx context.Context, params *AzureMlCatalogRe
 //
 // Returns: Empty acknowledgement for a completed host lifecycle operation.
 func (a *ServerAzureMlAPI) Discard(ctx context.Context, params *AzureMlDiscardRequest) (*AzureMlDiscardResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.discard", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlDiscardResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlDiscardResult](ctx, a.client, "azureMl.discard", params)
 }
 
 // Downloads and verifies a connection-owned model version, returning only after placement
@@ -57808,15 +57893,7 @@ func (a *ServerAzureMlAPI) Discard(ctx context.Context, params *AzureMlDiscardRe
 //
 // Returns: Completed and verified Azure ML model files.
 func (a *ServerAzureMlAPI) Download(ctx context.Context, params *AzureMlDownloadRequest) (*AzureMlDownloadResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.download", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlDownloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlDownloadResult](ctx, a.client, "azureMl.download", params)
 }
 
 // Hardware reads local graphics memory off the caller thread for on-device model
@@ -57827,15 +57904,7 @@ func (a *ServerAzureMlAPI) Download(ctx context.Context, params *AzureMlDownload
 //
 // Returns: Measured graphics capability; missing memory means the adapter is unknown.
 func (a *ServerAzureMlAPI) Hardware(ctx context.Context) (*AzureMlHardwareResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.hardware", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlHardwareResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlHardwareResult](ctx, a.client, "azureMl.hardware", nil)
 }
 
 // Latest revalidates the newest eligible version of one Azure ML model family.
@@ -57846,15 +57915,7 @@ func (a *ServerAzureMlAPI) Hardware(ctx context.Context) (*AzureMlHardwareResult
 //
 // Returns: Eligible Azure ML model version and its provider metadata.
 func (a *ServerAzureMlAPI) Latest(ctx context.Context, params *AzureMlLatestRequest) (*AzureMlLatestResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.latest", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlLatestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlLatestResult](ctx, a.client, "azureMl.latest", params)
 }
 
 // Registration updates one managed model's persisted registration under its
@@ -57868,15 +57929,7 @@ func (a *ServerAzureMlAPI) Latest(ctx context.Context, params *AzureMlLatestRequ
 //
 // Returns: Observable outcome of a scoped registration change.
 func (a *ServerAzureMlAPI) Registration(ctx context.Context, params *AzureMlRegistrationRequest) (*AzureMlRegistrationResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.registration", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlRegistrationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlRegistrationResult](ctx, a.client, "azureMl.registration", params)
 }
 
 // ReleaseFamily releases a connection-owned family lease after its active download and
@@ -57888,15 +57941,7 @@ func (a *ServerAzureMlAPI) Registration(ctx context.Context, params *AzureMlRegi
 //
 // Returns: Empty acknowledgement for a completed host lifecycle operation.
 func (a *ServerAzureMlAPI) ReleaseFamily(ctx context.Context, params *AzureMlFamilyReleaseRequest) (*AzureMlReleaseFamilyResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.releaseFamily", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlReleaseFamilyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlReleaseFamilyResult](ctx, a.client, "azureMl.releaseFamily", params)
 }
 
 // Resolves immutable artifact facts without returning signed access URLs.
@@ -57907,15 +57952,7 @@ func (a *ServerAzureMlAPI) ReleaseFamily(ctx context.Context, params *AzureMlFam
 //
 // Returns: Resolved artifact facts without signed download URLs.
 func (a *ServerAzureMlAPI) Resolve(ctx context.Context, params *AzureMlResolveRequest) (*AzureMlResolveResult, error) {
-	raw, err := a.client.Request(ctx, "azureMl.resolve", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AzureMlResolveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AzureMlResolveResult](ctx, a.client, "azureMl.resolve", params)
 }
 
 // Status returns progress for an active download owned by this connection, or null after
@@ -58160,15 +58197,7 @@ type ServerCommandsAPI serverAPI
 // Returns: Slash commands available in the session, after applying any include/exclude
 // filters.
 func (a *ServerCommandsAPI) List(ctx context.Context) (*CommandList, error) {
-	raw, err := a.client.Request(ctx, "commands.list", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandList](ctx, a.client, "commands.list", nil)
 }
 
 // ListWithOptions lists well-known built-in slash commands without an active session. By
@@ -58187,15 +58216,7 @@ func (a *ServerCommandsAPI) ListWithOptions(ctx context.Context, params *Runtime
 	if params == nil {
 		params = &RuntimeCommandCatalogRequest{}
 	}
-	raw, err := a.client.Request(ctx, "commands.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandListWithMetadata
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandListWithMetadata](ctx, a.client, "commands.list", params)
 }
 
 // Experimental: ServerConnectorsAPI contains experimental APIs that may change or be
@@ -58208,15 +58229,7 @@ type ServerConnectorsAPI serverAPI
 //
 // Returns: Eligible accounts.
 func (a *ServerConnectorsAPI) GetAccounts(ctx context.Context) (*ConnectorDiscoveryAccountList, error) {
-	raw, err := a.client.Request(ctx, "connectors.getAccounts", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorDiscoveryAccountList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorDiscoveryAccountList](ctx, a.client, "connectors.getAccounts", nil)
 }
 
 // GetCapabilities returns feature availability.
@@ -58225,15 +58238,7 @@ func (a *ServerConnectorsAPI) GetAccounts(ctx context.Context) (*ConnectorDiscov
 //
 // Returns: Feature availability.
 func (a *ServerConnectorsAPI) GetCapabilities(ctx context.Context) (*ConnectorDiscoveryCapabilities, error) {
-	raw, err := a.client.Request(ctx, "connectors.getCapabilities", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorDiscoveryCapabilities
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorDiscoveryCapabilities](ctx, a.client, "connectors.getCapabilities", nil)
 }
 
 // Lists entries for the selected account.
@@ -58244,15 +58249,7 @@ func (a *ServerConnectorsAPI) GetCapabilities(ctx context.Context) (*ConnectorDi
 //
 // Returns: Entries for the selected account.
 func (a *ServerConnectorsAPI) List(ctx context.Context, params *ConnectorDiscoveryAccountRequest) (*ConnectorDiscoveryCatalogResult, error) {
-	raw, err := a.client.Request(ctx, "connectors.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorDiscoveryCatalogResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorDiscoveryCatalogResult](ctx, a.client, "connectors.list", params)
 }
 
 // Refreshes entries for the selected account.
@@ -58263,15 +58260,7 @@ func (a *ServerConnectorsAPI) List(ctx context.Context, params *ConnectorDiscove
 //
 // Returns: Entries for the selected account.
 func (a *ServerConnectorsAPI) Refresh(ctx context.Context, params *ConnectorDiscoveryAccountRequest) (*ConnectorDiscoveryCatalogResult, error) {
-	raw, err := a.client.Request(ctx, "connectors.refresh", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorDiscoveryCatalogResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorDiscoveryCatalogResult](ctx, a.client, "connectors.refresh", params)
 }
 
 // Experimental: ServerContentExclusionAPI contains experimental APIs that may change or be
@@ -58296,15 +58285,7 @@ type ServerContentExclusionAPI serverAPI
 // Returns: The accepted policies, parsed and normalized. A rejected input is reported as an
 // error rather than in this result.
 func (a *ServerContentExclusionAPI) ValidatePolicies(ctx context.Context, params *ContentExclusionValidatePoliciesRequest) (*ContentExclusionValidatePoliciesResult, error) {
-	raw, err := a.client.Request(ctx, "contentExclusion.validatePolicies", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ContentExclusionValidatePoliciesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ContentExclusionValidatePoliciesResult](ctx, a.client, "contentExclusion.validatePolicies", params)
 }
 
 // Experimental: ServerContextBoardAPI contains experimental APIs that may change or be
@@ -58319,15 +58300,7 @@ type ServerContextBoardAPI serverAPI
 //
 // Returns: The runtime-owned prompt for a context-board consolidation agent.
 func (a *ServerContextBoardAPI) GetConsolidationPrompt(ctx context.Context) (*ContextBoardConsolidationPromptResult, error) {
-	raw, err := a.client.Request(ctx, "contextBoard.getConsolidationPrompt", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ContextBoardConsolidationPromptResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ContextBoardConsolidationPromptResult](ctx, a.client, "contextBoard.getConsolidationPrompt", nil)
 }
 
 // Experimental: ServerDecisionsAPI contains experimental APIs that may change or be removed.
@@ -58353,15 +58326,7 @@ func (a *ServerDecisionsAPI) Ask(ctx context.Context, params *DecisionsAskReques
 		request.Questions = withEmptyRequiredListsInSlice(request.Questions, withEmptyRequiredListsDecisionQuestion)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "decisions.ask", params)
-	if err != nil {
-		return nil, err
-	}
-	var result DecisionsAskResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[DecisionsAskResult](ctx, a.client, "decisions.ask", params)
 }
 
 // Experimental: ServerEnvironmentsAPI contains experimental APIs that may change or be
@@ -58377,15 +58342,7 @@ type ServerEnvironmentsAPI serverAPI
 //
 // Returns: Acknowledgement that the requested environment was deleted.
 func (a *ServerEnvironmentsAPI) Delete(ctx context.Context, params *EnvironmentsDeleteRequest) (*EnvironmentsDeleteResult, error) {
-	raw, err := a.client.Request(ctx, "environments.delete", params)
-	if err != nil {
-		return nil, err
-	}
-	var result EnvironmentsDeleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EnvironmentsDeleteResult](ctx, a.client, "environments.delete", params)
 }
 
 // Gets safe discovery information for a GitHub Mission Control environment without
@@ -58397,15 +58354,7 @@ func (a *ServerEnvironmentsAPI) Delete(ctx context.Context, params *Environments
 //
 // Returns: Safe discovery information for the requested environment.
 func (a *ServerEnvironmentsAPI) Get(ctx context.Context, params *EnvironmentsGetRequest) (*EnvironmentsGetResult, error) {
-	raw, err := a.client.Request(ctx, "environments.get", params)
-	if err != nil {
-		return nil, err
-	}
-	var result EnvironmentsGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EnvironmentsGetResult](ctx, a.client, "environments.get", params)
 }
 
 // Lists GitHub Mission Control environments visible to the authenticated identity. Does not
@@ -58422,15 +58371,7 @@ func (a *ServerEnvironmentsAPI) List(ctx context.Context, params *EnvironmentsLi
 	if params == nil {
 		params = &EnvironmentsListRequest{}
 	}
-	raw, err := a.client.Request(ctx, "environments.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result EnvironmentsListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EnvironmentsListResult](ctx, a.client, "environments.list", params)
 }
 
 // Experimental: ServerExtensionsAPI contains experimental APIs that may change or be
@@ -58452,15 +58393,7 @@ func (a *ServerExtensionsAPI) Disable(ctx context.Context, params *DiscoveredExt
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "extensions.disable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ExtensionsDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExtensionsDisableResult](ctx, a.client, "extensions.disable", params)
 }
 
 // Discovers user and enabled installed-plugin extensions from persisted Copilot home state,
@@ -58471,15 +58404,7 @@ func (a *ServerExtensionsAPI) Disable(ctx context.Context, params *DiscoveredExt
 // Returns: Extensions discovered from persisted Copilot home state and their effective
 // loading mode. Launch-scoped additional plugins are not included.
 func (a *ServerExtensionsAPI) Discover(ctx context.Context) (*DiscoveredExtensions, error) {
-	raw, err := a.client.Request(ctx, "extensions.discover", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result DiscoveredExtensions
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[DiscoveredExtensions](ctx, a.client, "extensions.discover", nil)
 }
 
 // Enable persistently enables extension IDs for future sessions. Active sessions are
@@ -58497,15 +58422,7 @@ func (a *ServerExtensionsAPI) Enable(ctx context.Context, params *DiscoveredExte
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "extensions.enable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ExtensionsEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExtensionsEnableResult](ctx, a.client, "extensions.enable", params)
 }
 
 // Experimental: ServerFetchAPI contains experimental APIs that may change or be removed.
@@ -58522,15 +58439,7 @@ type ServerFetchAPI serverAPI
 //
 // Returns: Result of disposing a fetch handle.
 func (a *ServerFetchAPI) Cancel(ctx context.Context, params *FetchRequestID) (*FetchCancelResult, error) {
-	raw, err := a.client.Request(ctx, "fetch.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FetchCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FetchCancelResult](ctx, a.client, "fetch.cancel", params)
 }
 
 // Create allocates a connection-owned HTTP request handle without network work. SDK clients
@@ -58541,15 +58450,7 @@ func (a *ServerFetchAPI) Cancel(ctx context.Context, params *FetchRequestID) (*F
 //
 // Returns: The connection-owned HTTP request handle allocated by fetch.create.
 func (a *ServerFetchAPI) Create(ctx context.Context) (*FetchCreateResult, error) {
-	raw, err := a.client.Request(ctx, "fetch.create", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result FetchCreateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FetchCreateResult](ctx, a.client, "fetch.create", nil)
 }
 
 // Reads one connection-owned response byte range or EOF. Response chunks cross JSON-RPC as
@@ -58567,15 +58468,7 @@ func (a *ServerFetchAPI) Create(ctx context.Context) (*FetchCreateResult, error)
 //
 // Returns: A response byte range, or EOF. EOF and transport failures dispose the handle.
 func (a *ServerFetchAPI) Read(ctx context.Context, params *FetchRequestID) (*FetchReadResult, error) {
-	raw, err := a.client.Request(ctx, "fetch.read", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FetchReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FetchReadResult](ctx, a.client, "fetch.read", params)
 }
 
 // ResolveProxy reports the proxy routes fetch.send would use for a URL with the runtime's
@@ -58593,15 +58486,7 @@ func (a *ServerFetchAPI) Read(ctx context.Context, params *FetchRequestID) (*Fet
 // Returns: The proxy routes the shared fetch engine would use for the target, without
 // network work to the target.
 func (a *ServerFetchAPI) ResolveProxy(ctx context.Context, params *FetchResolveProxyRequest) (*FetchResolveProxyResult, error) {
-	raw, err := a.client.Request(ctx, "fetch.resolveProxy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FetchResolveProxyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FetchResolveProxyResult](ctx, a.client, "fetch.resolveProxy", params)
 }
 
 // Sends a connection-owned handle once, with a required responseMode. Available to all SDK
@@ -58656,15 +58541,7 @@ func (a *ServerHooksAPI) Discover(ctx context.Context, params *HooksDiscoverRequ
 	if params == nil {
 		params = &HooksDiscoverRequest{}
 	}
-	raw, err := a.client.Request(ctx, "hooks.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HooksDiscoverResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HooksDiscoverResult](ctx, a.client, "hooks.discover", params)
 }
 
 // Experimental: ServerHostAPI contains experimental APIs that may change or be removed.
@@ -58679,15 +58556,7 @@ type ServerHostAPI serverAPI
 //
 // Returns: Empty acknowledgement for a completed host lifecycle operation.
 func (a *ServerHostAPI) Dispose(ctx context.Context, params *HostDisposeRequest) (*HostDisposeResult, error) {
-	raw, err := a.client.Request(ctx, "host.dispose", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostDisposeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostDisposeResult](ctx, a.client, "host.dispose", params)
 }
 
 // ListSessions reads the complete advertised live and dormant session catalog of an
@@ -58705,15 +58574,7 @@ func (a *ServerHostAPI) ListSessions(ctx context.Context, params *HostListSessio
 	if params == nil {
 		params = &HostListSessionsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "host.listSessions", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostListSessionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostListSessionsResult](ctx, a.client, "host.listSessions", params)
 }
 
 // PublishSession publishes an attached resident session for this listener's lifetime
@@ -58725,15 +58586,7 @@ func (a *ServerHostAPI) ListSessions(ctx context.Context, params *HostListSessio
 //
 // Returns: The existing runtime identity and its resource on the listener.
 func (a *ServerHostAPI) PublishSession(ctx context.Context, params *HostPublishSessionRequest) (*HostPublishSessionResult, error) {
-	raw, err := a.client.Request(ctx, "host.publishSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostPublishSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostPublishSessionResult](ctx, a.client, "host.publishSession", params)
 }
 
 // SetSessionCreationPolicy changes remote creation admission on a host owned by this SDK
@@ -58746,15 +58599,7 @@ func (a *ServerHostAPI) PublishSession(ctx context.Context, params *HostPublishS
 //
 // Returns: Empty acknowledgement for a completed host lifecycle operation.
 func (a *ServerHostAPI) SetSessionCreationPolicy(ctx context.Context, params *HostSetSessionCreationPolicyRequest) (*HostSetSessionCreationPolicyResult, error) {
-	raw, err := a.client.Request(ctx, "host.setSessionCreationPolicy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostSetSessionCreationPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostSetSessionCreationPolicyResult](ctx, a.client, "host.setSessionCreationPolicy", params)
 }
 
 // Starts a connection-owned AHP host with explicit localServer and/or githubEnvironment
@@ -58767,15 +58612,7 @@ func (a *ServerHostAPI) SetSessionCreationPolicy(ctx context.Context, params *Ho
 // Returns: Listener readiness, returned only after binding and the supervised participant's
 // SDK handshake.
 func (a *ServerHostAPI) Start(ctx context.Context, params *HostStartRequest) (*HostStartResult, error) {
-	raw, err := a.client.Request(ctx, "host.start", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostStartResult](ctx, a.client, "host.start", params)
 }
 
 // StartWithDetails starts a connection-owned AHP host with explicit localServer and/or
@@ -58790,15 +58627,7 @@ func (a *ServerHostAPI) Start(ctx context.Context, params *HostStartRequest) (*H
 // Returns: Listener readiness, returned only after binding and the supervised participant's
 // SDK handshake.
 func (a *ServerHostAPI) StartWithDetails(ctx context.Context, params *HostStartRequest) (*HostStartResultDetails, error) {
-	raw, err := a.client.Request(ctx, "host.start", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostStartResultDetails
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostStartResultDetails](ctx, a.client, "host.start", params)
 }
 
 // UnpublishSession withdraws a live or dormant application publication from an owned live
@@ -58813,15 +58642,7 @@ func (a *ServerHostAPI) StartWithDetails(ctx context.Context, params *HostStartR
 // Returns: Publication withdrawal outcome; local history, worktrees and ongoing work are
 // preserved.
 func (a *ServerHostAPI) UnpublishSession(ctx context.Context, params *HostUnpublishSessionRequest) (*HostUnpublishSessionResult, error) {
-	raw, err := a.client.Request(ctx, "host.unpublishSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostUnpublishSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostUnpublishSessionResult](ctx, a.client, "host.unpublishSession", params)
 }
 
 // Experimental: ServerHostCallbacksAPI contains experimental APIs that may change or be
@@ -58842,15 +58663,7 @@ func (a *ServerHostCallbacksAPI) Register(ctx context.Context, params *HostCallb
 	if params == nil {
 		params = &HostCallbacksRegisterRequest{}
 	}
-	raw, err := a.client.Request(ctx, "host.callbacks.register", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostCallbacksRegisterResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostCallbacksRegisterResult](ctx, a.client, "host.callbacks.register", params)
 }
 
 // Experimental: Callbacks returns experimental APIs that may change or be removed.
@@ -58878,15 +58691,7 @@ func (a *ServerHostTransportsAPI) Start(ctx context.Context, params *HostTranspo
 		request.Acp = withEmptyRequiredListsInPointer(request.Acp, withEmptyRequiredListsHostAcpTransportOptions)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "host.transports.start", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostTransportsStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostTransportsStartResult](ctx, a.client, "host.transports.start", params)
 }
 
 // Stops a transport owned by this SDK connection and waits for its connections to finish
@@ -58898,15 +58703,7 @@ func (a *ServerHostTransportsAPI) Start(ctx context.Context, params *HostTranspo
 //
 // Returns: Empty acknowledgement for a completed host lifecycle operation.
 func (a *ServerHostTransportsAPI) Stop(ctx context.Context, params *HostTransportRequest) (*HostTransportsStopResult, error) {
-	raw, err := a.client.Request(ctx, "host.transports.stop", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostTransportsStopResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostTransportsStopResult](ctx, a.client, "host.transports.stop", params)
 }
 
 // Waits for an owned transport to end and reports transport failures. Waiting does not
@@ -58918,15 +58715,7 @@ func (a *ServerHostTransportsAPI) Stop(ctx context.Context, params *HostTranspor
 //
 // Returns: Empty acknowledgement for a completed host lifecycle operation.
 func (a *ServerHostTransportsAPI) Wait(ctx context.Context, params *HostTransportRequest) (*HostTransportsWaitResult, error) {
-	raw, err := a.client.Request(ctx, "host.transports.wait", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostTransportsWaitResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostTransportsWaitResult](ctx, a.client, "host.transports.wait", params)
 }
 
 // Experimental: Transports returns experimental APIs that may change or be removed.
@@ -58950,15 +58739,7 @@ func (a *ServerInstructionsAPI) Discover(ctx context.Context, params *Instructio
 	if params == nil {
 		params = &InstructionsDiscoverRequest{}
 	}
-	raw, err := a.client.Request(ctx, "instructions.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ServerInstructionSourceList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ServerInstructionSourceList](ctx, a.client, "instructions.discover", params)
 }
 
 // GetDiscoveryPaths returns the canonical files and directories where a client may create
@@ -58977,15 +58758,7 @@ func (a *ServerInstructionsAPI) GetDiscoveryPaths(ctx context.Context, params *I
 	if params == nil {
 		params = &InstructionsGetDiscoveryPathsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "instructions.getDiscoveryPaths", params)
-	if err != nil {
-		return nil, err
-	}
-	var result InstructionDiscoveryPathList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[InstructionDiscoveryPathList](ctx, a.client, "instructions.getDiscoveryPaths", params)
 }
 
 // Experimental: ServerLlmInferenceAPI contains experimental APIs that may change or be
@@ -59003,15 +58776,7 @@ type ServerLlmInferenceAPI serverAPI
 //
 // Returns: Whether the chunk was accepted.
 func (a *ServerLlmInferenceAPI) HttpResponseChunk(ctx context.Context, params *LlmInferenceHTTPResponseChunkRequest) (*LlmInferenceHTTPResponseChunkResult, error) {
-	raw, err := a.client.Request(ctx, "llmInference.httpResponseChunk", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LlmInferenceHTTPResponseChunkResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LlmInferenceHTTPResponseChunkResult](ctx, a.client, "llmInference.httpResponseChunk", params)
 }
 
 // HttpResponseStart delivers the response head (status + headers) for an in-flight request,
@@ -59024,15 +58789,7 @@ func (a *ServerLlmInferenceAPI) HttpResponseChunk(ctx context.Context, params *L
 //
 // Returns: Whether the start frame was accepted.
 func (a *ServerLlmInferenceAPI) HttpResponseStart(ctx context.Context, params *LlmInferenceHTTPResponseStartRequest) (*LlmInferenceHTTPResponseStartResult, error) {
-	raw, err := a.client.Request(ctx, "llmInference.httpResponseStart", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LlmInferenceHTTPResponseStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LlmInferenceHTTPResponseStartResult](ctx, a.client, "llmInference.httpResponseStart", params)
 }
 
 // SetProvider registers an SDK client as the LLM inference callback provider.
@@ -59042,15 +58799,7 @@ func (a *ServerLlmInferenceAPI) HttpResponseStart(ctx context.Context, params *L
 // Returns: Indicates whether the calling client was registered as the LLM inference
 // provider.
 func (a *ServerLlmInferenceAPI) SetProvider(ctx context.Context) (*LlmInferenceSetProviderResult, error) {
-	raw, err := a.client.Request(ctx, "llmInference.setProvider", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result LlmInferenceSetProviderResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LlmInferenceSetProviderResult](ctx, a.client, "llmInference.setProvider", nil)
 }
 
 // Experimental: ServerLocalModelsAPI contains experimental APIs that may change or be
@@ -59064,15 +58813,7 @@ type ServerLocalModelsAPI serverAPI
 //
 // Parameters: Identifier of a job or notice owned by this connection.
 func (a *ServerLocalModelsAPI) Cancel(ctx context.Context, params *LocalModelsModelIDRequest) (*LocalModelsCancelResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsCancelResult](ctx, a.client, "localModels.cancel", params)
 }
 
 // CancelAll cancels this connection's active setup jobs and waits for their cleanup.
@@ -59080,15 +58821,7 @@ func (a *ServerLocalModelsAPI) Cancel(ctx context.Context, params *LocalModelsMo
 //
 // RPC method: localModels.cancelAll.
 func (a *ServerLocalModelsAPI) CancelAll(ctx context.Context) (*LocalModelsCancelAllResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.cancelAll", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsCancelAllResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsCancelAllResult](ctx, a.client, "localModels.cancelAll", nil)
 }
 
 // Configures this SDK connection's local model manager. Runtime admission, credentials,
@@ -59101,15 +58834,7 @@ func (a *ServerLocalModelsAPI) CancelAll(ctx context.Context) (*LocalModelsCance
 //
 // Returns: Snapshot and transient notifications for one connection-owned manager.
 func (a *ServerLocalModelsAPI) Configure(ctx context.Context, params *LocalModelsConfigureRequest) (*LocalModelsSnapshot, error) {
-	raw, err := a.client.Request(ctx, "localModels.configure", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsSnapshot](ctx, a.client, "localModels.configure", params)
 }
 
 // DeleteModel removes a managed model's live and saved registration and local files under
@@ -59120,15 +58845,7 @@ func (a *ServerLocalModelsAPI) Configure(ctx context.Context, params *LocalModel
 //
 // Parameters: A model returned by this connection's catalog.
 func (a *ServerLocalModelsAPI) DeleteModel(ctx context.Context, params *LocalModelsModelRequest) (*LocalModelsDeleteModelResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.deleteModel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsDeleteModelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsDeleteModelResult](ctx, a.client, "localModels.deleteModel", params)
 }
 
 // DismissNotice dismisses one notice from this connection's local model state.
@@ -59137,15 +58854,7 @@ func (a *ServerLocalModelsAPI) DeleteModel(ctx context.Context, params *LocalMod
 //
 // Parameters: Identifier of a job or notice owned by this connection.
 func (a *ServerLocalModelsAPI) DismissNotice(ctx context.Context, params *LocalModelsModelIDRequest) (*LocalModelsDismissNoticeResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.dismissNotice", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsDismissNoticeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsDismissNoticeResult](ctx, a.client, "localModels.dismissNotice", params)
 }
 
 // Inspect reads this connection's local model state without scanning files or contacting a
@@ -59155,15 +58864,7 @@ func (a *ServerLocalModelsAPI) DismissNotice(ctx context.Context, params *LocalM
 //
 // Returns: Snapshot and transient notifications for one connection-owned manager.
 func (a *ServerLocalModelsAPI) Inspect(ctx context.Context) (*LocalModelsSnapshot, error) {
-	raw, err := a.client.Request(ctx, "localModels.inspect", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsSnapshot](ctx, a.client, "localModels.inspect", nil)
 }
 
 // Prefetch loads the local model catalog under the background policy without repeating a
@@ -59171,15 +58872,7 @@ func (a *ServerLocalModelsAPI) Inspect(ctx context.Context) (*LocalModelsSnapsho
 //
 // RPC method: localModels.prefetch.
 func (a *ServerLocalModelsAPI) Prefetch(ctx context.Context) (*LocalModelsPrefetchResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.prefetch", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsPrefetchResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsPrefetchResult](ctx, a.client, "localModels.prefetch", nil)
 }
 
 // Prepare resolves current artifact access and resource requirements without changing the
@@ -59191,15 +58884,7 @@ func (a *ServerLocalModelsAPI) Prefetch(ctx context.Context) (*LocalModelsPrefet
 //
 // Returns: Runtime catalog entry, including installation and inference metadata.
 func (a *ServerLocalModelsAPI) Prepare(ctx context.Context, params *LocalModelsModelRequest) (*LocalModelsPrepareResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.prepare", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsPrepareResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsPrepareResult](ctx, a.client, "localModels.prepare", params)
 }
 
 // Refresh scans this connection's model files and schedules a catalog refresh under its
@@ -59209,15 +58894,7 @@ func (a *ServerLocalModelsAPI) Prepare(ctx context.Context, params *LocalModelsM
 //
 // Parameters: Catalog refresh intent.
 func (a *ServerLocalModelsAPI) Refresh(ctx context.Context, params *LocalModelsRefreshRequest) (*LocalModelsRefreshResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.refresh", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsRefreshResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsRefreshResult](ctx, a.client, "localModels.refresh", params)
 }
 
 // Setup downloads, updates, or repairs a model through runtime-owned acquisition,
@@ -59228,15 +58905,7 @@ func (a *ServerLocalModelsAPI) Refresh(ctx context.Context, params *LocalModelsR
 //
 // Parameters: Setup intent for one catalog model.
 func (a *ServerLocalModelsAPI) Setup(ctx context.Context, params *LocalModelsSetupRequest) (*LocalModelsSetupResult, error) {
-	raw, err := a.client.Request(ctx, "localModels.setup", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsSetupResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsSetupResult](ctx, a.client, "localModels.setup", params)
 }
 
 // Watch waits for a newer local model revision and returns current state plus
@@ -59249,15 +58918,7 @@ func (a *ServerLocalModelsAPI) Setup(ctx context.Context, params *LocalModelsSet
 //
 // Returns: Snapshot and transient notifications for one connection-owned manager.
 func (a *ServerLocalModelsAPI) Watch(ctx context.Context, params *LocalModelsWatchRequest) (*LocalModelsSnapshot, error) {
-	raw, err := a.client.Request(ctx, "localModels.watch", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LocalModelsSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocalModelsSnapshot](ctx, a.client, "localModels.watch", params)
 }
 
 // Experimental: ServerLoggingAPI contains experimental APIs that may change or be removed.
@@ -59274,15 +58935,7 @@ type ServerLoggingFileAPI serverAPI
 //
 // Parameters: Identifies a file logger owned by the originating SDK connection generation.
 func (a *ServerLoggingFileAPI) Close(ctx context.Context, params *FileLogResource) (*LoggingFileCloseResult, error) {
-	raw, err := a.client.Request(ctx, "logging.file.close", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LoggingFileCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LoggingFileCloseResult](ctx, a.client, "logging.file.close", params)
 }
 
 // Flush waits for preceding writes to reach the owned file and reports writer failures.
@@ -59291,15 +58944,7 @@ func (a *ServerLoggingFileAPI) Close(ctx context.Context, params *FileLogResourc
 //
 // Parameters: Identifies a file logger owned by the originating SDK connection generation.
 func (a *ServerLoggingFileAPI) Flush(ctx context.Context, params *FileLogResource) (*LoggingFileFlushResult, error) {
-	raw, err := a.client.Request(ctx, "logging.file.flush", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LoggingFileFlushResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LoggingFileFlushResult](ctx, a.client, "logging.file.flush", params)
 }
 
 // Opens the exact file target granted out of band to this SDK connection by its native
@@ -59316,15 +58961,7 @@ func (a *ServerLoggingFileAPI) Open(ctx context.Context, params *FileLogOpenRequ
 	if params == nil {
 		params = &FileLogOpenRequest{}
 	}
-	raw, err := a.client.Request(ctx, "logging.file.open", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FileLogResource
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FileLogResource](ctx, a.client, "logging.file.open", params)
 }
 
 // Write appends a redacted record through the runtime logger. Await writes in order before
@@ -59334,15 +58971,7 @@ func (a *ServerLoggingFileAPI) Open(ctx context.Context, params *FileLogOpenRequ
 //
 // Parameters: Appends a redacted record to an owned file logger.
 func (a *ServerLoggingFileAPI) Write(ctx context.Context, params *FileLogWriteRequest) (*LoggingFileWriteResult, error) {
-	raw, err := a.client.Request(ctx, "logging.file.write", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LoggingFileWriteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LoggingFileWriteResult](ctx, a.client, "logging.file.write", params)
 }
 
 // Experimental: File returns experimental APIs that may change or be removed.
@@ -59362,15 +58991,7 @@ type ServerLspAPI serverAPI
 //
 // Returns: Runtime-owned configuration inventory and configuration diagnostics.
 func (a *ServerLspAPI) List(ctx context.Context, params *LspGlobalConfigurationRequest) (*LspListResult, error) {
-	raw, err := a.client.Request(ctx, "lsp.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LspListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LspListResult](ctx, a.client, "lsp.list", params)
 }
 
 // Experimental: ServerManagedSettingsAPI contains experimental APIs that may change or be
@@ -59392,15 +59013,7 @@ type ServerManagedSettingsAPI serverAPI
 //
 // RPC method: managedSettings.clearCache.
 func (a *ServerManagedSettingsAPI) ClearCache(ctx context.Context) (*ManagedSettingsClearCacheResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.clearCache", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsClearCacheResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsClearCacheResult](ctx, a.client, "managedSettings.clearCache", nil)
 }
 
 // Compose merges candidate managed-settings documents for the device, server, and
@@ -59425,15 +59038,7 @@ func (a *ServerManagedSettingsAPI) Compose(ctx context.Context, params *ManagedS
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "managedSettings.compose", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsComposeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsComposeResult](ctx, a.client, "managedSettings.compose", params)
 }
 
 // Read discovers device-managed settings from production MDM and managed-file sources,
@@ -59445,15 +59050,7 @@ func (a *ServerManagedSettingsAPI) Compose(ctx context.Context, params *ManagedS
 //
 // Returns: Validated device-managed settings discovered before a session exists.
 func (a *ServerManagedSettingsAPI) Read(ctx context.Context) (*ManagedSettingsReadResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.read", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsReadResult](ctx, a.client, "managedSettings.read", nil)
 }
 
 // Resolves the effective enterprise managed settings without a session, from the device
@@ -59479,15 +59076,7 @@ func (a *ServerManagedSettingsAPI) Resolve(ctx context.Context, params *ManagedS
 	if params == nil {
 		params = &ManagedSettingsResolveRequest{}
 	}
-	raw, err := a.client.Request(ctx, "managedSettings.resolve", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsResolveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsResolveResult](ctx, a.client, "managedSettings.resolve", params)
 }
 
 // Schema returns the managed-settings authoring JSON schema with descriptive
@@ -59500,15 +59089,7 @@ func (a *ServerManagedSettingsAPI) Resolve(ctx context.Context, params *ManagedS
 //
 // Returns: The authoring JSON schema for managed settings recognized by this runtime.
 func (a *ServerManagedSettingsAPI) Schema(ctx context.Context) (*ManagedSettingsSchemaResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.schema", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsSchemaResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsSchemaResult](ctx, a.client, "managedSettings.schema", nil)
 }
 
 // Validates a candidate managed-settings document the way the runtime validates delivered
@@ -59522,15 +59103,7 @@ func (a *ServerManagedSettingsAPI) Schema(ctx context.Context) (*ManagedSettings
 //
 // Returns: Result of validating a managed-settings document.
 func (a *ServerManagedSettingsAPI) Validate(ctx context.Context, params *ManagedSettingsValidateRequest) (*ManagedSettingsValidateResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.validate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsValidateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsValidateResult](ctx, a.client, "managedSettings.validate", params)
 }
 
 // Experimental: ServerManagedSettingsPermissionsAPI contains experimental APIs that may
@@ -59560,15 +59133,7 @@ func (a *ServerManagedSettingsPermissionsAPI) Evaluate(ctx context.Context, para
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "managedSettings.permissions.evaluate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsPermissionsEvaluateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsPermissionsEvaluateResult](ctx, a.client, "managedSettings.permissions.evaluate", params)
 }
 
 // Experimental: Permissions returns experimental APIs that may change or be removed.
@@ -59646,15 +59211,7 @@ func (a *ServerMCPAPI) Discover(ctx context.Context, params *MCPDiscoverRequest)
 	if params == nil {
 		params = &MCPDiscoverRequest{}
 	}
-	raw, err := a.client.Request(ctx, "mcp.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPDiscoverResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPDiscoverResult](ctx, a.client, "mcp.discover", params)
 }
 
 // DiscoverPluginServers previews MCP servers from an explicit plugin set without merging
@@ -59675,15 +59232,7 @@ func (a *ServerMCPAPI) DiscoverPluginServers(ctx context.Context, params *MCPDis
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.discoverPluginServers", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPServersConfig
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPServersConfig](ctx, a.client, "mcp.discoverPluginServers", params)
 }
 
 // PlanInstall requests a side-effect-free MCP install plan from a catalog candidate handle
@@ -59792,15 +59341,7 @@ type ServerMCPConfigAPI serverAPI
 //
 // Parameters: MCP server name and configuration to add to user configuration.
 func (a *ServerMCPConfigAPI) Add(ctx context.Context, params *MCPConfigAddRequest) (*MCPConfigAddResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.add", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigAddResult](ctx, a.client, "mcp.config.add", params)
 }
 
 // AddWithOptions adds an MCP server to user configuration.
@@ -59809,15 +59350,7 @@ func (a *ServerMCPConfigAPI) Add(ctx context.Context, params *MCPConfigAddReques
 //
 // Parameters: MCP server name and configuration to add to user configuration.
 func (a *ServerMCPConfigAPI) AddWithOptions(ctx context.Context, params *MCPConfigAddOptions) (*MCPConfigAddResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.add", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigAddResult](ctx, a.client, "mcp.config.add", params)
 }
 
 // Disables MCP servers in user configuration for new sessions.
@@ -59833,15 +59366,7 @@ func (a *ServerMCPConfigAPI) Disable(ctx context.Context, params *MCPConfigDisab
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.config.disable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigDisableResult](ctx, a.client, "mcp.config.disable", params)
 }
 
 // Enables MCP servers in user configuration for new sessions.
@@ -59857,15 +59382,7 @@ func (a *ServerMCPConfigAPI) Enable(ctx context.Context, params *MCPConfigEnable
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.config.enable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigEnableResult](ctx, a.client, "mcp.config.enable", params)
 }
 
 // Lists MCP servers from user configuration.
@@ -59881,15 +59398,7 @@ func (a *ServerMCPConfigAPI) List(ctx context.Context, params *MCPConfigListRequ
 	if params == nil {
 		params = &MCPConfigListRequest{}
 	}
-	raw, err := a.client.Request(ctx, "mcp.config.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigList](ctx, a.client, "mcp.config.list", params)
 }
 
 // Reload drops this runtime process's in-memory MCP server-definition cache so the next MCP
@@ -59897,15 +59406,7 @@ func (a *ServerMCPConfigAPI) List(ctx context.Context, params *MCPConfigListRequ
 //
 // RPC method: mcp.config.reload.
 func (a *ServerMCPConfigAPI) Reload(ctx context.Context) (*MCPConfigReloadResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.reload", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigReloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigReloadResult](ctx, a.client, "mcp.config.reload", nil)
 }
 
 // Removes an MCP server from user configuration.
@@ -59914,15 +59415,7 @@ func (a *ServerMCPConfigAPI) Reload(ctx context.Context) (*MCPConfigReloadResult
 //
 // Parameters: MCP server name to remove from user configuration.
 func (a *ServerMCPConfigAPI) Remove(ctx context.Context, params *MCPConfigRemoveRequest) (*MCPConfigRemoveResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.remove", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigRemoveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigRemoveResult](ctx, a.client, "mcp.config.remove", params)
 }
 
 // RemoveWithOptions removes an MCP server from user configuration.
@@ -59931,15 +59424,7 @@ func (a *ServerMCPConfigAPI) Remove(ctx context.Context, params *MCPConfigRemove
 //
 // Parameters: MCP server name to remove from user configuration.
 func (a *ServerMCPConfigAPI) RemoveWithOptions(ctx context.Context, params *MCPConfigRemoveOptions) (*MCPConfigRemoveResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.remove", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigRemoveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigRemoveResult](ctx, a.client, "mcp.config.remove", params)
 }
 
 // Updates an MCP server in user configuration.
@@ -59948,15 +59433,7 @@ func (a *ServerMCPConfigAPI) RemoveWithOptions(ctx context.Context, params *MCPC
 //
 // Parameters: MCP server name and replacement configuration to write to user configuration.
 func (a *ServerMCPConfigAPI) Update(ctx context.Context, params *MCPConfigUpdateRequest) (*MCPConfigUpdateResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.update", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigUpdateResult](ctx, a.client, "mcp.config.update", params)
 }
 
 // Experimental: Config returns experimental APIs that may change or be removed.
@@ -60092,15 +59569,7 @@ type ServerMCPSecretsAPI serverAPI
 //
 // Parameters: An MCP configuration credential to remove from the host's secret store.
 func (a *ServerMCPSecretsAPI) Delete(ctx context.Context, params *MCPSecretDeleteRequest) (*MCPSecretsDeleteResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.secrets.delete", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPSecretsDeleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPSecretsDeleteResult](ctx, a.client, "mcp.secrets.delete", params)
 }
 
 // DeleteServer deletes legacy credentials indexed for an MCP server. Slash-named servers
@@ -60110,15 +59579,7 @@ func (a *ServerMCPSecretsAPI) Delete(ctx context.Context, params *MCPSecretDelet
 //
 // Parameters: A legacy MCP server whose configuration credentials must be removed.
 func (a *ServerMCPSecretsAPI) DeleteServer(ctx context.Context, params *MCPSecretDeleteServerRequest) (*MCPSecretsDeleteServerResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.secrets.deleteServer", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPSecretsDeleteServerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPSecretsDeleteServerResult](ctx, a.client, "mcp.secrets.deleteServer", params)
 }
 
 // Save persists a legacy MCP configuration credential in the runtime-owned store. Returns
@@ -60131,15 +59592,7 @@ func (a *ServerMCPSecretsAPI) DeleteServer(ctx context.Context, params *MCPSecre
 //
 // Returns: Whether the OS keychain accepted the saved MCP credential.
 func (a *ServerMCPSecretsAPI) Save(ctx context.Context, params *MCPSecretSaveRequest) (*MCPSecretsSaveResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.secrets.save", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPSecretsSaveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPSecretsSaveResult](ctx, a.client, "mcp.secrets.save", params)
 }
 
 // Experimental: Secrets returns experimental APIs that may change or be removed.
@@ -60159,15 +59612,7 @@ type ServerMemoriesAPI serverAPI
 //
 // Returns: Result of a semantic memory import.
 func (a *ServerMemoriesAPI) Import(ctx context.Context, params *MemoryImportRequest) (*MemoryImportResult, error) {
-	raw, err := a.client.Request(ctx, "memories.import", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MemoryImportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MemoryImportResult](ctx, a.client, "memories.import", params)
 }
 
 // Experimental: ServerModelsAPI contains experimental APIs that may change or be removed.
@@ -60181,15 +59626,7 @@ type ServerModelsAPI serverAPI
 // Returns: The running runtime's complete catalog of well-known built-in model IDs,
 // including supported models and additional IDs with built-in metadata.
 func (a *ServerModelsAPI) GetBuiltInCatalog(ctx context.Context) (*BuiltInModelCatalog, error) {
-	raw, err := a.client.Request(ctx, "models.getBuiltInCatalog", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result BuiltInModelCatalog
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[BuiltInModelCatalog](ctx, a.client, "models.getBuiltInCatalog", nil)
 }
 
 // Lists Copilot models available to the authenticated user.
@@ -60206,15 +59643,7 @@ func (a *ServerModelsAPI) List(ctx context.Context, params *ModelsListRequest) (
 	if params == nil {
 		params = &ModelsListRequest{}
 	}
-	raw, err := a.client.Request(ctx, "models.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelList](ctx, a.client, "models.list", params)
 }
 
 // ListTokenPriceUnits reports the unit of each model's published token prices: AI Credits
@@ -60233,15 +59662,7 @@ func (a *ServerModelsAPI) ListTokenPriceUnits(ctx context.Context, params *Model
 	if params == nil {
 		params = &ModelsListTokenPriceUnitsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "models.listTokenPriceUnits", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelTokenPriceUnitList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelTokenPriceUnitList](ctx, a.client, "models.listTokenPriceUnits", params)
 }
 
 // Experimental: ServerNetworkAPI contains experimental APIs that may change or be removed.
@@ -60269,15 +59690,7 @@ func (a *ServerNetworkAPI) SetProvider(ctx context.Context, params *NetworkSetPr
 	if params == nil {
 		params = &NetworkSetProviderRequest{}
 	}
-	raw, err := a.client.Request(ctx, "network.setProvider", params)
-	if err != nil {
-		return nil, err
-	}
-	var result NetworkSetProviderResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[NetworkSetProviderResult](ctx, a.client, "network.setProvider", params)
 }
 
 // Experimental: ServerPermissionsAPI contains experimental APIs that may change or be
@@ -60298,15 +59711,7 @@ type ServerPermissionsExtensionApprovalsAPI serverAPI
 //
 // Returns: Whether the pending request was eligible and persisted.
 func (a *ServerPermissionsExtensionApprovalsAPI) Grant(ctx context.Context, params *PermissionsExtensionApprovalsGrantRequest) (*PermissionsExtensionApprovalsGrantResult, error) {
-	raw, err := a.client.Request(ctx, "permissions.extensionApprovals.grant", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsExtensionApprovalsGrantResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsExtensionApprovalsGrantResult](ctx, a.client, "permissions.extensionApprovals.grant", params)
 }
 
 // Lists user-scoped plugin extension approvals across sessions.
@@ -60322,15 +59727,7 @@ func (a *ServerPermissionsExtensionApprovalsAPI) List(ctx context.Context, param
 	if params == nil {
 		params = &PermissionsExtensionApprovalsListRequest{}
 	}
-	raw, err := a.client.Request(ctx, "permissions.extensionApprovals.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsExtensionApprovalsListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsExtensionApprovalsListResult](ctx, a.client, "permissions.extensionApprovals.list", params)
 }
 
 // Revokes one user-scoped plugin extension approval by extension and installation identity.
@@ -60341,15 +59738,7 @@ func (a *ServerPermissionsExtensionApprovalsAPI) List(ctx context.Context, param
 //
 // Returns: Whether a matching approval was revoked.
 func (a *ServerPermissionsExtensionApprovalsAPI) Revoke(ctx context.Context, params *PermissionsExtensionApprovalsRevokeRequest) (*PermissionsExtensionApprovalsRevokeResult, error) {
-	raw, err := a.client.Request(ctx, "permissions.extensionApprovals.revoke", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsExtensionApprovalsRevokeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsExtensionApprovalsRevokeResult](ctx, a.client, "permissions.extensionApprovals.revoke", params)
 }
 
 // Experimental: ExtensionApprovals returns experimental APIs that may change or be removed.
@@ -60377,15 +59766,7 @@ type ServerPermissionsFolderTrustAPI serverAPI
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *ServerPermissionsFolderTrustAPI) AddTrusted(ctx context.Context, params *FolderTrustAddTrustedParams) (*PermissionsFolderTrustAddTrustedResult, error) {
-	raw, err := a.client.Request(ctx, "permissions.folderTrust.addTrusted", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsFolderTrustAddTrustedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsFolderTrustAddTrustedResult](ctx, a.client, "permissions.folderTrust.addTrusted", params)
 }
 
 // Experimental: FolderTrust returns experimental APIs that may change or be removed.
@@ -60408,15 +59789,7 @@ type ServerPluginsAPI serverAPI
 //
 // Returns: The result of a built-in plugin activation.
 func (a *ServerPluginsAPI) Activate(ctx context.Context, params *PluginsActivateRequest) (*PluginsActivateResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.activate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsActivateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsActivateResult](ctx, a.client, "plugins.activate", params)
 }
 
 // ApplyInstall consumes one verified Agent Plugin installation plan, requests explicit
@@ -60462,15 +59835,7 @@ func (a *ServerPluginsAPI) Disable(ctx context.Context, params *PluginsDisableRe
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "plugins.disable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsDisableResult](ctx, a.client, "plugins.disable", params)
 }
 
 // Enables installed plugins for new sessions.
@@ -60487,15 +59852,7 @@ func (a *ServerPluginsAPI) Enable(ctx context.Context, params *PluginsEnableRequ
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "plugins.enable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsEnableResult](ctx, a.client, "plugins.enable", params)
 }
 
 // Installs a plugin from a marketplace, GitHub repo, URL, or local path.
@@ -60506,15 +59863,7 @@ func (a *ServerPluginsAPI) Enable(ctx context.Context, params *PluginsEnableRequ
 //
 // Returns: Result of installing a plugin.
 func (a *ServerPluginsAPI) Install(ctx context.Context, params *PluginsInstallRequest) (*PluginInstallResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.install", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginInstallResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginInstallResult](ctx, a.client, "plugins.install", params)
 }
 
 // Lists plugins installed in user/global state.
@@ -60530,15 +59879,7 @@ func (a *ServerPluginsAPI) List(ctx context.Context, params *PluginsListRequest)
 	if params == nil {
 		params = &PluginsListRequest{}
 	}
-	raw, err := a.client.Request(ctx, "plugins.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginListResult](ctx, a.client, "plugins.list", params)
 }
 
 // PlanInstall plans installation of an Agent Plugin search candidate from its verified
@@ -60588,15 +59929,7 @@ func (a *ServerPluginsAPI) ScanDirectories(ctx context.Context, params *PluginsS
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "plugins.scanDirectories", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsScanDirectoriesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsScanDirectoriesResult](ctx, a.client, "plugins.scanDirectories", params)
 }
 
 // Uninstalls an installed plugin.
@@ -60605,15 +59938,7 @@ func (a *ServerPluginsAPI) ScanDirectories(ctx context.Context, params *PluginsS
 //
 // Parameters: Name (or spec) of the plugin to uninstall.
 func (a *ServerPluginsAPI) Uninstall(ctx context.Context, params *PluginsUninstallRequest) (*PluginsUninstallResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.uninstall", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsUninstallResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsUninstallResult](ctx, a.client, "plugins.uninstall", params)
 }
 
 // Updates an installed plugin to its latest published version.
@@ -60624,15 +59949,7 @@ func (a *ServerPluginsAPI) Uninstall(ctx context.Context, params *PluginsUninsta
 //
 // Returns: Result of updating a single plugin.
 func (a *ServerPluginsAPI) Update(ctx context.Context, params *PluginsUpdateRequest) (*PluginUpdateResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.update", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginUpdateResult](ctx, a.client, "plugins.update", params)
 }
 
 // UpdateAll updates every installed plugin to its latest published version.
@@ -60648,15 +59965,7 @@ func (a *ServerPluginsAPI) UpdateAll(ctx context.Context, params *PluginsInvocat
 	if params == nil {
 		params = &PluginsInvocationRequest{}
 	}
-	raw, err := a.client.Request(ctx, "plugins.updateAll", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginUpdateAllResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginUpdateAllResult](ctx, a.client, "plugins.updateAll", params)
 }
 
 // Experimental: ServerPluginsBuiltinAPI contains experimental APIs that may change or be
@@ -60677,15 +59986,7 @@ func (a *ServerPluginsBuiltinAPI) Set(ctx context.Context, params *PluginsBuilti
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "plugins.builtin.set", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsBuiltinSetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsBuiltinSetResult](ctx, a.client, "plugins.builtin.set", params)
 }
 
 // SetWithOptions replaces this server's trusted built-in plugin directories while no
@@ -60702,15 +60003,7 @@ func (a *ServerPluginsBuiltinAPI) SetWithOptions(ctx context.Context, params *Pl
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "plugins.builtin.set", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsBuiltinSetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsBuiltinSetResult](ctx, a.client, "plugins.builtin.set", params)
 }
 
 // Experimental: Builtin returns experimental APIs that may change or be removed.
@@ -60731,15 +60024,7 @@ type ServerPluginsMarketplacesAPI serverAPI
 //
 // Returns: Result of registering a new marketplace.
 func (a *ServerPluginsMarketplacesAPI) Add(ctx context.Context, params *PluginsMarketplacesAddRequest) (*MarketplaceAddResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.marketplaces.add", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceAddResult](ctx, a.client, "plugins.marketplaces.add", params)
 }
 
 // Browse lists plugins advertised by a registered marketplace.
@@ -60750,15 +60035,7 @@ func (a *ServerPluginsMarketplacesAPI) Add(ctx context.Context, params *PluginsM
 //
 // Returns: Plugins advertised by the marketplace.
 func (a *ServerPluginsMarketplacesAPI) Browse(ctx context.Context, params *PluginsMarketplacesBrowseRequest) (*MarketplaceBrowseResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.marketplaces.browse", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceBrowseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceBrowseResult](ctx, a.client, "plugins.marketplaces.browse", params)
 }
 
 // Lists all registered marketplaces (defaults + user-added).
@@ -60774,15 +60051,7 @@ func (a *ServerPluginsMarketplacesAPI) List(ctx context.Context, params *Plugins
 	if params == nil {
 		params = &PluginsInvocationRequest{}
 	}
-	raw, err := a.client.Request(ctx, "plugins.marketplaces.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceListResult](ctx, a.client, "plugins.marketplaces.list", params)
 }
 
 // MigrateRetiredDefault restores a retired default marketplace in the runtime's configured
@@ -60795,15 +60064,7 @@ func (a *ServerPluginsMarketplacesAPI) List(ctx context.Context, params *Plugins
 //
 // Returns: The retired marketplace migration result for the runtime's configured profile.
 func (a *ServerPluginsMarketplacesAPI) MigrateRetiredDefault(ctx context.Context) (*MarketplaceMigrationResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.marketplaces.migrateRetiredDefault", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceMigrationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceMigrationResult](ctx, a.client, "plugins.marketplaces.migrateRetiredDefault", nil)
 }
 
 // Refresh re-fetches one or all registered marketplace catalogs.
@@ -60818,15 +60079,7 @@ func (a *ServerPluginsMarketplacesAPI) Refresh(ctx context.Context, params *Plug
 	if params == nil {
 		params = &PluginsMarketplacesRefreshRequest{}
 	}
-	raw, err := a.client.Request(ctx, "plugins.marketplaces.refresh", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceRefreshResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceRefreshResult](ctx, a.client, "plugins.marketplaces.refresh", params)
 }
 
 // Removes a previously-registered marketplace. When the marketplace has dependent plugins
@@ -60839,15 +60092,7 @@ func (a *ServerPluginsMarketplacesAPI) Refresh(ctx context.Context, params *Plug
 //
 // Returns: Outcome of the remove attempt, including dependent-plugin info when applicable.
 func (a *ServerPluginsMarketplacesAPI) Remove(ctx context.Context, params *PluginsMarketplacesRemoveRequest) (*MarketplaceRemoveResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.marketplaces.remove", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceRemoveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceRemoveResult](ctx, a.client, "plugins.marketplaces.remove", params)
 }
 
 // Experimental: Marketplaces returns experimental APIs that may change or be removed.
@@ -60871,15 +60116,7 @@ type ServerProvidersConfigAPI serverAPI
 //
 // Returns: Result of adding a model to the saved provider configuration.
 func (a *ServerProvidersConfigAPI) AddModel(ctx context.Context, params *SavedProviderConfigurationAddModelRequest) (*ProvidersConfigAddModelResult, error) {
-	raw, err := a.client.Request(ctx, "providers.config.addModel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ProvidersConfigAddModelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProvidersConfigAddModelResult](ctx, a.client, "providers.config.addModel", params)
 }
 
 // Reads the server's saved provider settings and credential availability without returning
@@ -60889,15 +60126,7 @@ func (a *ServerProvidersConfigAPI) AddModel(ctx context.Context, params *SavedPr
 //
 // Returns: Saved configuration. Reading does not activate, select, or load a model.
 func (a *ServerProvidersConfigAPI) Read(ctx context.Context) (*ProvidersConfigReadResult, error) {
-	raw, err := a.client.Request(ctx, "providers.config.read", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ProvidersConfigReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProvidersConfigReadResult](ctx, a.client, "providers.config.read", nil)
 }
 
 // RemoveModel removes one model from the server's saved provider configuration and removes
@@ -60910,15 +60139,7 @@ func (a *ServerProvidersConfigAPI) Read(ctx context.Context) (*ProvidersConfigRe
 //
 // Returns: Result of removing one saved provider model.
 func (a *ServerProvidersConfigAPI) RemoveModel(ctx context.Context, params *SavedProviderConfigurationRemoveModelRequest) (*ProvidersConfigRemoveModelResult, error) {
-	raw, err := a.client.Request(ctx, "providers.config.removeModel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ProvidersConfigRemoveModelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProvidersConfigRemoveModelResult](ctx, a.client, "providers.config.removeModel", params)
 }
 
 // UpdateModel updates one saved provider model without changing its sibling models. This
@@ -60930,15 +60151,7 @@ func (a *ServerProvidersConfigAPI) RemoveModel(ctx context.Context, params *Save
 //
 // Returns: Result of updating one saved provider model.
 func (a *ServerProvidersConfigAPI) UpdateModel(ctx context.Context, params *SavedProviderConfigurationUpdateModelRequest) (*ProvidersConfigUpdateModelResult, error) {
-	raw, err := a.client.Request(ctx, "providers.config.updateModel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ProvidersConfigUpdateModelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProvidersConfigUpdateModelResult](ctx, a.client, "providers.config.updateModel", params)
 }
 
 // UpdateProvider updates shared connection settings for a saved provider while preserving
@@ -60951,15 +60164,7 @@ func (a *ServerProvidersConfigAPI) UpdateModel(ctx context.Context, params *Save
 //
 // Returns: Result of updating shared saved provider settings.
 func (a *ServerProvidersConfigAPI) UpdateProvider(ctx context.Context, params *SavedProviderConfigurationUpdateProviderRequest) (*ProvidersConfigUpdateProviderResult, error) {
-	raw, err := a.client.Request(ctx, "providers.config.updateProvider", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ProvidersConfigUpdateProviderResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProvidersConfigUpdateProviderResult](ctx, a.client, "providers.config.updateProvider", params)
 }
 
 // Experimental: Config returns experimental APIs that may change or be removed.
@@ -60975,15 +60180,7 @@ type ServerRuntimeAPI serverAPI
 //
 // RPC method: runtime.shutdown.
 func (a *ServerRuntimeAPI) Shutdown(ctx context.Context) (*RuntimeShutdownResult, error) {
-	raw, err := a.client.Request(ctx, "runtime.shutdown", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result RuntimeShutdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RuntimeShutdownResult](ctx, a.client, "runtime.shutdown", nil)
 }
 
 // Experimental: ServerSandboxAPI contains experimental APIs that may change or be removed.
@@ -61000,15 +60197,7 @@ type ServerSandboxAPI serverAPI
 // Returns: Every host dependency of the command sandbox and how to install the missing
 // ones. Only Linux has installable dependencies; other platforms report no requirements.
 func (a *ServerSandboxAPI) CheckRequirements(ctx context.Context) (*SandboxRequirementsReport, error) {
-	raw, err := a.client.Request(ctx, "sandbox.checkRequirements", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxRequirementsReport
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxRequirementsReport](ctx, a.client, "sandbox.checkRequirements", nil)
 }
 
 // GetHostSupport reports whether the host running this runtime can run the command sandbox,
@@ -61020,15 +60209,7 @@ func (a *ServerSandboxAPI) CheckRequirements(ctx context.Context) (*SandboxRequi
 // checks `supported` once per process. A capability answer can change while the process
 // runs, for example after the user installs a missing package.
 func (a *ServerSandboxAPI) GetHostSupport(ctx context.Context) (*SandboxHostSupport, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getHostSupport", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxHostSupport
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxHostSupport](ctx, a.client, "sandbox.getHostSupport", nil)
 }
 
 // VerifyRequirements checks that the command sandbox works by running it: an explicit
@@ -61041,15 +60222,7 @@ func (a *ServerSandboxAPI) GetHostSupport(ctx context.Context) (*SandboxHostSupp
 //
 // Returns: Result of running the sandbox for real to check that its host dependencies work.
 func (a *ServerSandboxAPI) VerifyRequirements(ctx context.Context) (*SandboxRequirementsVerification, error) {
-	raw, err := a.client.Request(ctx, "sandbox.verifyRequirements", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxRequirementsVerification
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxRequirementsVerification](ctx, a.client, "sandbox.verifyRequirements", nil)
 }
 
 // Experimental: ServerSandboxProxyCaAPI contains experimental APIs that may change or be
@@ -61064,15 +60237,7 @@ type ServerSandboxProxyCaAPI serverAPI
 // Returns: True when this process can offer installing the sandbox credential-proxy
 // certificate authority into OS trust.
 func (a *ServerSandboxProxyCaAPI) CheckInstallationSupport(ctx context.Context) (*SandboxProxyCaCheckInstallationSupportResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.checkInstallationSupport", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaCheckInstallationSupportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaCheckInstallationSupportResult](ctx, a.client, "sandbox.proxyCa.checkInstallationSupport", nil)
 }
 
 // CheckRelevance reports whether this sandbox configuration uses the credential proxy and
@@ -61096,15 +60261,7 @@ func (a *ServerSandboxProxyCaAPI) CheckRelevance(ctx context.Context, params *Sa
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.checkRelevance", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaCheckRelevanceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaCheckRelevanceResult](ctx, a.client, "sandbox.proxyCa.checkRelevance", params)
 }
 
 // Creates the persistent certificate authority of the sandbox credential proxy if none is
@@ -61132,15 +60289,7 @@ func (a *ServerSandboxProxyCaAPI) Create(ctx context.Context, params *SandboxPro
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.create", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaCreateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaCreateResult](ctx, a.client, "sandbox.proxyCa.create", params)
 }
 
 // CreateForConfigDir creates the selected Copilot profile's sandbox credential-proxy
@@ -61166,15 +60315,7 @@ func (a *ServerSandboxProxyCaAPI) CreateForConfigDir(ctx context.Context, params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.createForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaCreateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaCreateResult](ctx, a.client, "sandbox.proxyCa.createForConfigDir", params)
 }
 
 // Decline remembers a user's decline of the ordinary certificate-authority installation
@@ -61188,15 +60329,7 @@ func (a *ServerSandboxProxyCaAPI) CreateForConfigDir(ctx context.Context, params
 // Passed explicitly rather than read from the runtime's own process, so a host whose
 // configuration directory differs from its process environment resolves the file it means.
 func (a *ServerSandboxProxyCaAPI) Decline(ctx context.Context, params *UserSettingsHostContext) (*SandboxProxyCaDeclineResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.decline", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaDeclineResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaDeclineResult](ctx, a.client, "sandbox.proxyCa.decline", params)
 }
 
 // GetDeclined reports whether the user declined the ordinary certificate-authority
@@ -61211,15 +60344,7 @@ func (a *ServerSandboxProxyCaAPI) Decline(ctx context.Context, params *UserSetti
 //
 // Returns: True when the ordinary installation offer was declined.
 func (a *ServerSandboxProxyCaAPI) GetDeclined(ctx context.Context, params *UserSettingsHostContext) (*SandboxProxyCaGetDeclinedResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.getDeclined", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaGetDeclinedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaGetDeclinedResult](ctx, a.client, "sandbox.proxyCa.getDeclined", params)
 }
 
 // GetStatus reports whether the persistent certificate authority of the sandbox credential
@@ -61243,15 +60368,7 @@ func (a *ServerSandboxProxyCaAPI) GetStatus(ctx context.Context, params *Sandbox
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.getStatus", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.getStatus", params)
 }
 
 // GetStatusForConfigDir reports whether the selected Copilot profile's sandbox
@@ -61275,15 +60392,7 @@ func (a *ServerSandboxProxyCaAPI) GetStatusForConfigDir(ctx context.Context, par
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.getStatusForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.getStatusForConfigDir", params)
 }
 
 // Removes the persistent certificate authority of the sandbox credential proxy from OS
@@ -61295,15 +60404,7 @@ func (a *ServerSandboxProxyCaAPI) GetStatusForConfigDir(ctx context.Context, par
 //
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 func (a *ServerSandboxProxyCaAPI) Remove(ctx context.Context) (*SandboxProxyCaStatus, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.remove", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.remove", nil)
 }
 
 // RemoveForConfigDir removes the stored certificate authority for the selected Copilot
@@ -61327,15 +60428,7 @@ func (a *ServerSandboxProxyCaAPI) RemoveForConfigDir(ctx context.Context, params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.removeForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.removeForConfigDir", params)
 }
 
 // Rotate replaces the persistent certificate authority of the sandbox credential proxy with
@@ -61360,15 +60453,7 @@ func (a *ServerSandboxProxyCaAPI) Rotate(ctx context.Context, params *SandboxPro
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.rotate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.rotate", params)
 }
 
 // RotateForConfigDir replaces the selected Copilot profile's sandbox credential-proxy
@@ -61394,15 +60479,7 @@ func (a *ServerSandboxProxyCaAPI) RotateForConfigDir(ctx context.Context, params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.rotateForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.rotateForConfigDir", params)
 }
 
 // RotateIfUntrusted atomically replaces a stale stored certificate authority only if OS
@@ -61428,15 +60505,7 @@ func (a *ServerSandboxProxyCaAPI) RotateIfUntrusted(ctx context.Context, params 
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.rotateIfUntrusted", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaRotateIfUntrustedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaRotateIfUntrustedResult](ctx, a.client, "sandbox.proxyCa.rotateIfUntrusted", params)
 }
 
 // Trust adds the persistent certificate authority of the sandbox credential proxy to OS
@@ -61461,15 +60530,7 @@ func (a *ServerSandboxProxyCaAPI) Trust(ctx context.Context, params *SandboxProx
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.trust", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.trust", params)
 }
 
 // TrustCertificate validates and adds a supplied credential-proxy CA certificate to OS
@@ -61492,15 +60553,7 @@ func (a *ServerSandboxProxyCaAPI) TrustCertificate(ctx context.Context, params *
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.trustCertificate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.trustCertificate", params)
 }
 
 // TrustForConfigDir adds the selected Copilot profile's sandbox credential-proxy
@@ -61525,15 +60578,7 @@ func (a *ServerSandboxProxyCaAPI) TrustForConfigDir(ctx context.Context, params 
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sandbox.proxyCa.trustForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxyCaStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.trustForConfigDir", params)
 }
 
 // Experimental: ProxyCa returns experimental APIs that may change or be removed.
@@ -61563,15 +60608,7 @@ func (a *ServerSecretsAPI) AddFilterValues(ctx context.Context, params *SecretsA
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "secrets.addFilterValues", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SecretsAddFilterValuesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SecretsAddFilterValuesResult](ctx, a.client, "secrets.addFilterValues", params)
 }
 
 // Filter redacts text or JSON with the runtime's process filter, including registered
@@ -61584,15 +60621,7 @@ func (a *ServerSecretsAPI) AddFilterValues(ctx context.Context, params *SecretsA
 //
 // Returns: Content after runtime-owned redaction.
 func (a *ServerSecretsAPI) Filter(ctx context.Context, params *SecretsFilterRequest) (*SecretsFilterResult, error) {
-	raw, err := a.client.Request(ctx, "secrets.filter", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SecretsFilterResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SecretsFilterResult](ctx, a.client, "secrets.filter", params)
 }
 
 // RemoveFilterValues releases values previously added by this client. Repeated or unmatched
@@ -61613,15 +60642,7 @@ func (a *ServerSecretsAPI) RemoveFilterValues(ctx context.Context, params *Secre
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "secrets.removeFilterValues", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SecretsRemoveFilterValuesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SecretsRemoveFilterValuesResult](ctx, a.client, "secrets.removeFilterValues", params)
 }
 
 // Experimental: ServerSessionFSAPI contains experimental APIs that may change or be removed.
@@ -61642,15 +60663,7 @@ type ServerSessionFSAPI serverAPI
 // Returns: Indicates whether the calling client was registered as the session filesystem
 // provider.
 func (a *ServerSessionFSAPI) SetProvider(ctx context.Context, params *SessionFSSetProviderRequest) (*SessionFSSetProviderResult, error) {
-	raw, err := a.client.Request(ctx, "sessionFs.setProvider", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionFSSetProviderResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionFSSetProviderResult](ctx, a.client, "sessionFs.setProvider", params)
 }
 
 // Experimental: ServerSessionsAPI contains experimental APIs that may change or be removed.
@@ -61672,15 +60685,7 @@ func (a *ServerSessionsAPI) BulkDelete(ctx context.Context, params *SessionsBulk
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sessions.bulkDelete", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionBulkDeleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionBulkDeleteResult](ctx, a.client, "sessions.bulkDelete", params)
 }
 
 // CheckInUse returns the subset of the supplied session IDs that are currently held by
@@ -61699,15 +60704,7 @@ func (a *ServerSessionsAPI) CheckInUse(ctx context.Context, params *SessionsChec
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sessions.checkInUse", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsCheckInUseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsCheckInUseResult](ctx, a.client, "sessions.checkInUse", params)
 }
 
 // Closes a session: emits shutdown, flushes pending events, releases the in-use lock, and
@@ -61725,15 +60722,7 @@ func (a *ServerSessionsAPI) Close(ctx context.Context, params *SessionsCloseRequ
 	if params == nil {
 		params = &SessionsCloseRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.close", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsCloseResult](ctx, a.client, "sessions.close", params)
 }
 
 // Connects to an existing remote session and exposes it as an SDK session.
@@ -61748,15 +60737,7 @@ func (a *ServerSessionsAPI) Connect(ctx context.Context, params *ConnectRemoteSe
 	if params == nil {
 		params = &ConnectRemoteSessionParams{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.connect", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteSessionConnectionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteSessionConnectionResult](ctx, a.client, "sessions.connect", params)
 }
 
 // EnrichMetadata backfills missing summary and context fields on the supplied session
@@ -61776,15 +60757,7 @@ func (a *ServerSessionsAPI) EnrichMetadata(ctx context.Context, params *Sessions
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sessions.enrichMetadata", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionEnrichMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionEnrichMetadataResult](ctx, a.client, "sessions.enrichMetadata", params)
 }
 
 // FindByName finds all exact friendly-name candidates in the configured or explicitly
@@ -61801,15 +60774,7 @@ func (a *ServerSessionsAPI) EnrichMetadata(ctx context.Context, params *Sessions
 // Returns: All local persisted name candidates, including candidates without resumable
 // history.
 func (a *ServerSessionsAPI) FindByName(ctx context.Context, params *SessionsFindByNameRequest) (*SessionsFindByNameResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.findByName", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsFindByNameResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsFindByNameResult](ctx, a.client, "sessions.findByName", params)
 }
 
 // FindByPrefix resolves a UUID prefix to a unique session ID, if exactly one session
@@ -61821,15 +60786,7 @@ func (a *ServerSessionsAPI) FindByName(ctx context.Context, params *SessionsFind
 //
 // Returns: Session ID matching the prefix, omitted when no unique match exists.
 func (a *ServerSessionsAPI) FindByPrefix(ctx context.Context, params *SessionsFindByPrefixRequest) (*SessionsFindByPrefixResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.findByPrefix", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsFindByPrefixResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsFindByPrefixResult](ctx, a.client, "sessions.findByPrefix", params)
 }
 
 // FindByTaskId finds the local session bound to a GitHub task ID, if any.
@@ -61840,15 +60797,7 @@ func (a *ServerSessionsAPI) FindByPrefix(ctx context.Context, params *SessionsFi
 //
 // Returns: ID of the local session bound to the given GitHub task, or omitted when none.
 func (a *ServerSessionsAPI) FindByTaskId(ctx context.Context, params *SessionsFindByTaskIDRequest) (*SessionsFindByTaskIDResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.findByTaskId", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsFindByTaskIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsFindByTaskIDResult](ctx, a.client, "sessions.findByTaskId", params)
 }
 
 // Fork creates a new session by forking persisted history from an existing session.
@@ -61864,15 +60813,7 @@ func (a *ServerSessionsAPI) Fork(ctx context.Context, params *SessionsForkReques
 	if params == nil {
 		params = &SessionsForkRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.fork", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForkResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForkResult](ctx, a.client, "sessions.fork", params)
 }
 
 // GetClientMetadata reads client-owned metadata for multiple persisted local sessions
@@ -61892,15 +60833,7 @@ func (a *ServerSessionsAPI) GetClientMetadata(ctx context.Context, params *Sessi
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sessions.getClientMetadata", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsGetClientMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsGetClientMetadataResult](ctx, a.client, "sessions.getClientMetadata", params)
 }
 
 // GetLastForContext returns the most-relevant prior session for a given working-directory
@@ -61917,15 +60850,7 @@ func (a *ServerSessionsAPI) GetLastForContext(ctx context.Context, params *Sessi
 	if params == nil {
 		params = &SessionsGetLastForContextRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.getLastForContext", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsGetLastForContextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsGetLastForContextResult](ctx, a.client, "sessions.getLastForContext", params)
 }
 
 // GetRemoteControlStatus returns the current state of the remote-control singleton,
@@ -61935,15 +60860,7 @@ func (a *ServerSessionsAPI) GetLastForContext(ctx context.Context, params *Sessi
 //
 // Returns: Wrapper for the singleton's current status.
 func (a *ServerSessionsAPI) GetRemoteControlStatus(ctx context.Context) (*RemoteControlStatusResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.getRemoteControlStatus", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteControlStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteControlStatusResult](ctx, a.client, "sessions.getRemoteControlStatus", nil)
 }
 
 // GetSizes returns the on-disk byte size of each session's workspace directory.
@@ -61952,15 +60869,7 @@ func (a *ServerSessionsAPI) GetRemoteControlStatus(ctx context.Context) (*Remote
 //
 // Returns: Map of sessionId -> on-disk size in bytes for each session's workspace directory.
 func (a *ServerSessionsAPI) GetSizes(ctx context.Context) (*SessionSizes, error) {
-	raw, err := a.client.Request(ctx, "sessions.getSizes", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSizes
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSizes](ctx, a.client, "sessions.getSizes", nil)
 }
 
 // HasEvents checks whether a local session's persisted event-log path exists, including an
@@ -61979,15 +60888,7 @@ func (a *ServerSessionsAPI) HasEvents(ctx context.Context, params *SessionsHasEv
 	if params == nil {
 		params = &SessionsHasEventsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.hasEvents", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsHasEventsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsHasEventsResult](ctx, a.client, "sessions.hasEvents", params)
 }
 
 // Import validates semantic session JSONL and imports a new local session. Dry runs create
@@ -61999,15 +60900,7 @@ func (a *ServerSessionsAPI) HasEvents(ctx context.Context, params *SessionsHasEv
 //
 // Returns: Result of a semantic session import.
 func (a *ServerSessionsAPI) Import(ctx context.Context, params *SessionImportRequest) (*SessionImportResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.import", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionImportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionImportResult](ctx, a.client, "sessions.import", params)
 }
 
 // ImportWithOptions validates semantic session JSONL and imports a new local session. Dry
@@ -62019,15 +60912,7 @@ func (a *ServerSessionsAPI) Import(ctx context.Context, params *SessionImportReq
 //
 // Returns: Result of a semantic session import.
 func (a *ServerSessionsAPI) ImportWithOptions(ctx context.Context, params *SessionImportOptions) (*SessionImportResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.import", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionImportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionImportResult](ctx, a.client, "sessions.import", params)
 }
 
 // Lists sessions, optionally filtered by source and working-directory context. Returned
@@ -62046,15 +60931,7 @@ func (a *ServerSessionsAPI) List(ctx context.Context, params *SessionsListReques
 	if params == nil {
 		params = &SessionsListRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionList](ctx, a.client, "sessions.list", params)
 }
 
 // LoadDeferredRepoHooks loads previously-deferred repo-level hooks on the active session,
@@ -62070,15 +60947,7 @@ func (a *ServerSessionsAPI) LoadDeferredRepoHooks(ctx context.Context, params *S
 	if params == nil {
 		params = &SessionsLoadDeferredRepoHooksRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.loadDeferredRepoHooks", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionLoadDeferredRepoHooksResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionLoadDeferredRepoHooksResult](ctx, a.client, "sessions.loadDeferredRepoHooks", params)
 }
 
 // Open creates or resumes a local session and returns the opened session ID.
@@ -62095,15 +60964,7 @@ func (a *ServerSessionsAPI) Open(ctx context.Context, params SessionOpenParams) 
 		params = request
 	}
 	// Keep nil interface requests as explicit JSON null, matching typed nil pointers.
-	raw, err := a.client.Request(ctx, "sessions.open", &params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionOpenResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionOpenResult](ctx, a.client, "sessions.open", &params)
 }
 
 // PruneOld deletes sessions older than the given threshold, with optional dry-run and
@@ -62117,15 +60978,7 @@ func (a *ServerSessionsAPI) Open(ctx context.Context, params SessionOpenParams) 
 // Returns: Outcome of the prune operation: deleted IDs, dry-run candidates, skipped IDs,
 // total bytes freed, and the dry-run flag.
 func (a *ServerSessionsAPI) PruneOld(ctx context.Context, params *SessionsPruneOldRequest) (*SessionPruneResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.pruneOld", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPruneResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPruneResult](ctx, a.client, "sessions.pruneOld", params)
 }
 
 // ReadBinaryAsset reads one binary asset that a local session's history references by
@@ -62149,15 +61002,7 @@ func (a *ServerSessionsAPI) PruneOld(ctx context.Context, params *SessionsPruneO
 //
 // Returns: The requested binary asset, when the session's history holds a usable copy of it.
 func (a *ServerSessionsAPI) ReadBinaryAsset(ctx context.Context, params *SessionsReadBinaryAssetRequest) (*SessionsReadBinaryAssetResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.readBinaryAsset", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsReadBinaryAssetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsReadBinaryAssetResult](ctx, a.client, "sessions.readBinaryAsset", params)
 }
 
 // ReadPersistedEvents reads a page of durable events directly from a local session's
@@ -62205,15 +61050,7 @@ func (a *ServerSessionsAPI) ReadPersistedEvents(ctx context.Context, params *Ses
 	if params == nil {
 		params = &SessionsReadPersistedEventsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.readPersistedEvents", params)
-	if err != nil {
-		return nil, err
-	}
-	var result EventsReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EventsReadResult](ctx, a.client, "sessions.readPersistedEvents", params)
 }
 
 // ReleaseLock releases the in-use lock held by this process for a session.
@@ -62229,15 +61066,7 @@ func (a *ServerSessionsAPI) ReleaseLock(ctx context.Context, params *SessionsRel
 	if params == nil {
 		params = &SessionsReleaseLockRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.releaseLock", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsReleaseLockResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsReleaseLockResult](ctx, a.client, "sessions.releaseLock", params)
 }
 
 // ReloadPluginHooks reloads user, plugin, and (optionally) repo hooks on the active session.
@@ -62255,15 +61084,7 @@ func (a *ServerSessionsAPI) ReloadPluginHooks(ctx context.Context, params *Sessi
 	if params == nil {
 		params = &SessionsReloadPluginHooksRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.reloadPluginHooks", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsReloadPluginHooksResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsReloadPluginHooksResult](ctx, a.client, "sessions.reloadPluginHooks", params)
 }
 
 // Save flushes a session's pending events to disk.
@@ -62279,15 +61100,7 @@ func (a *ServerSessionsAPI) Save(ctx context.Context, params *SessionsSaveReques
 	if params == nil {
 		params = &SessionsSaveRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.save", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsSaveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsSaveResult](ctx, a.client, "sessions.save", params)
 }
 
 // SetAdditionalPlugins replaces the manager-wide additional plugins registered with the
@@ -62309,15 +61122,7 @@ func (a *ServerSessionsAPI) SetAdditionalPlugins(ctx context.Context, params *Se
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "sessions.setAdditionalPlugins", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsSetAdditionalPluginsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsSetAdditionalPluginsResult](ctx, a.client, "sessions.setAdditionalPlugins", params)
 }
 
 // SetRemoteControlSteering patches the steering state of the active remote-control
@@ -62331,15 +61136,7 @@ func (a *ServerSessionsAPI) SetAdditionalPlugins(ctx context.Context, params *Se
 //
 // Returns: Wrapper for the singleton's current status.
 func (a *ServerSessionsAPI) SetRemoteControlSteering(ctx context.Context, params *SessionsSetRemoteControlSteeringRequest) (*RemoteControlStatusResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.setRemoteControlSteering", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteControlStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteControlStatusResult](ctx, a.client, "sessions.setRemoteControlSteering", params)
 }
 
 // StartRemoteControl attaches the runtime-managed remote-control singleton to a session,
@@ -62353,15 +61150,7 @@ func (a *ServerSessionsAPI) SetRemoteControlSteering(ctx context.Context, params
 //
 // Returns: Wrapper for the singleton's current status.
 func (a *ServerSessionsAPI) StartRemoteControl(ctx context.Context, params *SessionsStartRemoteControlRequest) (*RemoteControlStatusResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.startRemoteControl", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteControlStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteControlStatusResult](ctx, a.client, "sessions.startRemoteControl", params)
 }
 
 // StopRemoteControl stops the remote-control singleton. When `expectedSessionId` is
@@ -62379,15 +61168,7 @@ func (a *ServerSessionsAPI) StopRemoteControl(ctx context.Context, params *Sessi
 	if params == nil {
 		params = &SessionsStopRemoteControlRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.stopRemoteControl", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteControlStopResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteControlStopResult](ctx, a.client, "sessions.stopRemoteControl", params)
 }
 
 // TransferRemoteControl atomically rebinds the remote-control singleton to a different
@@ -62402,15 +61183,7 @@ func (a *ServerSessionsAPI) StopRemoteControl(ctx context.Context, params *Sessi
 //
 // Returns: Outcome of a transferRemoteControl call.
 func (a *ServerSessionsAPI) TransferRemoteControl(ctx context.Context, params *SessionsTransferRemoteControlRequest) (*RemoteControlTransferResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.transferRemoteControl", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteControlTransferResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteControlTransferResult](ctx, a.client, "sessions.transferRemoteControl", params)
 }
 
 // Experimental: ServerShellAPI contains experimental APIs that may change or be removed.
@@ -62437,15 +61210,7 @@ func (a *ServerShellAPI) BuildInteractiveEnvironment(ctx context.Context, params
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "shell.buildInteractiveEnvironment", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ShellBuildInteractiveEnvironmentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ShellBuildInteractiveEnvironmentResult](ctx, a.client, "shell.buildInteractiveEnvironment", params)
 }
 
 // Experimental: ServerSkillsAPI contains experimental APIs that may change or be removed.
@@ -62518,15 +61283,7 @@ func (a *ServerSkillsAPI) Discover(ctx context.Context, params *SkillsDiscoverRe
 	if params == nil {
 		params = &SkillsDiscoverRequest{}
 	}
-	raw, err := a.client.Request(ctx, "skills.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ServerSkillList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ServerSkillList](ctx, a.client, "skills.discover", params)
 }
 
 // DiscoverWithOptions discovers skills across global and project sources.
@@ -62542,15 +61299,7 @@ func (a *ServerSkillsAPI) DiscoverWithOptions(ctx context.Context, params *Skill
 	if params == nil {
 		params = &SkillsDiscoverOptions{}
 	}
-	raw, err := a.client.Request(ctx, "skills.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ServerSkillList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ServerSkillList](ctx, a.client, "skills.discover", params)
 }
 
 // GetCacheGeneration reads the runtime's skill cache generation without scanning source
@@ -62560,15 +61309,7 @@ func (a *ServerSkillsAPI) DiscoverWithOptions(ctx context.Context, params *Skill
 //
 // Returns: Current runtime skill cache generation.
 func (a *ServerSkillsAPI) GetCacheGeneration(ctx context.Context) (*SkillsGetCacheGenerationResult, error) {
-	raw, err := a.client.Request(ctx, "skills.getCacheGeneration", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsGetCacheGenerationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsGetCacheGenerationResult](ctx, a.client, "skills.getCacheGeneration", nil)
 }
 
 // GetDiscoveryPaths returns the canonical directories where a client may create skills that
@@ -62586,15 +61327,7 @@ func (a *ServerSkillsAPI) GetDiscoveryPaths(ctx context.Context, params *SkillsG
 	if params == nil {
 		params = &SkillsGetDiscoveryPathsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "skills.getDiscoveryPaths", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillDiscoveryPathList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillDiscoveryPathList](ctx, a.client, "skills.getDiscoveryPaths", params)
 }
 
 // GetDiscoveryPathsWithOptions returns the canonical directories where a client may create
@@ -62612,15 +61345,7 @@ func (a *ServerSkillsAPI) GetDiscoveryPathsWithOptions(ctx context.Context, para
 	if params == nil {
 		params = &SkillsGetDiscoveryPathsOptions{}
 	}
-	raw, err := a.client.Request(ctx, "skills.getDiscoveryPaths", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillDiscoveryPathList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillDiscoveryPathList](ctx, a.client, "skills.getDiscoveryPaths", params)
 }
 
 // InstallSource installs a user-selected HTTPS or local skill file into personal or project
@@ -62643,15 +61368,7 @@ func (a *ServerSkillsAPI) InstallSource(ctx context.Context, params *SkillsInsta
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.installSource", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsInstallSourceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsInstallSourceResult](ctx, a.client, "skills.installSource", params)
 }
 
 // Invalidates the runtime's parsed skill cache and returns its new generation. The next
@@ -62661,15 +61378,7 @@ func (a *ServerSkillsAPI) InstallSource(ctx context.Context, params *SkillsInsta
 //
 // Returns: Current runtime skill cache generation.
 func (a *ServerSkillsAPI) Invalidate(ctx context.Context) (*SkillsInvalidateResult, error) {
-	raw, err := a.client.Request(ctx, "skills.invalidate", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsInvalidateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsInvalidateResult](ctx, a.client, "skills.invalidate", nil)
 }
 
 // Loads complete local skill definitions for editor previews and inline expansion. The
@@ -62687,15 +61396,7 @@ func (a *ServerSkillsAPI) Load(ctx context.Context, params *SkillsLoadRequest) (
 		request.Inputs = withEmptyRequiredListsInPointer(request.Inputs, withEmptyRequiredListsSkillScanInputs)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.load", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsLoadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsLoadResult](ctx, a.client, "skills.load", params)
 }
 
 // PlanInstall plans installation of a verified Agent Finder Skill candidate without writing
@@ -62802,15 +61503,7 @@ func (a *ServerSkillsConfigAPI) SetDisabledSkills(ctx context.Context, params *S
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.config.setDisabledSkills", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsConfigSetDisabledSkillsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsConfigSetDisabledSkillsResult](ctx, a.client, "skills.config.setDisabledSkills", params)
 }
 
 // SetSkillDisabled atomically adds or removes one skill from the disabled list.
@@ -62820,15 +61513,7 @@ func (a *ServerSkillsConfigAPI) SetDisabledSkills(ctx context.Context, params *S
 // Parameters: Adds or removes a single skill from the global disabled list, leaving every
 // other entry untouched.
 func (a *ServerSkillsConfigAPI) SetSkillDisabled(ctx context.Context, params *SkillsConfigSetSkillDisabledRequest) (*SkillsConfigSetSkillDisabledResult, error) {
-	raw, err := a.client.Request(ctx, "skills.config.setSkillDisabled", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsConfigSetSkillDisabledResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsConfigSetSkillDisabledResult](ctx, a.client, "skills.config.setSkillDisabled", params)
 }
 
 // SetSkillDisabledWithOptions atomically adds or removes one skill from the disabled list.
@@ -62838,15 +61523,7 @@ func (a *ServerSkillsConfigAPI) SetSkillDisabled(ctx context.Context, params *Sk
 // Parameters: Adds or removes a single skill from the global disabled list, leaving every
 // other entry untouched.
 func (a *ServerSkillsConfigAPI) SetSkillDisabledWithOptions(ctx context.Context, params *SkillsConfigSetSkillDisabledOptions) (*SkillsConfigSetSkillDisabledResult, error) {
-	raw, err := a.client.Request(ctx, "skills.config.setSkillDisabled", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsConfigSetSkillDisabledResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsConfigSetSkillDisabledResult](ctx, a.client, "skills.config.setSkillDisabled", params)
 }
 
 // Experimental: Config returns experimental APIs that may change or be removed.
@@ -63033,15 +61710,7 @@ func (a *ServerTaskAnalyticsAPI) ClassifyTrajectory(ctx context.Context, params 
 		request.PreviousResult = withEmptyRequiredListsInPointer(request.PreviousResult, withEmptyRequiredListsTaskAnalyticsClassifyTrajectoryResult)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "taskAnalytics.classifyTrajectory", params)
-	if err != nil {
-		return nil, err
-	}
-	var result TaskAnalyticsClassifyTrajectoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TaskAnalyticsClassifyTrajectoryResult](ctx, a.client, "taskAnalytics.classifyTrajectory", params)
 }
 
 // Experimental: ServerToolsAPI contains experimental APIs that may change or be removed.
@@ -63061,15 +61730,7 @@ func (a *ServerToolsAPI) List(ctx context.Context, params *ToolsListRequest) (*T
 	if params == nil {
 		params = &ToolsListRequest{}
 	}
-	raw, err := a.client.Request(ctx, "tools.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolList](ctx, a.client, "tools.list", params)
 }
 
 // Experimental: ServerUserAPI contains experimental APIs that may change or be removed.
@@ -63089,15 +61750,7 @@ type ServerUserSettingsAPI serverAPI
 // Returns: Per-key metadata for every known user setting in settings.json, including
 // settings left at their default. Excludes repository- and enterprise-managed overrides.
 func (a *ServerUserSettingsAPI) Get(ctx context.Context) (*UserSettingsGetResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.get", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsGetResult](ctx, a.client, "user.settings.get", nil)
 }
 
 // Set writes one or more user settings to settings.json, replacing each provided top-level
@@ -63108,15 +61761,7 @@ func (a *ServerUserSettingsAPI) Get(ctx context.Context) (*UserSettingsGetResult
 // Parameters: Partial user settings to write to settings.json. Each top-level key is
 // written individually, replacing the existing value; a key whose value is null is removed.
 func (a *ServerUserSettingsAPI) Set(ctx context.Context, params *UserSettingsSetRequest) (*UserSettingsSetResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.set", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsSetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsSetResult](ctx, a.client, "user.settings.set", params)
 }
 
 // Experimental: Settings returns experimental APIs that may change or be removed.
@@ -63183,15 +61828,7 @@ func (a *ServerRPC) Ping(ctx context.Context, params *PingRequest) (*PingResult,
 	if params == nil {
 		params = &PingRequest{}
 	}
-	raw, err := a.common.client.Request(ctx, "ping", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PingResult](ctx, a.common.client, "ping", params)
 }
 
 // RegisterExtensionLaunchProvider registers the calling SDK client as the per-entrypoint
@@ -63202,15 +61839,7 @@ func (a *ServerRPC) Ping(ctx context.Context, params *PingRequest) (*PingResult,
 // Experimental: RegisterExtensionLaunchProvider is an experimental API and may change or be
 // removed in future versions.
 func (a *ServerRPC) RegisterExtensionLaunchProvider(ctx context.Context) (*RegisterExtensionLaunchProviderResult, error) {
-	raw, err := a.common.client.Request(ctx, "registerExtensionLaunchProvider", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result RegisterExtensionLaunchProviderResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RegisterExtensionLaunchProviderResult](ctx, a.common.client, "registerExtensionLaunchProvider", nil)
 }
 
 func NewServerRPC(client *jsonrpc2.Client) *ServerRPC {
@@ -63279,15 +61908,7 @@ type InternalServerAccountAPI internalServerAPI
 // Internal: DescribeAuthInfo is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAccountAPI) DescribeAuthInfo(ctx context.Context, params *AccountDescribeAuthInfoRequest) (*AccountDescribeAuthInfoResult, error) {
-	raw, err := a.client.Request(ctx, "account.describeAuthInfo", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountDescribeAuthInfoResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountDescribeAuthInfoResult](ctx, a.client, "account.describeAuthInfo", params)
 }
 
 // GetGistSupport reports whether the supplied identity can create gists. Gists are
@@ -63303,15 +61924,7 @@ func (a *InternalServerAccountAPI) DescribeAuthInfo(ctx context.Context, params 
 // Internal: GetGistSupport is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAccountAPI) GetGistSupport(ctx context.Context, params *AccountGetGistSupportRequest) (*AccountGetGistSupportResult, error) {
-	raw, err := a.client.Request(ctx, "account.getGistSupport", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetGistSupportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetGistSupportResult](ctx, a.client, "account.getGistSupport", params)
 }
 
 // GetGitHubApiUrlIfAuthenticated returns the active account's GitHub API URL when its
@@ -63361,15 +61974,7 @@ func (a *InternalServerAccountAPI) GetHostUrl(ctx context.Context, params *Accou
 	if params == nil {
 		params = &AccountGetHostURLRequest{}
 	}
-	raw, err := a.client.Request(ctx, "account.getHostUrl", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetHostURLResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetHostURLResult](ctx, a.client, "account.getHostUrl", params)
 }
 
 // GetRelayBootstrapConfig resolves relay endpoints through the original account owner, or
@@ -63389,15 +61994,7 @@ func (a *InternalServerAccountAPI) GetRelayBootstrapConfig(ctx context.Context, 
 	if params == nil {
 		params = &AccountCredentialSessionRequest{}
 	}
-	raw, err := a.client.Request(ctx, "account.getRelayBootstrapConfig", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountRelayBootstrapConfig
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountRelayBootstrapConfig](ctx, a.client, "account.getRelayBootstrapConfig", params)
 }
 
 // GetTokenEnvVar names the environment variable supplying a classic personal access token,
@@ -63412,15 +62009,7 @@ func (a *InternalServerAccountAPI) GetRelayBootstrapConfig(ctx context.Context, 
 // Internal: GetTokenEnvVar is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAccountAPI) GetTokenEnvVar(ctx context.Context) (*AccountGetTokenEnvVarResult, error) {
-	raw, err := a.client.Request(ctx, "account.getTokenEnvVar", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetTokenEnvVarResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetTokenEnvVarResult](ctx, a.client, "account.getTokenEnvVar", nil)
 }
 
 // GetWebUrl resolves a path on the identity's GitHub host into an absolute URL. Falls back
@@ -63434,15 +62023,7 @@ func (a *InternalServerAccountAPI) GetTokenEnvVar(ctx context.Context) (*Account
 // Internal: GetWebUrl is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAccountAPI) GetWebUrl(ctx context.Context, params *AccountGetWebURLRequest) (*AccountGetWebURLResult, error) {
-	raw, err := a.client.Request(ctx, "account.getWebUrl", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetWebURLResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountGetWebURLResult](ctx, a.client, "account.getWebUrl", params)
 }
 
 // LoginProcess runs a connection-owned interactive account login through the original
@@ -63510,15 +62091,7 @@ func (a *InternalServerAccountAPI) ResolveCurrentState(ctx context.Context) (*Se
 // Internal: SubscribeCopilotFree is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAccountAPI) SubscribeCopilotFree(ctx context.Context, params *AccountSubscribeCopilotFreeRequest) (*AccountSubscribeCopilotFreeResult, error) {
-	raw, err := a.client.Request(ctx, "account.subscribeCopilotFree", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountSubscribeCopilotFreeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountSubscribeCopilotFreeResult](ctx, a.client, "account.subscribeCopilotFree", params)
 }
 
 // Experimental: InternalServerAccountWebReauthorizeAPI contains experimental APIs that may
@@ -63571,15 +62144,7 @@ func (a *InternalServerAccountWebReauthorizeAPI) Advance(ctx context.Context, pa
 // Internal: Begin is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerAccountWebReauthorizeAPI) Begin(ctx context.Context, params *AccountWebReauthorizeBeginRequest) (*AuthLoginBegun, error) {
-	raw, err := a.client.Request(ctx, "account.webReauthorize.begin", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AuthLoginBegun
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AuthLoginBegun](ctx, a.client, "account.webReauthorize.begin", params)
 }
 
 // Cancels this connection's browser reauthorization flow, stops its loopback listener, and
@@ -63591,15 +62156,7 @@ func (a *InternalServerAccountWebReauthorizeAPI) Begin(ctx context.Context, para
 // Internal: Cancel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAccountWebReauthorizeAPI) Cancel(ctx context.Context, params *AccountWebReauthorizeRequest) (*AccountWebReauthorizeCancelResult, error) {
-	raw, err := a.client.Request(ctx, "account.webReauthorize.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountWebReauthorizeCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountWebReauthorizeCancelResult](ctx, a.client, "account.webReauthorize.cancel", params)
 }
 
 // OpenBrowser opens the authorize URL for a browser reauthorization flow owned by this
@@ -63611,15 +62168,7 @@ func (a *InternalServerAccountWebReauthorizeAPI) Cancel(ctx context.Context, par
 // Internal: OpenBrowser is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAccountWebReauthorizeAPI) OpenBrowser(ctx context.Context, params *AccountWebReauthorizeRequest) (*AccountWebReauthorizeOpenBrowserResult, error) {
-	raw, err := a.client.Request(ctx, "account.webReauthorize.openBrowser", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountWebReauthorizeOpenBrowserResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AccountWebReauthorizeOpenBrowserResult](ctx, a.client, "account.webReauthorize.openBrowser", params)
 }
 
 // Experimental: WebReauthorize returns experimental APIs that may change or be removed.
@@ -63639,15 +62188,7 @@ type InternalServerAcpAPI internalServerAPI
 // Internal: RequestShutdown is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAcpAPI) RequestShutdown(ctx context.Context) (*AcpRequestShutdownResult, error) {
-	raw, err := a.client.Request(ctx, "acp.requestShutdown", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AcpRequestShutdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AcpRequestShutdownResult](ctx, a.client, "acp.requestShutdown", nil)
 }
 
 // Serves ACP through the original trusted SDK host's engine until its transport ends.
@@ -63659,15 +62200,7 @@ func (a *InternalServerAcpAPI) RequestShutdown(ctx context.Context) (*AcpRequest
 // Internal: Serve is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerAcpAPI) Serve(ctx context.Context, params *AcpServeRequest) (*AcpServeResult, error) {
-	raw, err := a.client.Request(ctx, "acp.serve", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AcpServeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AcpServeResult](ctx, a.client, "acp.serve", params)
 }
 
 // Shutdown stops the original trusted SDK host's ACP transport and waits for its sessions
@@ -63677,15 +62210,7 @@ func (a *InternalServerAcpAPI) Serve(ctx context.Context, params *AcpServeReques
 // Internal: Shutdown is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAcpAPI) Shutdown(ctx context.Context) (*AcpShutdownResult, error) {
-	raw, err := a.client.Request(ctx, "acp.shutdown", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AcpShutdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AcpShutdownResult](ctx, a.client, "acp.shutdown", nil)
 }
 
 // Experimental: InternalServerAgentRegistryAPI contains experimental APIs that may change
@@ -63703,15 +62228,7 @@ type InternalServerAgentRegistryAPI internalServerAPI
 // Internal: EnsureDir is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAgentRegistryAPI) EnsureDir(ctx context.Context, params *AgentRegistryLocationRequest) (*AgentRegistryEnsureDirResult, error) {
-	raw, err := a.client.Request(ctx, "agentRegistry.ensureDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentRegistryEnsureDirResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentRegistryEnsureDirResult](ctx, a.client, "agentRegistry.ensureDir", params)
 }
 
 // ListEntries lists live local agents without connection credentials. Only stale entries
@@ -63726,15 +62243,7 @@ func (a *InternalServerAgentRegistryAPI) EnsureDir(ctx context.Context, params *
 // Internal: ListEntries is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAgentRegistryAPI) ListEntries(ctx context.Context, params *AgentRegistryListEntriesRequest) (*AgentRegistryListEntriesResult, error) {
-	raw, err := a.client.Request(ctx, "agentRegistry.listEntries", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentRegistryListEntriesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentRegistryListEntriesResult](ctx, a.client, "agentRegistry.listEntries", params)
 }
 
 // RemoveEntry removes a local agent entry. An absent entry succeeds. Requires a trusted SDK
@@ -63748,15 +62257,7 @@ func (a *InternalServerAgentRegistryAPI) ListEntries(ctx context.Context, params
 // Internal: RemoveEntry is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAgentRegistryAPI) RemoveEntry(ctx context.Context, params *AgentRegistryPidRequest) (*AgentRegistryRemoveEntryResult, error) {
-	raw, err := a.client.Request(ctx, "agentRegistry.removeEntry", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentRegistryRemoveEntryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentRegistryRemoveEntryResult](ctx, a.client, "agentRegistry.removeEntry", params)
 }
 
 // Experimental: InternalServerAgentsAPI contains experimental APIs that may change or be
@@ -63781,15 +62282,7 @@ type InternalServerAgentsAPI internalServerAPI
 // Internal: CustomAgentInitialModelDecision is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerAgentsAPI) CustomAgentInitialModelDecision(ctx context.Context, params *AgentsCustomAgentInitialModelDecisionParams) (*AgentsCustomAgentInitialModelDecisionResult, error) {
-	raw, err := a.client.Request(ctx, "agents.customAgentInitialModelDecision", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsCustomAgentInitialModelDecisionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsCustomAgentInitialModelDecisionResult](ctx, a.client, "agents.customAgentInitialModelDecision", params)
 }
 
 // GetAvailableBuiltins lists the shipped agents a client should offer right now, filtered
@@ -63809,15 +62302,7 @@ func (a *InternalServerAgentsAPI) GetAvailableBuiltins(ctx context.Context, para
 	if params == nil {
 		params = &AgentsGetAvailableBuiltinsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "agents.getAvailableBuiltins", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsGetAvailableBuiltinsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsGetAvailableBuiltinsResult](ctx, a.client, "agents.getAvailableBuiltins", params)
 }
 
 // GetBuiltinDefinition loads one shipped agent's YAML definition, for a client that needs
@@ -63837,15 +62322,7 @@ func (a *InternalServerAgentsAPI) GetAvailableBuiltins(ctx context.Context, para
 // Internal: GetBuiltinDefinition is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAgentsAPI) GetBuiltinDefinition(ctx context.Context, params *AgentsGetBuiltinDefinitionRequest) (*AgentsGetBuiltinDefinitionResult, error) {
-	raw, err := a.client.Request(ctx, "agents.getBuiltinDefinition", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsGetBuiltinDefinitionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsGetBuiltinDefinitionResult](ctx, a.client, "agents.getBuiltinDefinition", params)
 }
 
 // GetBuiltinListingDefinition projects one shipped agent the way a picker lists it, reading
@@ -63864,15 +62341,7 @@ func (a *InternalServerAgentsAPI) GetBuiltinDefinition(ctx context.Context, para
 // Internal: GetBuiltinListingDefinition is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerAgentsAPI) GetBuiltinListingDefinition(ctx context.Context, params *AgentsGetBuiltinListingDefinitionRequest) (*AgentsGetBuiltinListingDefinitionResult, error) {
-	raw, err := a.client.Request(ctx, "agents.getBuiltinListingDefinition", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsGetBuiltinListingDefinitionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsGetBuiltinListingDefinitionResult](ctx, a.client, "agents.getBuiltinListingDefinition", params)
 }
 
 // GetBuiltins lists the agents this runtime ships, by name. A consumer separating shipped
@@ -63890,15 +62359,7 @@ func (a *InternalServerAgentsAPI) GetBuiltinListingDefinition(ctx context.Contex
 // Internal: GetBuiltins is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAgentsAPI) GetBuiltins(ctx context.Context) (*AgentsGetBuiltinsResult, error) {
-	raw, err := a.client.Request(ctx, "agents.getBuiltins", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsGetBuiltinsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsGetBuiltinsResult](ctx, a.client, "agents.getBuiltins", nil)
 }
 
 // LoadFilePrompt reads an agent Markdown file and returns its authored prompt, the body
@@ -63912,15 +62373,7 @@ func (a *InternalServerAgentsAPI) GetBuiltins(ctx context.Context) (*AgentsGetBu
 // Internal: LoadFilePrompt is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAgentsAPI) LoadFilePrompt(ctx context.Context, params *AgentsLoadFilePromptRequest) (*AgentsLoadFilePromptResult, error) {
-	raw, err := a.client.Request(ctx, "agents.loadFilePrompt", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentsLoadFilePromptResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentsLoadFilePromptResult](ctx, a.client, "agents.loadFilePrompt", params)
 }
 
 // ParseMarkdown parses supplied agent Markdown without file access or session state.
@@ -63962,15 +62415,7 @@ type InternalServerAhpConnectionLogsAPI internalServerAPI
 // Internal: Close is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerAhpConnectionLogsAPI) Close(ctx context.Context, params *AhpConnectionLogRequest) (*AhpConnectionLogsCloseResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connectionLogs.close", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionLogsCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionLogsCloseResult](ctx, a.client, "ahp.connectionLogs.close", params)
 }
 
 // Flush waits for an owned connection log's admitted writes to reach its file.
@@ -63981,15 +62426,7 @@ func (a *InternalServerAhpConnectionLogsAPI) Close(ctx context.Context, params *
 // Internal: Flush is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerAhpConnectionLogsAPI) Flush(ctx context.Context, params *AhpConnectionLogRequest) (*AhpConnectionLogsFlushResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connectionLogs.flush", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionLogsFlushResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionLogsFlushResult](ctx, a.client, "ahp.connectionLogs.flush", params)
 }
 
 // Opens a redacted diagnostic log owned by this admitted SDK connection, before any relay
@@ -64003,15 +62440,7 @@ func (a *InternalServerAhpConnectionLogsAPI) Flush(ctx context.Context, params *
 // Internal: Open is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerAhpConnectionLogsAPI) Open(ctx context.Context, params *AhpConnectionLogOpenRequest) (*AhpConnectionLogRequest, error) {
-	raw, err := a.client.Request(ctx, "ahp.connectionLogs.open", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionLogRequest
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionLogRequest](ctx, a.client, "ahp.connectionLogs.open", params)
 }
 
 // Write appends diagnostic text through the runtime's live secret filter to an owned
@@ -64023,15 +62452,7 @@ func (a *InternalServerAhpConnectionLogsAPI) Open(ctx context.Context, params *A
 // Internal: Write is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerAhpConnectionLogsAPI) Write(ctx context.Context, params *AhpConnectionLogWriteRequest) (*AhpConnectionLogsWriteResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connectionLogs.write", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionLogsWriteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionLogsWriteResult](ctx, a.client, "ahp.connectionLogs.write", params)
 }
 
 // Experimental: ConnectionLogs returns experimental APIs that may change or be removed.
@@ -64058,15 +62479,7 @@ type InternalServerAhpConnectionsAPI internalServerAPI
 // Internal: AttachSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAhpConnectionsAPI) AttachSession(ctx context.Context, params *AhpSessionAttachRequest) (*AhpConnectionsAttachSessionResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.attachSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsAttachSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsAttachSessionResult](ctx, a.client, "ahp.connections.attachSession", params)
 }
 
 // Authenticates pending protected resources with this connection's renewable account-bound
@@ -64081,15 +62494,7 @@ func (a *InternalServerAhpConnectionsAPI) AttachSession(ctx context.Context, par
 // Internal: Authenticate is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAhpConnectionsAPI) Authenticate(ctx context.Context, params *AhpConnectionAuthenticateRequest) (*AhpConnectionsAuthenticateResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.authenticate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsAuthenticateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsAuthenticateResult](ctx, a.client, "ahp.connections.authenticate", params)
 }
 
 // Connects and initializes an owned outgoing AHP connection. Connection errors remain in
@@ -64103,15 +62508,7 @@ func (a *InternalServerAhpConnectionsAPI) Authenticate(ctx context.Context, para
 // Internal: Connect is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAhpConnectionsAPI) Connect(ctx context.Context, params *AhpConnectionRequest) (*AhpConnectionsConnectResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.connect", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsConnectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsConnectResult](ctx, a.client, "ahp.connections.connect", params)
 }
 
 // Creates an inert outgoing AHP connection owned by this admitted SDK connection. Uses the
@@ -64127,15 +62524,7 @@ func (a *InternalServerAhpConnectionsAPI) Connect(ctx context.Context, params *A
 // Internal: Create is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAhpConnectionsAPI) Create(ctx context.Context, params *AhpConnectionCreateRequest) (*AhpConnectionsCreateResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.create", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsCreateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsCreateResult](ctx, a.client, "ahp.connections.create", params)
 }
 
 // CreateSession creates a session at the remote AHP source and returns its refreshed
@@ -64149,15 +62538,7 @@ func (a *InternalServerAhpConnectionsAPI) Create(ctx context.Context, params *Ah
 // Internal: CreateSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAhpConnectionsAPI) CreateSession(ctx context.Context, params *AhpConnectionCreateSessionRequest) (*AhpConnectionsCreateSessionResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.createSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsCreateSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsCreateSessionResult](ctx, a.client, "ahp.connections.createSession", params)
 }
 
 // DetachSession releases the caller's AHP session facade, settles pending requests, and
@@ -64169,15 +62550,7 @@ func (a *InternalServerAhpConnectionsAPI) CreateSession(ctx context.Context, par
 // Internal: DetachSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAhpConnectionsAPI) DetachSession(ctx context.Context, params *AhpSessionDetachRequest) (*AhpConnectionsDetachSessionResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.detachSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsDetachSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsDetachSessionResult](ctx, a.client, "ahp.connections.detachSession", params)
 }
 
 // Disposes an owned outgoing connection, cancels its protocol work, and releases its
@@ -64189,15 +62562,7 @@ func (a *InternalServerAhpConnectionsAPI) DetachSession(ctx context.Context, par
 // Internal: Dispose is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAhpConnectionsAPI) Dispose(ctx context.Context, params *AhpConnectionRequest) (*AhpConnectionsDisposeResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.dispose", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsDisposeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsDisposeResult](ctx, a.client, "ahp.connections.dispose", params)
 }
 
 // DisposeSession disposes a session at the remote source for every attached client. This is
@@ -64209,15 +62574,7 @@ func (a *InternalServerAhpConnectionsAPI) Dispose(ctx context.Context, params *A
 // Internal: DisposeSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAhpConnectionsAPI) DisposeSession(ctx context.Context, params *AhpConnectionDisposeSessionRequest) (*AhpConnectionsDisposeSessionResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.disposeSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsDisposeSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsDisposeSessionResult](ctx, a.client, "ahp.connections.disposeSession", params)
 }
 
 // ReadEvents waits for the next connection-owned event batch. Only one reader may wait at a
@@ -64231,15 +62588,7 @@ func (a *InternalServerAhpConnectionsAPI) DisposeSession(ctx context.Context, pa
 // Internal: ReadEvents is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAhpConnectionsAPI) ReadEvents(ctx context.Context, params *AhpConnectionRequest) (*AhpConnectionsReadEventsResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.readEvents", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsReadEventsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsReadEventsResult](ctx, a.client, "ahp.connections.readEvents", params)
 }
 
 // Reconnects the same outgoing client and restores its active subscriptions.
@@ -64252,15 +62601,7 @@ func (a *InternalServerAhpConnectionsAPI) ReadEvents(ctx context.Context, params
 // Internal: Reconnect is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAhpConnectionsAPI) Reconnect(ctx context.Context, params *AhpConnectionRequest) (*AhpConnectionsReconnectResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.reconnect", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsReconnectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsReconnectResult](ctx, a.client, "ahp.connections.reconnect", params)
 }
 
 // Refreshes the outgoing connection's session catalog.
@@ -64273,15 +62614,7 @@ func (a *InternalServerAhpConnectionsAPI) Reconnect(ctx context.Context, params 
 // Internal: Refresh is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAhpConnectionsAPI) Refresh(ctx context.Context, params *AhpConnectionRequest) (*AhpConnectionsRefreshResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.refresh", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsRefreshResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsRefreshResult](ctx, a.client, "ahp.connections.refresh", params)
 }
 
 // SelectSession selects a source catalog session without subscribing to its complete state.
@@ -64295,15 +62628,7 @@ func (a *InternalServerAhpConnectionsAPI) Refresh(ctx context.Context, params *A
 // Internal: SelectSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAhpConnectionsAPI) SelectSession(ctx context.Context, params *AhpConnectionSelectSessionRequest) (*AhpConnectionsSelectSessionResult, error) {
-	raw, err := a.client.Request(ctx, "ahp.connections.selectSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AhpConnectionsSelectSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AhpConnectionsSelectSessionResult](ctx, a.client, "ahp.connections.selectSession", params)
 }
 
 // Experimental: Connections returns experimental APIs that may change or be removed.
@@ -64325,15 +62650,7 @@ type InternalServerCafeMetricsAPI internalServerAPI
 // Internal: RecordCliReady is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCafeMetricsAPI) RecordCliReady(ctx context.Context, params *CafeMetricsRecordCLIReadyRequest) (*CafeMetricsRecordCLIReadyResult, error) {
-	raw, err := a.client.Request(ctx, "cafeMetrics.recordCliReady", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CafeMetricsRecordCLIReadyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CafeMetricsRecordCLIReadyResult](ctx, a.client, "cafeMetrics.recordCliReady", params)
 }
 
 // RecordResumeResult records one terminal resume result. Does nothing before startup.
@@ -64345,15 +62662,7 @@ func (a *InternalServerCafeMetricsAPI) RecordCliReady(ctx context.Context, param
 // Internal: RecordResumeResult is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCafeMetricsAPI) RecordResumeResult(ctx context.Context, params *CafeMetricsRecordResumeResultRequest) (*CafeMetricsRecordResumeResultResult, error) {
-	raw, err := a.client.Request(ctx, "cafeMetrics.recordResumeResult", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CafeMetricsRecordResumeResultResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CafeMetricsRecordResumeResultResult](ctx, a.client, "cafeMetrics.recordResumeResult", params)
 }
 
 // ResolveAdmission resolves release eligibility once from the immutable release lookup
@@ -64393,15 +62702,7 @@ func (a *InternalServerCafeMetricsAPI) Shutdown(ctx context.Context, params *Caf
 	if params == nil {
 		params = &CafeMetricsShutdownRequest{}
 	}
-	raw, err := a.client.Request(ctx, "cafeMetrics.shutdown", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CafeMetricsShutdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CafeMetricsShutdownResult](ctx, a.client, "cafeMetrics.shutdown", params)
 }
 
 // Starts anonymous CAFE metrics for this process. The runtime selects the endpoint from
@@ -64417,15 +62718,7 @@ func (a *InternalServerCafeMetricsAPI) Shutdown(ctx context.Context, params *Caf
 // Internal: Start is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerCafeMetricsAPI) Start(ctx context.Context, params *CafeMetricsStartRequest) (*CafeMetricsStartResult, error) {
-	raw, err := a.client.Request(ctx, "cafeMetrics.start", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CafeMetricsStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CafeMetricsStartResult](ctx, a.client, "cafeMetrics.start", params)
 }
 
 // Experimental: InternalServerCatalogAPI contains experimental APIs that may change or be
@@ -64455,15 +62748,7 @@ func (a *InternalServerCatalogAPI) ReleaseHandles(ctx context.Context, params *C
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "catalog.releaseHandles", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CatalogReleaseHandlesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CatalogReleaseHandlesResult](ctx, a.client, "catalog.releaseHandles", params)
 }
 
 // Experimental: InternalServerCloudTasksAPI contains experimental APIs that may change or
@@ -64491,15 +62776,7 @@ func (a *InternalServerCloudTasksAPI) AssembleSessionEvents(ctx context.Context,
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "cloudTasks.assembleSessionEvents", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksAssembleSessionEventsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksAssembleSessionEventsResult](ctx, a.client, "cloudTasks.assembleSessionEvents", params)
 }
 
 // BuildSessionMetadata builds remote-session metadata from an accepted Mission Control task
@@ -64517,15 +62794,7 @@ func (a *InternalServerCloudTasksAPI) AssembleSessionEvents(ctx context.Context,
 // Internal: BuildSessionMetadata is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) BuildSessionMetadata(ctx context.Context, params *CloudTasksBuildSessionMetadataParams) (*CloudTasksBuildSessionMetadataResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.buildSessionMetadata", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksBuildSessionMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksBuildSessionMetadataResult](ctx, a.client, "cloudTasks.buildSessionMetadata", params)
 }
 
 // Create starts a cloud coding-agent task, the remote run whose record `cloudTasks.get`
@@ -64552,15 +62821,7 @@ func (a *InternalServerCloudTasksAPI) BuildSessionMetadata(ctx context.Context, 
 // Internal: Create is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerCloudTasksAPI) Create(ctx context.Context, params *CloudTasksCreateParams) (*CloudTasksCreateResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.create", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksCreateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksCreateResult](ctx, a.client, "cloudTasks.create", params)
 }
 
 // Deletes one cloud coding-agent task, the remote run `cloudTasks.create` started. The
@@ -64588,15 +62849,7 @@ func (a *InternalServerCloudTasksAPI) Create(ctx context.Context, params *CloudT
 // Internal: Delete is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerCloudTasksAPI) Delete(ctx context.Context, params *CloudTasksDeleteParams) (*CloudTasksDeleteResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.delete", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksDeleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksDeleteResult](ctx, a.client, "cloudTasks.delete", params)
 }
 
 // Get reads one cloud coding-agent task from Mission Control, through GitHub's API gateway.
@@ -64620,15 +62873,7 @@ func (a *InternalServerCloudTasksAPI) Delete(ctx context.Context, params *CloudT
 // Internal: Get is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerCloudTasksAPI) Get(ctx context.Context, params *CloudTasksGetParams) (*CloudTasksGetResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.get", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksGetResult](ctx, a.client, "cloudTasks.get", params)
 }
 
 // GetMultiplayerEligibility checks whether a GitHub repository can host a multiplayer cloud
@@ -64651,15 +62896,7 @@ func (a *InternalServerCloudTasksAPI) Get(ctx context.Context, params *CloudTask
 // Internal: GetMultiplayerEligibility is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerCloudTasksAPI) GetMultiplayerEligibility(ctx context.Context, params *CloudTasksGetMultiplayerEligibilityParams) (*CloudTasksGetMultiplayerEligibilityResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.getMultiplayerEligibility", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksGetMultiplayerEligibilityResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksGetMultiplayerEligibilityResult](ctx, a.client, "cloudTasks.getMultiplayerEligibility", params)
 }
 
 // GetSession reads a Mission Control session to resolve its environment and connection
@@ -64678,15 +62915,7 @@ func (a *InternalServerCloudTasksAPI) GetMultiplayerEligibility(ctx context.Cont
 // Internal: GetSession is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerCloudTasksAPI) GetSession(ctx context.Context, params *CloudTasksGetSessionParams) (*CloudTasksGetResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.getSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksGetResult](ctx, a.client, "cloudTasks.getSession", params)
 }
 
 // GetSessionLogs reads the logs a cloud coding-agent session produced, from Mission Control
@@ -64711,15 +62940,7 @@ func (a *InternalServerCloudTasksAPI) GetSession(ctx context.Context, params *Cl
 // Internal: GetSessionLogs is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) GetSessionLogs(ctx context.Context, params *CloudTasksGetSessionLogsParams) (*CloudTasksGetSessionLogsResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.getSessionLogs", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksGetSessionLogsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksGetSessionLogsResult](ctx, a.client, "cloudTasks.getSessionLogs", params)
 }
 
 // GetSessionReplay reconstructs the session a cloud coding-agent task recorded, by reading
@@ -64744,15 +62965,7 @@ func (a *InternalServerCloudTasksAPI) GetSessionLogs(ctx context.Context, params
 // Internal: GetSessionReplay is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) GetSessionReplay(ctx context.Context, params *CloudTasksGetSessionReplayParams) (*CloudTasksGetSessionReplayResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.getSessionReplay", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksGetSessionReplayResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksGetSessionReplayResult](ctx, a.client, "cloudTasks.getSessionReplay", params)
 }
 
 // GetSharingStatus reads whether one cloud coding-agent task is shared, from the Mission
@@ -64776,15 +62989,7 @@ func (a *InternalServerCloudTasksAPI) GetSessionReplay(ctx context.Context, para
 // Internal: GetSharingStatus is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) GetSharingStatus(ctx context.Context, params *CloudTasksGetSharingStatusParams) (*CloudTasksSharingStatusResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.getSharingStatus", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksSharingStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksSharingStatusResult](ctx, a.client, "cloudTasks.getSharingStatus", params)
 }
 
 // Lists remote task metadata for an explicit account, with numbered pagination, optional
@@ -64801,15 +63006,7 @@ func (a *InternalServerCloudTasksAPI) GetSharingStatus(ctx context.Context, para
 // Internal: List is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerCloudTasksAPI) List(ctx context.Context, params *CloudTasksListParams) (*CloudTasksListResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksListResult](ctx, a.client, "cloudTasks.list", params)
 }
 
 // LookupCloudHistoryId finds a cloud task identifier from a cloud history session UUID.
@@ -64827,15 +63024,7 @@ func (a *InternalServerCloudTasksAPI) List(ctx context.Context, params *CloudTas
 // Internal: LookupCloudHistoryId is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) LookupCloudHistoryId(ctx context.Context, params *CloudTasksLookupCloudHistoryIDParams) (*CloudTasksLookupCloudHistoryIDResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.lookupCloudHistoryId", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksLookupCloudHistoryIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksLookupCloudHistoryIDResult](ctx, a.client, "cloudTasks.lookupCloudHistoryId", params)
 }
 
 // PlanSessionLogs selects the ordered session logs and boundary prompts for an existing
@@ -64854,15 +63043,7 @@ func (a *InternalServerCloudTasksAPI) LookupCloudHistoryId(ctx context.Context, 
 // Internal: PlanSessionLogs is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) PlanSessionLogs(ctx context.Context, params *CloudTasksPlanSessionLogsParams) (*CloudTasksPlanSessionLogsResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.planSessionLogs", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksPlanSessionLogsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksPlanSessionLogsResult](ctx, a.client, "cloudTasks.planSessionLogs", params)
 }
 
 // ReplaySessionEvents replays a cloud task's recorded event timeline and returns the event
@@ -64882,15 +63063,7 @@ func (a *InternalServerCloudTasksAPI) PlanSessionLogs(ctx context.Context, param
 // Internal: ReplaySessionEvents is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) ReplaySessionEvents(ctx context.Context, params *CloudTasksReplaySessionEventsParams) (*CloudTasksReplaySessionEventsResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.replaySessionEvents", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksReplaySessionEventsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksReplaySessionEventsResult](ctx, a.client, "cloudTasks.replaySessionEvents", params)
 }
 
 // ResolveResumeTarget resolves one resume value to the session a host should open. The
@@ -64915,15 +63088,7 @@ func (a *InternalServerCloudTasksAPI) ReplaySessionEvents(ctx context.Context, p
 // Internal: ResolveResumeTarget is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) ResolveResumeTarget(ctx context.Context, params *CloudTasksResolveResumeTargetParams) (*CloudTasksResolveResumeTargetResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.resolveResumeTarget", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksResolveResumeTargetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksResolveResumeTargetResult](ctx, a.client, "cloudTasks.resolveResumeTarget", params)
 }
 
 // ResolveSessionFacets resolves task type, expiration timestamp, and state before a host
@@ -64946,15 +63111,7 @@ func (a *InternalServerCloudTasksAPI) ResolveSessionFacets(ctx context.Context, 
 	if params == nil {
 		params = &CloudTasksResolveSessionFacetsParams{}
 	}
-	raw, err := a.client.Request(ctx, "cloudTasks.resolveSessionFacets", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksResolveSessionFacetsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksResolveSessionFacetsResult](ctx, a.client, "cloudTasks.resolveSessionFacets", params)
 }
 
 // ResolveTaskId finds the session a caller should open for one cloud coding-agent task. A
@@ -64981,15 +63138,7 @@ func (a *InternalServerCloudTasksAPI) ResolveSessionFacets(ctx context.Context, 
 // Internal: ResolveTaskId is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) ResolveTaskId(ctx context.Context, params *CloudTasksResolveTaskIDParams) (*CloudTasksResolveTaskIDResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.resolveTaskId", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksResolveTaskIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksResolveTaskIDResult](ctx, a.client, "cloudTasks.resolveTaskId", params)
 }
 
 // SetSharingStatus changes whether one cloud coding-agent task is shared, through the
@@ -65012,15 +63161,7 @@ func (a *InternalServerCloudTasksAPI) ResolveTaskId(ctx context.Context, params 
 // Internal: SetSharingStatus is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) SetSharingStatus(ctx context.Context, params *CloudTasksSetSharingStatusParams) (*CloudTasksSharingStatusResult, error) {
-	raw, err := a.client.Request(ctx, "cloudTasks.setSharingStatus", params)
-	if err != nil {
-		return nil, err
-	}
-	var result CloudTasksSharingStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CloudTasksSharingStatusResult](ctx, a.client, "cloudTasks.setSharingStatus", params)
 }
 
 // Experimental: InternalServerExtensionsAPI contains experimental APIs that may change or
@@ -65039,15 +63180,7 @@ type InternalServerExtensionsAPI internalServerAPI
 // Internal: BeginProcessShutdown is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerExtensionsAPI) BeginProcessShutdown(ctx context.Context) (*ExtensionsBeginProcessShutdownResult, error) {
-	raw, err := a.client.Request(ctx, "extensions.beginProcessShutdown", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ExtensionsBeginProcessShutdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExtensionsBeginProcessShutdownResult](ctx, a.client, "extensions.beginProcessShutdown", nil)
 }
 
 // Experimental: InternalServerFeatureFlagsAPI contains experimental APIs that may change or
@@ -65067,15 +63200,7 @@ type InternalServerFeatureFlagsAPI internalServerAPI
 // Internal: ListMetadata is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerFeatureFlagsAPI) ListMetadata(ctx context.Context) (*FeatureFlagsMetadataResult, error) {
-	raw, err := a.client.Request(ctx, "featureFlags.listMetadata", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result FeatureFlagsMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeatureFlagsMetadataResult](ctx, a.client, "featureFlags.listMetadata", nil)
 }
 
 // Resolve computes static feature flags from the supplied population and overrides without
@@ -65097,15 +63222,7 @@ func (a *InternalServerFeatureFlagsAPI) ListMetadata(ctx context.Context) (*Feat
 // Internal: Resolve is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerFeatureFlagsAPI) Resolve(ctx context.Context, params *FeatureFlagsResolveRequest) (*FeatureFlagsResolveResult, error) {
-	raw, err := a.client.Request(ctx, "featureFlags.resolve", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FeatureFlagsResolveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeatureFlagsResolveResult](ctx, a.client, "featureFlags.resolve", params)
 }
 
 // ResolveStartupGates resolves named gates against this installation's cached
@@ -65128,15 +63245,7 @@ func (a *InternalServerFeatureFlagsAPI) Resolve(ctx context.Context, params *Fea
 // Internal: ResolveStartupGates is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerFeatureFlagsAPI) ResolveStartupGates(ctx context.Context, params *FeatureFlagsResolveStartupGatesRequest) (*FeatureFlagsResolveStartupGatesResult, error) {
-	raw, err := a.client.Request(ctx, "featureFlags.resolveStartupGates", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FeatureFlagsResolveStartupGatesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeatureFlagsResolveStartupGatesResult](ctx, a.client, "featureFlags.resolveStartupGates", params)
 }
 
 // Experimental: InternalServerFeedbackAPI contains experimental APIs that may change or be
@@ -65159,15 +63268,7 @@ type InternalServerFeedbackUploadAPI internalServerAPI
 // Internal: Cancel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerFeedbackUploadAPI) Cancel(ctx context.Context, params *FeedbackUploadOperationRequest) (*FeedbackUploadCancelResult, error) {
-	raw, err := a.client.Request(ctx, "feedback.upload.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FeedbackUploadCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeedbackUploadCancelResult](ctx, a.client, "feedback.upload.cancel", params)
 }
 
 // GetConfiguration resolves the feedback upload destination from this connection's
@@ -65181,15 +63282,7 @@ func (a *InternalServerFeedbackUploadAPI) Cancel(ctx context.Context, params *Fe
 // Internal: GetConfiguration is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerFeedbackUploadAPI) GetConfiguration(ctx context.Context) (*FeedbackUploadConfigurationResult, error) {
-	raw, err := a.client.Request(ctx, "feedback.upload.getConfiguration", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result FeedbackUploadConfigurationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeedbackUploadConfigurationResult](ctx, a.client, "feedback.upload.getConfiguration", nil)
 }
 
 // Reads local progress of a launch-bound or account upload owned by this connection,
@@ -65206,15 +63299,7 @@ func (a *InternalServerFeedbackUploadAPI) GetConfiguration(ctx context.Context) 
 // Internal: Read is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerFeedbackUploadAPI) Read(ctx context.Context, params *FeedbackUploadReadRequest) (*FeedbackUploadSnapshot, error) {
-	raw, err := a.client.Request(ctx, "feedback.upload.read", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FeedbackUploadSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeedbackUploadSnapshot](ctx, a.client, "feedback.upload.read", params)
 }
 
 // Starts the single saved desktop archive upload authorized at native host launch after
@@ -65230,15 +63315,7 @@ func (a *InternalServerFeedbackUploadAPI) Read(ctx context.Context, params *Feed
 // Internal: Start is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerFeedbackUploadAPI) Start(ctx context.Context, params *FeedbackUploadStartRequest) (*FeedbackUploadSnapshot, error) {
-	raw, err := a.client.Request(ctx, "feedback.upload.start", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FeedbackUploadSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeedbackUploadSnapshot](ctx, a.client, "feedback.upload.start", params)
 }
 
 // StartForAccount starts uploading one saved CLI feedback archive after fresh affirmative
@@ -65257,15 +63334,7 @@ func (a *InternalServerFeedbackUploadAPI) Start(ctx context.Context, params *Fee
 // Internal: StartForAccount is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerFeedbackUploadAPI) StartForAccount(ctx context.Context, params *FeedbackUploadStartForAccountRequest) (*FeedbackUploadSnapshot, error) {
-	raw, err := a.client.Request(ctx, "feedback.upload.startForAccount", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FeedbackUploadSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FeedbackUploadSnapshot](ctx, a.client, "feedback.upload.startForAccount", params)
 }
 
 // Experimental: Upload returns experimental APIs that may change or be removed.
@@ -65287,15 +63356,7 @@ type InternalServerGitAPI internalServerAPI
 // Internal: BranchExists is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) BranchExists(ctx context.Context, params *GitBranchRequest) (*GitBooleanResult, error) {
-	raw, err := a.client.Request(ctx, "git.branchExists", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitBooleanResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitBooleanResult](ctx, a.client, "git.branchExists", params)
 }
 
 // BranchName reads the checked-out branch name, returning an empty string on detached HEAD.
@@ -65308,15 +63369,7 @@ func (a *InternalServerGitAPI) BranchExists(ctx context.Context, params *GitBran
 // Internal: BranchName is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) BranchName(ctx context.Context, params *GitCwdRequest) (*GitStringResult, error) {
-	raw, err := a.client.Request(ctx, "git.branchName", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitStringResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitStringResult](ctx, a.client, "git.branchName", params)
 }
 
 // ChangeCounts counts staged, unstaged, and untracked changes without submodule changes.
@@ -65329,15 +63382,7 @@ func (a *InternalServerGitAPI) BranchName(ctx context.Context, params *GitCwdReq
 // Internal: ChangeCounts is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) ChangeCounts(ctx context.Context, params *GitCwdRequest) (*GitChangeCountsResult, error) {
-	raw, err := a.client.Request(ctx, "git.changeCounts", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitChangeCountsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitChangeCountsResult](ctx, a.client, "git.changeCounts", params)
 }
 
 // CommitAll stages all checkout changes and creates a commit, with normal Git hooks enabled.
@@ -65350,15 +63395,7 @@ func (a *InternalServerGitAPI) ChangeCounts(ctx context.Context, params *GitCwdR
 // Internal: CommitAll is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) CommitAll(ctx context.Context, params *GitCommitAllRequest) (*GitCommitAllResult, error) {
-	raw, err := a.client.Request(ctx, "git.commitAll", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitCommitAllResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitCommitAllResult](ctx, a.client, "git.commitAll", params)
 }
 
 // CreateAndPushBranch creates a branch at HEAD and pushes it with upstream tracking to the
@@ -65370,15 +63407,7 @@ func (a *InternalServerGitAPI) CommitAll(ctx context.Context, params *GitCommitA
 // Internal: CreateAndPushBranch is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) CreateAndPushBranch(ctx context.Context, params *GitCreateAndPushBranchRequest) (*GitCreateAndPushBranchResult, error) {
-	raw, err := a.client.Request(ctx, "git.createAndPushBranch", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitCreateAndPushBranchResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitCreateAndPushBranchResult](ctx, a.client, "git.createAndPushBranch", params)
 }
 
 // CreateIssueWorktree creates or reuses an issue worktree.
@@ -65391,15 +63420,7 @@ func (a *InternalServerGitAPI) CreateAndPushBranch(ctx context.Context, params *
 // Internal: CreateIssueWorktree is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) CreateIssueWorktree(ctx context.Context, params *GitResourceWorktreeRequest) (*GitPreparedWorktree, error) {
-	raw, err := a.client.Request(ctx, "git.createIssueWorktree", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitPreparedWorktree
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitPreparedWorktree](ctx, a.client, "git.createIssueWorktree", params)
 }
 
 // CreatePullRequestWorktree creates or reuses a pull request worktree after fetching its
@@ -65413,15 +63434,7 @@ func (a *InternalServerGitAPI) CreateIssueWorktree(ctx context.Context, params *
 // Internal: CreatePullRequestWorktree is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerGitAPI) CreatePullRequestWorktree(ctx context.Context, params *GitResourceWorktreeRequest) (*GitPreparedWorktree, error) {
-	raw, err := a.client.Request(ctx, "git.createPullRequestWorktree", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitPreparedWorktree
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitPreparedWorktree](ctx, a.client, "git.createPullRequestWorktree", params)
 }
 
 // CreateWorktree creates or reuses a named worktree without changing the source checkout.
@@ -65434,15 +63447,7 @@ func (a *InternalServerGitAPI) CreatePullRequestWorktree(ctx context.Context, pa
 // Internal: CreateWorktree is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) CreateWorktree(ctx context.Context, params *GitNamedWorktreeRequest) (*GitPreparedWorktree, error) {
-	raw, err := a.client.Request(ctx, "git.createWorktree", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitPreparedWorktree
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitPreparedWorktree](ctx, a.client, "git.createWorktree", params)
 }
 
 // CreateWorktreeFromBase creates a worktree with collision suffixes and default-branch
@@ -65456,15 +63461,7 @@ func (a *InternalServerGitAPI) CreateWorktree(ctx context.Context, params *GitNa
 // Internal: CreateWorktreeFromBase is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerGitAPI) CreateWorktreeFromBase(ctx context.Context, params *GitWorktreeRequest) (*GitCreatedWorktree, error) {
-	raw, err := a.client.Request(ctx, "git.createWorktreeFromBase", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitCreatedWorktree
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitCreatedWorktree](ctx, a.client, "git.createWorktreeFromBase", params)
 }
 
 // CurrentBranch reads the branch identity, including detached@ followed by the short commit
@@ -65478,15 +63475,7 @@ func (a *InternalServerGitAPI) CreateWorktreeFromBase(ctx context.Context, param
 // Internal: CurrentBranch is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) CurrentBranch(ctx context.Context, params *GitCwdRequest) (*GitOptionalStringResult, error) {
-	raw, err := a.client.Request(ctx, "git.currentBranch", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitOptionalStringResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitOptionalStringResult](ctx, a.client, "git.currentBranch", params)
 }
 
 // CurrentBranchRemote reads the remote that the branch checked out in a working tree
@@ -65505,15 +63494,7 @@ func (a *InternalServerGitAPI) CurrentBranch(ctx context.Context, params *GitCwd
 // Internal: CurrentBranchRemote is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) CurrentBranchRemote(ctx context.Context, params *GitCwdRequest) (*GitCurrentBranchRemoteResult, error) {
-	raw, err := a.client.Request(ctx, "git.currentBranchRemote", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitCurrentBranchRemoteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitCurrentBranchRemoteResult](ctx, a.client, "git.currentBranchRemote", params)
 }
 
 // DefaultBranch resolves the default branch of a repository remote.
@@ -65526,15 +63507,7 @@ func (a *InternalServerGitAPI) CurrentBranchRemote(ctx context.Context, params *
 // Internal: DefaultBranch is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) DefaultBranch(ctx context.Context, params *GitDefaultBranchRequest) (*GitStringResult, error) {
-	raw, err := a.client.Request(ctx, "git.defaultBranch", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitStringResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitStringResult](ctx, a.client, "git.defaultBranch", params)
 }
 
 // DetectRemoteHosts classifies repository remotes as GitHub or Azure DevOps, with an
@@ -65548,15 +63521,7 @@ func (a *InternalServerGitAPI) DefaultBranch(ctx context.Context, params *GitDef
 // Internal: DetectRemoteHosts is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) DetectRemoteHosts(ctx context.Context, params *GitDetectRemoteHostsRequest) (*GitRemoteHostDetection, error) {
-	raw, err := a.client.Request(ctx, "git.detectRemoteHosts", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitRemoteHostDetection
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitRemoteHostDetection](ctx, a.client, "git.detectRemoteHosts", params)
 }
 
 // Diff computes the unstaged diff of the entire Git working tree containing cwd, including
@@ -65572,15 +63537,7 @@ func (a *InternalServerGitAPI) DetectRemoteHosts(ctx context.Context, params *Gi
 // Internal: Diff is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerGitAPI) Diff(ctx context.Context, params *GitDiffRequest) (*WorkspaceDiffResult, error) {
-	raw, err := a.client.Request(ctx, "git.diff", params)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspaceDiffResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspaceDiffResult](ctx, a.client, "git.diff", params)
 }
 
 // DiffChanges collects bounded checkout diffs, optionally ignoring whitespace-only edits.
@@ -65593,15 +63550,7 @@ func (a *InternalServerGitAPI) Diff(ctx context.Context, params *GitDiffRequest)
 // Internal: DiffChanges is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) DiffChanges(ctx context.Context, params *GitDiffChangesRequest) (*GitDiffChangesResult, error) {
-	raw, err := a.client.Request(ctx, "git.diffChanges", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitDiffChangesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitDiffChangesResult](ctx, a.client, "git.diffChanges", params)
 }
 
 // FindRoot discovers a repository root, optionally resolving linked worktrees to the main
@@ -65615,15 +63564,7 @@ func (a *InternalServerGitAPI) DiffChanges(ctx context.Context, params *GitDiffC
 // Internal: FindRoot is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) FindRoot(ctx context.Context, params *GitFindRootRequest) (*GitRootResult, error) {
-	raw, err := a.client.Request(ctx, "git.findRoot", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitRootResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitRootResult](ctx, a.client, "git.findRoot", params)
 }
 
 // FindRootChecked discovers a root without masking Git access or policy errors; a
@@ -65637,15 +63578,7 @@ func (a *InternalServerGitAPI) FindRoot(ctx context.Context, params *GitFindRoot
 // Internal: FindRootChecked is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) FindRootChecked(ctx context.Context, params *GitCwdRequest) (*GitOptionalStringResult, error) {
-	raw, err := a.client.Request(ctx, "git.findRootChecked", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitOptionalStringResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitOptionalStringResult](ctx, a.client, "git.findRootChecked", params)
 }
 
 // InheritWorktreeTrust carries persisted trust from a main repository root to a worktree. A
@@ -65658,15 +63591,7 @@ func (a *InternalServerGitAPI) FindRootChecked(ctx context.Context, params *GitC
 // Internal: InheritWorktreeTrust is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) InheritWorktreeTrust(ctx context.Context, params *GitInheritTrustRequest) (*GitInheritWorktreeTrustResult, error) {
-	raw, err := a.client.Request(ctx, "git.inheritWorktreeTrust", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitInheritWorktreeTrustResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitInheritWorktreeTrustResult](ctx, a.client, "git.inheritWorktreeTrust", params)
 }
 
 // IsValidBranchName checks whether Git accepts a branch name.
@@ -65679,15 +63604,7 @@ func (a *InternalServerGitAPI) InheritWorktreeTrust(ctx context.Context, params 
 // Internal: IsValidBranchName is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) IsValidBranchName(ctx context.Context, params *GitBranchRequest) (*GitBooleanResult, error) {
-	raw, err := a.client.Request(ctx, "git.isValidBranchName", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitBooleanResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitBooleanResult](ctx, a.client, "git.isValidBranchName", params)
 }
 
 // MoveWorktreeChanges creates a worktree and moves local changes, preserving stash recovery
@@ -65701,15 +63618,7 @@ func (a *InternalServerGitAPI) IsValidBranchName(ctx context.Context, params *Gi
 // Internal: MoveWorktreeChanges is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) MoveWorktreeChanges(ctx context.Context, params *GitMoveWorktreeRequest) (*GitMoveWorktreeResult, error) {
-	raw, err := a.client.Request(ctx, "git.moveWorktreeChanges", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitMoveWorktreeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitMoveWorktreeResult](ctx, a.client, "git.moveWorktreeChanges", params)
 }
 
 // ReadHeadFile reads file content from HEAD with a five-megabyte output limit.
@@ -65722,15 +63631,7 @@ func (a *InternalServerGitAPI) MoveWorktreeChanges(ctx context.Context, params *
 // Internal: ReadHeadFile is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) ReadHeadFile(ctx context.Context, params *GitReadHeadFileRequest) (*GitStringResult, error) {
-	raw, err := a.client.Request(ctx, "git.readHeadFile", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitStringResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitStringResult](ctx, a.client, "git.readHeadFile", params)
 }
 
 // Remotes lists configured remote names.
@@ -65743,15 +63644,7 @@ func (a *InternalServerGitAPI) ReadHeadFile(ctx context.Context, params *GitRead
 // Internal: Remotes is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) Remotes(ctx context.Context, params *GitCwdRequest) (*GitRemotesResult, error) {
-	raw, err := a.client.Request(ctx, "git.remotes", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitRemotesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitRemotesResult](ctx, a.client, "git.remotes", params)
 }
 
 // RemoteUrl reads a named remote's URL, defaulting to origin.
@@ -65764,15 +63657,7 @@ func (a *InternalServerGitAPI) Remotes(ctx context.Context, params *GitCwdReques
 // Internal: RemoteUrl is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) RemoteUrl(ctx context.Context, params *GitDefaultBranchRequest) (*GitStringResult, error) {
-	raw, err := a.client.Request(ctx, "git.remoteUrl", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitStringResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitStringResult](ctx, a.client, "git.remoteUrl", params)
 }
 
 // ReposFromRemotes lists the GitHub repositories a working tree's remotes point at, one
@@ -65793,15 +63678,7 @@ func (a *InternalServerGitAPI) RemoteUrl(ctx context.Context, params *GitDefault
 // Internal: ReposFromRemotes is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) ReposFromRemotes(ctx context.Context, params *GitReposFromRemotesRequest) (*GitReposFromRemotesResult, error) {
-	raw, err := a.client.Request(ctx, "git.reposFromRemotes", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitReposFromRemotesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitReposFromRemotesResult](ctx, a.client, "git.reposFromRemotes", params)
 }
 
 // RepositoryIdentifier reads the repository identifier and forge host for a checkout.
@@ -65814,15 +63691,7 @@ func (a *InternalServerGitAPI) ReposFromRemotes(ctx context.Context, params *Git
 // Internal: RepositoryIdentifier is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) RepositoryIdentifier(ctx context.Context, params *GitCwdRequest) (*GitRepoIdentifierResult, error) {
-	raw, err := a.client.Request(ctx, "git.repositoryIdentifier", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitRepoIdentifierResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitRepoIdentifierResult](ctx, a.client, "git.repositoryIdentifier", params)
 }
 
 // SwitchBranch switches the checkout to an existing local branch.
@@ -65833,15 +63702,7 @@ func (a *InternalServerGitAPI) RepositoryIdentifier(ctx context.Context, params 
 // Internal: SwitchBranch is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitAPI) SwitchBranch(ctx context.Context, params *GitBranchRequest) (*GitSwitchBranchResult, error) {
-	raw, err := a.client.Request(ctx, "git.switchBranch", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitSwitchBranchResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitSwitchBranchResult](ctx, a.client, "git.switchBranch", params)
 }
 
 // WorkingDirectoryContext collects the repository context of a working directory in one
@@ -65862,15 +63723,7 @@ func (a *InternalServerGitAPI) SwitchBranch(ctx context.Context, params *GitBran
 // Internal: WorkingDirectoryContext is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerGitAPI) WorkingDirectoryContext(ctx context.Context, params *GitContextRequest) (*GitWorkingDirectoryContextResult, error) {
-	raw, err := a.client.Request(ctx, "git.workingDirectoryContext", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitWorkingDirectoryContextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitWorkingDirectoryContextResult](ctx, a.client, "git.workingDirectoryContext", params)
 }
 
 // WorkingTreeStatus reads checkout status, preserving failures unless clean fallback is
@@ -65884,15 +63737,7 @@ func (a *InternalServerGitAPI) WorkingDirectoryContext(ctx context.Context, para
 // Internal: WorkingTreeStatus is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitAPI) WorkingTreeStatus(ctx context.Context, params *GitWorkingTreeStatusRequest) (*GitWorkingTreeStatus, error) {
-	raw, err := a.client.Request(ctx, "git.workingTreeStatus", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitWorkingTreeStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitWorkingTreeStatus](ctx, a.client, "git.workingTreeStatus", params)
 }
 
 // WorktreeChangeSummary summarizes checkout changes with a caller-selected file limit.
@@ -65905,15 +63750,7 @@ func (a *InternalServerGitAPI) WorkingTreeStatus(ctx context.Context, params *Gi
 // Internal: WorktreeChangeSummary is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerGitAPI) WorktreeChangeSummary(ctx context.Context, params *GitWorktreeSummaryRequest) (*GitStringResult, error) {
-	raw, err := a.client.Request(ctx, "git.worktreeChangeSummary", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitStringResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitStringResult](ctx, a.client, "git.worktreeChangeSummary", params)
 }
 
 // WorktreeNameAvailable checks both branch and target-directory collisions using the
@@ -65927,15 +63764,7 @@ func (a *InternalServerGitAPI) WorktreeChangeSummary(ctx context.Context, params
 // Internal: WorktreeNameAvailable is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerGitAPI) WorktreeNameAvailable(ctx context.Context, params *GitNamedWorktreeRequest) (*GitBooleanResult, error) {
-	raw, err := a.client.Request(ctx, "git.worktreeNameAvailable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitBooleanResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitBooleanResult](ctx, a.client, "git.worktreeNameAvailable", params)
 }
 
 // Experimental: InternalServerGitHubFetchAPI contains experimental APIs that may change or
@@ -65952,15 +63781,7 @@ type InternalServerGitHubFetchAPI internalServerAPI
 // Internal: AllocateRequestId is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitHubFetchAPI) AllocateRequestId(ctx context.Context) (*GitHubFetchRequestID, error) {
-	raw, err := a.client.Request(ctx, "gitHubFetch.allocateRequestId", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubFetchRequestID
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubFetchRequestID](ctx, a.client, "gitHubFetch.allocateRequestId", nil)
 }
 
 // Cancels a registered GitHub request. False means the id is no longer registered. Uses the
@@ -65974,15 +63795,7 @@ func (a *InternalServerGitHubFetchAPI) AllocateRequestId(ctx context.Context) (*
 // Internal: Cancel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubFetchAPI) Cancel(ctx context.Context, params *GitHubFetchRequestID) (*GitHubFetchCancelResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubFetch.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubFetchCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubFetchCancelResult](ctx, a.client, "gitHubFetch.cancel", params)
 }
 
 // ExecuteOperation executes a named GitHub or Copilot job operation. The runtime derives
@@ -66059,15 +63872,7 @@ type InternalServerGitHubOwnersAPI internalServerAPI
 // Internal: Cancel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubOwnersAPI) Cancel(ctx context.Context, params *GitHubOwnersCancelRequest) (*GitHubOwnersCancelResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubOwners.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubOwnersCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubOwnersCancelResult](ctx, a.client, "gitHubOwners.cancel", params)
 }
 
 // Lists the logins the authenticated user may act as — their own account first, then the
@@ -66087,15 +63892,7 @@ func (a *InternalServerGitHubOwnersAPI) Cancel(ctx context.Context, params *GitH
 // Internal: List is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerGitHubOwnersAPI) List(ctx context.Context, params *GitHubOwnersListRequest) (*GitHubOwnersListResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubOwners.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubOwnersListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubOwnersListResult](ctx, a.client, "gitHubOwners.list", params)
 }
 
 // NextRequestId registers a cancellable owner listing and returns its request id. Separate
@@ -66112,15 +63909,7 @@ func (a *InternalServerGitHubOwnersAPI) List(ctx context.Context, params *GitHub
 // Internal: NextRequestId is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitHubOwnersAPI) NextRequestId(ctx context.Context) (*GitHubOwnersRequestIDResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubOwners.nextRequestId", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubOwnersRequestIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubOwnersRequestIDResult](ctx, a.client, "gitHubOwners.nextRequestId", nil)
 }
 
 // Experimental: InternalServerGitHubReleaseAPI contains experimental APIs that may change
@@ -66142,15 +63931,7 @@ type InternalServerGitHubReleaseAPI internalServerAPI
 // Internal: AbandonRequest is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitHubReleaseAPI) AbandonRequest(ctx context.Context, params *GitHubReleaseAbandonRequestParams) (*GitHubReleaseAbandonRequestResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRelease.abandonRequest", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubReleaseAbandonRequestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubReleaseAbandonRequestResult](ctx, a.client, "gitHubRelease.abandonRequest", params)
 }
 
 // AllocateRequestId allocates a connection-owned request id before a release lookup,
@@ -66164,15 +63945,7 @@ func (a *InternalServerGitHubReleaseAPI) AbandonRequest(ctx context.Context, par
 // Internal: AllocateRequestId is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitHubReleaseAPI) AllocateRequestId(ctx context.Context) (*GitHubReleaseRequestIDResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRelease.allocateRequestId", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubReleaseRequestIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubReleaseRequestIDResult](ctx, a.client, "gitHubRelease.allocateRequestId", nil)
 }
 
 // Cancels an allocated operation on this connection. For a snapshot, disposal also waits
@@ -66188,15 +63961,7 @@ func (a *InternalServerGitHubReleaseAPI) AllocateRequestId(ctx context.Context) 
 // Internal: Cancel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubReleaseAPI) Cancel(ctx context.Context, params *GitHubReleaseCancelRequest) (*GitHubReleaseCancelResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRelease.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubReleaseCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubReleaseCancelResult](ctx, a.client, "gitHubRelease.cancel", params)
 }
 
 // DownloadAsset streams a published Copilot release asset to a private file and computes
@@ -66220,15 +63985,7 @@ func (a *InternalServerGitHubReleaseAPI) Cancel(ctx context.Context, params *Git
 // Internal: DownloadAsset is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitHubReleaseAPI) DownloadAsset(ctx context.Context, params *GitHubReleaseDownloadAssetRequest) (*GitHubReleaseDownloadAssetResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRelease.downloadAsset", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubReleaseDownloadAssetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubReleaseDownloadAssetResult](ctx, a.client, "gitHubRelease.downloadAsset", params)
 }
 
 // GetDownloadProgress reports how many bytes a running `gitHubRelease.downloadAsset` has
@@ -66245,15 +64002,7 @@ func (a *InternalServerGitHubReleaseAPI) DownloadAsset(ctx context.Context, para
 // Internal: GetDownloadProgress is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitHubReleaseAPI) GetDownloadProgress(ctx context.Context, params *GitHubReleaseDownloadProgressRequest) (*GitHubReleaseDownloadProgressResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRelease.getDownloadProgress", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubReleaseDownloadProgressResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubReleaseDownloadProgressResult](ctx, a.client, "gitHubRelease.getDownloadProgress", params)
 }
 
 // GetSnapshot loads one immutable release snapshot for an update client or SDK host. The
@@ -66300,15 +64049,7 @@ func (a *InternalServerGitHubReleaseAPI) GetSnapshot(ctx context.Context, params
 // Internal: Lookup is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubReleaseAPI) Lookup(ctx context.Context, params *GitHubReleaseLookupRequest) (*GitHubReleaseLookupResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRelease.lookup", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubReleaseLookupResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubReleaseLookupResult](ctx, a.client, "gitHubRelease.lookup", params)
 }
 
 // Experimental: InternalServerGitHubRepositoryAPI contains experimental APIs that may
@@ -66330,15 +64071,7 @@ type InternalServerGitHubRepositoryAPI internalServerAPI
 // Internal: AtPath is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubRepositoryAPI) AtPath(ctx context.Context, params *GitHubRepositoryAtPathRequest) (*GitHubRepositoryAtPathResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRepository.atPath", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubRepositoryAtPathResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubRepositoryAtPathResult](ctx, a.client, "gitHubRepository.atPath", params)
 }
 
 // GetById resolves the owner and name of a GitHub repository from its numeric repository
@@ -66357,15 +64090,7 @@ func (a *InternalServerGitHubRepositoryAPI) AtPath(ctx context.Context, params *
 // Internal: GetById is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubRepositoryAPI) GetById(ctx context.Context, params *GitHubRepositoryByIDRequest) (*GitHubRepositoryByIDResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRepository.getById", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubRepositoryByIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubRepositoryByIDResult](ctx, a.client, "gitHubRepository.getById", params)
 }
 
 // LookupBranchPullRequest finds the pull request a branch is open against, searching every
@@ -66388,15 +64113,7 @@ func (a *InternalServerGitHubRepositoryAPI) GetById(ctx context.Context, params 
 // Internal: LookupBranchPullRequest is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerGitHubRepositoryAPI) LookupBranchPullRequest(ctx context.Context, params *GitHubBranchPullRequestLookupRequest) (*GitHubBranchPullRequestLookupResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRepository.lookupBranchPullRequest", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubBranchPullRequestLookupResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubBranchPullRequestLookupResult](ctx, a.client, "gitHubRepository.lookupBranchPullRequest", params)
 }
 
 // Experimental: InternalServerGlobalStateAPI contains experimental APIs that may change or
@@ -66422,15 +64139,7 @@ func (a *InternalServerGlobalStateAPI) GetDiagnostics(ctx context.Context, param
 	if params == nil {
 		params = &GlobalStateLoadForConfigDirRequest{}
 	}
-	raw, err := a.client.Request(ctx, "globalState.getDiagnostics", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GlobalStateGetDiagnosticsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GlobalStateGetDiagnosticsResult](ctx, a.client, "globalState.getDiagnostics", params)
 }
 
 // Load reads the host's machine-wide state: which plugins are installed and the one-off
@@ -66450,15 +64159,7 @@ func (a *InternalServerGlobalStateAPI) GetDiagnostics(ctx context.Context, param
 // Internal: Load is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerGlobalStateAPI) Load(ctx context.Context) (*GlobalStateLoadResult, error) {
-	raw, err := a.client.Request(ctx, "globalState.load", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result GlobalStateLoadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GlobalStateLoadResult](ctx, a.client, "globalState.load", nil)
 }
 
 // LoadForConfigDir reads the host's machine-wide state exactly as `globalState.load` does,
@@ -66485,15 +64186,7 @@ func (a *InternalServerGlobalStateAPI) LoadForConfigDir(ctx context.Context, par
 	if params == nil {
 		params = &GlobalStateLoadForConfigDirRequest{}
 	}
-	raw, err := a.client.Request(ctx, "globalState.loadForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GlobalStateLoadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GlobalStateLoadResult](ctx, a.client, "globalState.loadForConfigDir", params)
 }
 
 // WriteKey records one top-level key in the host's machine-wide state, the counterpart to
@@ -66517,15 +64210,7 @@ func (a *InternalServerGlobalStateAPI) LoadForConfigDir(ctx context.Context, par
 // Internal: WriteKey is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGlobalStateAPI) WriteKey(ctx context.Context, params *GlobalStateWriteKeyRequest) (*GlobalStateWriteKeyResult, error) {
-	raw, err := a.client.Request(ctx, "globalState.writeKey", params)
-	if err != nil {
-		return nil, err
-	}
-	var result GlobalStateWriteKeyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GlobalStateWriteKeyResult](ctx, a.client, "globalState.writeKey", params)
 }
 
 // Experimental: InternalServerHooksAPI contains experimental APIs that may change or be
@@ -66545,15 +64230,7 @@ type InternalServerHooksAPI internalServerAPI
 // Internal: ListResources is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHooksAPI) ListResources(ctx context.Context, params *HooksListResourcesRequest) (*HooksListResourcesResult, error) {
-	raw, err := a.client.Request(ctx, "hooks.listResources", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HooksListResourcesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HooksListResourcesResult](ctx, a.client, "hooks.listResources", params)
 }
 
 // Experimental: InternalServerHostAPI contains experimental APIs that may change or be
@@ -66592,15 +64269,7 @@ func (a *InternalServerHostAPI) Authenticate(ctx context.Context, params *HostAu
 // Internal: CancelAuthentication is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) CancelAuthentication(ctx context.Context, params *HostCancelAuthenticationRequest) (*HostCancelAuthenticationResult, error) {
-	raw, err := a.client.Request(ctx, "host.cancelAuthentication", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostCancelAuthenticationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostCancelAuthenticationResult](ctx, a.client, "host.cancelAuthentication", params)
 }
 
 // ConfigureSessionDefaults applies supplied session-default fields to this SDK-owned
@@ -66622,15 +64291,7 @@ func (a *InternalServerHostAPI) ConfigureSessionDefaults(ctx context.Context, pa
 	if params == nil {
 		params = &RuntimeHostConfiguration{}
 	}
-	raw, err := a.client.Request(ctx, "host.configureSessionDefaults", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostConfigureSessionDefaultsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostConfigureSessionDefaultsResult](ctx, a.client, "host.configureSessionDefaults", params)
 }
 
 // ConfigureTelemetry supplies resolved application facts to a runtime started with
@@ -66644,15 +64305,7 @@ func (a *InternalServerHostAPI) ConfigureSessionDefaults(ctx context.Context, pa
 // Internal: ConfigureTelemetry is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) ConfigureTelemetry(ctx context.Context, params *HostTelemetryConfiguration) (*HostConfigureTelemetryResult, error) {
-	raw, err := a.client.Request(ctx, "host.configureTelemetry", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostConfigureTelemetryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostConfigureTelemetryResult](ctx, a.client, "host.configureTelemetry", params)
 }
 
 // CreateSession requests app-owned materialization over the owning SDK participant.
@@ -66666,15 +64319,7 @@ func (a *InternalServerHostAPI) ConfigureTelemetry(ctx context.Context, params *
 // Internal: CreateSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) CreateSession(ctx context.Context, params *HostSessionCreateRequest) (*HostCreateSessionResult, error) {
-	raw, err := a.client.Request(ctx, "host.createSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostCreateSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostCreateSessionResult](ctx, a.client, "host.createSession", params)
 }
 
 // Credentials runs the admitted CLI host's private credential lifecycle protocol. The
@@ -66691,15 +64336,7 @@ func (a *InternalServerHostAPI) CreateSession(ctx context.Context, params *HostS
 // Internal: Credentials is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerHostAPI) Credentials(ctx context.Context, params *HostCredentialLifecycleRequest) (*HostCredentialLifecycleResult, error) {
-	raw, err := a.client.Request(ctx, "host.credentials", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostCredentialLifecycleResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostCredentialLifecycleResult](ctx, a.client, "host.credentials", params)
 }
 
 // GetAuthenticationCredentials resolves the host account credential without applying
@@ -66712,15 +64349,7 @@ func (a *InternalServerHostAPI) Credentials(ctx context.Context, params *HostCre
 // Internal: GetAuthenticationCredentials is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerHostAPI) GetAuthenticationCredentials(ctx context.Context) (*HostGetAuthenticationCredentialsResult, error) {
-	raw, err := a.client.Request(ctx, "host.getAuthenticationCredentials", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result HostGetAuthenticationCredentialsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostGetAuthenticationCredentialsResult](ctx, a.client, "host.getAuthenticationCredentials", nil)
 }
 
 // GetConfiguration returns listener settings only to the supervised hosting participant
@@ -66733,15 +64362,7 @@ func (a *InternalServerHostAPI) GetAuthenticationCredentials(ctx context.Context
 // Internal: GetConfiguration is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) GetConfiguration(ctx context.Context) (*HostGetConfigurationResult, error) {
-	raw, err := a.client.Request(ctx, "host.getConfiguration", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result HostGetConfigurationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostGetConfigurationResult](ctx, a.client, "host.getConfiguration", nil)
 }
 
 // GetEnvironmentCredentials resolves current authenticated credentials and remote-control
@@ -66754,15 +64375,7 @@ func (a *InternalServerHostAPI) GetConfiguration(ctx context.Context) (*HostGetC
 // Internal: GetEnvironmentCredentials is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerHostAPI) GetEnvironmentCredentials(ctx context.Context) (*HostGetEnvironmentCredentialsResult, error) {
-	raw, err := a.client.Request(ctx, "host.getEnvironmentCredentials", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result HostGetEnvironmentCredentialsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostGetEnvironmentCredentialsResult](ctx, a.client, "host.getEnvironmentCredentials", nil)
 }
 
 // GetOrCreateComputeId reads or atomically creates the stable compute UUID used by hosted
@@ -66781,15 +64394,7 @@ func (a *InternalServerHostAPI) GetOrCreateComputeId(ctx context.Context, params
 	if params == nil {
 		params = &UserSettingsDocumentRequest{}
 	}
-	raw, err := a.client.Request(ctx, "host.getOrCreateComputeId", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostGetOrCreateComputeIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostGetOrCreateComputeIDResult](ctx, a.client, "host.getOrCreateComputeId", params)
 }
 
 // PrepareMcpGithubAuth validates explicit GitHub-account MCP server approvals and retains
@@ -66814,15 +64419,7 @@ func (a *InternalServerHostAPI) PrepareMcpGithubAuth(ctx context.Context, params
 		}
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "host.prepareMcpGithubAuth", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostPrepareMCPGitHubAuthResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostPrepareMCPGitHubAuthResult](ctx, a.client, "host.prepareMcpGithubAuth", params)
 }
 
 // Ready reports a supervised hosting participant's bound AHP endpoint after its SDK
@@ -66841,15 +64438,7 @@ func (a *InternalServerHostAPI) Ready(ctx context.Context, params *HostReadyRequ
 	if params == nil {
 		params = &HostReadyRequest{}
 	}
-	raw, err := a.client.Request(ctx, "host.ready", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostReadyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostReadyResult](ctx, a.client, "host.ready", params)
 }
 
 // ReleaseSession releases app ownership retention after AHP detaches.
@@ -66862,15 +64451,7 @@ func (a *InternalServerHostAPI) Ready(ctx context.Context, params *HostReadyRequ
 // Internal: ReleaseSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) ReleaseSession(ctx context.Context, params *HostSessionReleaseRequest) (*HostReleaseSessionResult, error) {
-	raw, err := a.client.Request(ctx, "host.releaseSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostReleaseSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostReleaseSessionResult](ctx, a.client, "host.releaseSession", params)
 }
 
 // ReleaseSessionRetention releases a retention lease only on its original SDK controller
@@ -66885,15 +64466,7 @@ func (a *InternalServerHostAPI) ReleaseSession(ctx context.Context, params *Host
 // Internal: ReleaseSessionRetention is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerHostAPI) ReleaseSessionRetention(ctx context.Context, params *HostReleaseSessionRetentionRequest) (*HostReleaseSessionRetentionResult, error) {
-	raw, err := a.client.Request(ctx, "host.releaseSessionRetention", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostReleaseSessionRetentionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostReleaseSessionRetentionResult](ctx, a.client, "host.releaseSessionRetention", params)
 }
 
 // RetainSession retains an existing local session for the original SDK controller
@@ -66912,15 +64485,7 @@ func (a *InternalServerHostAPI) RetainSession(ctx context.Context, params *HostR
 	if params == nil {
 		params = &HostRetainSessionRequest{}
 	}
-	raw, err := a.client.Request(ctx, "host.retainSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostRetainSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostRetainSessionResult](ctx, a.client, "host.retainSession", params)
 }
 
 // SetForegroundSession publishes the original SDK controller's existing local foreground
@@ -66971,15 +64536,7 @@ func (a *InternalServerHostCallbacksAPI) RegisterApplication(ctx context.Context
 	if params == nil {
 		params = &HostApplicationCallbacksRegisterRequest{}
 	}
-	raw, err := a.client.Request(ctx, "host.callbacks.registerApplication", params)
-	if err != nil {
-		return nil, err
-	}
-	var result HostCallbacksRegisterApplicationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostCallbacksRegisterApplicationResult](ctx, a.client, "host.callbacks.registerApplication", params)
 }
 
 // Experimental: Callbacks returns experimental APIs that may change or be removed.
@@ -67001,15 +64558,7 @@ type InternalServerHostEventsAPI internalServerAPI
 // Internal: Flush is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerHostEventsAPI) Flush(ctx context.Context) (*HostEventsFlushResult, error) {
-	raw, err := a.client.Request(ctx, "host.events.flush", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result HostEventsFlushResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HostEventsFlushResult](ctx, a.client, "host.events.flush", nil)
 }
 
 // Experimental: Events returns experimental APIs that may change or be removed.
@@ -67035,15 +64584,7 @@ type InternalServerInstructionsAPI internalServerAPI
 // Internal: ClearCache is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerInstructionsAPI) ClearCache(ctx context.Context) (*InstructionsClearCacheResult, error) {
-	raw, err := a.client.Request(ctx, "instructions.clearCache", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result InstructionsClearCacheResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[InstructionsClearCacheResult](ctx, a.client, "instructions.clearCache", nil)
 }
 
 // DiscoverRepoSources discovers the instruction sources for one caller-named location and
@@ -67067,15 +64608,7 @@ func (a *InternalServerInstructionsAPI) ClearCache(ctx context.Context) (*Instru
 // Internal: DiscoverRepoSources is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerInstructionsAPI) DiscoverRepoSources(ctx context.Context, params *InstructionsDiscoverRepoSourcesRequest) (*ServerInstructionSourceList, error) {
-	raw, err := a.client.Request(ctx, "instructions.discoverRepoSources", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ServerInstructionSourceList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ServerInstructionSourceList](ctx, a.client, "instructions.discoverRepoSources", params)
 }
 
 // GetInitPrompt returns the prompt the `init` command runs to author repository
@@ -67089,15 +64622,7 @@ func (a *InternalServerInstructionsAPI) DiscoverRepoSources(ctx context.Context,
 // Internal: GetInitPrompt is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerInstructionsAPI) GetInitPrompt(ctx context.Context) (*InstructionsInitPromptResult, error) {
-	raw, err := a.client.Request(ctx, "instructions.getInitPrompt", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result InstructionsInitPromptResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[InstructionsInitPromptResult](ctx, a.client, "instructions.getInitPrompt", nil)
 }
 
 // Experimental: InternalServerLoggingAPI contains experimental APIs that may change or be
@@ -67120,15 +64645,7 @@ type InternalServerLoggingFileAPI internalServerAPI
 // Internal: AhpPath is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerLoggingFileAPI) AhpPath(ctx context.Context, params *FileLogResource) (*LoggingFileAhpPathResult, error) {
-	raw, err := a.client.Request(ctx, "logging.file.ahpPath", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LoggingFileAhpPathResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LoggingFileAhpPathResult](ctx, a.client, "logging.file.ahpPath", params)
 }
 
 // Experimental: File returns experimental APIs that may change or be removed.
@@ -67151,15 +64668,7 @@ type InternalServerLoggingRuntimeAPI internalServerAPI
 // Internal: Forward is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerLoggingRuntimeAPI) Forward(ctx context.Context, params *RuntimeLogForwardRequest) (*LoggingRuntimeForwardResult, error) {
-	raw, err := a.client.Request(ctx, "logging.runtime.forward", params)
-	if err != nil {
-		return nil, err
-	}
-	var result LoggingRuntimeForwardResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LoggingRuntimeForwardResult](ctx, a.client, "logging.runtime.forward", params)
 }
 
 // Experimental: Runtime returns experimental APIs that may change or be removed.
@@ -67191,15 +64700,7 @@ type InternalServerManagedSettingsAPI internalServerAPI
 // Internal: ApplyControls is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerManagedSettingsAPI) ApplyControls(ctx context.Context, params *ManagedSettingsApplyControlsParams) (*ManagedSettingsApplyControlsResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.applyControls", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsApplyControlsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsApplyControlsResult](ctx, a.client, "managedSettings.applyControls", params)
 }
 
 // Ingest resolves managed (enterprise policy) settings for a host from every layer at once:
@@ -67228,15 +64729,7 @@ func (a *InternalServerManagedSettingsAPI) ApplyControls(ctx context.Context, pa
 // Internal: Ingest is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerManagedSettingsAPI) Ingest(ctx context.Context, params *ManagedSettingsIngestParams) (*ManagedSettingsIngestResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.ingest", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsIngestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsIngestResult](ctx, a.client, "managedSettings.ingest", params)
 }
 
 // IngestAndRetain resolves managed policy and retains its complete authoritative layers and
@@ -67256,15 +64749,7 @@ func (a *InternalServerManagedSettingsAPI) Ingest(ctx context.Context, params *M
 // Internal: IngestAndRetain is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerManagedSettingsAPI) IngestAndRetain(ctx context.Context, params *ManagedSettingsIngestParams) (*ManagedSettingsIngestAndRetainResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.ingestAndRetain", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsIngestAndRetainResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsIngestAndRetainResult](ctx, a.client, "managedSettings.ingestAndRetain", params)
 }
 
 // LoadRemoteControl resolves the managed `remoteControl` policy for an account on its own,
@@ -67290,15 +64775,7 @@ func (a *InternalServerManagedSettingsAPI) IngestAndRetain(ctx context.Context, 
 // Internal: LoadRemoteControl is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerManagedSettingsAPI) LoadRemoteControl(ctx context.Context, params *ManagedSettingsLoadRemoteControlParams) (*ManagedSettingsLoadRemoteControlResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.loadRemoteControl", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsLoadRemoteControlResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsLoadRemoteControlResult](ctx, a.client, "managedSettings.loadRemoteControl", params)
 }
 
 // ParseClientValue validates the managed settings a client is supplying for a session it is
@@ -67326,15 +64803,7 @@ func (a *InternalServerManagedSettingsAPI) ParseClientValue(ctx context.Context,
 	if params == nil {
 		params = &ManagedSettingsParseClientValueParams{}
 	}
-	raw, err := a.client.Request(ctx, "managedSettings.parseClientValue", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsParseClientValueResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsParseClientValueResult](ctx, a.client, "managedSettings.parseClientValue", params)
 }
 
 // ReadDevice discovers device-managed settings the way the runtime's own device layer does,
@@ -67354,15 +64823,7 @@ func (a *InternalServerManagedSettingsAPI) ParseClientValue(ctx context.Context,
 // Internal: ReadDevice is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerManagedSettingsAPI) ReadDevice(ctx context.Context) (*ManagedSettingsReadDeviceResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.readDevice", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsReadDeviceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsReadDeviceResult](ctx, a.client, "managedSettings.readDevice", nil)
 }
 
 // ResolveBypassDisableTransition decides what a host must do to its bypass-permissions
@@ -67391,15 +64852,7 @@ func (a *InternalServerManagedSettingsAPI) ReadDevice(ctx context.Context) (*Man
 // Internal: ResolveBypassDisableTransition is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerManagedSettingsAPI) ResolveBypassDisableTransition(ctx context.Context, params *ManagedSettingsResolveBypassDisableTransitionParams) (*ManagedSettingsResolveBypassDisableTransitionResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.resolveBypassDisableTransition", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsResolveBypassDisableTransitionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsResolveBypassDisableTransitionResult](ctx, a.client, "managedSettings.resolveBypassDisableTransition", params)
 }
 
 // ResolveDeviceForceLoginOrgsGate evaluates the device-channel enterprise sign-in pin (MDM
@@ -67425,15 +64878,7 @@ func (a *InternalServerManagedSettingsAPI) ResolveBypassDisableTransition(ctx co
 // Internal: ResolveDeviceForceLoginOrgsGate is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerManagedSettingsAPI) ResolveDeviceForceLoginOrgsGate(ctx context.Context, params *ManagedSettingsResolveDeviceForceLoginOrgsGateParams) (*ForceLoginOrgsDecision, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.resolveDeviceForceLoginOrgsGate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ForceLoginOrgsDecision
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ForceLoginOrgsDecision](ctx, a.client, "managedSettings.resolveDeviceForceLoginOrgsGate", params)
 }
 
 // ResolveEffectiveValue composes the supplied server, device/MDM, device sandbox floor and
@@ -67464,15 +64909,7 @@ func (a *InternalServerManagedSettingsAPI) ResolveEffectiveValue(ctx context.Con
 	if params == nil {
 		params = &ManagedSettingsResolveEffectiveValueParams{}
 	}
-	raw, err := a.client.Request(ctx, "managedSettings.resolveEffectiveValue", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsResolveEffectiveValueResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsResolveEffectiveValueResult](ctx, a.client, "managedSettings.resolveEffectiveValue", params)
 }
 
 // ResolveStartupPolicy resolves the managed (enterprise policy) settings a host must
@@ -67503,15 +64940,7 @@ func (a *InternalServerManagedSettingsAPI) ResolveEffectiveValue(ctx context.Con
 // Internal: ResolveStartupPolicy is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerManagedSettingsAPI) ResolveStartupPolicy(ctx context.Context, params *ManagedSettingsResolveStartupPolicyParams) (*ManagedSettingsResolveStartupPolicyResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.resolveStartupPolicy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsResolveStartupPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsResolveStartupPolicyResult](ctx, a.client, "managedSettings.resolveStartupPolicy", params)
 }
 
 // RetainPolicy retains the supplied managed layers as this runtime process's startup policy
@@ -67530,15 +64959,7 @@ func (a *InternalServerManagedSettingsAPI) ResolveStartupPolicy(ctx context.Cont
 // Internal: RetainPolicy is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerManagedSettingsAPI) RetainPolicy(ctx context.Context, params *ManagedSettingsRetainPolicyParams) (*ManagedSettingsRetainPolicyResult, error) {
-	raw, err := a.client.Request(ctx, "managedSettings.retainPolicy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsRetainPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsRetainPolicyResult](ctx, a.client, "managedSettings.retainPolicy", params)
 }
 
 // Experimental: InternalServerMCPAPI contains experimental APIs that may change or be
@@ -67555,15 +64976,7 @@ type InternalServerMCPAPI internalServerAPI
 // Internal: ListBuiltinServerNames is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerMCPAPI) ListBuiltinServerNames(ctx context.Context) (*MCPListBuiltinServerNamesResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.listBuiltinServerNames", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPListBuiltinServerNamesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPListBuiltinServerNamesResult](ctx, a.client, "mcp.listBuiltinServerNames", nil)
 }
 
 // ResolveGitHubConfig resolves built-in GitHub MCP exposure, source attribution, and
@@ -67584,15 +64997,7 @@ func (a *InternalServerMCPAPI) ResolveGitHubConfig(ctx context.Context, params *
 	if params == nil {
 		params = &MCPResolveGitHubConfigRequest{}
 	}
-	raw, err := a.client.Request(ctx, "mcp.resolveGitHubConfig", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPResolveGitHubConfigResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPResolveGitHubConfigResult](ctx, a.client, "mcp.resolveGitHubConfig", params)
 }
 
 // ShouldExcludeGitHubTools reports whether the gh-replaceable GitHub MCP tools may be
@@ -67621,15 +65026,7 @@ func (a *InternalServerMCPAPI) ShouldExcludeGitHubTools(ctx context.Context, par
 	if params == nil {
 		params = &MCPShouldExcludeGitHubToolsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "mcp.shouldExcludeGitHubTools", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPShouldExcludeGitHubToolsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPShouldExcludeGitHubToolsResult](ctx, a.client, "mcp.shouldExcludeGitHubTools", params)
 }
 
 // Experimental: InternalServerMCPComputerUseAPI contains experimental APIs that may change
@@ -67648,15 +65045,7 @@ type InternalServerMCPComputerUseAPI internalServerAPI
 // Internal: ApplyConfiguration is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPComputerUseAPI) ApplyConfiguration(ctx context.Context, params *MCPComputerUseApplyConfigurationRequest) (*MCPComputerUseApplyConfigurationResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.computerUse.applyConfiguration", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPComputerUseApplyConfigurationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPComputerUseApplyConfigurationResult](ctx, a.client, "mcp.computerUse.applyConfiguration", params)
 }
 
 // Experimental: ComputerUse returns experimental APIs that may change or be removed.
@@ -67680,15 +65069,7 @@ type InternalServerMCPConfigAPI internalServerAPI
 // Internal: ComposeAdditional is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPConfigAPI) ComposeAdditional(ctx context.Context, params *MCPConfigComposeAdditionalRequest) (*MCPConfigComposeAdditionalResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.composeAdditional", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigComposeAdditionalResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigComposeAdditionalResult](ctx, a.client, "mcp.config.composeAdditional", params)
 }
 
 // Files lists regular JSON files and their modification and birth times in the selected MCP
@@ -67707,15 +65088,7 @@ func (a *InternalServerMCPConfigAPI) Files(ctx context.Context, params *MCPConfi
 	if params == nil {
 		params = &MCPConfigFilesRequest{}
 	}
-	raw, err := a.client.Request(ctx, "mcp.config.files", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigFilesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigFilesResult](ctx, a.client, "mcp.config.files", params)
 }
 
 // MergeSources composes explicit MCP source inventories through the shared loader,
@@ -67731,15 +65104,7 @@ func (a *InternalServerMCPConfigAPI) Files(ctx context.Context, params *MCPConfi
 // Internal: MergeSources is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerMCPConfigAPI) MergeSources(ctx context.Context, params *MCPConfigMergeSourcesRequest) (*MCPConfigMergeSourcesResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.mergeSources", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigMergeSourcesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigMergeSourcesResult](ctx, a.client, "mcp.config.mergeSources", params)
 }
 
 // Reads a persisted MCP document or fresh raw user membership from the selected MCP
@@ -67760,15 +65125,7 @@ func (a *InternalServerMCPConfigAPI) Read(ctx context.Context, params *MCPConfig
 	if params == nil {
 		params = &MCPConfigReadRequest{}
 	}
-	raw, err := a.client.Request(ctx, "mcp.config.read", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigReadResult](ctx, a.client, "mcp.config.read", params)
 }
 
 // UserServerNamesForConfigDir reads fresh persisted user MCP server names under an explicit
@@ -67785,15 +65142,7 @@ func (a *InternalServerMCPConfigAPI) Read(ctx context.Context, params *MCPConfig
 // Internal: UserServerNamesForConfigDir is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerMCPConfigAPI) UserServerNamesForConfigDir(ctx context.Context, params *MCPConfigForConfigDirRequest) (*MCPConfigUserServerNamesResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.userServerNamesForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigUserServerNamesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigUserServerNamesResult](ctx, a.client, "mcp.config.userServerNamesForConfigDir", params)
 }
 
 // Writes a complete persisted MCP configuration document atomically under the existing
@@ -67808,15 +65157,7 @@ func (a *InternalServerMCPConfigAPI) UserServerNamesForConfigDir(ctx context.Con
 // Internal: Write is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerMCPConfigAPI) Write(ctx context.Context, params *MCPConfigWriteRequest) (*MCPConfigWriteResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.config.write", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigWriteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigWriteResult](ctx, a.client, "mcp.config.write", params)
 }
 
 // Experimental: Config returns experimental APIs that may change or be removed.
@@ -67843,15 +65184,7 @@ type InternalServerMCPGitHubAPI internalServerAPI
 // Internal: ResolveForInvocation is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPGitHubAPI) ResolveForInvocation(ctx context.Context, params *MCPGitHubResolveInvocationRequest) (*MCPGitHubResolveForInvocationResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.github.resolveForInvocation", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPGitHubResolveForInvocationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPGitHubResolveForInvocationResult](ctx, a.client, "mcp.github.resolveForInvocation", params)
 }
 
 // Experimental: GitHub returns experimental APIs that may change or be removed.
@@ -67879,15 +65212,7 @@ type InternalServerMCPOauthAPI internalServerAPI
 // Internal: CheckDcrSupport is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPOauthAPI) CheckDcrSupport(ctx context.Context, params *MCPOauthCheckDcrSupportRequest) (*MCPOauthCheckDcrSupportResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.oauth.checkDcrSupport", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPOauthCheckDcrSupportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPOauthCheckDcrSupportResult](ctx, a.client, "mcp.oauth.checkDcrSupport", params)
 }
 
 // FetchProtectedResourceMetadata reads raw protected-resource metadata after a 401
@@ -67908,15 +65233,7 @@ func (a *InternalServerMCPOauthAPI) CheckDcrSupport(ctx context.Context, params 
 // Internal: FetchProtectedResourceMetadata is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerMCPOauthAPI) FetchProtectedResourceMetadata(ctx context.Context, params *MCPOauthFetchProtectedResourceMetadataRequest) (*MCPOauthFetchProtectedResourceMetadataResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.oauth.fetchProtectedResourceMetadata", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPOauthFetchProtectedResourceMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPOauthFetchProtectedResourceMetadataResult](ctx, a.client, "mcp.oauth.fetchProtectedResourceMetadata", params)
 }
 
 // IsMicrosoftAuthorizationServer reports whether an authorization server URL belongs to
@@ -67932,15 +65249,7 @@ func (a *InternalServerMCPOauthAPI) FetchProtectedResourceMetadata(ctx context.C
 // Internal: IsMicrosoftAuthorizationServer is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerMCPOauthAPI) IsMicrosoftAuthorizationServer(ctx context.Context, params *MCPOauthIsMicrosoftAuthorizationServerRequest) (*MCPOauthIsMicrosoftAuthorizationServerResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.oauth.isMicrosoftAuthorizationServer", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPOauthIsMicrosoftAuthorizationServerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPOauthIsMicrosoftAuthorizationServerResult](ctx, a.client, "mcp.oauth.isMicrosoftAuthorizationServer", params)
 }
 
 // StaticClientConfig reads the static OAuth client a remote MCP server configuration pins,
@@ -67957,15 +65266,7 @@ func (a *InternalServerMCPOauthAPI) IsMicrosoftAuthorizationServer(ctx context.C
 // Internal: StaticClientConfig is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPOauthAPI) StaticClientConfig(ctx context.Context, params *MCPOauthStaticClientConfigRequest) (*MCPOauthStaticClientConfigResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.oauth.staticClientConfig", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPOauthStaticClientConfigResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPOauthStaticClientConfigResult](ctx, a.client, "mcp.oauth.staticClientConfig", params)
 }
 
 // Experimental: Oauth returns experimental APIs that may change or be removed.
@@ -67989,15 +65290,7 @@ type InternalServerMCPRegistryAPI internalServerAPI
 // Internal: AllocateRequestId is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPRegistryAPI) AllocateRequestId(ctx context.Context) (*MCPRegistryRequestIDResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.registry.allocateRequestId", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPRegistryRequestIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPRegistryRequestIDResult](ctx, a.client, "mcp.registry.allocateRequestId", nil)
 }
 
 // Cancel abandons the registry search that uses the given request ID. It acts only on IDs
@@ -68014,15 +65307,7 @@ func (a *InternalServerMCPRegistryAPI) AllocateRequestId(ctx context.Context) (*
 // Internal: Cancel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerMCPRegistryAPI) Cancel(ctx context.Context, params *MCPRegistryCancelRequest) (*MCPRegistryCancelResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.registry.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPRegistryCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPRegistryCancelResult](ctx, a.client, "mcp.registry.cancel", params)
 }
 
 // FilterConfig removes the non-default MCP servers that a resolved registry policy blocks
@@ -68039,15 +65324,7 @@ func (a *InternalServerMCPRegistryAPI) Cancel(ctx context.Context, params *MCPRe
 // Internal: FilterConfig is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerMCPRegistryAPI) FilterConfig(ctx context.Context, params *MCPRegistryFilterConfigRequest) (*MCPRegistryFilterConfigResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.registry.filterConfig", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPRegistryFilterConfigResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPRegistryFilterConfigResult](ctx, a.client, "mcp.registry.filterConfig", params)
 }
 
 // ResolvePolicy resolves the enterprise MCP registry policy for a host that starts MCP
@@ -68069,15 +65346,7 @@ func (a *InternalServerMCPRegistryAPI) ResolvePolicy(ctx context.Context, params
 	if params == nil {
 		params = &MCPRegistryResolvePolicyRequest{}
 	}
-	raw, err := a.client.Request(ctx, "mcp.registry.resolvePolicy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPRegistryResolvePolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPRegistryResolvePolicyResult](ctx, a.client, "mcp.registry.resolvePolicy", params)
 }
 
 // Searches the MCP registry the supplied credential may read, resolving the registry
@@ -68096,15 +65365,7 @@ func (a *InternalServerMCPRegistryAPI) ResolvePolicy(ctx context.Context, params
 // Internal: Search is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerMCPRegistryAPI) Search(ctx context.Context, params *MCPRegistrySearchRequest) (*MCPRegistrySearchResult, error) {
-	raw, err := a.client.Request(ctx, "mcp.registry.search", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPRegistrySearchResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPRegistrySearchResult](ctx, a.client, "mcp.registry.search", params)
 }
 
 // Experimental: Registry returns experimental APIs that may change or be removed.
@@ -68129,15 +65390,7 @@ type InternalServerMCPSourceAPI internalServerAPI
 // Internal: PrepareGitHubAuth is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPSourceAPI) PrepareGitHubAuth(ctx context.Context, params *MCPGitHubAuthPrepareRequest) (*MCPGitHubAuthPrepareResult, error) {
-	raw, err := a.client.Request(ctx, "mcpSource.prepareGitHubAuth", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPGitHubAuthPrepareResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPGitHubAuthPrepareResult](ctx, a.client, "mcpSource.prepareGitHubAuth", params)
 }
 
 // Experimental: InternalServerMemoriesAPI contains experimental APIs that may change or be
@@ -68157,15 +65410,7 @@ type InternalServerMemoriesAPI internalServerAPI
 // Internal: ImportSemantic is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMemoriesAPI) ImportSemantic(ctx context.Context, params *MemoriesImportSemanticRequest) (*MemoriesImportSemanticResult, error) {
-	raw, err := a.client.Request(ctx, "memories.importSemantic", params)
-	if err != nil {
-		return nil, err
-	}
-	var result MemoriesImportSemanticResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MemoriesImportSemanticResult](ctx, a.client, "memories.importSemantic", params)
 }
 
 // Experimental: InternalServerModelsAPI contains experimental APIs that may change or be
@@ -68187,15 +65432,23 @@ func (a *InternalServerModelsAPI) HostAutoAvailability(ctx context.Context, para
 	if params == nil {
 		params = &ModelHostAutoAvailabilityRequest{}
 	}
-	raw, err := a.client.Request(ctx, "models.hostAutoAvailability", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelsHostAutoAvailabilityResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelsHostAutoAvailabilityResult](ctx, a.client, "models.hostAutoAvailability", params)
+}
+
+// ResolveDefault resolves the default model from the calling host's settings, without the
+// managed model of any session.
+//
+// RPC method: models.resolveDefault.
+//
+// Parameters: Host inputs for resolving the default model without retaining an agent's
+// selection.
+//
+// Returns: Default selection facts. Resolution does not change the session or persisted
+// settings.
+// Internal: ResolveDefault is part of the SDK's internal handshake/plumbing; external
+// callers should not use it.
+func (a *InternalServerModelsAPI) ResolveDefault(ctx context.Context, params *ModelResolveDefaultRequest) (*ModelsResolveDefaultResult, error) {
+	return requestRPCResult[ModelsResolveDefaultResult](ctx, a.client, "models.resolveDefault", params)
 }
 
 // ResolveHeadlessConfiguration validates the model, reasoning effort, and plan-mode
@@ -68212,15 +65465,7 @@ func (a *InternalServerModelsAPI) HostAutoAvailability(ctx context.Context, para
 // Internal: ResolveHeadlessConfiguration is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerModelsAPI) ResolveHeadlessConfiguration(ctx context.Context, params *ModelsResolveHeadlessConfigurationRequest) (*ModelsResolveHeadlessConfigurationResult, error) {
-	raw, err := a.client.Request(ctx, "models.resolveHeadlessConfiguration", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelsResolveHeadlessConfigurationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelsResolveHeadlessConfigurationResult](ctx, a.client, "models.resolveHeadlessConfiguration", params)
 }
 
 // ResolveSelection resolves a trusted host's captured selection using its local provider
@@ -68234,15 +65479,7 @@ func (a *InternalServerModelsAPI) ResolveHeadlessConfiguration(ctx context.Conte
 // Internal: ResolveSelection is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerModelsAPI) ResolveSelection(ctx context.Context, params *ModelResolveSelectionRequest) (*ModelsResolveSelectionResult, error) {
-	raw, err := a.client.Request(ctx, "models.resolveSelection", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelsResolveSelectionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelsResolveSelectionResult](ctx, a.client, "models.resolveSelection", params)
 }
 
 // ResolveStartupConfiguration resolves the model, Auto routing profile, reasoning effort,
@@ -68263,15 +65500,7 @@ func (a *InternalServerModelsAPI) ResolveSelection(ctx context.Context, params *
 // Internal: ResolveStartupConfiguration is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerModelsAPI) ResolveStartupConfiguration(ctx context.Context, params *ModelsResolveStartupConfigurationRequest) (*ModelsResolveStartupConfigurationResult, error) {
-	raw, err := a.client.Request(ctx, "models.resolveStartupConfiguration", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelsResolveStartupConfigurationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelsResolveStartupConfigurationResult](ctx, a.client, "models.resolveStartupConfiguration", params)
 }
 
 // Experimental: InternalServerPermissionsAPI contains experimental APIs that may change or
@@ -68301,15 +65530,7 @@ func (a *InternalServerPermissionsAPI) EvaluateManagedPolicy(ctx context.Context
 	if params == nil {
 		params = &PermissionsEvaluateManagedPolicyParams{}
 	}
-	raw, err := a.client.Request(ctx, "permissions.evaluateManagedPolicy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsEvaluateManagedPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsEvaluateManagedPolicyResult](ctx, a.client, "permissions.evaluateManagedPolicy", params)
 }
 
 // EvaluateManagedPolicyWithDetails interprets a verbatim managed `permissions` slice into
@@ -68338,15 +65559,7 @@ func (a *InternalServerPermissionsAPI) EvaluateManagedPolicyWithDetails(ctx cont
 	if params == nil {
 		params = &PermissionsEvaluateManagedPolicyParams{}
 	}
-	raw, err := a.client.Request(ctx, "permissions.evaluateManagedPolicy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsEvaluateManagedPolicyResultDetails
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsEvaluateManagedPolicyResultDetails](ctx, a.client, "permissions.evaluateManagedPolicy", params)
 }
 
 // Experimental: InternalServerPermissionsFolderTrustAPI contains experimental APIs that may
@@ -68371,15 +65584,7 @@ type InternalServerPermissionsFolderTrustAPI internalServerAPI
 // Internal: CheckTrust is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerPermissionsFolderTrustAPI) CheckTrust(ctx context.Context, params *FolderTrustIsTrustedParams) (*FolderTrustCheckResult, error) {
-	raw, err := a.client.Request(ctx, "permissions.folderTrust.checkTrust", params)
-	if err != nil {
-		return nil, err
-	}
-	var result FolderTrustCheckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FolderTrustCheckResult](ctx, a.client, "permissions.folderTrust.checkTrust", params)
 }
 
 // Experimental: FolderTrust returns experimental APIs that may change or be removed.
@@ -68405,15 +65610,7 @@ type InternalServerPermissionsLocationsAPI internalServerAPI
 // Internal: CleanupOrphaned is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerPermissionsLocationsAPI) CleanupOrphaned(ctx context.Context) (*LocationPermissionsCleanupResult, error) {
-	raw, err := a.client.Request(ctx, "permissions.locations.cleanupOrphaned", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result LocationPermissionsCleanupResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LocationPermissionsCleanupResult](ctx, a.client, "permissions.locations.cleanupOrphaned", nil)
 }
 
 // Experimental: Locations returns experimental APIs that may change or be removed.
@@ -68440,15 +65637,7 @@ type InternalServerPersistenceAPI internalServerAPI
 // Internal: WriteRawJsonLocked is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerPersistenceAPI) WriteRawJsonLocked(ctx context.Context, params *PersistenceWriteRawJSONLockedRequest) (*PersistenceWriteRawJSONLockedResult, error) {
-	raw, err := a.client.Request(ctx, "persistence.writeRawJsonLocked", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PersistenceWriteRawJSONLockedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PersistenceWriteRawJSONLockedResult](ctx, a.client, "persistence.writeRawJsonLocked", params)
 }
 
 // Experimental: InternalServerPluginsAPI contains experimental APIs that may change or be
@@ -68468,15 +65657,7 @@ type InternalServerPluginsAPI internalServerAPI
 // Internal: InspectInventory is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerPluginsAPI) InspectInventory(ctx context.Context, params *PluginInspectInventoryRequest) (*PluginInvocationInventoryResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.inspectInventory", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginInvocationInventoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginInvocationInventoryResult](ctx, a.client, "plugins.inspectInventory", params)
 }
 
 // Experimental: InternalServerPluginsBuiltinAPI contains experimental APIs that may change
@@ -68494,15 +65675,7 @@ type InternalServerPluginsBuiltinAPI internalServerAPI
 // Internal: Discover is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerPluginsBuiltinAPI) Discover(ctx context.Context, params *PluginBuiltinDiscoverRequest) (*PluginBuiltinDiscoverResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.builtin.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginBuiltinDiscoverResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginBuiltinDiscoverResult](ctx, a.client, "plugins.builtin.discover", params)
 }
 
 // ResolveActivation resolves bundled Browser activation from managed-over-user whole-plugin
@@ -68518,15 +65691,7 @@ func (a *InternalServerPluginsBuiltinAPI) Discover(ctx context.Context, params *
 // Internal: ResolveActivation is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerPluginsBuiltinAPI) ResolveActivation(ctx context.Context, params *PluginsBuiltinResolveActivationRequest) (*PluginsBuiltinResolveActivationResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.builtin.resolveActivation", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginsBuiltinResolveActivationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginsBuiltinResolveActivationResult](ctx, a.client, "plugins.builtin.resolveActivation", params)
 }
 
 // Experimental: Builtin returns experimental APIs that may change or be removed.
@@ -68552,15 +65717,7 @@ type InternalServerPluginsPolicyAPI internalServerAPI
 // Internal: ResolveForInvocation is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerPluginsPolicyAPI) ResolveForInvocation(ctx context.Context, params *PluginPolicyResolveInvocationRequest) (*PluginPolicyResolveInvocationResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.policy.resolveForInvocation", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginPolicyResolveInvocationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginPolicyResolveInvocationResult](ctx, a.client, "plugins.policy.resolveForInvocation", params)
 }
 
 // Experimental: Policy returns experimental APIs that may change or be removed.
@@ -68585,15 +65742,7 @@ type InternalServerPluginsSourcesAPI internalServerAPI
 // Internal: Resolve is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerPluginsSourcesAPI) Resolve(ctx context.Context, params *PluginSourcesResolveRequest) (*PluginSourcesResolveResult, error) {
-	raw, err := a.client.Request(ctx, "plugins.sources.resolve", params)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginSourcesResolveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginSourcesResolveResult](ctx, a.client, "plugins.sources.resolve", params)
 }
 
 // Experimental: Sources returns experimental APIs that may change or be removed.
@@ -68616,15 +65765,7 @@ type InternalServerProvidersAPI internalServerAPI
 // Internal: ResolveContext is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerProvidersAPI) ResolveContext(ctx context.Context, params *ProviderContextResolveRequest) (*ProvidersResolveContextResult, error) {
-	raw, err := a.client.Request(ctx, "providers.resolveContext", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ProvidersResolveContextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProvidersResolveContextResult](ctx, a.client, "providers.resolveContext", params)
 }
 
 // Experimental: InternalServerProvidersSourceAPI contains experimental APIs that may change
@@ -68644,15 +65785,26 @@ type InternalServerProvidersSourceAPI internalServerAPI
 // Internal: AddModel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerProvidersSourceAPI) AddModel(ctx context.Context, params *AttachedProviderConfigurationAddModelRequest) (*ProvidersSourceAddModelResult, error) {
-	raw, err := a.client.Request(ctx, "providersSource.addModel", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ProvidersSourceAddModelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProvidersSourceAddModelResult](ctx, a.client, "providersSource.addModel", params)
+}
+
+// Experimental: InternalServerRemoteAPI contains experimental APIs that may change or be
+// removed.
+type InternalServerRemoteAPI internalServerAPI
+
+// GetRegisteredFrontendUrl reads the Mission Control task URL that this host registered for
+// a session, or null without a registration.
+//
+// RPC method: remote.getRegisteredFrontendUrl.
+//
+// Parameters: Reads the task link this host registered for a session it does not own.
+//
+// Returns: The runtime-registered task link for this session. The URL is null when no
+// Mission Control attachment exists.
+// Internal: GetRegisteredFrontendUrl is part of the SDK's internal handshake/plumbing;
+// external callers should not use it.
+func (a *InternalServerRemoteAPI) GetRegisteredFrontendUrl(ctx context.Context, params *RemoteGetRegisteredFrontendURLRequest) (*RemoteGetFrontendURLResult, error) {
+	return requestRPCResult[RemoteGetFrontendURLResult](ctx, a.client, "remote.getRegisteredFrontendUrl", params)
 }
 
 // Experimental: InternalServerRemoteHostsAPI contains experimental APIs that may change or
@@ -68670,15 +65822,7 @@ type InternalServerRemoteHostsAPI internalServerAPI
 // Internal: AuthenticateResources is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerRemoteHostsAPI) AuthenticateResources(ctx context.Context, params *RemoteHostAuthenticateResourcesRequest) (*RemoteHostsAuthenticateResourcesResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.authenticateResources", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsAuthenticateResourcesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsAuthenticateResourcesResult](ctx, a.client, "remoteHosts.authenticateResources", params)
 }
 
 // Command executes a closed native relay operation through an outgoing engine owned by this
@@ -68693,15 +65837,7 @@ func (a *InternalServerRemoteHostsAPI) AuthenticateResources(ctx context.Context
 // Internal: Command is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRemoteHostsAPI) Command(ctx context.Context, params *RemoteHostCommandRequest) (*RemoteHostsCommandResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.command", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsCommandResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsCommandResult](ctx, a.client, "remoteHosts.command", params)
 }
 
 // Connects an owned outgoing AHP engine using its original transport and renewable account
@@ -68715,15 +65851,7 @@ func (a *InternalServerRemoteHostsAPI) Command(ctx context.Context, params *Remo
 // Internal: Connect is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRemoteHostsAPI) Connect(ctx context.Context, params *RemoteHostRequest) (*RemoteHostsConnectResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.connect", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsConnectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsConnectResult](ctx, a.client, "remoteHosts.connect", params)
 }
 
 // Create allocates an inert outgoing AHP connection owned by this SDK connection. Direct
@@ -68737,15 +65865,7 @@ func (a *InternalServerRemoteHostsAPI) Connect(ctx context.Context, params *Remo
 // Internal: Create is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRemoteHostsAPI) Create(ctx context.Context, params *RemoteHostCreateRequest) (*RemoteHostsCreateResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.create", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsCreateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsCreateResult](ctx, a.client, "remoteHosts.create", params)
 }
 
 // CreateSession creates a remote session, including native project provisioning when
@@ -68759,15 +65879,7 @@ func (a *InternalServerRemoteHostsAPI) Create(ctx context.Context, params *Remot
 // Internal: CreateSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerRemoteHostsAPI) CreateSession(ctx context.Context, params *RemoteHostCreateSessionRequest) (*RemoteHostsCreateSessionResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.createSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsCreateSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsCreateSessionResult](ctx, a.client, "remoteHosts.createSession", params)
 }
 
 // DeleteSession deletes a session through its existing outgoing host engine without
@@ -68781,15 +65893,7 @@ func (a *InternalServerRemoteHostsAPI) CreateSession(ctx context.Context, params
 // Internal: DeleteSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerRemoteHostsAPI) DeleteSession(ctx context.Context, params *RemoteHostSessionRequest) (*RemoteHostsDeleteSessionResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.deleteSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsDeleteSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsDeleteSessionResult](ctx, a.client, "remoteHosts.deleteSession", params)
 }
 
 // Dispose cancels pending allocation and disposes an outgoing connection. Safe before
@@ -68803,15 +65907,7 @@ func (a *InternalServerRemoteHostsAPI) DeleteSession(ctx context.Context, params
 // Internal: Dispose is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRemoteHostsAPI) Dispose(ctx context.Context, params *RemoteHostRequest) (*RemoteHostsDisposeResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.dispose", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsDisposeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsDisposeResult](ctx, a.client, "remoteHosts.dispose", params)
 }
 
 // GetState reads the existing outgoing engine snapshot without network access.
@@ -68824,15 +65920,7 @@ func (a *InternalServerRemoteHostsAPI) Dispose(ctx context.Context, params *Remo
 // Internal: GetState is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRemoteHostsAPI) GetState(ctx context.Context, params *RemoteHostRequest) (*RemoteHostsGetStateResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.getState", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsGetStateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsGetStateResult](ctx, a.client, "remoteHosts.getState", params)
 }
 
 // ListSessions refreshes the owned remote host's session inventory without attaching to its
@@ -68846,15 +65934,7 @@ func (a *InternalServerRemoteHostsAPI) GetState(ctx context.Context, params *Rem
 // Internal: ListSessions is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRemoteHostsAPI) ListSessions(ctx context.Context, params *RemoteHostRequest) (*RemoteHostsListSessionsResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.listSessions", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsListSessionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsListSessionsResult](ctx, a.client, "remoteHosts.listSessions", params)
 }
 
 // Reconnects the same outgoing AHP engine and restores its admitted subscriptions without
@@ -68868,15 +65948,7 @@ func (a *InternalServerRemoteHostsAPI) ListSessions(ctx context.Context, params 
 // Internal: Reconnect is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRemoteHostsAPI) Reconnect(ctx context.Context, params *RemoteHostRequest) (*RemoteHostsReconnectResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.reconnect", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsReconnectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsReconnectResult](ctx, a.client, "remoteHosts.reconnect", params)
 }
 
 // SubscribeSession retains a native refcounted remote session subscription and delivers
@@ -68890,15 +65962,7 @@ func (a *InternalServerRemoteHostsAPI) Reconnect(ctx context.Context, params *Re
 // Internal: SubscribeSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerRemoteHostsAPI) SubscribeSession(ctx context.Context, params *RemoteHostSessionRequest) (*RemoteHostsSubscribeSessionResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.subscribeSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsSubscribeSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsSubscribeSessionResult](ctx, a.client, "remoteHosts.subscribeSession", params)
 }
 
 // UnsubscribeSession releases one native remote session subscription without deleting or
@@ -68912,15 +65976,7 @@ func (a *InternalServerRemoteHostsAPI) SubscribeSession(ctx context.Context, par
 // Internal: UnsubscribeSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerRemoteHostsAPI) UnsubscribeSession(ctx context.Context, params *RemoteHostSessionRequest) (*RemoteHostsUnsubscribeSessionResult, error) {
-	raw, err := a.client.Request(ctx, "remoteHosts.unsubscribeSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteHostsUnsubscribeSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteHostsUnsubscribeSessionResult](ctx, a.client, "remoteHosts.unsubscribeSession", params)
 }
 
 // Experimental: InternalServerRepoAPI contains experimental APIs that may change or be
@@ -68945,15 +66001,7 @@ type InternalServerRepoSettingsAPI internalServerAPI
 // Internal: Edit is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerRepoSettingsAPI) Edit(ctx context.Context, params *RepoSettingsEditRequest) (*SettingsEditResult, error) {
-	raw, err := a.client.Request(ctx, "repo.settings.edit", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SettingsEditResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SettingsEditResult](ctx, a.client, "repo.settings.edit", params)
 }
 
 // ReadRaw reads one repository settings file without settings normalization or layering.
@@ -68969,15 +66017,7 @@ func (a *InternalServerRepoSettingsAPI) Edit(ctx context.Context, params *RepoSe
 // Internal: ReadRaw is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRepoSettingsAPI) ReadRaw(ctx context.Context, params *RepoSettingsReadRawRequest) (*RepoSettingsReadRawResult, error) {
-	raw, err := a.client.Request(ctx, "repo.settings.readRaw", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RepoSettingsReadRawResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RepoSettingsReadRawResult](ctx, a.client, "repo.settings.readRaw", params)
 }
 
 // WriteAll replaces the repository-overridable settings in one locked write. Allowed keys
@@ -68991,15 +66031,7 @@ func (a *InternalServerRepoSettingsAPI) ReadRaw(ctx context.Context, params *Rep
 // Internal: WriteAll is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRepoSettingsAPI) WriteAll(ctx context.Context, params *RepoSettingsWriteAllRequest) (*RepoSettingsWriteAllResult, error) {
-	raw, err := a.client.Request(ctx, "repo.settings.writeAll", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RepoSettingsWriteAllResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RepoSettingsWriteAllResult](ctx, a.client, "repo.settings.writeAll", params)
 }
 
 // WriteKey writes or removes one allowed top-level repository setting through the existing
@@ -69013,15 +66045,7 @@ func (a *InternalServerRepoSettingsAPI) WriteAll(ctx context.Context, params *Re
 // Internal: WriteKey is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRepoSettingsAPI) WriteKey(ctx context.Context, params *RepoSettingsWriteKeyRequest) (*RepoSettingsWriteKeyResult, error) {
-	raw, err := a.client.Request(ctx, "repo.settings.writeKey", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RepoSettingsWriteKeyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RepoSettingsWriteKeyResult](ctx, a.client, "repo.settings.writeKey", params)
 }
 
 // Experimental: Settings returns experimental APIs that may change or be removed.
@@ -69042,15 +66066,7 @@ type InternalServerRuntimeAPI internalServerAPI
 // Internal: OpenBrowser is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRuntimeAPI) OpenBrowser(ctx context.Context, params *RuntimeOpenBrowserRequest) (*RuntimeOpenBrowserResult, error) {
-	raw, err := a.client.Request(ctx, "runtime.openBrowser", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RuntimeOpenBrowserResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RuntimeOpenBrowserResult](ctx, a.client, "runtime.openBrowser", params)
 }
 
 // OpenPlatformBrowser opens an authorization URL with the platform browser or
@@ -69062,15 +66078,7 @@ func (a *InternalServerRuntimeAPI) OpenBrowser(ctx context.Context, params *Runt
 // Internal: OpenPlatformBrowser is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerRuntimeAPI) OpenPlatformBrowser(ctx context.Context, params *RuntimeOpenBrowserRequest) (*RuntimeOpenPlatformBrowserResult, error) {
-	raw, err := a.client.Request(ctx, "runtime.openPlatformBrowser", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RuntimeOpenPlatformBrowserResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RuntimeOpenPlatformBrowserResult](ctx, a.client, "runtime.openPlatformBrowser", params)
 }
 
 // Experimental: InternalServerSandboxAPI contains experimental APIs that may change or be
@@ -69094,15 +66102,7 @@ type InternalServerSandboxAPI internalServerAPI
 // Internal: CheckEnforcementCommand is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSandboxAPI) CheckEnforcementCommand(ctx context.Context, params *SandboxEnforcementCommandAllowedParams) (*SandboxCheckEnforcementCommandResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.checkEnforcementCommand", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxCheckEnforcementCommandResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxCheckEnforcementCommandResult](ctx, a.client, "sandbox.checkEnforcementCommand", params)
 }
 
 // CheckPlatformSupport reports whether this machine can run an OS-level command sandbox at
@@ -69119,15 +66119,7 @@ func (a *InternalServerSandboxAPI) CheckEnforcementCommand(ctx context.Context, 
 // Internal: CheckPlatformSupport is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) CheckPlatformSupport(ctx context.Context) (*SandboxCheckPlatformSupportResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.checkPlatformSupport", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxCheckPlatformSupportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxCheckPlatformSupportResult](ctx, a.client, "sandbox.checkPlatformSupport", nil)
 }
 
 // CheckWindowsHostLoopbackSupport reports whether this Windows host's BaseContainer
@@ -69144,15 +66136,7 @@ func (a *InternalServerSandboxAPI) CheckPlatformSupport(ctx context.Context) (*S
 // Internal: CheckWindowsHostLoopbackSupport is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerSandboxAPI) CheckWindowsHostLoopbackSupport(ctx context.Context) (*SandboxCheckWindowsHostLoopbackSupportResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.checkWindowsHostLoopbackSupport", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxCheckWindowsHostLoopbackSupportResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxCheckWindowsHostLoopbackSupportResult](ctx, a.client, "sandbox.checkWindowsHostLoopbackSupport", nil)
 }
 
 // ConfigsEqual compares sandbox configurations under runtime identity rules, ignoring
@@ -69171,15 +66155,7 @@ func (a *InternalServerSandboxAPI) ConfigsEqual(ctx context.Context, params *San
 	if params == nil {
 		params = &SandboxConfigsEqualParams{}
 	}
-	raw, err := a.client.Request(ctx, "sandbox.configsEqual", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxConfigsEqualResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxConfigsEqualResult](ctx, a.client, "sandbox.configsEqual", params)
 }
 
 // ConsumeOnboarding atomically consumes the first-enable sandbox onboarding marker in the
@@ -69197,15 +66173,7 @@ func (a *InternalServerSandboxAPI) ConfigsEqual(ctx context.Context, params *San
 // Internal: ConsumeOnboarding is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) ConsumeOnboarding(ctx context.Context, params *UserSettingsHostContext) (*SandboxConsumeOnboardingResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.consumeOnboarding", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxConsumeOnboardingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxConsumeOnboardingResult](ctx, a.client, "sandbox.consumeOnboarding", params)
 }
 
 // FilterPickerCandidates checks a batch of `@`-file picker suggestions against a policy
@@ -69224,15 +66192,7 @@ func (a *InternalServerSandboxAPI) ConsumeOnboarding(ctx context.Context, params
 // Internal: FilterPickerCandidates is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSandboxAPI) FilterPickerCandidates(ctx context.Context, params *SandboxFilterPickerCandidatesParams) (*SandboxFilterPickerCandidatesResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.filterPickerCandidates", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxFilterPickerCandidatesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxFilterPickerCandidatesResult](ctx, a.client, "sandbox.filterPickerCandidates", params)
 }
 
 // GetDocsUrl returns the documentation URL a host should point a user at when it declines
@@ -69246,15 +66206,7 @@ func (a *InternalServerSandboxAPI) FilterPickerCandidates(ctx context.Context, p
 // Internal: GetDocsUrl is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSandboxAPI) GetDocsUrl(ctx context.Context) (*SandboxDocsURLResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getDocsUrl", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxDocsURLResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxDocsURLResult](ctx, a.client, "sandbox.getDocsUrl", nil)
 }
 
 // GetLearningModeStart probes how shell commands start under the managed learning policy
@@ -69269,15 +66221,7 @@ func (a *InternalServerSandboxAPI) GetDocsUrl(ctx context.Context) (*SandboxDocs
 // Internal: GetLearningModeStart is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) GetLearningModeStart(ctx context.Context, params *SandboxLearningModeStartParams) (*SandboxGetLearningModeStartResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getLearningModeStart", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxGetLearningModeStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxGetLearningModeStartResult](ctx, a.client, "sandbox.getLearningModeStart", params)
 }
 
 // GetPathGrantWarning the warning to show before a user adds a sandbox path grant, when the
@@ -69298,15 +66242,7 @@ func (a *InternalServerSandboxAPI) GetLearningModeStart(ctx context.Context, par
 // Internal: GetPathGrantWarning is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) GetPathGrantWarning(ctx context.Context, params *SandboxPathGrantWarningParams) (*SandboxPathGrantWarningResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getPathGrantWarning", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxPathGrantWarningResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxPathGrantWarningResult](ctx, a.client, "sandbox.getPathGrantWarning", params)
 }
 
 // GetPolicyPresentation returns sandbox opt-out capability and managed-policy notices from
@@ -69321,15 +66257,7 @@ func (a *InternalServerSandboxAPI) GetPathGrantWarning(ctx context.Context, para
 // Internal: GetPolicyPresentation is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSandboxAPI) GetPolicyPresentation(ctx context.Context, params *SandboxPolicyPresentationParams) (*SandboxGetPolicyPresentationResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getPolicyPresentation", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxGetPolicyPresentationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxGetPolicyPresentationResult](ctx, a.client, "sandbox.getPolicyPresentation", params)
 }
 
 // GetTemporaryDirectory returns the runtime's writable temporary directory for local hosts
@@ -69344,15 +66272,7 @@ func (a *InternalServerSandboxAPI) GetPolicyPresentation(ctx context.Context, pa
 // Internal: GetTemporaryDirectory is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSandboxAPI) GetTemporaryDirectory(ctx context.Context) (*SandboxGetTemporaryDirectoryResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getTemporaryDirectory", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxGetTemporaryDirectoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxGetTemporaryDirectoryResult](ctx, a.client, "sandbox.getTemporaryDirectory", nil)
 }
 
 // GetUnsupportedMessage the explanation a host shows when it refuses an explicit request to
@@ -69368,15 +66288,7 @@ func (a *InternalServerSandboxAPI) GetTemporaryDirectory(ctx context.Context) (*
 // Internal: GetUnsupportedMessage is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSandboxAPI) GetUnsupportedMessage(ctx context.Context) (*SandboxGetUnsupportedMessageResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getUnsupportedMessage", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxGetUnsupportedMessageResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxGetUnsupportedMessageResult](ctx, a.client, "sandbox.getUnsupportedMessage", nil)
 }
 
 // GetUnsupportedSettingDisabledNotice the notice a host shows when a stored `sandbox`
@@ -69392,15 +66304,7 @@ func (a *InternalServerSandboxAPI) GetUnsupportedMessage(ctx context.Context) (*
 // Internal: GetUnsupportedSettingDisabledNotice is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerSandboxAPI) GetUnsupportedSettingDisabledNotice(ctx context.Context) (*SandboxGetUnsupportedSettingDisabledNoticeResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.getUnsupportedSettingDisabledNotice", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxGetUnsupportedSettingDisabledNoticeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxGetUnsupportedSettingDisabledNoticeResult](ctx, a.client, "sandbox.getUnsupportedSettingDisabledNotice", nil)
 }
 
 // GetUnsupportedStartupNotice the warning a host prints at startup when a session asked for
@@ -69425,15 +66329,7 @@ func (a *InternalServerSandboxAPI) GetUnsupportedStartupNotice(ctx context.Conte
 	if params == nil {
 		params = &SandboxUnsupportedStartupNoticeParams{}
 	}
-	raw, err := a.client.Request(ctx, "sandbox.getUnsupportedStartupNotice", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxUnsupportedStartupNoticeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxUnsupportedStartupNoticeResult](ctx, a.client, "sandbox.getUnsupportedStartupNotice", params)
 }
 
 // NormalizeInput normalizes a sandbox credential host pattern or proxy URL with the runtime
@@ -69448,15 +66344,7 @@ func (a *InternalServerSandboxAPI) GetUnsupportedStartupNotice(ctx context.Conte
 // Internal: NormalizeInput is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) NormalizeInput(ctx context.Context, params *SandboxNormalizeInputParams) (*SandboxNormalizeInputResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.normalizeInput", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxNormalizeInputResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxNormalizeInputResult](ctx, a.client, "sandbox.normalizeInput", params)
 }
 
 // PreparePickerPolicy builds the effective filesystem policy one `@`-file picker checks its
@@ -69475,15 +66363,7 @@ func (a *InternalServerSandboxAPI) NormalizeInput(ctx context.Context, params *S
 // Internal: PreparePickerPolicy is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) PreparePickerPolicy(ctx context.Context, params *SandboxPreparePickerPolicyParams) (*SandboxPreparePickerPolicyResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.preparePickerPolicy", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxPreparePickerPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxPreparePickerPolicyResult](ctx, a.client, "sandbox.preparePickerPolicy", params)
 }
 
 // ResolveFlooredConfig raises a user's sandbox settings to an administrator's managed
@@ -69507,15 +66387,7 @@ func (a *InternalServerSandboxAPI) ResolveFlooredConfig(ctx context.Context, par
 	if params == nil {
 		params = &SandboxResolveFlooredConfigParams{}
 	}
-	raw, err := a.client.Request(ctx, "sandbox.resolveFlooredConfig", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxResolveFlooredConfigResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxResolveFlooredConfigResult](ctx, a.client, "sandbox.resolveFlooredConfig", params)
 }
 
 // ResolveForOptional the sandbox a single named feature actually launches under, which is
@@ -69535,15 +66407,7 @@ func (a *InternalServerSandboxAPI) ResolveFlooredConfig(ctx context.Context, par
 // Internal: ResolveForOptional is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) ResolveForOptional(ctx context.Context, params *SandboxEffectiveForOptionalParams) (*SandboxEffectiveForOptionalResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.resolveForOptional", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxEffectiveForOptionalResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxEffectiveForOptionalResult](ctx, a.client, "sandbox.resolveForOptional", params)
 }
 
 // Experimental: InternalServerSandboxProxySecretAPI contains experimental APIs that may
@@ -69559,15 +66423,7 @@ type InternalServerSandboxProxySecretAPI internalServerAPI
 // Internal: Delete is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSandboxProxySecretAPI) Delete(ctx context.Context) (*SandboxProxySecretDeleteResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxySecret.delete", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxySecretDeleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxySecretDeleteResult](ctx, a.client, "sandbox.proxySecret.delete", nil)
 }
 
 // Get reads the stored sandbox proxy password from the credential store
@@ -69582,15 +66438,7 @@ func (a *InternalServerSandboxProxySecretAPI) Delete(ctx context.Context) (*Sand
 // Internal: Get is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerSandboxProxySecretAPI) Get(ctx context.Context) (*SandboxProxySecretGetResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxySecret.get", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxySecretGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxySecretGetResult](ctx, a.client, "sandbox.proxySecret.get", nil)
 }
 
 // GetLocation reports where this runtime keeps the sandbox proxy password: the credential
@@ -69607,15 +66455,7 @@ func (a *InternalServerSandboxProxySecretAPI) Get(ctx context.Context) (*Sandbox
 // Internal: GetLocation is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSandboxProxySecretAPI) GetLocation(ctx context.Context) (*SandboxProxySecretLocation, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxySecret.getLocation", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxySecretLocation
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxySecretLocation](ctx, a.client, "sandbox.proxySecret.getLocation", nil)
 }
 
 // Save stores the sandbox proxy password in the credential store
@@ -69631,15 +66471,7 @@ func (a *InternalServerSandboxProxySecretAPI) GetLocation(ctx context.Context) (
 // Internal: Save is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerSandboxProxySecretAPI) Save(ctx context.Context, params *SandboxProxySecretSaveRequest) (*SandboxProxySecretSaveResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.proxySecret.save", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxProxySecretSaveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxProxySecretSaveResult](ctx, a.client, "sandbox.proxySecret.save", params)
 }
 
 // Experimental: ProxySecret returns experimental APIs that may change or be removed.
@@ -69664,15 +66496,7 @@ type InternalServerSandboxSettingsAPI internalServerAPI
 // Internal: ApplyDefaults is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxSettingsAPI) ApplyDefaults(ctx context.Context, params *SandboxApplyDefaultsRequest) (*SandboxSettingsApplyDefaultsResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.settings.applyDefaults", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxSettingsApplyDefaultsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxSettingsApplyDefaultsResult](ctx, a.client, "sandbox.settings.applyDefaults", params)
 }
 
 // GetPath resolves the settings file for an explicit host context. Editors can capture
@@ -69689,15 +66513,7 @@ func (a *InternalServerSandboxSettingsAPI) ApplyDefaults(ctx context.Context, pa
 // Internal: GetPath is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSandboxSettingsAPI) GetPath(ctx context.Context, params *UserSettingsHostContext) (*SandboxSettingsGetPathResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.settings.getPath", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxSettingsGetPathResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxSettingsGetPathResult](ctx, a.client, "sandbox.settings.getPath", params)
 }
 
 // Load reads sandbox settings from the supplied host context and applies runtime defaults.
@@ -69712,15 +66528,7 @@ func (a *InternalServerSandboxSettingsAPI) GetPath(ctx context.Context, params *
 // Internal: Load is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerSandboxSettingsAPI) Load(ctx context.Context, params *SandboxSettingsLoadRequest) (*SandboxSettingsLoadResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.settings.load", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxSettingsLoadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxSettingsLoadResult](ctx, a.client, "sandbox.settings.load", params)
 }
 
 // PersistPathGrant saves an accepted sandbox path grant for future sessions. Grants remain
@@ -69733,15 +66541,7 @@ func (a *InternalServerSandboxSettingsAPI) Load(ctx context.Context, params *San
 // Internal: PersistPathGrant is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxSettingsAPI) PersistPathGrant(ctx context.Context, params *SandboxSettingsPersistPathGrantRequest) (*SandboxSettingsPersistPathGrantResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.settings.persistPathGrant", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxSettingsPersistPathGrantResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxSettingsPersistPathGrantResult](ctx, a.client, "sandbox.settings.persistPathGrant", params)
 }
 
 // Update merges and persists a sandbox settings patch under the runtime settings
@@ -69754,15 +66554,7 @@ func (a *InternalServerSandboxSettingsAPI) PersistPathGrant(ctx context.Context,
 // Internal: Update is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSandboxSettingsAPI) Update(ctx context.Context, params *SandboxSettingsUpdateRequest) (*SandboxSettingsUpdateResult, error) {
-	raw, err := a.client.Request(ctx, "sandbox.settings.update", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxSettingsUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxSettingsUpdateResult](ctx, a.client, "sandbox.settings.update", params)
 }
 
 // Experimental: Settings returns experimental APIs that may change or be removed.
@@ -69786,15 +66578,7 @@ type InternalServerSecretsAPI internalServerAPI
 // Internal: FilterForHost is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSecretsAPI) FilterForHost(ctx context.Context, params *SecretsFilterRequest) (*SecretsFilterResult, error) {
-	raw, err := a.client.Request(ctx, "secrets.filterForHost", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SecretsFilterResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SecretsFilterResult](ctx, a.client, "secrets.filterForHost", params)
 }
 
 // Experimental: InternalServerSessionsAPI contains experimental APIs that may change or be
@@ -69816,15 +66600,7 @@ func (a *InternalServerSessionsAPI) ConfigureSessionExtensions(ctx context.Conte
 	if params == nil {
 		params = &ConfigureSessionExtensionsParams{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.configureSessionExtensions", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsConfigureSessionExtensionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsConfigureSessionExtensionsResult](ctx, a.client, "sessions.configureSessionExtensions", params)
 }
 
 // CreateWorkspace creates the workspace record for a session that has not been opened yet.
@@ -69843,15 +66619,7 @@ func (a *InternalServerSessionsAPI) ConfigureSessionExtensions(ctx context.Conte
 // Internal: CreateWorkspace is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsAPI) CreateWorkspace(ctx context.Context, params *SessionsCreateWorkspaceRequest) (*SessionsCreateWorkspaceResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.createWorkspace", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsCreateWorkspaceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsCreateWorkspaceResult](ctx, a.client, "sessions.createWorkspace", params)
 }
 
 // Deletes one local session from disk after running the same lifecycle hooks as the session
@@ -69867,15 +66635,7 @@ func (a *InternalServerSessionsAPI) Delete(ctx context.Context, params *Sessions
 	if params == nil {
 		params = &SessionsDeleteRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.delete", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsDeleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsDeleteResult](ctx, a.client, "sessions.delete", params)
 }
 
 // GetBoardEntryCount gets the dynamic-context board entry count associated with a session,
@@ -69897,15 +66657,7 @@ func (a *InternalServerSessionsAPI) GetBoardEntryCount(ctx context.Context, para
 	if params == nil {
 		params = &SessionsGetBoardEntryCountRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.getBoardEntryCount", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsGetBoardEntryCountResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsGetBoardEntryCountResult](ctx, a.client, "sessions.getBoardEntryCount", params)
 }
 
 // GetEventFilePath computes the absolute path to a session's persisted events.jsonl file.
@@ -69926,15 +66678,7 @@ func (a *InternalServerSessionsAPI) GetEventFilePath(ctx context.Context, params
 	if params == nil {
 		params = &SessionsGetEventFilePathRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.getEventFilePath", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsGetEventFilePathResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsGetEventFilePathResult](ctx, a.client, "sessions.getEventFilePath", params)
 }
 
 // GetMetadata reads lightweight persisted metadata for one local session without opening it.
@@ -69951,15 +66695,7 @@ func (a *InternalServerSessionsAPI) GetMetadata(ctx context.Context, params *Ses
 	if params == nil {
 		params = &SessionsGetMetadataRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.getMetadata", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsGetMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsGetMetadataResult](ctx, a.client, "sessions.getMetadata", params)
 }
 
 // GetPersistedRemoteSteerable returns a session's persisted remote-steerable flag, if any
@@ -69981,15 +66717,7 @@ func (a *InternalServerSessionsAPI) GetPersistedRemoteSteerable(ctx context.Cont
 	if params == nil {
 		params = &SessionsGetPersistedRemoteSteerableRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.getPersistedRemoteSteerable", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsGetPersistedRemoteSteerableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsGetPersistedRemoteSteerableResult](ctx, a.client, "sessions.getPersistedRemoteSteerable", params)
 }
 
 // ImportSemantic validates semantic session JSONL and imports canonical events into a fresh
@@ -70003,15 +66731,7 @@ func (a *InternalServerSessionsAPI) GetPersistedRemoteSteerable(ctx context.Cont
 // Internal: ImportSemantic is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsAPI) ImportSemantic(ctx context.Context, params *SessionsImportSemanticRequest) (*SessionsImportSemanticResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.importSemantic", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsImportSemanticResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsImportSemanticResult](ctx, a.client, "sessions.importSemantic", params)
 }
 
 // ImportSemanticWithOptions validates semantic session JSONL and imports canonical events
@@ -70026,15 +66746,7 @@ func (a *InternalServerSessionsAPI) ImportSemantic(ctx context.Context, params *
 // Internal: ImportSemanticWithOptions is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSessionsAPI) ImportSemanticWithOptions(ctx context.Context, params *SessionsImportSemanticOptions) (*SessionsImportSemanticResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.importSemantic", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsImportSemanticResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsImportSemanticResult](ctx, a.client, "sessions.importSemantic", params)
 }
 
 // ListActive lists canonical live session identities owned by this engine. Includes SDK and
@@ -70052,15 +66764,7 @@ func (a *InternalServerSessionsAPI) ListActive(ctx context.Context, params *Sess
 	if params == nil {
 		params = &SessionsListActiveRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.listActive", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsListActiveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsListActiveResult](ctx, a.client, "sessions.listActive", params)
 }
 
 // ListLocal lists persisted local sessions with optional exact working-directory,
@@ -70079,15 +66783,7 @@ func (a *InternalServerSessionsAPI) ListLocal(ctx context.Context, params *Sessi
 	if params == nil {
 		params = &SessionsListLocalRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.listLocal", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionList](ctx, a.client, "sessions.listLocal", params)
 }
 
 // ListNonEmptySessionIds lists recent local session IDs that contain user-visible history,
@@ -70105,15 +66801,7 @@ func (a *InternalServerSessionsAPI) ListNonEmptySessionIds(ctx context.Context, 
 	if params == nil {
 		params = &SessionsListNonEmptySessionIDsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.listNonEmptySessionIds", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsListNonEmptySessionIDsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsListNonEmptySessionIDsResult](ctx, a.client, "sessions.listNonEmptySessionIds", params)
 }
 
 // ListRemotePage lists one step of the signed-in user's Mission Control tasks, including
@@ -70133,15 +66821,7 @@ func (a *InternalServerSessionsAPI) ListNonEmptySessionIds(ctx context.Context, 
 // Internal: ListRemotePage is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsAPI) ListRemotePage(ctx context.Context, params *SessionsListRemotePageRequest) (*SessionsListRemotePageResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.listRemotePage", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsListRemotePageResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsListRemotePageResult](ctx, a.client, "sessions.listRemotePage", params)
 }
 
 // LoadWorkspace reads a session's workspace record straight from disk, without opening the
@@ -70159,15 +66839,7 @@ func (a *InternalServerSessionsAPI) ListRemotePage(ctx context.Context, params *
 // Internal: LoadWorkspace is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsAPI) LoadWorkspace(ctx context.Context, params *SessionsLoadWorkspaceRequest) (*SessionsLoadWorkspaceResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.loadWorkspace", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsLoadWorkspaceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsLoadWorkspaceResult](ctx, a.client, "sessions.loadWorkspace", params)
 }
 
 // PrepareProcessExit applies process-exit flush limits to every current session before a
@@ -70178,15 +66850,7 @@ func (a *InternalServerSessionsAPI) LoadWorkspace(ctx context.Context, params *S
 // Internal: PrepareProcessExit is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsAPI) PrepareProcessExit(ctx context.Context) (*SessionsPrepareProcessExitResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.prepareProcessExit", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsPrepareProcessExitResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsPrepareProcessExitResult](ctx, a.client, "sessions.prepareProcessExit", nil)
 }
 
 // ReserveNew atomically claims the in-use lock for an unused local session ID before the
@@ -70205,15 +66869,7 @@ func (a *InternalServerSessionsAPI) ReserveNew(ctx context.Context, params *Sess
 	if params == nil {
 		params = &SessionsReserveNewRequest{}
 	}
-	raw, err := a.client.Request(ctx, "sessions.reserveNew", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsReserveNewResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsReserveNewResult](ctx, a.client, "sessions.reserveNew", params)
 }
 
 // ResolvePersistedPrefix resolves a UUID prefix across resident and persisted sessions,
@@ -70227,15 +66883,7 @@ func (a *InternalServerSessionsAPI) ReserveNew(ctx context.Context, params *Sess
 // Internal: ResolvePersistedPrefix is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSessionsAPI) ResolvePersistedPrefix(ctx context.Context, params *SessionsFindByPrefixRequest) (*SessionsFindByPrefixResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.resolvePersistedPrefix", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsFindByPrefixResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsFindByPrefixResult](ctx, a.client, "sessions.resolvePersistedPrefix", params)
 }
 
 // UpdateWorkspaceFields merges fields into a session's workspace record on disk, creating
@@ -70255,15 +66903,7 @@ func (a *InternalServerSessionsAPI) ResolvePersistedPrefix(ctx context.Context, 
 // Internal: UpdateWorkspaceFields is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSessionsAPI) UpdateWorkspaceFields(ctx context.Context, params *SessionsUpdateWorkspaceFieldsRequest) (*SessionsUpdateWorkspaceFieldsResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.updateWorkspaceFields", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsUpdateWorkspaceFieldsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsUpdateWorkspaceFieldsResult](ctx, a.client, "sessions.updateWorkspaceFields", params)
 }
 
 // ValidateName validates an explicit session name with the canonical session naming rules
@@ -70277,15 +66917,7 @@ func (a *InternalServerSessionsAPI) UpdateWorkspaceFields(ctx context.Context, p
 // Internal: ValidateName is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsAPI) ValidateName(ctx context.Context, params *SessionsValidateNameRequest) (*SessionsValidateNameResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.validateName", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsValidateNameResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsValidateNameResult](ctx, a.client, "sessions.validateName", params)
 }
 
 // Experimental: InternalServerSessionsForgeProposalsAPI contains experimental APIs that may
@@ -70304,15 +66936,7 @@ type InternalServerSessionsForgeProposalsAPI internalServerAPI
 // Internal: Begin is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerSessionsForgeProposalsAPI) Begin(ctx context.Context, params *ForgeProposalBeginRequest) (*SessionsForgeProposalsBeginResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.forgeProposals.begin", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForgeProposalsBeginResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForgeProposalsBeginResult](ctx, a.client, "sessions.forgeProposals.begin", params)
 }
 
 // BinaryBefore reads a Forge proposal's exact binary before-generation capture from the
@@ -70327,15 +66951,7 @@ func (a *InternalServerSessionsForgeProposalsAPI) Begin(ctx context.Context, par
 // Internal: BinaryBefore is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsForgeProposalsAPI) BinaryBefore(ctx context.Context, params *ForgeProposalBinaryBeforeRequest) (*SessionsForgeProposalsBinaryBeforeResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.forgeProposals.binaryBefore", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForgeProposalsBinaryBeforeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForgeProposalsBinaryBeforeResult](ctx, a.client, "sessions.forgeProposals.binaryBefore", params)
 }
 
 // FailStale marks stale generating proposals failed in the configured canonical store. The
@@ -70349,15 +66965,7 @@ func (a *InternalServerSessionsForgeProposalsAPI) BinaryBefore(ctx context.Conte
 // Internal: FailStale is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsForgeProposalsAPI) FailStale(ctx context.Context, params *ForgeProposalFailStaleRequest) (*SessionsForgeProposalsFailStaleResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.forgeProposals.failStale", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForgeProposalsFailStaleResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForgeProposalsFailStaleResult](ctx, a.client, "sessions.forgeProposals.failStale", params)
 }
 
 // Lists Forge proposals in one repository and branch scope from the configured canonical
@@ -70371,15 +66979,7 @@ func (a *InternalServerSessionsForgeProposalsAPI) FailStale(ctx context.Context,
 // Internal: List is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerSessionsForgeProposalsAPI) List(ctx context.Context, params *ForgeProposalListRequest) (*SessionsForgeProposalsListResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.forgeProposals.list", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForgeProposalsListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForgeProposalsListResult](ctx, a.client, "sessions.forgeProposals.list", params)
 }
 
 // Reconciles a generated artifact with canonical Forge proposals. Reuses a ready or
@@ -70397,15 +66997,7 @@ func (a *InternalServerSessionsForgeProposalsAPI) List(ctx context.Context, para
 // Internal: Reconcile is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsForgeProposalsAPI) Reconcile(ctx context.Context, params *ForgeProposalReconcileRequest) (*SessionsForgeProposalsReconcileResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.forgeProposals.reconcile", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForgeProposalsReconcileResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForgeProposalsReconcileResult](ctx, a.client, "sessions.forgeProposals.reconcile", params)
 }
 
 // Transition moves a Forge proposal to another status in the configured canonical store
@@ -70420,15 +67012,7 @@ func (a *InternalServerSessionsForgeProposalsAPI) Reconcile(ctx context.Context,
 // Internal: Transition is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsForgeProposalsAPI) Transition(ctx context.Context, params *ForgeProposalTransitionRequest) (*SessionsForgeProposalsTransitionResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.forgeProposals.transition", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForgeProposalsTransitionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForgeProposalsTransitionResult](ctx, a.client, "sessions.forgeProposals.transition", params)
 }
 
 // WorkspaceBefore reads a Forge proposal's before-generation capture from the canonical
@@ -70442,15 +67026,7 @@ func (a *InternalServerSessionsForgeProposalsAPI) Transition(ctx context.Context
 // Internal: WorkspaceBefore is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsForgeProposalsAPI) WorkspaceBefore(ctx context.Context, params *ForgeProposalWorkspaceBeforeRequest) (*SessionsForgeProposalsWorkspaceBeforeResult, error) {
-	raw, err := a.client.Request(ctx, "sessions.forgeProposals.workspaceBefore", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionsForgeProposalsWorkspaceBeforeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionsForgeProposalsWorkspaceBeforeResult](ctx, a.client, "sessions.forgeProposals.workspaceBefore", params)
 }
 
 // Experimental: ForgeProposals returns experimental APIs that may change or be removed.
@@ -70475,15 +67051,7 @@ type InternalServerSettingsAPI internalServerAPI
 // Internal: RedactValueForDisplay is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSettingsAPI) RedactValueForDisplay(ctx context.Context, params *SettingsRedactValueForDisplayRequest) (*SettingsRedactValueForDisplayResult, error) {
-	raw, err := a.client.Request(ctx, "settings.redactValueForDisplay", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SettingsRedactValueForDisplayResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SettingsRedactValueForDisplayResult](ctx, a.client, "settings.redactValueForDisplay", params)
 }
 
 // RemoveRawKey removes one key from a settings file addressed by path, leaving every other
@@ -70501,15 +67069,7 @@ func (a *InternalServerSettingsAPI) RedactValueForDisplay(ctx context.Context, p
 // Internal: RemoveRawKey is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSettingsAPI) RemoveRawKey(ctx context.Context, params *SettingsRemoveRawKeyRequest) (*SettingsRemoveRawKeyResult, error) {
-	raw, err := a.client.Request(ctx, "settings.removeRawKey", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SettingsRemoveRawKeyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SettingsRemoveRawKeyResult](ctx, a.client, "settings.removeRawKey", params)
 }
 
 // Experimental: InternalServerSkillsAPI contains experimental APIs that may change or be
@@ -70532,15 +67092,7 @@ type InternalServerSkillsResourcesAPI internalServerAPI
 // Internal: Discover is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSkillsResourcesAPI) Discover(ctx context.Context, params *SkillResourceDiscoverRequest) (*SkillResourceDiscoverResult, error) {
-	raw, err := a.client.Request(ctx, "skills.resources.discover", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillResourceDiscoverResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillResourceDiscoverResult](ctx, a.client, "skills.resources.discover", params)
 }
 
 // Install registers a skill directory or installs a local or HTTPS definition through the
@@ -70554,15 +67106,7 @@ func (a *InternalServerSkillsResourcesAPI) Discover(ctx context.Context, params 
 // Internal: Install is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSkillsResourcesAPI) Install(ctx context.Context, params *SkillResourceInstallRequest) (*SkillResourceInstallResult, error) {
-	raw, err := a.client.Request(ctx, "skills.resources.install", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillResourceInstallResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillResourceInstallResult](ctx, a.client, "skills.resources.install", params)
 }
 
 // Removes a personal or project skill or unregisters a directory with the existing scoped
@@ -70576,15 +67120,7 @@ func (a *InternalServerSkillsResourcesAPI) Install(ctx context.Context, params *
 // Internal: Remove is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSkillsResourcesAPI) Remove(ctx context.Context, params *SkillResourceRemoveRequest) (*SkillResourceRemoveResult, error) {
-	raw, err := a.client.Request(ctx, "skills.resources.remove", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillResourceRemoveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillResourceRemoveResult](ctx, a.client, "skills.resources.remove", params)
 }
 
 // SetEnabled atomically changes one user's skill disable entry under explicit host settings
@@ -70597,15 +67133,7 @@ func (a *InternalServerSkillsResourcesAPI) Remove(ctx context.Context, params *S
 // Internal: SetEnabled is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSkillsResourcesAPI) SetEnabled(ctx context.Context, params *SkillResourceSetEnabledRequest) (*SkillsResourcesSetEnabledResult, error) {
-	raw, err := a.client.Request(ctx, "skills.resources.setEnabled", params)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsResourcesSetEnabledResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsResourcesSetEnabledResult](ctx, a.client, "skills.resources.setEnabled", params)
 }
 
 // Experimental: Resources returns experimental APIs that may change or be removed.
@@ -70633,15 +67161,7 @@ func (a *InternalServerTelemetryAPI) SetHostEditorAttribution(ctx context.Contex
 	if params == nil {
 		params = &HostEditorAttributionRequest{}
 	}
-	raw, err := a.client.Request(ctx, "telemetry.setHostEditorAttribution", params)
-	if err != nil {
-		return nil, err
-	}
-	var result TelemetrySetHostEditorAttributionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TelemetrySetHostEditorAttributionResult](ctx, a.client, "telemetry.setHostEditorAttribution", params)
 }
 
 // Experimental: InternalServerToolsAPI contains experimental APIs that may change or be
@@ -70659,15 +67179,7 @@ type InternalServerToolsLargeOutputAPI internalServerAPI
 // Internal: Cleanup is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerToolsLargeOutputAPI) Cleanup(ctx context.Context) (*ToolsLargeOutputCleanupResult, error) {
-	raw, err := a.client.Request(ctx, "tools.largeOutput.cleanup", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolsLargeOutputCleanupResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolsLargeOutputCleanupResult](ctx, a.client, "tools.largeOutput.cleanup", nil)
 }
 
 // Experimental: LargeOutput returns experimental APIs that may change or be removed.
@@ -70697,15 +67209,7 @@ type InternalServerUserSettingsAPI internalServerAPI
 // Internal: ApplyTopKey is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) ApplyTopKey(ctx context.Context, params *UserSettingsApplyTopKeyRequest) (*UserSettingsApplyTopKeyResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.applyTopKey", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsApplyTopKeyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsApplyTopKeyResult](ctx, a.client, "user.settings.applyTopKey", params)
 }
 
 // BuildRuntime resolves the effective runtime settings for a host that is about to start a
@@ -70727,15 +67231,7 @@ func (a *InternalServerUserSettingsAPI) ApplyTopKey(ctx context.Context, params 
 // Internal: BuildRuntime is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) BuildRuntime(ctx context.Context, params *UserSettingsBuildRuntimeRequest) (*UserSettingsBuildRuntimeResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.buildRuntime", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsBuildRuntimeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsBuildRuntimeResult](ctx, a.client, "user.settings.buildRuntime", params)
 }
 
 // DiagnoseProblems diagnoses a set of already-loaded settings layers, reporting each key
@@ -70760,15 +67256,7 @@ func (a *InternalServerUserSettingsAPI) DiagnoseProblems(ctx context.Context, pa
 	if params == nil {
 		params = &UserSettingsProblemsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.diagnoseProblems", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsProblemsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsProblemsResult](ctx, a.client, "user.settings.diagnoseProblems", params)
 }
 
 // Edit atomically edits one canonical user setting inside its settings-file lock. Reads,
@@ -70806,15 +67294,7 @@ func (a *InternalServerUserSettingsAPI) Edit(ctx context.Context, params *UserSe
 			}
 		}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.edit", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SettingsEditResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SettingsEditResult](ctx, a.client, "user.settings.edit", req)
 }
 
 // GetOrCreateAhpEnvironmentComputeId atomically returns or creates the AHP environment
@@ -70828,15 +67308,7 @@ func (a *InternalServerUserSettingsAPI) Edit(ctx context.Context, params *UserSe
 // Internal: GetOrCreateAhpEnvironmentComputeId is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerUserSettingsAPI) GetOrCreateAhpEnvironmentComputeId(ctx context.Context, params *UserSettingsForContextRequest) (*UserSettingsGetOrCreateAhpEnvironmentComputeIDResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.getOrCreateAhpEnvironmentComputeId", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsGetOrCreateAhpEnvironmentComputeIDResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsGetOrCreateAhpEnvironmentComputeIDResult](ctx, a.client, "user.settings.getOrCreateAhpEnvironmentComputeId", params)
 }
 
 // GetPath reports the on-disk path of the settings document `user.settings.loadWithWarning`
@@ -70850,15 +67322,7 @@ func (a *InternalServerUserSettingsAPI) GetOrCreateAhpEnvironmentComputeId(ctx c
 // Internal: GetPath is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) GetPath(ctx context.Context) (*UserSettingsPathResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.getPath", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsPathResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsPathResult](ctx, a.client, "user.settings.getPath", nil)
 }
 
 // GetPaths resolves the on-disk locations of the settings files this runtime reads, so a
@@ -70880,15 +67344,7 @@ func (a *InternalServerUserSettingsAPI) GetPaths(ctx context.Context, params *Us
 	if params == nil {
 		params = &UserSettingsGetPathsRequest{}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.getPaths", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsGetPathsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsGetPathsResult](ctx, a.client, "user.settings.getPaths", params)
 }
 
 // GetUnknownKeysWarning reports the top-level keys in the user settings document that the
@@ -70911,15 +67367,7 @@ func (a *InternalServerUserSettingsAPI) GetPaths(ctx context.Context, params *Us
 // Internal: GetUnknownKeysWarning is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerUserSettingsAPI) GetUnknownKeysWarning(ctx context.Context, params *UserSettingsUnknownKeysWarningRequest) (*UserSettingsUnknownKeysWarningResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.getUnknownKeysWarning", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsUnknownKeysWarningResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsUnknownKeysWarningResult](ctx, a.client, "user.settings.getUnknownKeysWarning", params)
 }
 
 // ListGovernanceKeys lists the top-level user-setting keys by who is allowed to govern
@@ -70934,15 +67382,7 @@ func (a *InternalServerUserSettingsAPI) GetUnknownKeysWarning(ctx context.Contex
 // Internal: ListGovernanceKeys is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) ListGovernanceKeys(ctx context.Context) (*UserSettingsGovernanceKeysResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.listGovernanceKeys", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsGovernanceKeysResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsGovernanceKeysResult](ctx, a.client, "user.settings.listGovernanceKeys", nil)
 }
 
 // LoadAndMergeRepo reads a repository's settings and merges them over a supplied user layer
@@ -70963,15 +67403,7 @@ func (a *InternalServerUserSettingsAPI) ListGovernanceKeys(ctx context.Context) 
 // Internal: LoadAndMergeRepo is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) LoadAndMergeRepo(ctx context.Context, params *UserSettingsLoadAndMergeRepoRequest) (*UserSettingsLoadAndMergeRepoResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.loadAndMergeRepo", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadAndMergeRepoResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadAndMergeRepoResult](ctx, a.client, "user.settings.loadAndMergeRepo", params)
 }
 
 // LoadForConfigDir reads the user's settings document as `user.settings.loadWithWarning`
@@ -70996,15 +67428,7 @@ func (a *InternalServerUserSettingsAPI) LoadForConfigDir(ctx context.Context, pa
 	if params == nil {
 		params = &UserSettingsLoadForConfigDirRequest{}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.loadForConfigDir", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadForConfigDirResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadForConfigDirResult](ctx, a.client, "user.settings.loadForConfigDir", params)
 }
 
 // LoadForConfigDirJson reads normalized user settings for an explicit host context,
@@ -71019,15 +67443,7 @@ func (a *InternalServerUserSettingsAPI) LoadForConfigDir(ctx context.Context, pa
 // Internal: LoadForConfigDirJson is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) LoadForConfigDirJson(ctx context.Context, params *UserSettingsForContextRequest) (*UserSettingsLoadForConfigDirJSONResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.loadForConfigDirJson", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadForConfigDirJSONResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadForConfigDirJSONResult](ctx, a.client, "user.settings.loadForConfigDirJson", params)
 }
 
 // LoadForEdit reads settings.json as stored for a caller that is about to edit it. Unlike
@@ -71048,15 +67464,7 @@ func (a *InternalServerUserSettingsAPI) LoadForEdit(ctx context.Context, params 
 	if params == nil {
 		params = &UserSettingsLoadForConfigDirRequest{}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.loadForEdit", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadForEditResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadForEditResult](ctx, a.client, "user.settings.loadForEdit", params)
 }
 
 // LoadForWorkingDirectory reads contextual user settings with the trusted repository
@@ -71071,15 +67479,7 @@ func (a *InternalServerUserSettingsAPI) LoadForEdit(ctx context.Context, params 
 // Internal: LoadForWorkingDirectory is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerUserSettingsAPI) LoadForWorkingDirectory(ctx context.Context, params *UserSettingsForWorkingDirectoryRequest) (*UserSettingsLoadForWorkingDirectoryResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.loadForWorkingDirectory", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadForWorkingDirectoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadForWorkingDirectoryResult](ctx, a.client, "user.settings.loadForWorkingDirectory", params)
 }
 
 // LoadRepo reads a repository's checked-in settings document as stored, normalized,
@@ -71102,15 +67502,7 @@ func (a *InternalServerUserSettingsAPI) LoadForWorkingDirectory(ctx context.Cont
 // Internal: LoadRepo is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) LoadRepo(ctx context.Context, params *UserSettingsLoadRepoRequest) (*UserSettingsLoadRepoResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.loadRepo", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadRepoResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadRepoResult](ctx, a.client, "user.settings.loadRepo", params)
 }
 
 // LoadRepoWithDetails reads a repository's checked-in settings document as stored,
@@ -71135,15 +67527,7 @@ func (a *InternalServerUserSettingsAPI) LoadRepo(ctx context.Context, params *Us
 // Internal: LoadRepoWithDetails is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) LoadRepoWithDetails(ctx context.Context, params *UserSettingsLoadRepoRequest) (*UserSettingsLoadRepoResultDetails, error) {
-	raw, err := a.client.Request(ctx, "user.settings.loadRepo", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadRepoResultDetails
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadRepoResultDetails](ctx, a.client, "user.settings.loadRepo", params)
 }
 
 // LoadRepoWithOptions reads a repository's checked-in settings document as stored,
@@ -71166,15 +67550,7 @@ func (a *InternalServerUserSettingsAPI) LoadRepoWithDetails(ctx context.Context,
 // Internal: LoadRepoWithOptions is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) LoadRepoWithOptions(ctx context.Context, params *UserSettingsLoadRepoOptions) (*UserSettingsLoadRepoResultDetails, error) {
-	raw, err := a.client.Request(ctx, "user.settings.loadRepo", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadRepoResultDetails
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadRepoResultDetails](ctx, a.client, "user.settings.loadRepo", params)
 }
 
 // LoadWithWarning reads stored settings together with parser diagnostics. Omit context to
@@ -71195,15 +67571,7 @@ func (a *InternalServerUserSettingsAPI) LoadWithWarning(ctx context.Context, par
 	if params == nil {
 		params = &UserSettingsLoadWithWarningRequest{}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.loadWithWarning", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsLoadWithWarningResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsLoadWithWarningResult](ctx, a.client, "user.settings.loadWithWarning", params)
 }
 
 // MergeManagedAndUser folds a user settings layer over a managed (enterprise policy) layer
@@ -71234,15 +67602,7 @@ func (a *InternalServerUserSettingsAPI) MergeManagedAndUser(ctx context.Context,
 	if params == nil {
 		params = &UserSettingsMergeManagedAndUserParams{}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.mergeManagedAndUser", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsMergeManagedAndUserResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsMergeManagedAndUserResult](ctx, a.client, "user.settings.mergeManagedAndUser", params)
 }
 
 // MergeRepoValue folds a repository's settings layer into the user layer. Each
@@ -71263,15 +67623,7 @@ func (a *InternalServerUserSettingsAPI) MergeManagedAndUser(ctx context.Context,
 // Internal: MergeRepoValue is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) MergeRepoValue(ctx context.Context, params *UserSettingsMergeRepoValueParams) (*UserSettingsMergeRepoValueResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.mergeRepoValue", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsMergeRepoValueResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsMergeRepoValueResult](ctx, a.client, "user.settings.mergeRepoValue", params)
 }
 
 // MigrateObsoleteOnDisk runs the one-time cleanup that removes obsolete CLI-owned settings
@@ -71298,15 +67650,7 @@ func (a *InternalServerUserSettingsAPI) MigrateObsoleteOnDisk(ctx context.Contex
 	if params == nil {
 		params = &UserSettingsMigrateObsoleteOnDiskRequest{}
 	}
-	raw, err := a.client.Request(ctx, "user.settings.migrateObsoleteOnDisk", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsMigrateObsoleteOnDiskResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsMigrateObsoleteOnDiskResult](ctx, a.client, "user.settings.migrateObsoleteOnDisk", params)
 }
 
 // MigrateStaffLogLevelOnce runs the one-time migration that moves a staff account's log
@@ -71325,15 +67669,7 @@ func (a *InternalServerUserSettingsAPI) MigrateObsoleteOnDisk(ctx context.Contex
 // Internal: MigrateStaffLogLevelOnce is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerUserSettingsAPI) MigrateStaffLogLevelOnce(ctx context.Context, params *UserSettingsMigrateStaffLogLevelOnceRequest) (*UserSettingsMigrateStaffLogLevelOnceResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.migrateStaffLogLevelOnce", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsMigrateStaffLogLevelOnceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsMigrateStaffLogLevelOnceResult](ctx, a.client, "user.settings.migrateStaffLogLevelOnce", params)
 }
 
 // MigrateStaffUpdateChannelOnce runs the one-time migration that moves a staff account's
@@ -71354,15 +67690,7 @@ func (a *InternalServerUserSettingsAPI) MigrateStaffLogLevelOnce(ctx context.Con
 // Internal: MigrateStaffUpdateChannelOnce is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerUserSettingsAPI) MigrateStaffUpdateChannelOnce(ctx context.Context, params *UserSettingsHostContext) (*UserSettingsMigrateStaffUpdateChannelOnceResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.migrateStaffUpdateChannelOnce", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsMigrateStaffUpdateChannelOnceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsMigrateStaffUpdateChannelOnceResult](ctx, a.client, "user.settings.migrateStaffUpdateChannelOnce", params)
 }
 
 // Normalize rewrites legacy and snake_case setting names in a settings object to their
@@ -71378,15 +67706,7 @@ func (a *InternalServerUserSettingsAPI) MigrateStaffUpdateChannelOnce(ctx contex
 // Internal: Normalize is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) Normalize(ctx context.Context, params *UserSettingsNormalizeRequest) (*UserSettingsNormalizeResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.normalize", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsNormalizeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsNormalizeResult](ctx, a.client, "user.settings.normalize", params)
 }
 
 // RepositoryDisabledNames reads advisory repository-owned resource disables under explicit
@@ -71401,15 +67721,7 @@ func (a *InternalServerUserSettingsAPI) Normalize(ctx context.Context, params *U
 // Internal: RepositoryDisabledNames is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerUserSettingsAPI) RepositoryDisabledNames(ctx context.Context, params *RepositoryDisabledNamesRequest) (*RepositoryDisabledNamesResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.repositoryDisabledNames", params)
-	if err != nil {
-		return nil, err
-	}
-	var result RepositoryDisabledNamesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RepositoryDisabledNamesResult](ctx, a.client, "user.settings.repositoryDisabledNames", params)
 }
 
 // ResetStaffModelSelectionOnce runs the one-time reset that clears a staff account's pinned
@@ -71429,15 +67741,7 @@ func (a *InternalServerUserSettingsAPI) RepositoryDisabledNames(ctx context.Cont
 // Internal: ResetStaffModelSelectionOnce is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerUserSettingsAPI) ResetStaffModelSelectionOnce(ctx context.Context, params *UserSettingsResetStaffModelSelectionOnceRequest) (*UserSettingsResetStaffModelSelectionOnceResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.resetStaffModelSelectionOnce", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsResetStaffModelSelectionOnceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsResetStaffModelSelectionOnceResult](ctx, a.client, "user.settings.resetStaffModelSelectionOnce", params)
 }
 
 // SetHookDisabled adds or removes one hook key in the user `disabledHooks` setting,
@@ -71453,15 +67757,7 @@ func (a *InternalServerUserSettingsAPI) ResetStaffModelSelectionOnce(ctx context
 // Internal: SetHookDisabled is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) SetHookDisabled(ctx context.Context, params *UserSettingsSetHookDisabledRequest) (*UserSettingsSetHookDisabledResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.setHookDisabled", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsSetHookDisabledResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsSetHookDisabledResult](ctx, a.client, "user.settings.setHookDisabled", params)
 }
 
 // Update merges a partial object into one top-level user setting under its cross-process
@@ -71481,15 +67777,7 @@ func (a *InternalServerUserSettingsAPI) SetHookDisabled(ctx context.Context, par
 // Internal: Update is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) Update(ctx context.Context, params *UserSettingsUpdateRequest) (*UserSettingsUpdateResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.update", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsUpdateResult](ctx, a.client, "user.settings.update", params)
 }
 
 // Validates one top-level setting subtree without writing it, reporting each problem with
@@ -71506,15 +67794,7 @@ func (a *InternalServerUserSettingsAPI) Update(ctx context.Context, params *User
 // Internal: Validate is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) Validate(ctx context.Context, params *UserSettingsValidateRequest) (*UserSettingsValidateResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.validate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsValidateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsValidateResult](ctx, a.client, "user.settings.validate", params)
 }
 
 // WriteAll replaces the user settings file's entire content in one write. A key absent from
@@ -71530,15 +67810,7 @@ func (a *InternalServerUserSettingsAPI) Validate(ctx context.Context, params *Us
 // Internal: WriteAll is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) WriteAll(ctx context.Context, params *UserSettingsWriteAllRequest) (*UserSettingsWriteAllResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.writeAll", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsWriteAllResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsWriteAllResult](ctx, a.client, "user.settings.writeAll", params)
 }
 
 // WriteAllIfUnchanged replaces the entire user settings object only when the file still
@@ -71559,15 +67831,7 @@ func (a *InternalServerUserSettingsAPI) WriteAll(ctx context.Context, params *Us
 // Internal: WriteAllIfUnchanged is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) WriteAllIfUnchanged(ctx context.Context, params *UserSettingsWriteAllIfUnchangedRequest) (*UserSettingsWriteAllIfUnchangedResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.writeAllIfUnchanged", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsWriteAllIfUnchangedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsWriteAllIfUnchangedResult](ctx, a.client, "user.settings.writeAllIfUnchanged", params)
 }
 
 // WriteKey writes or removes one raw user setting under the settings transaction and file
@@ -71585,15 +67849,7 @@ func (a *InternalServerUserSettingsAPI) WriteAllIfUnchanged(ctx context.Context,
 // Internal: WriteKey is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) WriteKey(ctx context.Context, params *UserSettingsWriteKeyRequest) (*UserSettingsWriteKeyResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.writeKey", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsWriteKeyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsWriteKeyResult](ctx, a.client, "user.settings.writeKey", params)
 }
 
 // WriteKeys atomically writes and deletes top-level settings keys without replacing
@@ -71608,15 +67864,7 @@ func (a *InternalServerUserSettingsAPI) WriteKey(ctx context.Context, params *Us
 // Internal: WriteKeys is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) WriteKeys(ctx context.Context, params *UserSettingsWriteKeysRequest) (*UserSettingsWriteKeysResult, error) {
-	raw, err := a.client.Request(ctx, "user.settings.writeKeys", params)
-	if err != nil {
-		return nil, err
-	}
-	var result UserSettingsWriteKeysResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserSettingsWriteKeysResult](ctx, a.client, "user.settings.writeKeys", params)
 }
 
 // Experimental: Settings returns experimental APIs that may change or be removed.
@@ -71661,6 +67909,7 @@ type InternalServerRPC struct {
 	Plugins          *InternalServerPluginsAPI
 	Providers        *InternalServerProvidersAPI
 	ProvidersSource  *InternalServerProvidersSourceAPI
+	Remote           *InternalServerRemoteAPI
 	RemoteHosts      *InternalServerRemoteHostsAPI
 	Repo             *InternalServerRepoAPI
 	Runtime          *InternalServerRuntimeAPI
@@ -71696,15 +67945,7 @@ func (a *InternalServerRPC) Connect(ctx context.Context, params *ConnectRequest)
 	if params == nil {
 		params = &ConnectRequest{}
 	}
-	raw, err := a.common.client.Request(ctx, "connect", params)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectResult](ctx, a.common.client, "connect", params)
 }
 
 func NewInternalServerRPC(client *jsonrpc2.Client) *InternalServerRPC {
@@ -71741,6 +67982,7 @@ func NewInternalServerRPC(client *jsonrpc2.Client) *InternalServerRPC {
 	r.Plugins = (*InternalServerPluginsAPI)(&r.common)
 	r.Providers = (*InternalServerProvidersAPI)(&r.common)
 	r.ProvidersSource = (*InternalServerProvidersSourceAPI)(&r.common)
+	r.Remote = (*InternalServerRemoteAPI)(&r.common)
 	r.RemoteHosts = (*InternalServerRemoteHostsAPI)(&r.common)
 	r.Repo = (*InternalServerRepoAPI)(&r.common)
 	r.Runtime = (*InternalServerRuntimeAPI)(&r.common)
@@ -71790,15 +68032,7 @@ func (a *AccountAPI) GetActive(ctx context.Context) (*Account, error) {
 // Returns: Validation errors from the most recent authentication attempt.
 func (a *AccountAPI) LastErrors(ctx context.Context) (*AuthValidationErrors, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.account.lastErrors", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AuthValidationErrors
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AuthValidationErrors](ctx, a.client, "session.account.lastErrors", req)
 }
 
 // Logout logs out the session's active account without selecting a fallback. Removes
@@ -71808,15 +68042,7 @@ func (a *AccountAPI) LastErrors(ctx context.Context) (*AuthValidationErrors, err
 // RPC method: session.account.logout.
 func (a *AccountAPI) Logout(ctx context.Context) (*SessionAccountLogoutResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.account.logout", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionAccountLogoutResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionAccountLogoutResult](ctx, a.client, "session.account.logout", req)
 }
 
 // SetActive switches to an available saved account by accountId using its saved
@@ -71830,15 +68056,7 @@ func (a *AccountAPI) SetActive(ctx context.Context, params *AccountSetActiveRequ
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
-	raw, err := a.client.Request(ctx, "session.account.setActive", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionAccountSetActiveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionAccountSetActiveResult](ctx, a.client, "session.account.setActive", req)
 }
 
 // Experimental: AgentAPI contains experimental APIs that may change or be removed.
@@ -71849,15 +68067,7 @@ type AgentAPI sessionAPI
 // RPC method: session.agent.deselect.
 func (a *AgentAPI) Deselect(ctx context.Context) (*SessionAgentDeselectResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.agent.deselect", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionAgentDeselectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionAgentDeselectResult](ctx, a.client, "session.agent.deselect", req)
 }
 
 // GetCurrent gets the currently selected custom agent for the session.
@@ -71867,15 +68077,7 @@ func (a *AgentAPI) Deselect(ctx context.Context) (*SessionAgentDeselectResult, e
 // Returns: The currently selected custom agent, or null when using the default agent.
 func (a *AgentAPI) GetCurrent(ctx context.Context) (*AgentGetCurrentResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.agent.getCurrent", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentGetCurrentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentGetCurrentResult](ctx, a.client, "session.agent.getCurrent", req)
 }
 
 // Lists agents available to the session. Defaults to custom agents only; pass
@@ -71897,15 +68099,7 @@ func (a *AgentAPI) List(ctx context.Context, params *SessionAgentListRequest) (*
 			req["includePrompt"] = *params.IncludePrompt
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.agent.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentList](ctx, a.client, "session.agent.list", req)
 }
 
 // Reloads custom agent definitions and returns the refreshed list.
@@ -71915,15 +68109,7 @@ func (a *AgentAPI) List(ctx context.Context, params *SessionAgentListRequest) (*
 // Returns: Custom agents available to the session after reloading definitions from disk.
 func (a *AgentAPI) Reload(ctx context.Context) (*AgentReloadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.agent.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentReloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentReloadResult](ctx, a.client, "session.agent.reload", req)
 }
 
 // Selects a custom agent for subsequent turns in the session.
@@ -71938,15 +68124,7 @@ func (a *AgentAPI) Select(ctx context.Context, params *AgentSelectRequest) (*Age
 	if params != nil {
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.agent.select", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentSelectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentSelectResult](ctx, a.client, "session.agent.select", req)
 }
 
 // SetPrompt sets an in-memory authored prompt override for an available agent. For built-in
@@ -71964,15 +68142,7 @@ func (a *AgentAPI) SetPrompt(ctx context.Context, params *AgentSetPromptRequest)
 		req["id"] = params.ID
 		req["prompt"] = params.Prompt
 	}
-	raw, err := a.client.Request(ctx, "session.agent.setPrompt", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionAgentSetPromptResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionAgentSetPromptResult](ctx, a.client, "session.agent.setPrompt", req)
 }
 
 // Experimental: AutopilotObjectiveAPI contains experimental APIs that may change or be
@@ -71986,15 +68156,7 @@ type AutopilotObjectiveAPI sessionAPI
 // Returns: Canonical runtime state for the session's current autopilot objective.
 func (a *AutopilotObjectiveAPI) GetState(ctx context.Context) (*AutopilotObjectiveGetStateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.autopilotObjective.getState", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AutopilotObjectiveGetStateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AutopilotObjectiveGetStateResult](ctx, a.client, "session.autopilotObjective.getState", req)
 }
 
 // SetStayInAutopilot sets whether completing or pausing this session's objective preserves
@@ -72010,15 +68172,7 @@ func (a *AutopilotObjectiveAPI) SetStayInAutopilot(ctx context.Context, params *
 	if params != nil {
 		req["value"] = params.Value
 	}
-	raw, err := a.client.Request(ctx, "session.autopilotObjective.setStayInAutopilot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionAutopilotObjectiveSetStayInAutopilotResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionAutopilotObjectiveSetStayInAutopilotResult](ctx, a.client, "session.autopilotObjective.setStayInAutopilot", req)
 }
 
 // Experimental: CanvasAPI contains experimental APIs that may change or be removed.
@@ -72034,15 +68188,7 @@ func (a *CanvasAPI) Close(ctx context.Context, params *CanvasCloseRequest) (*Ses
 	if params != nil {
 		req["instanceId"] = params.InstanceID
 	}
-	raw, err := a.client.Request(ctx, "session.canvas.close", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCanvasCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCanvasCloseResult](ctx, a.client, "session.canvas.close", req)
 }
 
 // Lists canvases declared for the session.
@@ -72052,15 +68198,7 @@ func (a *CanvasAPI) Close(ctx context.Context, params *CanvasCloseRequest) (*Ses
 // Returns: Declared canvases available in this session.
 func (a *CanvasAPI) List(ctx context.Context) (*CanvasList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.canvas.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CanvasList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CanvasList](ctx, a.client, "session.canvas.list", req)
 }
 
 // ListOpen lists currently open canvas instances for the live session.
@@ -72070,15 +68208,7 @@ func (a *CanvasAPI) List(ctx context.Context) (*CanvasList, error) {
 // Returns: Live open-canvas snapshot.
 func (a *CanvasAPI) ListOpen(ctx context.Context) (*CanvasListOpenResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.canvas.listOpen", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CanvasListOpenResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CanvasListOpenResult](ctx, a.client, "session.canvas.listOpen", req)
 }
 
 // Opens or focuses a canvas instance.
@@ -72100,15 +68230,7 @@ func (a *CanvasAPI) Open(ctx context.Context, params *CanvasOpenRequest) (*OpenC
 		}
 		req["instanceId"] = params.InstanceID
 	}
-	raw, err := a.client.Request(ctx, "session.canvas.open", req)
-	if err != nil {
-		return nil, err
-	}
-	var result OpenCanvasInstance
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[OpenCanvasInstance](ctx, a.client, "session.canvas.open", req)
 }
 
 // Experimental: CanvasActionAPI contains experimental APIs that may change or be removed.
@@ -72130,15 +68252,7 @@ func (a *CanvasActionAPI) Invoke(ctx context.Context, params *CanvasActionInvoke
 		}
 		req["instanceId"] = params.InstanceID
 	}
-	raw, err := a.client.Request(ctx, "session.canvas.action.invoke", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CanvasActionInvokeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CanvasActionInvokeResult](ctx, a.client, "session.canvas.action.invoke", req)
 }
 
 // Experimental: Action returns experimental APIs that may change or be removed.
@@ -72188,15 +68302,7 @@ func (a *CommandsAPI) Execute(ctx context.Context, params *ExecuteCommandParams)
 		req["args"] = params.Args
 		req["commandName"] = params.CommandName
 	}
-	raw, err := a.client.Request(ctx, "session.commands.execute", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ExecuteCommandResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExecuteCommandResult](ctx, a.client, "session.commands.execute", req)
 }
 
 // HandlePendingCommand reports completion of a pending client-handled slash command.
@@ -72214,15 +68320,7 @@ func (a *CommandsAPI) HandlePendingCommand(ctx context.Context, params *Commands
 		}
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.commands.handlePendingCommand", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandsHandlePendingCommandResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandsHandlePendingCommandResult](ctx, a.client, "session.commands.handlePendingCommand", req)
 }
 
 // Invokes a slash command in the session.
@@ -72277,15 +68375,7 @@ func (a *CommandsAPI) List(ctx context.Context, params *SessionCommandsListReque
 			req["includeSkills"] = *params.IncludeSkills
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.commands.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandList](ctx, a.client, "session.commands.list", req)
 }
 
 // ListWithMetadata lists slash commands available in the session.
@@ -72310,15 +68400,7 @@ func (a *CommandsAPI) ListWithMetadata(ctx context.Context, params *SessionComma
 			req["includeSkills"] = *params.IncludeSkills
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.commands.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandListWithMetadata
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandListWithMetadata](ctx, a.client, "session.commands.list", req)
 }
 
 // RespondToQueuedCommand reports whether the host actually executed a queued command and
@@ -72336,15 +68418,7 @@ func (a *CommandsAPI) RespondToQueuedCommand(ctx context.Context, params *Comman
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
 	}
-	raw, err := a.client.Request(ctx, "session.commands.respondToQueuedCommand", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandsRespondToQueuedCommandResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandsRespondToQueuedCommandResult](ctx, a.client, "session.commands.respondToQueuedCommand", req)
 }
 
 // Experimental: CompletionsAPI contains experimental APIs that may change or be removed.
@@ -72361,15 +68435,7 @@ type CompletionsAPI sessionAPI
 // sessions, or a relay host that does not advertise `completionTriggerCharacters`).
 func (a *CompletionsAPI) GetTriggerCharacters(ctx context.Context) (*CompletionsGetTriggerCharactersResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.completions.getTriggerCharacters", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CompletionsGetTriggerCharactersResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CompletionsGetTriggerCharactersResult](ctx, a.client, "session.completions.getTriggerCharacters", req)
 }
 
 // Requests host-driven completion items for the current composer input. Returns an empty
@@ -72387,15 +68453,7 @@ func (a *CompletionsAPI) Request(ctx context.Context, params *CompletionsRequest
 		req["offset"] = params.Offset
 		req["text"] = params.Text
 	}
-	raw, err := a.client.Request(ctx, "session.completions.request", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CompletionsRequestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CompletionsRequestResult](ctx, a.client, "session.completions.request", req)
 }
 
 // Experimental: ConnectorsAPI contains experimental APIs that may change or be removed.
@@ -72470,15 +68528,7 @@ func (a *ConnectorsAPI) Disconnect(ctx context.Context, params *ConnectorConnect
 		req["accountId"] = params.AccountID
 		req["connectorName"] = params.ConnectorName
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.disconnect", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorDisconnectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorDisconnectResult](ctx, a.client, "session.connectors.disconnect", req)
 }
 
 // GetAccount returns the session account selection, or null.
@@ -72509,15 +68559,7 @@ func (a *ConnectorsAPI) GetAccount(ctx context.Context) (*ConnectorSessionAccoun
 // API.
 func (a *ConnectorsAPI) GetCapabilities(ctx context.Context) (*ConnectorCapabilities, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.connectors.getCapabilities", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorCapabilities
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorCapabilities](ctx, a.client, "session.connectors.getCapabilities", req)
 }
 
 // GetStatus returns authoritative session Connector state from current availability, pinned
@@ -72530,15 +68572,7 @@ func (a *ConnectorsAPI) GetCapabilities(ctx context.Context) (*ConnectorCapabili
 // identifiers and credentials are never included.
 func (a *ConnectorsAPI) GetStatus(ctx context.Context) (*ConnectorStatus, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.connectors.getStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.getStatus", req)
 }
 
 // List returns the cached Connector catalog for the pinned opaque account selection,
@@ -72555,15 +68589,7 @@ func (a *ConnectorsAPI) List(ctx context.Context, params *ConnectorAccountReques
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorCatalogResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorCatalogResult](ctx, a.client, "session.connectors.list", req)
 }
 
 // Reconciles the authoritative cached or freshly requested Connector catalog into the
@@ -72586,15 +68612,7 @@ func (a *ConnectorsAPI) Reconcile(ctx context.Context, params *ConnectorReconcil
 			req["refreshCatalog"] = *params.RefreshCatalog
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.reconcile", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.reconcile", req)
 }
 
 // Reconnect re-initiates an idempotent Connector connection request without browser or UI
@@ -72636,15 +68654,7 @@ func (a *ConnectorsAPI) Refresh(ctx context.Context, params *ConnectorAccountReq
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.refresh", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorCatalogResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorCatalogResult](ctx, a.client, "session.connectors.refresh", req)
 }
 
 // Experimental: ContentExclusionAPI contains experimental APIs that may change or be
@@ -72672,15 +68682,7 @@ func (a *ContentExclusionAPI) CheckPaths(ctx context.Context, params *ContentExc
 			req["paths"] = params.Paths
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.contentExclusion.checkPaths", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ContentExclusionCheckPathsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ContentExclusionCheckPathsResult](ctx, a.client, "session.contentExclusion.checkPaths", req)
 }
 
 // Experimental: CustomizationsAPI contains experimental APIs that may change or be removed.
@@ -72699,15 +68701,7 @@ type CustomizationsAPI sessionAPI
 // to the model-facing prompt and tools apply on the next turn.
 func (a *CustomizationsAPI) Reload(ctx context.Context) (*CustomizationsReloadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.customizations.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CustomizationsReloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CustomizationsReloadResult](ctx, a.client, "session.customizations.reload", req)
 }
 
 // Experimental: DebugAPI contains experimental APIs that may change or be removed.
@@ -72735,15 +68729,7 @@ func (a *DebugAPI) CollectLogs(ctx context.Context, params *DebugCollectLogsRequ
 			req["include"] = *params.Include
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.debug.collectLogs", req)
-	if err != nil {
-		return nil, err
-	}
-	var result DebugCollectLogsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[DebugCollectLogsResult](ctx, a.client, "session.debug.collectLogs", req)
 }
 
 // Experimental: DiagnosticsAPI contains experimental APIs that may change or be removed.
@@ -72763,15 +68749,7 @@ func (a *DiagnosticsAPI) Configure(ctx context.Context, params *DiagnosticsConfi
 	if params != nil {
 		req["sources"] = params.Sources
 	}
-	raw, err := a.client.Request(ctx, "session.diagnostics.configure", req)
-	if err != nil {
-		return nil, err
-	}
-	var result DiagnosticsConfiguration
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[DiagnosticsConfiguration](ctx, a.client, "session.diagnostics.configure", req)
 }
 
 // Reads a bounded batch of retained session diagnostics for the selected sources. Records
@@ -72801,15 +68779,7 @@ func (a *DiagnosticsAPI) Read(ctx context.Context, params *DiagnosticsReadReques
 			req["waitMs"] = *params.WaitMs
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.diagnostics.read", req)
-	if err != nil {
-		return nil, err
-	}
-	var result DiagnosticsReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[DiagnosticsReadResult](ctx, a.client, "session.diagnostics.read", req)
 }
 
 // Experimental: DynamicContextAPI contains experimental APIs that may change or be removed.
@@ -72823,15 +68793,7 @@ type DynamicContextAPI sessionAPI
 // Returns: Current context-board metadata, with an explicit null when absent or incomplete.
 func (a *DynamicContextAPI) GetConfig(ctx context.Context) (*SessionDynamicContextGetConfigResponse, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.dynamicContext.getConfig", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionDynamicContextGetConfigResponse
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionDynamicContextGetConfigResponse](ctx, a.client, "session.dynamicContext.getConfig", req)
 }
 
 // SetConfig sets this session's context-board metadata and its internal default-agent tool
@@ -72849,15 +68811,7 @@ func (a *DynamicContextAPI) SetConfig(ctx context.Context, params *SessionDynami
 		req["repository"] = params.Repository
 		req["storePath"] = params.StorePath
 	}
-	raw, err := a.client.Request(ctx, "session.dynamicContext.setConfig", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionDynamicContextSetConfigResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionDynamicContextSetConfigResult](ctx, a.client, "session.dynamicContext.setConfig", req)
 }
 
 // Experimental: EventLogAPI contains experimental APIs that may change or be removed.
@@ -72870,15 +68824,7 @@ type EventLogAPI sessionAPI
 // RPC method: session.eventLog.evict.
 func (a *EventLogAPI) Evict(ctx context.Context) (*SessionEventLogEvictResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.eventLog.evict", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionEventLogEvictResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionEventLogEvictResult](ctx, a.client, "session.eventLog.evict", req)
 }
 
 // Reads a batch of session events from a cursor, optionally waiting for new events.
@@ -72926,15 +68872,7 @@ func (a *EventLogAPI) Read(ctx context.Context, params *EventLogReadRequest) (*E
 			req["waitMs"] = *params.WaitMs
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.eventLog.read", req)
-	if err != nil {
-		return nil, err
-	}
-	var result EventsReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EventsReadResult](ctx, a.client, "session.eventLog.read", req)
 }
 
 // RegisterInterest registers consumer interest in an event type for runtime gating purposes.
@@ -72949,15 +68887,7 @@ func (a *EventLogAPI) RegisterInterest(ctx context.Context, params *RegisterEven
 	if params != nil {
 		req["eventType"] = params.EventType
 	}
-	raw, err := a.client.Request(ctx, "session.eventLog.registerInterest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result RegisterEventInterestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RegisterEventInterestResult](ctx, a.client, "session.eventLog.registerInterest", req)
 }
 
 // ReleaseInterest releases a consumer's previously-registered interest in an event type.
@@ -72972,15 +68902,7 @@ func (a *EventLogAPI) ReleaseInterest(ctx context.Context, params *ReleaseEventI
 	if params != nil {
 		req["handle"] = params.Handle
 	}
-	raw, err := a.client.Request(ctx, "session.eventLog.releaseInterest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result EventLogReleaseInterestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EventLogReleaseInterestResult](ctx, a.client, "session.eventLog.releaseInterest", req)
 }
 
 // Tail returns a snapshot of the current tail cursor without consuming events.
@@ -72993,15 +68915,7 @@ func (a *EventLogAPI) ReleaseInterest(ctx context.Context, params *ReleaseEventI
 // cursor on a long-lived session).
 func (a *EventLogAPI) Tail(ctx context.Context) (*EventLogTailResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.eventLog.tail", req)
-	if err != nil {
-		return nil, err
-	}
-	var result EventLogTailResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EventLogTailResult](ctx, a.client, "session.eventLog.tail", req)
 }
 
 // Experimental: ExtensionsAPI contains experimental APIs that may change or be removed.
@@ -73019,15 +68933,7 @@ func (a *ExtensionsAPI) Disable(ctx context.Context, params *ExtensionsDisableRe
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.extensions.disable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsDisableResult](ctx, a.client, "session.extensions.disable", req)
 }
 
 // Enables an extension for the session and persists the preference when the session has a
@@ -73042,15 +68948,7 @@ func (a *ExtensionsAPI) Enable(ctx context.Context, params *ExtensionsEnableRequ
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.extensions.enable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsEnableResult](ctx, a.client, "session.extensions.enable", req)
 }
 
 // GetPolicy returns the runtime-derived extension policy for the session's actual project
@@ -73071,15 +68969,7 @@ func (a *ExtensionsAPI) Enable(ctx context.Context, params *ExtensionsEnableRequ
 // Returns: Runtime support and session-context standalone executable extension policy.
 func (a *ExtensionsAPI) GetPolicy(ctx context.Context) (*ExtensionManagedPolicy, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.extensions.getPolicy", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ExtensionManagedPolicy
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExtensionManagedPolicy](ctx, a.client, "session.extensions.getPolicy", req)
 }
 
 // Lists extensions discovered for the session and their current status.
@@ -73089,15 +68979,7 @@ func (a *ExtensionsAPI) GetPolicy(ctx context.Context) (*ExtensionManagedPolicy,
 // Returns: Extensions discovered for the session, with their current status.
 func (a *ExtensionsAPI) List(ctx context.Context) (*ExtensionList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.extensions.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ExtensionList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.list", req)
 }
 
 // Reconcile host-only reconciliation of authoritative session-effective extension
@@ -73125,15 +69007,7 @@ func (a *ExtensionsAPI) List(ctx context.Context) (*ExtensionList, error) {
 // Returns: Extensions discovered for the session, with their current status.
 func (a *ExtensionsAPI) Reconcile(ctx context.Context) (*ExtensionList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.extensions.reconcile", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ExtensionList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.reconcile", req)
 }
 
 // Reloads extension definitions and processes for the session.
@@ -73141,15 +69015,7 @@ func (a *ExtensionsAPI) Reconcile(ctx context.Context) (*ExtensionList, error) {
 // RPC method: session.extensions.reload.
 func (a *ExtensionsAPI) Reload(ctx context.Context) (*SessionExtensionsReloadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.extensions.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsReloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsReloadResult](ctx, a.client, "session.extensions.reload", req)
 }
 
 // SendAttachmentsToMessage push attachments into the next user-message turn from an
@@ -73171,15 +69037,32 @@ func (a *ExtensionsAPI) SendAttachmentsToMessage(ctx context.Context, params *Se
 			req["instanceId"] = *params.InstanceID
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.extensions.sendAttachmentsToMessage", req)
-	if err != nil {
-		return nil, err
+	return requestRPCResult[SessionExtensionsSendAttachmentsToMessageResult](ctx, a.client, "session.extensions.sendAttachmentsToMessage", req)
+}
+
+// SetDisabled replaces the session-scoped list of disabled extension IDs without modifying
+// persisted user settings or saved launch approvals. Composes restrictively (union) with
+// persisted global disables and managed policy: global disables and managed denials always
+// win. Stops newly disabled extensions and hides their tools, canvases, and commands, and
+// re-admits newly re-enabled extensions without restarting unrelated running extensions.
+// Callable only by the session owner.
+//
+// RPC method: session.extensions.setDisabled.
+//
+// Parameters: Session-scoped extension identifiers to disable without modifying persisted
+// user settings.
+//
+// Returns: Extensions discovered for the session, with their current status.
+func (a *ExtensionsAPI) SetDisabled(ctx context.Context, params *ExtensionsSetDisabledRequest) (*ExtensionList, error) {
+	req := map[string]any{"sessionId": a.sessionID}
+	if params != nil {
+		if params.IDs == nil {
+			req["ids"] = []string{}
+		} else {
+			req["ids"] = params.IDs
+		}
 	}
-	var result SessionExtensionsSendAttachmentsToMessageResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.setDisabled", req)
 }
 
 // Experimental: FeatureFlagsAPI contains experimental APIs that may change or be removed.
@@ -73231,15 +69114,7 @@ func (a *FeatureFlagsAPI) Configure(ctx context.Context, params *SessionFeatureF
 		req["online"] = params.Online
 		req["streamerMode"] = params.StreamerMode
 	}
-	raw, err := a.client.Request(ctx, "session.featureFlags.configure", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionFeatureFlagsConfigureResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionFeatureFlagsConfigureResult](ctx, a.client, "session.featureFlags.configure", req)
 }
 
 // Reads the bound session's feature service and requested runtime evaluations. Omission of
@@ -73277,15 +69152,7 @@ func (a *FeatureFlagsAPI) Read(ctx context.Context, params *SessionFeatureFlagsR
 			req["waitForExpResponse"] = *params.WaitForExpResponse
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.featureFlags.read", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionFeatureFlagsReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionFeatureFlagsReadResult](ctx, a.client, "session.featureFlags.read", req)
 }
 
 // Updates the original session feature service through its existing config merge, explicit
@@ -73315,15 +69182,7 @@ func (a *FeatureFlagsAPI) Update(ctx context.Context, params *SessionFeatureFlag
 			req["secondaryAssignmentContext"] = *params.SecondaryAssignmentContext
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.featureFlags.update", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionFeatureFlagsUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionFeatureFlagsUpdateResult](ctx, a.client, "session.featureFlags.update", req)
 }
 
 // Experimental: FleetAPI contains experimental APIs that may change or be removed.
@@ -73354,15 +69213,7 @@ func (a *FleetAPI) Start(ctx context.Context, params *FleetStartRequest) (*Fleet
 			req["wait"] = *params.Wait
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.fleet.start", req)
-	if err != nil {
-		return nil, err
-	}
-	var result FleetStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FleetStartResult](ctx, a.client, "session.fleet.start", req)
 }
 
 // Experimental: GitHubAuthAPI contains experimental APIs that may change or be removed.
@@ -73375,15 +69226,7 @@ type GitHubAuthAPI sessionAPI
 // Returns: Authentication status and account metadata for the session.
 func (a *GitHubAuthAPI) GetStatus(ctx context.Context) (*SessionAuthStatus, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.getStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionAuthStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionAuthStatus](ctx, a.client, "session.gitHubAuth.getStatus", req)
 }
 
 // GetStatusWithDetails gets authentication status and account metadata for the session.
@@ -73395,15 +69238,7 @@ func (a *GitHubAuthAPI) GetStatus(ctx context.Context) (*SessionAuthStatus, erro
 // Returns: Authentication status and account metadata for the session.
 func (a *GitHubAuthAPI) GetStatusWithDetails(ctx context.Context) (*SessionAuthStatusDetails, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.getStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionAuthStatusDetails
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionAuthStatusDetails](ctx, a.client, "session.gitHubAuth.getStatus", req)
 }
 
 // SetCredentials updates the session's auth credentials used for outbound model and API
@@ -73423,15 +69258,7 @@ func (a *GitHubAuthAPI) SetCredentials(ctx context.Context, params *SessionSetCr
 			req["credentials"] = params.Credentials
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.setCredentials", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSetCredentialsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSetCredentialsResult](ctx, a.client, "session.gitHubAuth.setCredentials", req)
 }
 
 // Experimental: HistoryAPI contains experimental APIs that may change or be removed.
@@ -73444,15 +69271,7 @@ type HistoryAPI sessionAPI
 // Returns: Indicates whether an in-progress manual compaction was aborted.
 func (a *HistoryAPI) AbortManualCompaction(ctx context.Context) (*HistoryAbortManualCompactionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.history.abortManualCompaction", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryAbortManualCompactionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryAbortManualCompactionResult](ctx, a.client, "session.history.abortManualCompaction", req)
 }
 
 // CancelBackgroundCompaction cancels any in-progress background compaction on a local
@@ -73463,15 +69282,7 @@ func (a *HistoryAPI) AbortManualCompaction(ctx context.Context) (*HistoryAbortMa
 // Returns: Indicates whether an in-progress background compaction was cancelled.
 func (a *HistoryAPI) CancelBackgroundCompaction(ctx context.Context) (*HistoryCancelBackgroundCompactionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.history.cancelBackgroundCompaction", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryCancelBackgroundCompactionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryCancelBackgroundCompactionResult](ctx, a.client, "session.history.cancelBackgroundCompaction", req)
 }
 
 // ClearContext clears the session's conversation history, keeping only system and developer
@@ -73491,15 +69302,7 @@ func (a *HistoryAPI) ClearContext(ctx context.Context, params *HistoryClearConte
 	if params != nil {
 		req["prompt"] = params.Prompt
 	}
-	raw, err := a.client.Request(ctx, "session.history.clearContext", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryClearContextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryClearContextResult](ctx, a.client, "session.history.clearContext", req)
 }
 
 // Compacts the session history to reduce context usage.
@@ -73524,15 +69327,7 @@ func (a *HistoryAPI) Compact(ctx context.Context, params *SessionHistoryCompactR
 			req["trigger"] = *params.Trigger
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.history.compact", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryCompactResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryCompactResult](ctx, a.client, "session.history.compact", req)
 }
 
 // ImportConversation appends imported user messages, assistant messages, tool invocations,
@@ -73552,15 +69347,7 @@ func (a *HistoryAPI) ImportConversation(ctx context.Context, params *SessionHist
 			req["events"] = params.Events
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.history.importConversation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionHistoryImportConversationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionHistoryImportConversationResult](ctx, a.client, "session.history.importConversation", req)
 }
 
 // ListRewindPoints lists the user turns that the session can rewind to. Never rejects for a
@@ -73573,15 +69360,7 @@ func (a *HistoryAPI) ImportConversation(ctx context.Context, params *SessionHist
 // Returns: Rewind points and file-change-tracking availability for the session.
 func (a *HistoryAPI) ListRewindPoints(ctx context.Context) (*HistoryListRewindPointsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.history.listRewindPoints", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryListRewindPointsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryListRewindPointsResult](ctx, a.client, "session.history.listRewindPoints", req)
 }
 
 // PreviewRewind previews the files that a conversation-and-files rewind would restore.
@@ -73596,15 +69375,7 @@ func (a *HistoryAPI) PreviewRewind(ctx context.Context, params *HistoryPreviewRe
 	if params != nil {
 		req["eventId"] = params.EventID
 	}
-	raw, err := a.client.Request(ctx, "session.history.previewRewind", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryPreviewRewindResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryPreviewRewindResult](ctx, a.client, "session.history.previewRewind", req)
 }
 
 // Rewinds the session conversation, optionally restoring files changed by the discarded
@@ -73630,15 +69401,7 @@ func (a *HistoryAPI) Rewind(ctx context.Context, params *HistoryRewindRequest) (
 		req["eventId"] = params.EventID
 		req["mode"] = params.Mode
 	}
-	raw, err := a.client.Request(ctx, "session.history.rewind", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryRewindResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryRewindResult](ctx, a.client, "session.history.rewind", req)
 }
 
 // SetCompactionConfig replaces this local session's compaction settings: the model, prompt
@@ -73668,15 +69431,7 @@ func (a *HistoryAPI) SetCompactionConfig(ctx context.Context, params *HistorySet
 			req["reasoningEffort"] = *params.ReasoningEffort
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.history.setCompactionConfig", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionHistorySetCompactionConfigResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionHistorySetCompactionConfigResult](ctx, a.client, "session.history.setCompactionConfig", req)
 }
 
 // SummarizeForHandoff produces a markdown summary of the session's conversation context for
@@ -73687,15 +69442,7 @@ func (a *HistoryAPI) SetCompactionConfig(ctx context.Context, params *HistorySet
 // Returns: Markdown summary of the conversation context (empty when not available).
 func (a *HistoryAPI) SummarizeForHandoff(ctx context.Context) (*HistorySummarizeForHandoffResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.history.summarizeForHandoff", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistorySummarizeForHandoffResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistorySummarizeForHandoffResult](ctx, a.client, "session.history.summarizeForHandoff", req)
 }
 
 // Truncates persisted session history to a specific event.
@@ -73711,15 +69458,7 @@ func (a *HistoryAPI) Truncate(ctx context.Context, params *HistoryTruncateReques
 	if params != nil {
 		req["eventId"] = params.EventID
 	}
-	raw, err := a.client.Request(ctx, "session.history.truncate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryTruncateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryTruncateResult](ctx, a.client, "session.history.truncate", req)
 }
 
 // Experimental: IndexAPI contains experimental APIs that may change or be removed.
@@ -73742,15 +69481,7 @@ func (a *IndexAPI) Request(ctx context.Context, params *SessionIndexRequestReque
 	if params != nil {
 		req["index"] = params.Index
 	}
-	raw, err := a.client.Request(ctx, "session.index.request", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionIndexRequestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionIndexRequestResult](ctx, a.client, "session.index.request", req)
 }
 
 // Experimental: InstructionsAPI contains experimental APIs that may change or be removed.
@@ -73763,15 +69494,7 @@ type InstructionsAPI sessionAPI
 // Returns: Instruction sources loaded for the session, in merge order.
 func (a *InstructionsAPI) GetSources(ctx context.Context) (*InstructionsGetSourcesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.instructions.getSources", req)
-	if err != nil {
-		return nil, err
-	}
-	var result InstructionsGetSourcesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[InstructionsGetSourcesResult](ctx, a.client, "session.instructions.getSources", req)
 }
 
 // Reload for local sessions, invalidates instruction discovery and the model-facing prompt,
@@ -73783,15 +69506,7 @@ func (a *InstructionsAPI) GetSources(ctx context.Context) (*InstructionsGetSourc
 // Returns: Instruction sources loaded for the session, in merge order.
 func (a *InstructionsAPI) Reload(ctx context.Context) (*InstructionsGetSourcesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.instructions.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result InstructionsGetSourcesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[InstructionsGetSourcesResult](ctx, a.client, "session.instructions.reload", req)
 }
 
 // Experimental: LimitPredictionAPI contains experimental APIs that may change or be removed.
@@ -73845,15 +69560,7 @@ func (a *LspAPI) Diagnose(ctx context.Context, params *SessionLspDiagnoseRequest
 	if params != nil {
 		req["serverId"] = params.ServerID
 	}
-	raw, err := a.client.Request(ctx, "session.lsp.diagnose", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionLspDiagnoseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionLspDiagnoseResult](ctx, a.client, "session.lsp.diagnose", req)
 }
 
 // Initialize loads the merged LSP configuration set for the session's working directory.
@@ -73875,15 +69582,7 @@ func (a *LspAPI) Initialize(ctx context.Context, params *LspInitializeRequest) (
 			req["workingDirectory"] = *params.WorkingDirectory
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.lsp.initialize", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionLspInitializeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionLspInitializeResult](ctx, a.client, "session.lsp.initialize", req)
 }
 
 // List reads language-server configuration and diagnostics using the session's settings and
@@ -73908,15 +69607,7 @@ func (a *LspAPI) List(ctx context.Context, params *LspInitializeRequest) (*Sessi
 			req["workingDirectory"] = *params.WorkingDirectory
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.lsp.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionLspListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionLspListResult](ctx, a.client, "session.lsp.list", req)
 }
 
 // Set persists a user-level language-server enable override in the session's configuration
@@ -73931,15 +69622,7 @@ func (a *LspAPI) Set(ctx context.Context, params *SessionLspSetRequest) (*Sessio
 		req["enabled"] = params.Enabled
 		req["serverId"] = params.ServerID
 	}
-	raw, err := a.client.Request(ctx, "session.lsp.set", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionLspSetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionLspSetResult](ctx, a.client, "session.lsp.set", req)
 }
 
 // Start initializes and retains configured language servers under the session's effective
@@ -73964,15 +69647,7 @@ func (a *LspAPI) Start(ctx context.Context, params *LspInitializeRequest) (*Sess
 			req["workingDirectory"] = *params.WorkingDirectory
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.lsp.start", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionLspStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionLspStartResult](ctx, a.client, "session.lsp.start", req)
 }
 
 // Stops the session's language-server clients without changing another session or the
@@ -73981,15 +69656,7 @@ func (a *LspAPI) Start(ctx context.Context, params *LspInitializeRequest) (*Sess
 // RPC method: session.lsp.stop.
 func (a *LspAPI) Stop(ctx context.Context) (*SessionLspStopResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.lsp.stop", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionLspStopResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionLspStopResult](ctx, a.client, "session.lsp.stop", req)
 }
 
 // Experimental: ManagedSettingsAPI contains experimental APIs that may change or be removed.
@@ -74002,15 +69669,7 @@ type ManagedSettingsAPI sessionAPI
 // RPC method: session.managedSettings.awaitApplied.
 func (a *ManagedSettingsAPI) AwaitApplied(ctx context.Context) (*SessionManagedSettingsAwaitAppliedResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.managedSettings.awaitApplied", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionManagedSettingsAwaitAppliedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionManagedSettingsAwaitAppliedResult](ctx, a.client, "session.managedSettings.awaitApplied", req)
 }
 
 // AwaitPublished waits only for the existing policy commit, not enforcement or MCP startup.
@@ -74020,15 +69679,7 @@ func (a *ManagedSettingsAPI) AwaitApplied(ctx context.Context) (*SessionManagedS
 // RPC method: session.managedSettings.awaitPublished.
 func (a *ManagedSettingsAPI) AwaitPublished(ctx context.Context) (*SessionManagedSettingsAwaitPublishedResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.managedSettings.awaitPublished", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionManagedSettingsAwaitPublishedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionManagedSettingsAwaitPublishedResult](ctx, a.client, "session.managedSettings.awaitPublished", req)
 }
 
 // Get waits for the live session's in-flight managed-settings application, then returns the
@@ -74046,15 +69697,7 @@ func (a *ManagedSettingsAPI) AwaitPublished(ctx context.Context) (*SessionManage
 // session results. Marked experimental while the managed-settings surface stabilizes.
 func (a *ManagedSettingsAPI) Get(ctx context.Context) (*ManagedSettingsResolvedData, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.managedSettings.get", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsResolvedData
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.get", req)
 }
 
 // GetCurrentSnapshot reads the current retained managed-settings event payload without
@@ -74094,15 +69737,7 @@ func (a *ManagedSettingsAPI) GetCurrentSnapshot(ctx context.Context) (*ManagedSe
 // session results. Marked experimental while the managed-settings surface stabilizes.
 func (a *ManagedSettingsAPI) RecheckPolicyHelper(ctx context.Context) (*ManagedSettingsResolvedData, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.managedSettings.recheckPolicyHelper", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsResolvedData
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.recheckPolicyHelper", req)
 }
 
 // Refresh re-reads device policy and fetches fresh managed settings for a live session.
@@ -74121,15 +69756,7 @@ func (a *ManagedSettingsAPI) RecheckPolicyHelper(ctx context.Context) (*ManagedS
 // session results. Marked experimental while the managed-settings surface stabilizes.
 func (a *ManagedSettingsAPI) Refresh(ctx context.Context) (*ManagedSettingsResolvedData, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.managedSettings.refresh", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ManagedSettingsResolvedData
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.refresh", req)
 }
 
 // Experimental: ManagementAPI contains experimental APIs that may change or be removed.
@@ -74150,15 +69777,7 @@ func (a *ManagementAPI) Close(ctx context.Context, params *SessionManagementClos
 	if params != nil {
 		req["targetSessionId"] = params.TargetSessionID
 	}
-	raw, err := a.client.Request(ctx, "session.management.close", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionManagementCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionManagementCloseResult](ctx, a.client, "session.management.close", req)
 }
 
 // Configure updates opt-in session management policy live. Enabling the master enables all
@@ -74187,15 +69806,7 @@ func (a *ManagementAPI) Configure(ctx context.Context, params *SessionManagement
 			req["tools"] = *params.Tools
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.management.configure", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionManagementPolicy
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionManagementPolicy](ctx, a.client, "session.management.configure", req)
 }
 
 // Lists other live, opted-in sessions in the same configuration directory. Requires the
@@ -74214,15 +69825,7 @@ func (a *ManagementAPI) List(ctx context.Context, params *SessionManagementListR
 			req["cwd"] = *params.Cwd
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.management.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionManagementListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionManagementListResult](ctx, a.client, "session.management.list", req)
 }
 
 // Message injects peer text into an opted-in session. Wakes an idle agent and safely queues
@@ -74239,15 +69842,7 @@ func (a *ManagementAPI) Message(ctx context.Context, params *SessionManagementMe
 		req["message"] = params.Message
 		req["targetSessionId"] = params.TargetSessionID
 	}
-	raw, err := a.client.Request(ctx, "session.management.message", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionManagementMessageResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionManagementMessageResult](ctx, a.client, "session.management.message", req)
 }
 
 // Experimental: MCPAPI contains experimental APIs that may change or be removed.
@@ -74294,15 +69889,7 @@ func (a *MCPAPI) CancelSamplingExecution(ctx context.Context, params *MCPCancelS
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.cancelSamplingExecution", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPCancelSamplingExecutionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPCancelSamplingExecutionResult](ctx, a.client, "session.mcp.cancelSamplingExecution", req)
 }
 
 // Disables an MCP server for the session.
@@ -74318,15 +69905,7 @@ func (a *MCPAPI) Disable(ctx context.Context, params *MCPDisableRequest) (*Sessi
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.disable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPDisableResult](ctx, a.client, "session.mcp.disable", req)
 }
 
 // Enables an MCP server for the session.
@@ -74342,15 +69921,7 @@ func (a *MCPAPI) Enable(ctx context.Context, params *MCPEnableRequest) (*Session
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.enable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPEnableResult](ctx, a.client, "session.mcp.enable", req)
 }
 
 // ExecuteSampling runs an MCP sampling inference on behalf of an MCP server.
@@ -74370,15 +69941,7 @@ func (a *MCPAPI) ExecuteSampling(ctx context.Context, params *MCPExecuteSampling
 		req["requestId"] = params.RequestID
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.executeSampling", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPSamplingExecutionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPSamplingExecutionResult](ctx, a.client, "session.mcp.executeSampling", req)
 }
 
 // GetThirdPartyPolicy reads whether the session's current account policy permits
@@ -74389,15 +69952,7 @@ func (a *MCPAPI) ExecuteSampling(ctx context.Context, params *MCPExecuteSampling
 // Returns: Whether the session permits third-party MCP servers.
 func (a *MCPAPI) GetThirdPartyPolicy(ctx context.Context) (*SessionMCPGetThirdPartyPolicyResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.getThirdPartyPolicy", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPGetThirdPartyPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPGetThirdPartyPolicyResult](ctx, a.client, "session.mcp.getThirdPartyPolicy", req)
 }
 
 // GetToolTokenBreakdown reports how many context tokens each MCP server's tool definitions
@@ -74410,15 +69965,7 @@ func (a *MCPAPI) GetThirdPartyPolicy(ctx context.Context) (*SessionMCPGetThirdPa
 // Returns: Per-server MCP tool definition token costs.
 func (a *MCPAPI) GetToolTokenBreakdown(ctx context.Context) (*MCPToolTokenBreakdownResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.getToolTokenBreakdown", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPToolTokenBreakdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPToolTokenBreakdownResult](ctx, a.client, "session.mcp.getToolTokenBreakdown", req)
 }
 
 // IsServerRunning checks whether a named MCP server is currently running on the session's
@@ -74434,15 +69981,7 @@ func (a *MCPAPI) IsServerRunning(ctx context.Context, params *MCPIsServerRunning
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.isServerRunning", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPIsServerRunningResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPIsServerRunningResult](ctx, a.client, "session.mcp.isServerRunning", req)
 }
 
 // Lists materialized MCP servers and their connection status. Cache misses may start and
@@ -74454,15 +69993,7 @@ func (a *MCPAPI) IsServerRunning(ctx context.Context, params *MCPIsServerRunning
 // host-level state.
 func (a *MCPAPI) List(ctx context.Context) (*MCPServerList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPServerList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPServerList](ctx, a.client, "session.mcp.list", req)
 }
 
 // ListConfigured lists effective MCP configuration without starting, restarting,
@@ -74475,15 +70006,7 @@ func (a *MCPAPI) List(ctx context.Context) (*MCPServerList, error) {
 // already materialized servers.
 func (a *MCPAPI) ListConfigured(ctx context.Context) (*MCPConfiguredServerList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.listConfigured", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfiguredServerList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfiguredServerList](ctx, a.client, "session.mcp.listConfigured", req)
 }
 
 // ListTools lists the tools exposed by a connected MCP server on this session's host. This
@@ -74501,15 +70024,7 @@ func (a *MCPAPI) ListTools(ctx context.Context, params *MCPListToolsRequest) (*M
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.listTools", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPListToolsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPListToolsResult](ctx, a.client, "session.mcp.listTools", req)
 }
 
 // MoveLoadingToBackground releases any turns waiting on an in-flight MCP load without
@@ -74521,15 +70036,7 @@ func (a *MCPAPI) ListTools(ctx context.Context, params *MCPListToolsRequest) (*M
 // Returns: Result of moving in-flight MCP loading to the background.
 func (a *MCPAPI) MoveLoadingToBackground(ctx context.Context) (*MoveMCPLoadingToBackgroundResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.moveLoadingToBackground", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MoveMCPLoadingToBackgroundResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MoveMCPLoadingToBackgroundResult](ctx, a.client, "session.mcp.moveLoadingToBackground", req)
 }
 
 // Reloads MCP server connections for the session.
@@ -74537,15 +70044,7 @@ func (a *MCPAPI) MoveLoadingToBackground(ctx context.Context) (*MoveMCPLoadingTo
 // RPC method: session.mcp.reload.
 func (a *MCPAPI) Reload(ctx context.Context) (*SessionMCPReloadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPReloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPReloadResult](ctx, a.client, "session.mcp.reload", req)
 }
 
 // RemoveGitHub removes the auto-managed `github` MCP server when present.
@@ -74556,15 +70055,7 @@ func (a *MCPAPI) Reload(ctx context.Context) (*SessionMCPReloadResult, error) {
 // nothing to remove).
 func (a *MCPAPI) RemoveGitHub(ctx context.Context) (*MCPRemoveGitHubResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.removeGitHub", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPRemoveGitHubResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPRemoveGitHubResult](ctx, a.client, "session.mcp.removeGitHub", req)
 }
 
 // RestartServer restarts an individual MCP server on the live session (stops then starts).
@@ -74588,15 +70079,7 @@ func (a *MCPAPI) RestartServer(ctx context.Context, params *MCPRestartServerRequ
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.restartServer", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPRestartServerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPRestartServerResult](ctx, a.client, "session.mcp.restartServer", req)
 }
 
 // SetEnvValueMode sets how environment-variable values supplied to MCP servers are resolved
@@ -74613,15 +70096,7 @@ func (a *MCPAPI) SetEnvValueMode(ctx context.Context, params *MCPSetEnvValueMode
 	if params != nil {
 		req["mode"] = params.Mode
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.setEnvValueMode", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPSetEnvValueModeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPSetEnvValueModeResult](ctx, a.client, "session.mcp.setEnvValueMode", req)
 }
 
 // StartServer starts an individual MCP server on the live session. Omit `config` for a
@@ -74650,15 +70125,7 @@ func (a *MCPAPI) StartServer(ctx context.Context, params *MCPStartServerRequest)
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.startServer", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPStartServerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPStartServerResult](ctx, a.client, "session.mcp.startServer", req)
 }
 
 // StopServer stops one MCP server on the session's host. Omit transport for a generic stop
@@ -74681,15 +70148,7 @@ func (a *MCPAPI) StopServer(ctx context.Context, params *MCPStopServerRequest) (
 			req["transport"] = *params.Transport
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.stopServer", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPStopServerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPStopServerResult](ctx, a.client, "session.mcp.stopServer", req)
 }
 
 // Experimental: MCPAppsAPI contains experimental APIs that may change or be removed.
@@ -74717,15 +70176,7 @@ func (a *MCPAppsAPI) CallTool(ctx context.Context, params *MCPAppsCallToolReques
 		req["serverName"] = params.ServerName
 		req["toolName"] = params.ToolName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.apps.callTool", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPAppsCallToolResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPAppsCallToolResult](ctx, a.client, "session.mcp.apps.callTool", req)
 }
 
 // Diagnose MCP Apps wiring for a specific MCP server. Reports the session capability,
@@ -74741,15 +70192,7 @@ func (a *MCPAppsAPI) Diagnose(ctx context.Context, params *MCPAppsDiagnoseReques
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.apps.diagnose", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPAppsDiagnoseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPAppsDiagnoseResult](ctx, a.client, "session.mcp.apps.diagnose", req)
 }
 
 // GetHostContext read the current host context advertised to MCP App guests.
@@ -74759,15 +70202,7 @@ func (a *MCPAppsAPI) Diagnose(ctx context.Context, params *MCPAppsDiagnoseReques
 // Returns: Current host context advertised to MCP App guests.
 func (a *MCPAppsAPI) GetHostContext(ctx context.Context) (*MCPAppsHostContext, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.apps.getHostContext", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPAppsHostContext
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPAppsHostContext](ctx, a.client, "session.mcp.apps.getHostContext", req)
 }
 
 // ListTools list tools that an MCP App view is allowed to call (SEP-1865 visibility
@@ -74785,15 +70220,7 @@ func (a *MCPAppsAPI) ListTools(ctx context.Context, params *MCPAppsListToolsRequ
 		req["originServerName"] = params.OriginServerName
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.apps.listTools", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPAppsListToolsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPAppsListToolsResult](ctx, a.client, "session.mcp.apps.listTools", req)
 }
 
 // ReadResource fetch an MCP resource (typically a `ui://` MCP App bundle, per SEP-1865)
@@ -74810,15 +70237,7 @@ func (a *MCPAppsAPI) ReadResource(ctx context.Context, params *MCPAppsReadResour
 		req["serverName"] = params.ServerName
 		req["uri"] = params.URI
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.apps.readResource", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPAppsReadResourceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPAppsReadResourceResult](ctx, a.client, "session.mcp.apps.readResource", req)
 }
 
 // SetHostContext replace the host context returned to MCP App guests on `ui/initialize`.
@@ -74832,15 +70251,7 @@ func (a *MCPAppsAPI) SetHostContext(ctx context.Context, params *MCPAppsSetHostC
 	if params != nil {
 		req["context"] = params.Context
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.apps.setHostContext", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPAppsSetHostContextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPAppsSetHostContextResult](ctx, a.client, "session.mcp.apps.setHostContext", req)
 }
 
 // Experimental: Apps returns experimental APIs that may change or be removed.
@@ -74867,15 +70278,7 @@ func (a *MCPHeadersAPI) HandlePendingHeadersRefreshRequest(ctx context.Context, 
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.headers.handlePendingHeadersRefreshRequest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPHeadersHandlePendingHeadersRefreshRequestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPHeadersHandlePendingHeadersRefreshRequestResult](ctx, a.client, "session.mcp.headers.handlePendingHeadersRefreshRequest", req)
 }
 
 // Experimental: Headers returns experimental APIs that may change or be removed.
@@ -74894,15 +70297,7 @@ type MCPIdeAPI sessionAPI
 // Returns: Live IDE state. This state never restores a connection from session history.
 func (a *MCPIdeAPI) State(ctx context.Context) (*SessionMCPIdeStateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mcp.ide.state", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPIdeStateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPIdeStateResult](ctx, a.client, "session.mcp.ide.state", req)
 }
 
 // Experimental: Ide returns experimental APIs that may change or be removed.
@@ -74930,15 +70325,7 @@ func (a *MCPOauthAPI) AuthenticationStateChanged(ctx context.Context, params *MC
 			req["serverName"] = *params.ServerName
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.authenticationStateChanged", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthAuthenticationStateChangedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthAuthenticationStateChangedResult](ctx, a.client, "session.mcp.oauth.authenticationStateChanged", req)
 }
 
 // CancelLogin cancels the exact owned OAuth login issued to this original session
@@ -74957,15 +70344,7 @@ func (a *MCPOauthAPI) CancelLogin(ctx context.Context, params *SessionMCPOauthCa
 		req["expectedInstallationId"] = params.ExpectedInstallationID
 		req["loginId"] = params.LoginID
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.cancelLogin", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthCancelLoginResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthCancelLoginResult](ctx, a.client, "session.mcp.oauth.cancelLogin", req)
 }
 
 // Completes a runtime-managed MCP OAuth login after the authorization server redirects to a
@@ -74980,15 +70359,7 @@ func (a *MCPOauthAPI) Complete(ctx context.Context, params *MCPOauthCompleteRequ
 		req["authorizationId"] = params.AuthorizationID
 		req["callbackUrl"] = params.CallbackURL
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.complete", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthCompleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthCompleteResult](ctx, a.client, "session.mcp.oauth.complete", req)
 }
 
 // HandlePendingRequest resolves a pending MCP OAuth request with a host-provided token,
@@ -75008,15 +70379,7 @@ func (a *MCPOauthAPI) HandlePendingRequest(ctx context.Context, params *MCPOauth
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.handlePendingRequest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPOauthHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPOauthHandlePendingResult](ctx, a.client, "session.mcp.oauth.handlePendingRequest", req)
 }
 
 // Login starts OAuth authentication for a remote MCP server. Owned servers require the
@@ -75065,15 +70428,7 @@ func (a *MCPOauthAPI) Login(ctx context.Context, params *MCPOauthLoginRequest) (
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.login", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPOauthLoginResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPOauthLoginResult](ctx, a.client, "session.mcp.oauth.login", req)
 }
 
 // PrepareLogin prepares an inert, expiring owned OAuth login bound to the original session
@@ -75102,15 +70457,7 @@ func (a *MCPOauthAPI) PrepareLogin(ctx context.Context, params *SessionMCPOauthP
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.prepareLogin", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthPrepareLoginResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthPrepareLoginResult](ctx, a.client, "session.mcp.oauth.prepareLogin", req)
 }
 
 // Probe passively probes a configured remote MCP server to classify whether OAuth is
@@ -75157,15 +70504,7 @@ func (a *MCPOauthAPI) Respond(ctx context.Context, params *MCPOauthRespondReques
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.respond", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPOauthRespondResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPOauthRespondResult](ctx, a.client, "session.mcp.oauth.respond", req)
 }
 
 // Experimental: Oauth returns experimental APIs that may change or be removed.
@@ -75194,15 +70533,7 @@ func (a *MCPPromptsAPI) Get(ctx context.Context, params *MCPPromptsGetRequest) (
 		req["promptName"] = params.PromptName
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.prompts.get", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPPromptsGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPPromptsGetResult](ctx, a.client, "session.mcp.prompts.get", req)
 }
 
 // List enumerate one page of prompts a connected MCP server exposes (proxies MCP
@@ -75221,15 +70552,7 @@ func (a *MCPPromptsAPI) List(ctx context.Context, params *MCPPromptsListRequest)
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.prompts.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPPromptsListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPPromptsListResult](ctx, a.client, "session.mcp.prompts.list", req)
 }
 
 // Experimental: Prompts returns experimental APIs that may change or be removed.
@@ -75256,15 +70579,7 @@ func (a *MCPResourcesAPI) List(ctx context.Context, params *MCPResourcesListRequ
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.resources.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPResourcesListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPResourcesListResult](ctx, a.client, "session.mcp.resources.list", req)
 }
 
 // ListTemplates enumerate one page of resource templates a connected MCP server exposes
@@ -75284,15 +70599,7 @@ func (a *MCPResourcesAPI) ListTemplates(ctx context.Context, params *MCPResource
 		}
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.resources.listTemplates", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPResourcesListTemplatesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPResourcesListTemplatesResult](ctx, a.client, "session.mcp.resources.listTemplates", req)
 }
 
 // Read fetch an MCP resource from a connected server by URI (proxies MCP `resources/read`).
@@ -75308,15 +70615,7 @@ func (a *MCPResourcesAPI) Read(ctx context.Context, params *MCPResourcesReadRequ
 		req["serverName"] = params.ServerName
 		req["uri"] = params.URI
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.resources.read", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPResourcesReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPResourcesReadResult](ctx, a.client, "session.mcp.resources.read", req)
 }
 
 // Experimental: Resources returns experimental APIs that may change or be removed.
@@ -75346,15 +70645,7 @@ func (a *MemoryAPI) ImportRecord(ctx context.Context, params *SessionMemoryImpor
 		req["scope"] = params.Scope
 		req["subject"] = params.Subject
 	}
-	raw, err := a.client.Request(ctx, "session.memory.importRecord", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMemoryImportRecordResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMemoryImportRecordResult](ctx, a.client, "session.memory.importRecord", req)
 }
 
 // Experimental: MetadataAPI contains experimental APIs that may change or be removed.
@@ -75367,15 +70658,7 @@ type MetadataAPI sessionAPI
 // Returns: Current activity flags for the session.
 func (a *MetadataAPI) Activity(ctx context.Context) (*SessionActivity, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.metadata.activity", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionActivity
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionActivity](ctx, a.client, "session.metadata.activity", req)
 }
 
 // ContextInfo returns the token breakdown for the session's current context window for a
@@ -75402,15 +70685,7 @@ func (a *MetadataAPI) ContextInfo(ctx context.Context, params *MetadataContextIn
 			req["selectedModel"] = *params.SelectedModel
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.metadata.contextInfo", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataContextInfoResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataContextInfoResult](ctx, a.client, "session.metadata.contextInfo", req)
 }
 
 // GetClientMetadata returns the client-owned string metadata persisted with this local
@@ -75426,15 +70701,7 @@ func (a *MetadataAPI) ContextInfo(ctx context.Context, params *MetadataContextIn
 // contain at most 64 KiB. The runtime stores but never interprets these values.
 func (a *MetadataAPI) GetClientMetadata(ctx context.Context) (*ClientMetadata, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.metadata.getClientMetadata", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ClientMetadata
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ClientMetadata](ctx, a.client, "session.metadata.getClientMetadata", req)
 }
 
 // GetContextAttribution returns the experimental per-source attribution breakdown of the
@@ -75450,15 +70717,7 @@ func (a *MetadataAPI) GetClientMetadata(ctx context.Context) (*ClientMetadata, e
 // null if uninitialized.
 func (a *MetadataAPI) GetContextAttribution(ctx context.Context) (*MetadataContextAttributionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.metadata.getContextAttribution", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataContextAttributionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataContextAttributionResult](ctx, a.client, "session.metadata.getContextAttribution", req)
 }
 
 // GetContextHeaviestMessages returns the largest individual messages currently in the
@@ -75479,15 +70738,7 @@ func (a *MetadataAPI) GetContextHeaviestMessages(ctx context.Context, params *Me
 			req["limit"] = *params.Limit
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.metadata.getContextHeaviestMessages", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataContextHeaviestMessagesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataContextHeaviestMessagesResult](ctx, a.client, "session.metadata.getContextHeaviestMessages", req)
 }
 
 // GetWorkingDirectoryContext reads repository context only when the session host permits
@@ -75507,15 +70758,7 @@ func (a *MetadataAPI) GetWorkingDirectoryContext(ctx context.Context, params *Se
 			req["includeDefaultBranch"] = *params.IncludeDefaultBranch
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.metadata.getWorkingDirectoryContext", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMetadataGetWorkingDirectoryContextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMetadataGetWorkingDirectoryContextResult](ctx, a.client, "session.metadata.getWorkingDirectoryContext", req)
 }
 
 // IsProcessing reports whether the local session is currently processing user/agent
@@ -75527,15 +70770,7 @@ func (a *MetadataAPI) GetWorkingDirectoryContext(ctx context.Context, params *Se
 // continuation.
 func (a *MetadataAPI) IsProcessing(ctx context.Context) (*MetadataIsProcessingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.metadata.isProcessing", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataIsProcessingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataIsProcessingResult](ctx, a.client, "session.metadata.isProcessing", req)
 }
 
 // RecomputeContextTokens re-tokenizes the session's existing messages against a model and
@@ -75554,15 +70789,7 @@ func (a *MetadataAPI) RecomputeContextTokens(ctx context.Context, params *Metada
 	if params != nil {
 		req["modelId"] = params.ModelID
 	}
-	raw, err := a.client.Request(ctx, "session.metadata.recomputeContextTokens", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataRecomputeContextTokensResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataRecomputeContextTokensResult](ctx, a.client, "session.metadata.recomputeContextTokens", req)
 }
 
 // RecordContextChange records a working-directory/git context change and emits a
@@ -75588,15 +70815,7 @@ func (a *MetadataAPI) RecordContextChange(ctx context.Context, params *MetadataR
 	if params != nil {
 		req["context"] = params.Context
 	}
-	raw, err := a.client.Request(ctx, "session.metadata.recordContextChange", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataRecordContextChangeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataRecordContextChangeResult](ctx, a.client, "session.metadata.recordContextChange", req)
 }
 
 // SetWorkingDirectory updates the session's working directory. For local sessions the
@@ -75624,15 +70843,7 @@ func (a *MetadataAPI) SetWorkingDirectory(ctx context.Context, params *MetadataS
 	if params != nil {
 		req["workingDirectory"] = params.WorkingDirectory
 	}
-	raw, err := a.client.Request(ctx, "session.metadata.setWorkingDirectory", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataSetWorkingDirectoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataSetWorkingDirectoryResult](ctx, a.client, "session.metadata.setWorkingDirectory", req)
 }
 
 // Snapshot returns a snapshot of the session's identifying metadata, mode, agent, and
@@ -75643,15 +70854,7 @@ func (a *MetadataAPI) SetWorkingDirectory(ctx context.Context, params *MetadataS
 // Returns: Point-in-time snapshot of slow-changing session identifier and state fields
 func (a *MetadataAPI) Snapshot(ctx context.Context) (*SessionMetadataSnapshot, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.metadata.snapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMetadataSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMetadataSnapshot](ctx, a.client, "session.metadata.snapshot", req)
 }
 
 // UpdateClientMetadata atomically patches the client-owned string metadata persisted with
@@ -75684,15 +70887,7 @@ func (a *MetadataAPI) UpdateClientMetadata(ctx context.Context, params *Metadata
 			req["set"] = params.Set
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.metadata.updateClientMetadata", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ClientMetadata
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ClientMetadata](ctx, a.client, "session.metadata.updateClientMetadata", req)
 }
 
 // Experimental: ModeAPI contains experimental APIs that may change or be removed.
@@ -75705,15 +70900,7 @@ type ModeAPI sessionAPI
 // Returns: The session mode the agent is operating in
 func (a *ModeAPI) Get(ctx context.Context) (*SessionMode, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.mode.get", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMode
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMode](ctx, a.client, "session.mode.get", req)
 }
 
 // Sets the current agent interaction mode.
@@ -75765,15 +70952,7 @@ func (a *ModeAPI) Set(ctx context.Context, params *ModeSetRequest) (*ModeSetResu
 			req["restorePlanModel"] = *params.RestorePlanModel
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.mode.set", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModeSetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModeSetResult](ctx, a.client, "session.mode.set", req)
 }
 
 // Experimental: ModelAPI contains experimental APIs that may change or be removed.
@@ -75789,15 +70968,7 @@ type ModelAPI sessionAPI
 // identifier. The context tier is restored from the session journal on resume.
 func (a *ModelAPI) GetCurrent(ctx context.Context) (*CurrentModel, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.model.getCurrent", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CurrentModel
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CurrentModel](ctx, a.client, "session.model.getCurrent", req)
 }
 
 // GetReasoningSummaries computes whether the session's current model shows reasoning
@@ -75827,15 +70998,7 @@ func (a *ModelAPI) GetReasoningSummaries(ctx context.Context, params *ModelGetRe
 			req["summariesVisible"] = *params.SummariesVisible
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.getReasoningSummaries", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelGetReasoningSummariesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelGetReasoningSummariesResult](ctx, a.client, "session.model.getReasoningSummaries", req)
 }
 
 // GetSelectionPolicy reads pricing, enablement, entitled reasoning policy, and selectable
@@ -75849,15 +71012,7 @@ func (a *ModelAPI) GetReasoningSummaries(ctx context.Context, params *ModelGetRe
 // Returns: Policy from cached and registered models without a network request.
 func (a *ModelAPI) GetSelectionPolicy(ctx context.Context) (*SessionModelGetSelectionPolicyResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.model.getSelectionPolicy", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelGetSelectionPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelGetSelectionPolicyResult](ctx, a.client, "session.model.getSelectionPolicy", req)
 }
 
 // Lists models available to this session using its own auth and integration context.
@@ -75877,15 +71032,7 @@ func (a *ModelAPI) List(ctx context.Context, params *SessionModelListRequest) (*
 			req["skipCache"] = *params.SkipCache
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelList](ctx, a.client, "session.model.list", req)
 }
 
 // SetAllowedModels replaces or clears the host-supplied model allowlist for a running
@@ -75911,15 +71058,7 @@ func (a *ModelAPI) SetAllowedModels(ctx context.Context, params *ModelSetAllowed
 			req["allowedModels"] = params.AllowedModels
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.setAllowedModels", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelSetAllowedModelsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelSetAllowedModelsResult](ctx, a.client, "session.model.setAllowedModels", req)
 }
 
 // SetReasoningEffort updates the session's reasoning effort without changing the selected
@@ -75938,15 +71077,7 @@ func (a *ModelAPI) SetReasoningEffort(ctx context.Context, params *ModelSetReaso
 	if params != nil {
 		req["reasoningEffort"] = params.ReasoningEffort
 	}
-	raw, err := a.client.Request(ctx, "session.model.setReasoningEffort", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelSetReasoningEffortResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelSetReasoningEffortResult](ctx, a.client, "session.model.setReasoningEffort", req)
 }
 
 // SetServiceTier updates the session's service tier preference without changing the
@@ -75963,15 +71094,7 @@ func (a *ModelAPI) SetServiceTier(ctx context.Context, params *ModelSetServiceTi
 	if params != nil {
 		req["serviceTier"] = params.ServiceTier
 	}
-	raw, err := a.client.Request(ctx, "session.model.setServiceTier", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelSetServiceTierResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelSetServiceTierResult](ctx, a.client, "session.model.setServiceTier", req)
 }
 
 // StartupAdmission reads the session's cached startup model state without fetching a
@@ -75993,15 +71116,7 @@ func (a *ModelAPI) StartupAdmission(ctx context.Context, params *ModelStartupAdm
 			req["claimEnablement"] = *params.ClaimEnablement
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.startupAdmission", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelStartupAdmissionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelStartupAdmissionResult](ctx, a.client, "session.model.startupAdmission", req)
 }
 
 // SwitchAutoTier requests an Auto preference change without changing the session's selected
@@ -76027,15 +71142,7 @@ func (a *ModelAPI) SwitchAutoTier(ctx context.Context, params *ModelSwitchAutoTi
 			req["source"] = *params.Source
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.switchAutoTier", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelSwitchAutoTierResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelSwitchAutoTierResult](ctx, a.client, "session.model.switchAutoTier", req)
 }
 
 // SwitchFusionTier requests a Copilot Fusion tier without changing the session's selected
@@ -76061,15 +71168,7 @@ func (a *ModelAPI) SwitchFusionTier(ctx context.Context, params *ModelSwitchFusi
 			req["source"] = *params.Source
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.switchFusionTier", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelSwitchAutoTierResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelSwitchAutoTierResult](ctx, a.client, "session.model.switchFusionTier", req)
 }
 
 // SwitchTo switches the session to a model and optional reasoning configuration.
@@ -76133,15 +71232,7 @@ func (a *ModelAPI) SwitchTo(ctx context.Context, params *ModelSwitchToRequest) (
 			req["verbosity"] = *params.Verbosity
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.switchTo", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelSwitchToResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelSwitchToResult](ctx, a.client, "session.model.switchTo", req)
 }
 
 // Experimental: NameAPI contains experimental APIs that may change or be removed.
@@ -76154,15 +71245,7 @@ type NameAPI sessionAPI
 // Returns: The session's friendly name, or null when not yet set.
 func (a *NameAPI) Get(ctx context.Context) (*NameGetResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.name.get", req)
-	if err != nil {
-		return nil, err
-	}
-	var result NameGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[NameGetResult](ctx, a.client, "session.name.get", req)
 }
 
 // Sets the session's friendly name.
@@ -76175,15 +71258,7 @@ func (a *NameAPI) Set(ctx context.Context, params *NameSetRequest) (*SessionName
 	if params != nil {
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.name.set", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionNameSetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionNameSetResult](ctx, a.client, "session.name.set", req)
 }
 
 // SetAuto persists an auto-generated session summary as the session's name when no user-set
@@ -76200,15 +71275,7 @@ func (a *NameAPI) SetAuto(ctx context.Context, params *NameSetAutoRequest) (*Nam
 	if params != nil {
 		req["summary"] = params.Summary
 	}
-	raw, err := a.client.Request(ctx, "session.name.setAuto", req)
-	if err != nil {
-		return nil, err
-	}
-	var result NameSetAutoResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[NameSetAutoResult](ctx, a.client, "session.name.setAuto", req)
 }
 
 // Experimental: NextActionPredictionAPI contains experimental APIs that may change or be
@@ -76238,15 +71305,7 @@ func (a *NextActionPredictionAPI) ReportInteraction(ctx context.Context, params 
 		}
 		req["suggestionId"] = params.SuggestionID
 	}
-	raw, err := a.client.Request(ctx, "session.nextActionPrediction.reportInteraction", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionNextActionPredictionReportInteractionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionNextActionPredictionReportInteractionResult](ctx, a.client, "session.nextActionPrediction.reportInteraction", req)
 }
 
 // ReportSessions replaces the host client's typed external-session context for this
@@ -76266,15 +71325,7 @@ func (a *NextActionPredictionAPI) ReportSessions(ctx context.Context, params *Ne
 			req["sessions"] = withEmptyRequiredListsInSlice(params.Sessions, withEmptyRequiredListsNextActionReportedSession)
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.nextActionPrediction.reportSessions", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionNextActionPredictionReportSessionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionNextActionPredictionReportSessionsResult](ctx, a.client, "session.nextActionPrediction.reportSessions", req)
 }
 
 // Suggest asks for a Next Action Prediction suggestion now: a reply while the agent waits,
@@ -76288,15 +71339,7 @@ func (a *NextActionPredictionAPI) ReportSessions(ctx context.Context, params *Ne
 // suggestion is also in `next_action_prediction.changed`.
 func (a *NextActionPredictionAPI) Suggest(ctx context.Context) (*NextActionPredictionSuggestResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.nextActionPrediction.suggest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result NextActionPredictionSuggestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[NextActionPredictionSuggestResult](ctx, a.client, "session.nextActionPrediction.suggest", req)
 }
 
 // UpdateInput reports the state of this connection's chat composer or a question's answer
@@ -76323,15 +71366,7 @@ func (a *NextActionPredictionAPI) UpdateInput(ctx context.Context, params *NextA
 		}
 		req["version"] = params.Version
 	}
-	raw, err := a.client.Request(ctx, "session.nextActionPrediction.updateInput", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionNextActionPredictionUpdateInputResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionNextActionPredictionUpdateInputResult](ctx, a.client, "session.nextActionPrediction.updateInput", req)
 }
 
 // Experimental: OptionsAPI contains experimental APIs that may change or be removed.
@@ -76424,15 +71459,7 @@ func (a *OptionsAPI) Update(ctx context.Context, params *SessionUpdateOptionsPar
 			req["workingDirectory"] = *params.WorkingDirectory
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.options.update", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionUpdateOptionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionUpdateOptionsResult](ctx, a.client, "session.options.update", req)
 }
 
 // Experimental: PermissionsAPI contains experimental APIs that may change or be removed.
@@ -76452,15 +71479,7 @@ func (a *PermissionsAPI) CheckSamplingApproval(ctx context.Context, params *Sess
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.checkSamplingApproval", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsCheckSamplingApprovalResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsCheckSamplingApprovalResult](ctx, a.client, "session.permissions.checkSamplingApproval", req)
 }
 
 // ClearResumeEscalation clears, in memory only, the allow-all and assisted-approval posture
@@ -76473,15 +71492,7 @@ func (a *PermissionsAPI) CheckSamplingApproval(ctx context.Context, params *Sess
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsAPI) ClearResumeEscalation(ctx context.Context) (*PermissionsClearResumeEscalationResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.clearResumeEscalation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsClearResumeEscalationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsClearResumeEscalationResult](ctx, a.client, "session.permissions.clearResumeEscalation", req)
 }
 
 // Configure replaces selected session permission fields, including rules, paths, URLs,
@@ -76546,15 +71557,7 @@ func (a *PermissionsAPI) Configure(ctx context.Context, params *PermissionsConfi
 			req["urls"] = *params.URLs
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.configure", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsConfigureResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsConfigureResult](ctx, a.client, "session.permissions.configure", req)
 }
 
 // GetAllowAll reads effective escalation and the original launch baseline from the session
@@ -76565,15 +71568,7 @@ func (a *PermissionsAPI) Configure(ctx context.Context, params *PermissionsConfi
 // Returns: Effective permission escalation and the original launch baseline.
 func (a *PermissionsAPI) GetAllowAll(ctx context.Context) (*SessionPermissionsGetAllowAllResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.getAllowAll", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsGetAllowAllResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsGetAllowAllResult](ctx, a.client, "session.permissions.getAllowAll", req)
 }
 
 // GetCapabilities returns the approval modes currently available under the session's
@@ -76585,15 +71580,7 @@ func (a *PermissionsAPI) GetAllowAll(ctx context.Context) (*SessionPermissionsGe
 // Returns: Available permission modes, derived from current session policy.
 func (a *PermissionsAPI) GetCapabilities(ctx context.Context) (*PermissionsCapabilities, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.getCapabilities", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsCapabilities
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsCapabilities](ctx, a.client, "session.permissions.getCapabilities", req)
 }
 
 // GetMode returns the current permission mode for the session.
@@ -76603,15 +71590,7 @@ func (a *PermissionsAPI) GetCapabilities(ctx context.Context) (*PermissionsCapab
 // Returns: Current permission mode.
 func (a *PermissionsAPI) GetMode(ctx context.Context) (*PermissionsGetModeResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.getMode", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsGetModeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsGetModeResult](ctx, a.client, "session.permissions.getMode", req)
 }
 
 // GetRequired reads whether permission prompts must produce session events after pending
@@ -76623,15 +71602,7 @@ func (a *PermissionsAPI) GetMode(ctx context.Context) (*PermissionsGetModeResult
 // Returns: Whether permission prompts must produce session events.
 func (a *PermissionsAPI) GetRequired(ctx context.Context) (*SessionPermissionsGetRequiredResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.getRequired", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsGetRequiredResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsGetRequiredResult](ctx, a.client, "session.permissions.getRequired", req)
 }
 
 // HandlePendingPermissionRequest provides a decision for a pending tool permission request.
@@ -76652,15 +71623,7 @@ func (a *PermissionsAPI) HandlePendingPermissionRequest(ctx context.Context, par
 		req["requestId"] = params.RequestID
 		req["result"] = withEmptyRequiredListsPermissionDecision(params.Result)
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.handlePendingPermissionRequest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionRequestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionRequestResult](ctx, a.client, "session.permissions.handlePendingPermissionRequest", req)
 }
 
 // ManagedReviewRequired checks whether the session's current managed policy requires review
@@ -76676,15 +71639,7 @@ func (a *PermissionsAPI) ManagedReviewRequired(ctx context.Context, params *Sess
 	if params != nil {
 		req["request"] = params.Request
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.managedReviewRequired", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsManagedReviewRequiredResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsManagedReviewRequiredResult](ctx, a.client, "session.permissions.managedReviewRequired", req)
 }
 
 // ModifyRules adds or removes session-scoped or location-scoped permission rules.
@@ -76709,15 +71664,7 @@ func (a *PermissionsAPI) ModifyRules(ctx context.Context, params *PermissionsMod
 		}
 		req["scope"] = params.Scope
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.modifyRules", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsModifyRulesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsModifyRulesResult](ctx, a.client, "session.permissions.modifyRules", req)
 }
 
 // NotifyPendingPromptShown reports that a client rendered a pending permission prompt.
@@ -76734,15 +71681,7 @@ func (a *PermissionsAPI) NotifyPendingPromptShown(ctx context.Context, params *S
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.notifyPendingPromptShown", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsNotifyPromptShownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsNotifyPromptShownResult](ctx, a.client, "session.permissions.notifyPendingPromptShown", req)
 }
 
 // NotifyPromptShown notifies the runtime that a permission prompt UI has been shown to the
@@ -76759,15 +71698,7 @@ func (a *PermissionsAPI) NotifyPromptShown(ctx context.Context, params *Permissi
 	if params != nil {
 		req["message"] = params.Message
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.notifyPromptShown", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsNotifyPromptShownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsNotifyPromptShownResult](ctx, a.client, "session.permissions.notifyPromptShown", req)
 }
 
 // PendingRequests reconstructs the set of pending tool permission requests from the
@@ -76778,15 +71709,7 @@ func (a *PermissionsAPI) NotifyPromptShown(ctx context.Context, params *Permissi
 // Returns: List of pending permission requests reconstructed from event history.
 func (a *PermissionsAPI) PendingRequests(ctx context.Context) (*PendingPermissionRequestList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.pendingRequests", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PendingPermissionRequestList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PendingPermissionRequestList](ctx, a.client, "session.permissions.pendingRequests", req)
 }
 
 // ResetSessionApprovals clears session-scoped tool approvals and, for full resets, exact
@@ -76806,15 +71729,7 @@ func (a *PermissionsAPI) ResetSessionApprovals(ctx context.Context, params *Perm
 			req["includeLocation"] = *params.IncludeLocation
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.resetSessionApprovals", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsResetSessionApprovalsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsResetSessionApprovalsResult](ctx, a.client, "session.permissions.resetSessionApprovals", req)
 }
 
 // SetApproveAll enables or disables automatic approval of tool permission requests for the
@@ -76834,15 +71749,7 @@ func (a *PermissionsAPI) SetApproveAll(ctx context.Context, params *PermissionsS
 			req["source"] = *params.Source
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.setApproveAll", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsSetApproveAllResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsSetApproveAllResult](ctx, a.client, "session.permissions.setApproveAll", req)
 }
 
 // SetMode sets the permission mode for the session. `manual` follows the normal approval
@@ -76868,15 +71775,7 @@ func (a *PermissionsAPI) SetMode(ctx context.Context, params *PermissionsSetMode
 			req["source"] = *params.Source
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.setMode", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsSetModeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsSetModeResult](ctx, a.client, "session.permissions.setMode", req)
 }
 
 // SetRequired sets a direct host requirement for permission events, or registers and
@@ -76896,15 +71795,7 @@ func (a *PermissionsAPI) SetRequired(ctx context.Context, params *PermissionsSet
 		}
 		req["required"] = params.Required
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.setRequired", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsSetRequiredResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsSetRequiredResult](ctx, a.client, "session.permissions.setRequired", req)
 }
 
 // Experimental: PermissionsAdditionalDirectoriesAPI contains experimental APIs that may
@@ -76920,15 +71811,7 @@ type PermissionsAdditionalDirectoriesAPI sessionAPI
 // tool-access grants.
 func (a *PermissionsAdditionalDirectoriesAPI) List(ctx context.Context) (*PermissionsAdditionalDirectoriesListResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.additionalDirectories.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsAdditionalDirectoriesListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsAdditionalDirectoriesListResult](ctx, a.client, "session.permissions.additionalDirectories.list", req)
 }
 
 // Experimental: AdditionalDirectories returns experimental APIs that may change or be
@@ -76955,15 +71838,7 @@ func (a *PermissionsFolderTrustAPI) AddSessionTrusted(ctx context.Context, param
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.folderTrust.addSessionTrusted", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsFolderTrustAddTrustedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsFolderTrustAddTrustedResult](ctx, a.client, "session.permissions.folderTrust.addSessionTrusted", req)
 }
 
 // AddTrusted adds a folder to the user's trusted folders list.
@@ -76978,15 +71853,7 @@ func (a *PermissionsFolderTrustAPI) AddTrusted(ctx context.Context, params *Fold
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.folderTrust.addTrusted", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsFolderTrustAddTrustedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsFolderTrustAddTrustedResult](ctx, a.client, "session.permissions.folderTrust.addTrusted", req)
 }
 
 // IsTrusted reports whether a folder is trusted according to the user's folder trust state.
@@ -77001,15 +71868,7 @@ func (a *PermissionsFolderTrustAPI) IsTrusted(ctx context.Context, params *Folde
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.folderTrust.isTrusted", req)
-	if err != nil {
-		return nil, err
-	}
-	var result FolderTrustCheckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[FolderTrustCheckResult](ctx, a.client, "session.permissions.folderTrust.isTrusted", req)
 }
 
 // Experimental: FolderTrust returns experimental APIs that may change or be removed.
@@ -77035,15 +71894,7 @@ func (a *PermissionsLocationsAPI) AddToolApproval(ctx context.Context, params *P
 		req["approval"] = withEmptyRequiredListsPermissionsLocationsAddToolApprovalDetails(params.Approval)
 		req["locationKey"] = params.LocationKey
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.locations.addToolApproval", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsLocationsAddToolApprovalResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsLocationsAddToolApprovalResult](ctx, a.client, "session.permissions.locations.addToolApproval", req)
 }
 
 // Apply applies persisted location-scoped tool approvals and allowed directories for a
@@ -77060,15 +71911,7 @@ func (a *PermissionsLocationsAPI) Apply(ctx context.Context, params *PermissionL
 	if params != nil {
 		req["workingDirectory"] = params.WorkingDirectory
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.locations.apply", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionLocationApplyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionLocationApplyResult](ctx, a.client, "session.permissions.locations.apply", req)
 }
 
 // Resolves the permission location key and type for a working directory. Sessions sharing
@@ -77084,15 +71927,7 @@ func (a *PermissionsLocationsAPI) Resolve(ctx context.Context, params *Permissio
 	if params != nil {
 		req["workingDirectory"] = params.WorkingDirectory
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.locations.resolve", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionLocationResolveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionLocationResolveResult](ctx, a.client, "session.permissions.locations.resolve", req)
 }
 
 // Experimental: Locations returns experimental APIs that may change or be removed.
@@ -77117,15 +71952,7 @@ func (a *PermissionsPathsAPI) Add(ctx context.Context, params *PermissionPathsAd
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.paths.add", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsPathsAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsPathsAddResult](ctx, a.client, "session.permissions.paths.add", req)
 }
 
 // IsPathWithinAllowedDirectories reports whether a path falls within any of the session's
@@ -77141,15 +71968,7 @@ func (a *PermissionsPathsAPI) IsPathWithinAllowedDirectories(ctx context.Context
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.paths.isPathWithinAllowedDirectories", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionPathsAllowedCheckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionPathsAllowedCheckResult](ctx, a.client, "session.permissions.paths.isPathWithinAllowedDirectories", req)
 }
 
 // IsPathWithinWorkspace reports whether a path falls within the session's workspace
@@ -77165,15 +71984,7 @@ func (a *PermissionsPathsAPI) IsPathWithinWorkspace(ctx context.Context, params 
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.paths.isPathWithinWorkspace", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionPathsWorkspaceCheckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionPathsWorkspaceCheckResult](ctx, a.client, "session.permissions.paths.isPathWithinWorkspace", req)
 }
 
 // List returns the session's recursive directory grants, exact session-approved paths, and
@@ -77185,15 +71996,7 @@ func (a *PermissionsPathsAPI) IsPathWithinWorkspace(ctx context.Context, params 
 // paths, and primary working directory.
 func (a *PermissionsPathsAPI) List(ctx context.Context) (*PermissionPathsList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.permissions.paths.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionPathsList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionPathsList](ctx, a.client, "session.permissions.paths.list", req)
 }
 
 // UpdatePrimary updates the session's primary working directory used by the permission
@@ -77209,15 +72012,7 @@ func (a *PermissionsPathsAPI) UpdatePrimary(ctx context.Context, params *Permiss
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.paths.updatePrimary", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsPathsUpdatePrimaryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsPathsUpdatePrimaryResult](ctx, a.client, "session.permissions.paths.updatePrimary", req)
 }
 
 // Experimental: Paths returns experimental APIs that may change or be removed.
@@ -77241,15 +72036,7 @@ func (a *PermissionsURLsAPI) SetUnrestrictedMode(ctx context.Context, params *Pe
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.urls.setUnrestrictedMode", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PermissionsURLsSetUnrestrictedModeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PermissionsURLsSetUnrestrictedModeResult](ctx, a.client, "session.permissions.urls.setUnrestrictedMode", req)
 }
 
 // Experimental: URLs returns experimental APIs that may change or be removed.
@@ -77265,15 +72052,7 @@ type PlanAPI sessionAPI
 // RPC method: session.plan.delete.
 func (a *PlanAPI) Delete(ctx context.Context) (*SessionPlanDeleteResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plan.delete", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPlanDeleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPlanDeleteResult](ctx, a.client, "session.plan.delete", req)
 }
 
 // Reads the session plan file from the workspace.
@@ -77283,15 +72062,7 @@ func (a *PlanAPI) Delete(ctx context.Context) (*SessionPlanDeleteResult, error) 
 // Returns: Existence, contents, and resolved path of the session plan file.
 func (a *PlanAPI) Read(ctx context.Context) (*PlanReadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plan.read", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PlanReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PlanReadResult](ctx, a.client, "session.plan.read", req)
 }
 
 // ReadSqlTodos reads todo rows from the session SQL database for plan rendering.
@@ -77302,15 +72073,7 @@ func (a *PlanAPI) Read(ctx context.Context) (*PlanReadResult, error) {
 // available.
 func (a *PlanAPI) ReadSqlTodos(ctx context.Context) (*PlanReadSQLTodosResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plan.readSqlTodos", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PlanReadSQLTodosResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PlanReadSQLTodosResult](ctx, a.client, "session.plan.readSqlTodos", req)
 }
 
 // ReadSqlTodosWithDependencies reads todo rows AND dependency edges from the session SQL
@@ -77324,15 +72087,7 @@ func (a *PlanAPI) ReadSqlTodos(ctx context.Context) (*PlanReadSQLTodosResult, er
 // Returns: Todo rows + dependency edges read from the session SQL database.
 func (a *PlanAPI) ReadSqlTodosWithDependencies(ctx context.Context) (*PlanReadSQLTodosWithDependenciesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plan.readSqlTodosWithDependencies", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PlanReadSQLTodosWithDependenciesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PlanReadSQLTodosWithDependenciesResult](ctx, a.client, "session.plan.readSqlTodosWithDependencies", req)
 }
 
 // Update writes new content to the session plan file.
@@ -77345,15 +72100,7 @@ func (a *PlanAPI) Update(ctx context.Context, params *PlanUpdateRequest) (*Sessi
 	if params != nil {
 		req["content"] = params.Content
 	}
-	raw, err := a.client.Request(ctx, "session.plan.update", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPlanUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPlanUpdateResult](ctx, a.client, "session.plan.update", req)
 }
 
 // Experimental: PluginsAPI contains experimental APIs that may change or be removed.
@@ -77375,15 +72122,7 @@ func (a *PluginsAPI) CheckUpdate(ctx context.Context, params *PluginCheckUpdateR
 		req["marketplace"] = params.Marketplace
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.checkUpdate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginUpdateCheckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginUpdateCheckResult](ctx, a.client, "session.plugins.checkUpdate", req)
 }
 
 // Disables installed plugins when permitted by the live session's retained managed policy.
@@ -77401,15 +72140,7 @@ func (a *PluginsAPI) Disable(ctx context.Context, params *SessionPluginsDisableR
 			req["names"] = params.Names
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.disable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginsDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginsDisableResult](ctx, a.client, "session.plugins.disable", req)
 }
 
 // Enables installed plugins when permitted by the live session's retained managed policy.
@@ -77427,15 +72158,7 @@ func (a *PluginsAPI) Enable(ctx context.Context, params *SessionPluginsEnableReq
 			req["names"] = params.Names
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.enable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginsEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginsEnableResult](ctx, a.client, "session.plugins.enable", req)
 }
 
 // GetDefaults reads Team and managed soft plugin defaults for the live session. Does not
@@ -77447,15 +72170,7 @@ func (a *PluginsAPI) Enable(ctx context.Context, params *SessionPluginsEnableReq
 // hard policy.
 func (a *PluginsAPI) GetDefaults(ctx context.Context) (*SessionPluginDefaults, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plugins.getDefaults", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginDefaults
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginDefaults](ctx, a.client, "session.plugins.getDefaults", req)
 }
 
 // Installs a plugin using the live session's authoritative account, working directory, and
@@ -77472,15 +72187,7 @@ func (a *PluginsAPI) Install(ctx context.Context, params *SessionPluginsInstallR
 	if params != nil {
 		req["source"] = params.Source
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.install", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginInstallResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginInstallResult](ctx, a.client, "session.plugins.install", req)
 }
 
 // Lists globally installed, live, built-in, and enterprise-managed desired plugins using
@@ -77491,15 +72198,7 @@ func (a *PluginsAPI) Install(ctx context.Context, params *SessionPluginsInstallR
 // Returns: Plugins installed for the session, with their enabled state and version metadata.
 func (a *PluginsAPI) List(ctx context.Context) (*PluginList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plugins.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginList](ctx, a.client, "session.plugins.list", req)
 }
 
 // Reloads the session's plugin set, refreshing MCP servers, custom agents, hooks, and
@@ -77528,15 +72227,7 @@ func (a *PluginsAPI) Reload(ctx context.Context, params *SessionPluginsReloadReq
 			req["reloadMcp"] = *params.ReloadMCP
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginsReloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginsReloadResult](ctx, a.client, "session.plugins.reload", req)
 }
 
 // RetryManaged installs or updates the plugins the session's managed settings require now,
@@ -77559,15 +72250,7 @@ func (a *PluginsAPI) RetryManaged(ctx context.Context, params *SessionPluginsRet
 			req["plugins"] = params.Plugins
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.retryManaged", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginsRetryManagedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginsRetryManagedResult](ctx, a.client, "session.plugins.retryManaged", req)
 }
 
 // Uninstalls a plugin when permitted by the live session's retained managed policy.
@@ -77583,15 +72266,7 @@ func (a *PluginsAPI) Uninstall(ctx context.Context, params *PluginsUninstallRequ
 		}
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.uninstall", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginsUninstallResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginsUninstallResult](ctx, a.client, "session.plugins.uninstall", req)
 }
 
 // Updates an installed plugin using the live session's authoritative account, working
@@ -77607,15 +72282,7 @@ func (a *PluginsAPI) Update(ctx context.Context, params *PluginsUpdateRequest) (
 	if params != nil {
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.update", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginUpdateResult](ctx, a.client, "session.plugins.update", req)
 }
 
 // Experimental: PluginsMarketplacesAPI contains experimental APIs that may change or be
@@ -77638,15 +72305,7 @@ func (a *PluginsMarketplacesAPI) Add(ctx context.Context, params *PluginsMarketp
 			req["workingDirectory"] = *params.WorkingDirectory
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.marketplaces.add", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceAddResult](ctx, a.client, "session.plugins.marketplaces.add", req)
 }
 
 // Browses a marketplace resolved through the live session's working directory and retained
@@ -77662,15 +72321,7 @@ func (a *PluginsMarketplacesAPI) Browse(ctx context.Context, params *PluginsMark
 	if params != nil {
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.marketplaces.browse", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceBrowseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceBrowseResult](ctx, a.client, "session.plugins.marketplaces.browse", req)
 }
 
 // CheckUpdate probes a configured marketplace's revision without refreshing or creating its
@@ -77687,15 +72338,7 @@ func (a *PluginsMarketplacesAPI) CheckUpdate(ctx context.Context, params *Plugin
 	if params != nil {
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.marketplaces.checkUpdate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginUpdateCheckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginUpdateCheckResult](ctx, a.client, "session.plugins.marketplaces.checkUpdate", req)
 }
 
 // Lists registered and enterprise-managed desired marketplaces using the live session's
@@ -77706,15 +72349,7 @@ func (a *PluginsMarketplacesAPI) CheckUpdate(ctx context.Context, params *Plugin
 // Returns: All registered marketplaces, including built-in defaults.
 func (a *PluginsMarketplacesAPI) List(ctx context.Context) (*MarketplaceListResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plugins.marketplaces.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceListResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceListResult](ctx, a.client, "session.plugins.marketplaces.list", req)
 }
 
 // Refreshes marketplaces resolved through the live session's working directory and retained
@@ -77733,15 +72368,7 @@ func (a *PluginsMarketplacesAPI) Refresh(ctx context.Context, params *SessionPlu
 			req["name"] = *params.Name
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.marketplaces.refresh", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceRefreshResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceRefreshResult](ctx, a.client, "session.plugins.marketplaces.refresh", req)
 }
 
 // Removes a marketplace when permitted by the live session's retained managed policy.
@@ -77759,15 +72386,7 @@ func (a *PluginsMarketplacesAPI) Remove(ctx context.Context, params *PluginsMark
 		}
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.marketplaces.remove", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MarketplaceRemoveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MarketplaceRemoveResult](ctx, a.client, "session.plugins.marketplaces.remove", req)
 }
 
 // Searches all configured plugin marketplaces using the session's authoritative
@@ -77787,15 +72406,7 @@ func (a *PluginsMarketplacesAPI) Search(ctx context.Context, params *PluginMarke
 		}
 		req["query"] = params.Query
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.marketplaces.search", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PluginMarketplaceSearchResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PluginMarketplaceSearchResult](ctx, a.client, "session.plugins.marketplaces.search", req)
 }
 
 // Experimental: Marketplaces returns experimental APIs that may change or be removed.
@@ -77836,15 +72447,7 @@ func (a *ProviderAPI) Add(ctx context.Context, params *ProviderAddRequest) (*Pro
 			req["providers"] = params.Providers
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.provider.add", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ProviderAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProviderAddResult](ctx, a.client, "session.provider.add", req)
 }
 
 // GetEndpoint returns the provider endpoint and credentials the session is currently
@@ -77865,15 +72468,7 @@ func (a *ProviderAPI) GetEndpoint(ctx context.Context, params *SessionProviderGe
 			req["modelId"] = *params.ModelID
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.provider.getEndpoint", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ProviderEndpoint
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProviderEndpoint](ctx, a.client, "session.provider.getEndpoint", req)
 }
 
 // GetStatus returns credential-free provider configuration status for the selected model.
@@ -77884,15 +72479,7 @@ func (a *ProviderAPI) GetEndpoint(ctx context.Context, params *SessionProviderGe
 // Returns: Credential-free provider configuration status for the selected model.
 func (a *ProviderAPI) GetStatus(ctx context.Context) (*ProviderStatus, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.provider.getStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ProviderStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProviderStatus](ctx, a.client, "session.provider.getStatus", req)
 }
 
 // Sync atomically updates the session's BYOK provider and model registry by applying the
@@ -77917,15 +72504,7 @@ func (a *ProviderAPI) Sync(ctx context.Context, params *ProviderSyncRequest) (*P
 			req["providers"] = params.Providers
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.provider.sync", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ProviderSyncResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProviderSyncResult](ctx, a.client, "session.provider.sync", req)
 }
 
 // UpdateModel updates one model in this session's BYOK registry without replacing sibling
@@ -77939,15 +72518,7 @@ func (a *ProviderAPI) UpdateModel(ctx context.Context, params *SessionProviderUp
 	if params != nil {
 		req["model"] = params.Model
 	}
-	raw, err := a.client.Request(ctx, "session.provider.updateModel", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionProviderUpdateModelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionProviderUpdateModelResult](ctx, a.client, "session.provider.updateModel", req)
 }
 
 // UpdateProvider updates one provider's connection settings in this session's BYOK registry
@@ -77961,15 +72532,7 @@ func (a *ProviderAPI) UpdateProvider(ctx context.Context, params *SessionProvide
 	if params != nil {
 		req["provider"] = params.Provider
 	}
-	raw, err := a.client.Request(ctx, "session.provider.updateProvider", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionProviderUpdateProviderResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionProviderUpdateProviderResult](ctx, a.client, "session.provider.updateProvider", req)
 }
 
 // Withdraws named host-managed models from the session's BYOK registry, leaving every other
@@ -77996,15 +72559,7 @@ func (a *ProviderAPI) Withdraw(ctx context.Context, params *ProviderWithdrawRequ
 			req["models"] = params.Models
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.provider.withdraw", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ProviderWithdrawResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProviderWithdrawResult](ctx, a.client, "session.provider.withdraw", req)
 }
 
 // Experimental: ProvidersAPI contains experimental APIs that may change or be removed.
@@ -78026,15 +72581,7 @@ func (a *ProvidersAPI) Discover(ctx context.Context, params *ModelProviderDiscov
 			req["input"] = params.Input
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.providers.discover", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelProviderDiscoverResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelProviderDiscoverResult](ctx, a.client, "session.providers.discover", req)
 }
 
 // GetCatalog returns adapter definitions and supported operations in this session's
@@ -78047,15 +72594,7 @@ func (a *ProvidersAPI) Discover(ctx context.Context, params *ModelProviderDiscov
 // discovered instances.
 func (a *ProvidersAPI) GetCatalog(ctx context.Context) (*ModelProviderAdapterCatalog, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.providers.getCatalog", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelProviderAdapterCatalog
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelProviderAdapterCatalog](ctx, a.client, "session.providers.getCatalog", req)
 }
 
 // GetStatus gets current health and version information for a discovered model-provider
@@ -78071,15 +72610,7 @@ func (a *ProvidersAPI) GetStatus(ctx context.Context, params *ModelProviderGetSt
 	if params != nil {
 		req["instance"] = params.Instance
 	}
-	raw, err := a.client.Request(ctx, "session.providers.getStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelProviderStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelProviderStatus](ctx, a.client, "session.providers.getStatus", req)
 }
 
 // Experimental: ProvidersModelsAPI contains experimental APIs that may change or be removed.
@@ -78102,15 +72633,7 @@ func (a *ProvidersModelsAPI) Diagnose(ctx context.Context, params *SessionProvid
 		}
 		req["selectionId"] = params.SelectionID
 	}
-	raw, err := a.client.Request(ctx, "session.providers.models.diagnose", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionProvidersModelsDiagnoseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionProvidersModelsDiagnoseResult](ctx, a.client, "session.providers.models.diagnose", req)
 }
 
 // Lists models installed or otherwise available from a discovered model-provider instance.
@@ -78127,15 +72650,7 @@ func (a *ProvidersModelsAPI) List(ctx context.Context, params *ModelProviderMode
 	if params != nil {
 		req["instance"] = params.Instance
 	}
-	raw, err := a.client.Request(ctx, "session.providers.models.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result DiscoveredModelList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[DiscoveredModelList](ctx, a.client, "session.providers.models.list", req)
 }
 
 // ListDiscovered lists provider selection IDs already registered by catalog discovery in
@@ -78147,15 +72662,7 @@ func (a *ProvidersModelsAPI) List(ctx context.Context, params *ModelProviderMode
 // Returns: Selection IDs from the session's completed provider catalog discovery.
 func (a *ProvidersModelsAPI) ListDiscovered(ctx context.Context) (*ModelProviderDiscoveredModelsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.providers.models.listDiscovered", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelProviderDiscoveredModelsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelProviderDiscoveredModelsResult](ctx, a.client, "session.providers.models.listDiscovered", req)
 }
 
 // PrepareConfiguration translates a discovered model into the provider and model
@@ -78179,15 +72686,7 @@ func (a *ProvidersModelsAPI) PrepareConfiguration(ctx context.Context, params *M
 		req["instance"] = params.Instance
 		req["model"] = withEmptyRequiredListsDiscoveredModel(params.Model)
 	}
-	raw, err := a.client.Request(ctx, "session.providers.models.prepareConfiguration", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelProviderConfigurationPlan
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelProviderConfigurationPlan](ctx, a.client, "session.providers.models.prepareConfiguration", req)
 }
 
 // Experimental: Models returns experimental APIs that may change or be removed.
@@ -78222,15 +72721,7 @@ func (a *QueueAPI) AppendSteering(ctx context.Context, params *QueueAppendSteeri
 		req["messageId"] = params.MessageID
 		req["prompt"] = params.Prompt
 	}
-	raw, err := a.client.Request(ctx, "session.queue.appendSteering", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueUpdateTextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueUpdateTextResult](ctx, a.client, "session.queue.appendSteering", req)
 }
 
 // Clears all pending queued items on the local session.
@@ -78238,15 +72729,7 @@ func (a *QueueAPI) AppendSteering(ctx context.Context, params *QueueAppendSteeri
 // RPC method: session.queue.clear.
 func (a *QueueAPI) Clear(ctx context.Context) (*SessionQueueClearResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.queue.clear", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionQueueClearResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionQueueClearResult](ctx, a.client, "session.queue.clear", req)
 }
 
 // DuplicateAt duplicates an addressable queued item immediately after its source.
@@ -78261,15 +72744,7 @@ func (a *QueueAPI) DuplicateAt(ctx context.Context, params *QueueDuplicateAtRequ
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.queue.duplicateAt", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueDuplicateAtResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueDuplicateAtResult](ctx, a.client, "session.queue.duplicateAt", req)
 }
 
 // InsertAt inserts a new queued message at a public visible position.
@@ -78285,15 +72760,7 @@ func (a *QueueAPI) InsertAt(ctx context.Context, params *QueueInsertAtRequest) (
 		req["message"] = params.Message
 		req["position"] = params.Position
 	}
-	raw, err := a.client.Request(ctx, "session.queue.insertAt", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueInsertAtResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueInsertAtResult](ctx, a.client, "session.queue.insertAt", req)
 }
 
 // MoveItem moves an addressable queued item to a public visible position.
@@ -78309,15 +72776,7 @@ func (a *QueueAPI) MoveItem(ctx context.Context, params *QueueMoveItemRequest) (
 		req["id"] = params.ID
 		req["toPosition"] = params.ToPosition
 	}
-	raw, err := a.client.Request(ctx, "session.queue.moveItem", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueMoveItemResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueMoveItemResult](ctx, a.client, "session.queue.moveItem", req)
 }
 
 // PendingItems returns the local session's pending user-facing queued items and steering
@@ -78328,15 +72787,7 @@ func (a *QueueAPI) MoveItem(ctx context.Context, params *QueueMoveItemRequest) (
 // Returns: Snapshot of the session's pending queued items and immediate-steering messages.
 func (a *QueueAPI) PendingItems(ctx context.Context) (*QueuePendingItemsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.queue.pendingItems", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueuePendingItemsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueuePendingItemsResult](ctx, a.client, "session.queue.pendingItems", req)
 }
 
 // RemoveAt removes an addressable queued item by its stable id.
@@ -78351,15 +72802,7 @@ func (a *QueueAPI) RemoveAt(ctx context.Context, params *QueueRemoveAtRequest) (
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.queue.removeAt", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueRemoveAtResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueRemoveAtResult](ctx, a.client, "session.queue.removeAt", req)
 }
 
 // RemoveMostRecent removes the most recently queued user-facing item (LIFO).
@@ -78369,15 +72812,7 @@ func (a *QueueAPI) RemoveAt(ctx context.Context, params *QueueRemoveAtRequest) (
 // Returns: Indicates whether a user-facing pending item was removed.
 func (a *QueueAPI) RemoveMostRecent(ctx context.Context) (*QueueRemoveMostRecentResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.queue.removeMostRecent", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueRemoveMostRecentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueRemoveMostRecentResult](ctx, a.client, "session.queue.removeMostRecent", req)
 }
 
 // SendNow moves an addressable queued message into the live turn's steering lane.
@@ -78392,15 +72827,7 @@ func (a *QueueAPI) SendNow(ctx context.Context, params *QueueSendNowRequest) (*Q
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.queue.sendNow", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueSendNowResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueSendNowResult](ctx, a.client, "session.queue.sendNow", req)
 }
 
 // SetDrainPaused acquires or releases the queued-lane drain pause.
@@ -78418,15 +72845,7 @@ func (a *QueueAPI) SetDrainPaused(ctx context.Context, params *QueueSetDrainPaus
 	if params != nil {
 		req["paused"] = params.Paused
 	}
-	raw, err := a.client.Request(ctx, "session.queue.setDrainPaused", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionQueueSetDrainPausedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionQueueSetDrainPausedResult](ctx, a.client, "session.queue.setDrainPaused", req)
 }
 
 // UpdateText updates the text of an addressable single-message queue item.
@@ -78445,15 +72864,7 @@ func (a *QueueAPI) UpdateText(ctx context.Context, params *QueueUpdateTextReques
 		req["id"] = params.ID
 		req["prompt"] = params.Prompt
 	}
-	raw, err := a.client.Request(ctx, "session.queue.updateText", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueUpdateTextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueUpdateTextResult](ctx, a.client, "session.queue.updateText", req)
 }
 
 // WithdrawMessage atomically withdraws an unchanged user message of a local session: from
@@ -78474,15 +72885,7 @@ func (a *QueueAPI) WithdrawMessage(ctx context.Context, params *QueueWithdrawMes
 		req["expectedPrompt"] = params.ExpectedPrompt
 		req["messageId"] = params.MessageID
 	}
-	raw, err := a.client.Request(ctx, "session.queue.withdrawMessage", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueWithdrawMessageResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueWithdrawMessageResult](ctx, a.client, "session.queue.withdrawMessage", req)
 }
 
 // Experimental: QuotaAPI contains experimental APIs that may change or be removed.
@@ -78495,15 +72898,7 @@ type QuotaAPI sessionAPI
 // Returns: The incumbent session-owned quota and account projection.
 func (a *QuotaAPI) Get(ctx context.Context) (*SessionQuotaGetResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.quota.get", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionQuotaGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionQuotaGetResult](ctx, a.client, "session.quota.get", req)
 }
 
 // Refreshes the session's provider model catalog bypassing its cache, folds quota snapshots
@@ -78515,15 +72910,7 @@ func (a *QuotaAPI) Get(ctx context.Context) (*SessionQuotaGetResult, error) {
 // Returns: The incumbent session-owned quota and account projection.
 func (a *QuotaAPI) Refresh(ctx context.Context) (*SessionQuotaRefreshResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.quota.refresh", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionQuotaRefreshResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionQuotaRefreshResult](ctx, a.client, "session.quota.refresh", req)
 }
 
 // TakeWarnings returns and clears the session's pending quota warnings. Reading or
@@ -78534,15 +72921,7 @@ func (a *QuotaAPI) Refresh(ctx context.Context) (*SessionQuotaRefreshResult, err
 // Returns: Pending warnings returned and cleared by session.quota.takeWarnings.
 func (a *QuotaAPI) TakeWarnings(ctx context.Context) (*SessionQuotaTakeWarningsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.quota.takeWarnings", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionQuotaTakeWarningsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionQuotaTakeWarningsResult](ctx, a.client, "session.quota.takeWarnings", req)
 }
 
 // Experimental: RemoteAPI contains experimental APIs that may change or be removed.
@@ -78553,15 +72932,7 @@ type RemoteAPI sessionAPI
 // RPC method: session.remote.disable.
 func (a *RemoteAPI) Disable(ctx context.Context) (*SessionRemoteDisableResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.remote.disable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionRemoteDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionRemoteDisableResult](ctx, a.client, "session.remote.disable", req)
 }
 
 // Enables remote session export or steering.
@@ -78581,15 +72952,7 @@ func (a *RemoteAPI) Enable(ctx context.Context, params *RemoteEnableRequest) (*R
 			req["mode"] = *params.Mode
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.remote.enable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteEnableResult](ctx, a.client, "session.remote.enable", req)
 }
 
 // GetFrontendUrl gets this session's runtime-registered Mission Control task URL, or null
@@ -78611,15 +72974,7 @@ func (a *RemoteAPI) GetFrontendUrl(ctx context.Context, params *RemoteGetFronten
 			req["attachId"] = *params.AttachID
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.remote.getFrontendUrl", req)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteGetFrontendURLResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteGetFrontendURLResult](ctx, a.client, "session.remote.getFrontendUrl", req)
 }
 
 // NotifySteerableChanged persists a remote-steerability change emitted by the host as a
@@ -78638,15 +72993,7 @@ func (a *RemoteAPI) NotifySteerableChanged(ctx context.Context, params *RemoteNo
 	if params != nil {
 		req["remoteSteerable"] = params.RemoteSteerable
 	}
-	raw, err := a.client.Request(ctx, "session.remote.notifySteerableChanged", req)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteNotifySteerableChangedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteNotifySteerableChangedResult](ctx, a.client, "session.remote.notifySteerableChanged", req)
 }
 
 // Experimental: SandboxAPI contains experimental APIs that may change or be removed.
@@ -78671,15 +73018,7 @@ func (a *SandboxAPI) DisableForSession(ctx context.Context, params *SandboxDisab
 		}
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.sandbox.disableForSession", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxDisableForSessionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxDisableForSessionResult](ctx, a.client, "session.sandbox.disableForSession", req)
 }
 
 // EnsureEnforcementAvailable checks fresh sandbox admission against the session's existing
@@ -78688,15 +73027,7 @@ func (a *SandboxAPI) DisableForSession(ctx context.Context, params *SandboxDisab
 // RPC method: session.sandbox.ensureEnforcementAvailable.
 func (a *SandboxAPI) EnsureEnforcementAvailable(ctx context.Context) (*SessionSandboxEnsureEnforcementAvailableResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.sandbox.ensureEnforcementAvailable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSandboxEnsureEnforcementAvailableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSandboxEnsureEnforcementAvailableResult](ctx, a.client, "session.sandbox.ensureEnforcementAvailable", req)
 }
 
 // GetCredentialSuggestions lists possible secret-bearing environment variables available to
@@ -78711,15 +73042,7 @@ func (a *SandboxAPI) EnsureEnforcementAvailable(ctx context.Context) (*SessionSa
 // variable name, with no secret values.
 func (a *SandboxAPI) GetCredentialSuggestions(ctx context.Context) (*SandboxCredentialSuggestionsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.sandbox.getCredentialSuggestions", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxCredentialSuggestionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxCredentialSuggestionsResult](ctx, a.client, "session.sandbox.getCredentialSuggestions", req)
 }
 
 // GetEnforcementStatus returns whether managed policy requires sandbox enforcement and
@@ -78730,15 +73053,7 @@ func (a *SandboxAPI) GetCredentialSuggestions(ctx context.Context) (*SandboxCred
 // Returns: Managed sandbox enforcement state for a session.
 func (a *SandboxAPI) GetEnforcementStatus(ctx context.Context) (*SandboxEnforcementStatus, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.sandbox.getEnforcementStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxEnforcementStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxEnforcementStatus](ctx, a.client, "session.sandbox.getEnforcementStatus", req)
 }
 
 // GetRemoteMcpEgress resolves endpoint-specific egress under the session sandbox and
@@ -78760,15 +73075,7 @@ func (a *SandboxAPI) GetRemoteMcpEgress(ctx context.Context, params *SessionSand
 			req["url"] = *params.URL
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.sandbox.getRemoteMcpEgress", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSandboxGetRemoteMCPEgressResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSandboxGetRemoteMCPEgressResult](ctx, a.client, "session.sandbox.getRemoteMcpEgress", req)
 }
 
 // GetState reads authoritative effective sandbox policy, source attribution and temporary
@@ -78779,15 +73086,7 @@ func (a *SandboxAPI) GetRemoteMcpEgress(ctx context.Context, params *SessionSand
 // Returns: Effective session policy and runtime-owned session choices.
 func (a *SandboxAPI) GetState(ctx context.Context) (*SessionSandboxGetStateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.sandbox.getState", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSandboxGetStateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSandboxGetStateResult](ctx, a.client, "session.sandbox.getState", req)
 }
 
 // GrantPathForRequest adds the path offered by a pending sandbox escalation permission
@@ -78812,15 +73111,7 @@ func (a *SandboxAPI) GrantPathForRequest(ctx context.Context, params *SandboxGra
 		}
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.sandbox.grantPathForRequest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxGrantPathForRequestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxGrantPathForRequestResult](ctx, a.client, "session.sandbox.grantPathForRequest", req)
 }
 
 // GrantPathWithoutRerunForRequest like session.sandbox.grantPathForRequest, adds the path
@@ -78849,15 +73140,7 @@ func (a *SandboxAPI) GrantPathWithoutRerunForRequest(ctx context.Context, params
 		}
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.sandbox.grantPathWithoutRerunForRequest", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxGrantPathForRequestResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxGrantPathForRequestResult](ctx, a.client, "session.sandbox.grantPathWithoutRerunForRequest", req)
 }
 
 // ResetSessionChoices clears temporary sandbox choices for one session and adopts the
@@ -78877,15 +73160,7 @@ func (a *SandboxAPI) ResetSessionChoices(ctx context.Context, params *SessionSan
 			req["expectedChoice"] = *params.ExpectedChoice
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.sandbox.resetSessionChoices", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSandboxResetSessionChoicesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSandboxResetSessionChoicesResult](ctx, a.client, "session.sandbox.resetSessionChoices", req)
 }
 
 // Experimental: ScheduleAPI contains experimental APIs that may change or be removed.
@@ -78898,15 +73173,7 @@ type ScheduleAPI sessionAPI
 // Returns: Snapshot of the currently active recurring prompts for this session.
 func (a *ScheduleAPI) List(ctx context.Context) (*ScheduleList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.schedule.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleList](ctx, a.client, "session.schedule.list", req)
 }
 
 // Stop removes a scheduled prompt by id.
@@ -78922,15 +73189,7 @@ func (a *ScheduleAPI) Stop(ctx context.Context, params *ScheduleStopRequest) (*S
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.schedule.stop", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleStopResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleStopResult](ctx, a.client, "session.schedule.stop", req)
 }
 
 // Experimental: ShellAPI contains experimental APIs that may change or be removed.
@@ -78948,15 +73207,7 @@ func (a *ShellAPI) CancelUserRequested(ctx context.Context, params *ShellCancelU
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.shell.cancelUserRequested", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CancelUserRequestedShellCommandResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CancelUserRequestedShellCommandResult](ctx, a.client, "session.shell.cancelUserRequested", req)
 }
 
 // Exec starts a shell command, returning an RPC error if it cannot be spawned. The command
@@ -78986,15 +73237,7 @@ func (a *ShellAPI) Exec(ctx context.Context, params *ShellExecRequest) (*ShellEx
 			req["timeout"] = *params.Timeout
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.shell.exec", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ShellExecResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ShellExecResult](ctx, a.client, "session.shell.exec", req)
 }
 
 // ExecuteUserRequested executes a user-requested shell command through the session runtime.
@@ -79010,15 +73253,7 @@ func (a *ShellAPI) ExecuteUserRequested(ctx context.Context, params *ShellExecut
 		req["command"] = params.Command
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.shell.executeUserRequested", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UserRequestedShellCommandResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UserRequestedShellCommandResult](ctx, a.client, "session.shell.executeUserRequested", req)
 }
 
 // Kill sends a signal to a shell process previously started via "shell.exec". The signal
@@ -79042,15 +73277,7 @@ func (a *ShellAPI) Kill(ctx context.Context, params *ShellKillRequest) (*ShellKi
 			req["signal"] = *params.Signal
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.shell.kill", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ShellKillResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ShellKillResult](ctx, a.client, "session.shell.kill", req)
 }
 
 // Experimental: SkillsAPI contains experimental APIs that may change or be removed.
@@ -79066,15 +73293,7 @@ func (a *SkillsAPI) Disable(ctx context.Context, params *SkillsDisableRequest) (
 	if params != nil {
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.skills.disable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSkillsDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSkillsDisableResult](ctx, a.client, "session.skills.disable", req)
 }
 
 // Enables a skill for the session.
@@ -79087,15 +73306,7 @@ func (a *SkillsAPI) Enable(ctx context.Context, params *SkillsEnableRequest) (*S
 	if params != nil {
 		req["name"] = params.Name
 	}
-	raw, err := a.client.Request(ctx, "session.skills.enable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSkillsEnableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSkillsEnableResult](ctx, a.client, "session.skills.enable", req)
 }
 
 // EnsureLoaded ensures the session's skill definitions have been loaded from disk.
@@ -79103,15 +73314,7 @@ func (a *SkillsAPI) Enable(ctx context.Context, params *SkillsEnableRequest) (*S
 // RPC method: session.skills.ensureLoaded.
 func (a *SkillsAPI) EnsureLoaded(ctx context.Context) (*SessionSkillsEnsureLoadedResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.ensureLoaded", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSkillsEnsureLoadedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSkillsEnsureLoadedResult](ctx, a.client, "session.skills.ensureLoaded", req)
 }
 
 // GetDefinitions returns complete local skill definitions and load diagnostics from the
@@ -79123,15 +73326,7 @@ func (a *SkillsAPI) EnsureLoaded(ctx context.Context) (*SessionSkillsEnsureLoade
 // Returns: Local definitions and diagnostics from an admitted runtime session.
 func (a *SkillsAPI) GetDefinitions(ctx context.Context) (*SessionSkillsGetDefinitionsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.getDefinitions", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSkillsGetDefinitionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSkillsGetDefinitionsResult](ctx, a.client, "session.skills.getDefinitions", req)
 }
 
 // GetDiagnostics returns diagnostics from the session's most recent skill load without
@@ -79143,15 +73338,7 @@ func (a *SkillsAPI) GetDefinitions(ctx context.Context) (*SessionSkillsGetDefini
 // separate lists.
 func (a *SkillsAPI) GetDiagnostics(ctx context.Context) (*SkillsLoadDiagnostics, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.getDiagnostics", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsLoadDiagnostics
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsLoadDiagnostics](ctx, a.client, "session.skills.getDiagnostics", req)
 }
 
 // GetInvoked returns the skills that have been invoked during this session.
@@ -79162,15 +73349,7 @@ func (a *SkillsAPI) GetDiagnostics(ctx context.Context) (*SkillsLoadDiagnostics,
 // last).
 func (a *SkillsAPI) GetInvoked(ctx context.Context) (*SkillsGetInvokedResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.getInvoked", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsGetInvokedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsGetInvokedResult](ctx, a.client, "session.skills.getInvoked", req)
 }
 
 // Lists skills available to the session.
@@ -79180,15 +73359,7 @@ func (a *SkillsAPI) GetInvoked(ctx context.Context) (*SkillsGetInvokedResult, er
 // Returns: Skills available to the session, with their enabled state.
 func (a *SkillsAPI) List(ctx context.Context) (*SkillList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillList](ctx, a.client, "session.skills.list", req)
 }
 
 // Reloads skill definitions for the session.
@@ -79199,15 +73370,7 @@ func (a *SkillsAPI) List(ctx context.Context) (*SkillList, error) {
 // separate lists.
 func (a *SkillsAPI) Reload(ctx context.Context) (*SkillsLoadDiagnostics, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsLoadDiagnostics
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsLoadDiagnostics](ctx, a.client, "session.skills.reload", req)
 }
 
 // Experimental: TasksAPI contains experimental APIs that may change or be removed.
@@ -79225,15 +73388,7 @@ func (a *TasksAPI) Cancel(ctx context.Context, params *TasksCancelRequest) (*Tas
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.cancel", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksCancelResult](ctx, a.client, "session.tasks.cancel", req)
 }
 
 // GetCurrentPromotable returns the first sync-waiting task that can currently be promoted
@@ -79244,15 +73399,7 @@ func (a *TasksAPI) Cancel(ctx context.Context, params *TasksCancelRequest) (*Tas
 // Returns: The first sync-waiting task that can currently be promoted to background mode.
 func (a *TasksAPI) GetCurrentPromotable(ctx context.Context) (*TasksGetCurrentPromotableResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tasks.getCurrentPromotable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksGetCurrentPromotableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksGetCurrentPromotableResult](ctx, a.client, "session.tasks.getCurrentPromotable", req)
 }
 
 // GetProgress returns progress information for a background task by ID.
@@ -79267,15 +73414,7 @@ func (a *TasksAPI) GetProgress(ctx context.Context, params *TasksGetProgressRequ
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.getProgress", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksGetProgressResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksGetProgressResult](ctx, a.client, "session.tasks.getProgress", req)
 }
 
 // Lists background tasks tracked by the session.
@@ -79285,15 +73424,7 @@ func (a *TasksAPI) GetProgress(ctx context.Context, params *TasksGetProgressRequ
 // Returns: Background tasks currently tracked by the session.
 func (a *TasksAPI) List(ctx context.Context) (*TaskList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tasks.list", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TaskList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TaskList](ctx, a.client, "session.tasks.list", req)
 }
 
 // PromoteCurrentToBackground atomically promotes the first promotable sync-waiting task to
@@ -79305,15 +73436,7 @@ func (a *TasksAPI) List(ctx context.Context) (*TaskList, error) {
 // task was waiting.
 func (a *TasksAPI) PromoteCurrentToBackground(ctx context.Context) (*TasksPromoteCurrentToBackgroundResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tasks.promoteCurrentToBackground", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksPromoteCurrentToBackgroundResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksPromoteCurrentToBackgroundResult](ctx, a.client, "session.tasks.promoteCurrentToBackground", req)
 }
 
 // PromoteToBackground promotes an eligible synchronously-waited task so it continues
@@ -79329,15 +73452,7 @@ func (a *TasksAPI) PromoteToBackground(ctx context.Context, params *TasksPromote
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.promoteToBackground", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksPromoteToBackgroundResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksPromoteToBackgroundResult](ctx, a.client, "session.tasks.promoteToBackground", req)
 }
 
 // ReadOutput reads a detached shell task's output after a cursor, optionally waiting for
@@ -79361,15 +73476,7 @@ func (a *TasksAPI) ReadOutput(ctx context.Context, params *TasksReadOutputReques
 			req["waitMs"] = *params.WaitMs
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.readOutput", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksReadOutputResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksReadOutputResult](ctx, a.client, "session.tasks.readOutput", req)
 }
 
 // Refreshes metadata for any detached background shells the runtime knows about.
@@ -79380,15 +73487,7 @@ func (a *TasksAPI) ReadOutput(ctx context.Context, params *TasksReadOutputReques
 // after a long pause to pick up exit/output state for shells running outside the agent loop.
 func (a *TasksAPI) Refresh(ctx context.Context) (*TasksRefreshResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tasks.refresh", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksRefreshResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksRefreshResult](ctx, a.client, "session.tasks.refresh", req)
 }
 
 // Registers a client-owned task, or reclaims an orphaned task belonging to the same
@@ -79413,15 +73512,7 @@ func (a *TasksAPI) Register(ctx context.Context, params *TasksRegisterRequest) (
 		}
 		req["type"] = params.Type
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.register", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksRegisterResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksRegisterResult](ctx, a.client, "session.tasks.register", req)
 }
 
 // Removes a completed or cancelled background task from tracking.
@@ -79437,15 +73528,7 @@ func (a *TasksAPI) Remove(ctx context.Context, params *TasksRemoveRequest) (*Tas
 	if params != nil {
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.remove", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksRemoveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksRemoveResult](ctx, a.client, "session.tasks.remove", req)
 }
 
 // SendMessage sends a message to a background agent task.
@@ -79466,15 +73549,7 @@ func (a *TasksAPI) SendMessage(ctx context.Context, params *TasksSendMessageRequ
 		req["id"] = params.ID
 		req["message"] = params.Message
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.sendMessage", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksSendMessageResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksSendMessageResult](ctx, a.client, "session.tasks.sendMessage", req)
 }
 
 // StartAgent starts a background agent task in the session.
@@ -79498,15 +73573,7 @@ func (a *TasksAPI) StartAgent(ctx context.Context, params *TasksStartAgentReques
 		req["name"] = params.Name
 		req["prompt"] = params.Prompt
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.startAgent", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksStartAgentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksStartAgentResult](ctx, a.client, "session.tasks.startAgent", req)
 }
 
 // Update publishes generic progress or a terminal outcome for a client-owned task.
@@ -79523,15 +73590,7 @@ func (a *TasksAPI) Update(ctx context.Context, params *TasksUpdateRequest) (*Tas
 		req["sequence"] = params.Sequence
 		req["update"] = params.Update
 	}
-	raw, err := a.client.Request(ctx, "session.tasks.update", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksUpdateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksUpdateResult](ctx, a.client, "session.tasks.update", req)
 }
 
 // WaitForPending waits for all in-flight background tasks and any follow-up turns to settle.
@@ -79544,15 +73603,7 @@ func (a *TasksAPI) Update(ctx context.Context, params *TasksUpdateRequest) (*Tas
 // COPILOT_TASK_WAIT_TIMEOUT_SECONDS).
 func (a *TasksAPI) WaitForPending(ctx context.Context) (*TasksWaitForPendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tasks.waitForPending", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TasksWaitForPendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TasksWaitForPendingResult](ctx, a.client, "session.tasks.waitForPending", req)
 }
 
 // Experimental: TelemetryAPI contains experimental APIs that may change or be removed.
@@ -79566,15 +73617,7 @@ type TelemetryAPI sessionAPI
 // Returns: Telemetry engagement ID for the session, when available.
 func (a *TelemetryAPI) GetEngagementId(ctx context.Context) (*SessionTelemetryEngagement, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.telemetry.getEngagementId", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionTelemetryEngagement
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionTelemetryEngagement](ctx, a.client, "session.telemetry.getEngagementId", req)
 }
 
 // Reloads local OpenTelemetry settings from this session's configuration directory. Retains
@@ -79585,15 +73628,7 @@ func (a *TelemetryAPI) GetEngagementId(ctx context.Context) (*SessionTelemetryEn
 // RPC method: session.telemetry.reload.
 func (a *TelemetryAPI) Reload(ctx context.Context) (*SessionTelemetryReloadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.telemetry.reload", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionTelemetryReloadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionTelemetryReloadResult](ctx, a.client, "session.telemetry.reload", req)
 }
 
 // SetFeatureOverrides sets feature override key/value pairs to attach to subsequent
@@ -79608,15 +73643,7 @@ func (a *TelemetryAPI) SetFeatureOverrides(ctx context.Context, params *Telemetr
 	if params != nil {
 		req["features"] = params.Features
 	}
-	raw, err := a.client.Request(ctx, "session.telemetry.setFeatureOverrides", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionTelemetrySetFeatureOverridesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionTelemetrySetFeatureOverridesResult](ctx, a.client, "session.telemetry.setFeatureOverrides", req)
 }
 
 // Experimental: ToolsAPI contains experimental APIs that may change or be removed.
@@ -79685,15 +73712,7 @@ func (a *ToolsAPI) GetBuiltinDescriptors(ctx context.Context, params *ToolsGetBu
 			req["skillEmbeddingEnabled"] = *params.SkillEmbeddingEnabled
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.tools.getBuiltinDescriptors", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolsGetBuiltinDescriptorsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolsGetBuiltinDescriptorsResult](ctx, a.client, "session.tools.getBuiltinDescriptors", req)
 }
 
 // GetCurrentMetadata returns lightweight metadata for the session's currently initialized
@@ -79704,15 +73723,7 @@ func (a *ToolsAPI) GetBuiltinDescriptors(ctx context.Context, params *ToolsGetBu
 // Returns: Current lightweight tool metadata snapshot for the session.
 func (a *ToolsAPI) GetCurrentMetadata(ctx context.Context) (*ToolsGetCurrentMetadataResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tools.getCurrentMetadata", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolsGetCurrentMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolsGetCurrentMetadataResult](ctx, a.client, "session.tools.getCurrentMetadata", req)
 }
 
 // GetSubagentSettings returns the session's live subagent settings override, or the current
@@ -79729,15 +73740,7 @@ func (a *ToolsAPI) GetCurrentMetadata(ctx context.Context) (*ToolsGetCurrentMeta
 // or inheritance.
 func (a *ToolsAPI) GetSubagentSettings(ctx context.Context) (*ToolsGetSubagentSettingsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tools.getSubagentSettings", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolsGetSubagentSettingsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolsGetSubagentSettingsResult](ctx, a.client, "session.tools.getSubagentSettings", req)
 }
 
 // HandlePendingToolCall provides the result for a pending external tool call.
@@ -79759,15 +73762,7 @@ func (a *ToolsAPI) HandlePendingToolCall(ctx context.Context, params *HandlePend
 			req["result"] = params.Result
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.tools.handlePendingToolCall", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HandlePendingToolCallResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HandlePendingToolCallResult](ctx, a.client, "session.tools.handlePendingToolCall", req)
 }
 
 // InitializeAndValidate resolves, builds, and validates the runtime tool list for the
@@ -79781,15 +73776,7 @@ func (a *ToolsAPI) HandlePendingToolCall(ctx context.Context, params *HandlePend
 // validation.
 func (a *ToolsAPI) InitializeAndValidate(ctx context.Context) (*ToolsInitializeAndValidateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tools.initializeAndValidate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolsInitializeAndValidateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolsInitializeAndValidateResult](ctx, a.client, "session.tools.initializeAndValidate", req)
 }
 
 // ListPendingRequests lists the external tool calls of the session and its sub-agents that
@@ -79800,15 +73787,7 @@ func (a *ToolsAPI) InitializeAndValidate(ctx context.Context) (*ToolsInitializeA
 // Returns: External tool calls still waiting for a result.
 func (a *ToolsAPI) ListPendingRequests(ctx context.Context) (*PendingExternalToolRequestList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.tools.listPendingRequests", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PendingExternalToolRequestList
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PendingExternalToolRequestList](ctx, a.client, "session.tools.listPendingRequests", req)
 }
 
 // ReportProgress reports progress for a pending external tool call as a
@@ -79825,15 +73804,7 @@ func (a *ToolsAPI) ReportProgress(ctx context.Context, params *ToolsReportProgre
 		req["message"] = params.Message
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.tools.reportProgress", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionToolsReportProgressResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionToolsReportProgressResult](ctx, a.client, "session.tools.reportProgress", req)
 }
 
 // Set atomically replaces the complete externally implemented tool list supplied by the
@@ -79856,15 +73827,7 @@ func (a *ToolsAPI) Set(ctx context.Context, params *ToolsSetRequest) (*ToolsSetR
 			req["tools"] = params.Tools
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.tools.set", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolsSetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolsSetResult](ctx, a.client, "session.tools.set", req)
 }
 
 // TaskCompleteEventData projects a completed task_complete tool call into its label-safe
@@ -79882,15 +73845,7 @@ func (a *ToolsAPI) TaskCompleteEventData(ctx context.Context, params *ToolsTaskC
 		req["finalResult"] = params.FinalResult
 		req["toolArgs"] = params.ToolArgs
 	}
-	raw, err := a.client.Request(ctx, "session.tools.taskCompleteEventData", req)
-	if err != nil {
-		return nil, err
-	}
-	var result TaskCompleteData
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[TaskCompleteData](ctx, a.client, "session.tools.taskCompleteEventData", req)
 }
 
 // UpdateSubagentSettings replaces the current session's complete live subagent settings
@@ -79909,15 +73864,7 @@ func (a *ToolsAPI) UpdateSubagentSettings(ctx context.Context, params *UpdateSub
 	if params != nil {
 		req["subagents"] = params.Subagents
 	}
-	raw, err := a.client.Request(ctx, "session.tools.updateSubagentSettings", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ToolsUpdateSubagentSettingsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ToolsUpdateSubagentSettingsResult](ctx, a.client, "session.tools.updateSubagentSettings", req)
 }
 
 // Experimental: UIAPI contains experimental APIs that may change or be removed.
@@ -79946,15 +73893,7 @@ func (a *UIAPI) Elicitation(ctx context.Context, params *UIElicitationRequest) (
 			req["task"] = *params.Task
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.ui.elicitation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIElicitationResponse
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIElicitationResponse](ctx, a.client, "session.ui.elicitation", req)
 }
 
 // EphemeralQuery runs a transient no-tools model query against the current conversation
@@ -79977,15 +73916,7 @@ func (a *UIAPI) EphemeralQuery(ctx context.Context, params *UIEphemeralQueryRequ
 		}
 		req["question"] = params.Question
 	}
-	raw, err := a.client.Request(ctx, "session.ui.ephemeralQuery", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIEphemeralQueryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIEphemeralQueryResult](ctx, a.client, "session.ui.ephemeralQuery", req)
 }
 
 // HandlePendingAutoModeSwitch resolves a pending `auto_mode_switch.requested` event with
@@ -80003,15 +73934,7 @@ func (a *UIAPI) HandlePendingAutoModeSwitch(ctx context.Context, params *UIHandl
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingAutoModeSwitch", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handlePendingAutoModeSwitch", req)
 }
 
 // HandlePendingElicitation provides the user response for a pending elicitation request.
@@ -80032,15 +73955,7 @@ func (a *UIAPI) HandlePendingElicitation(ctx context.Context, params *UIHandlePe
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingElicitation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIElicitationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIElicitationResult](ctx, a.client, "session.ui.handlePendingElicitation", req)
 }
 
 // HandlePendingExitPlanMode resolves a pending `exit_plan_mode.requested` event with the
@@ -80061,15 +73976,7 @@ func (a *UIAPI) HandlePendingExitPlanMode(ctx context.Context, params *UIHandleP
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingExitPlanMode", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handlePendingExitPlanMode", req)
 }
 
 // HandlePendingFusionFeedback records one positive or negative rating for a live Fusion
@@ -80090,15 +73997,7 @@ func (a *UIAPI) HandlePendingFusionFeedback(ctx context.Context, params *Session
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingFusionFeedback", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionUIHandlePendingFusionFeedbackResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionUIHandlePendingFusionFeedbackResult](ctx, a.client, "session.ui.handlePendingFusionFeedback", req)
 }
 
 // HandlePendingSampling resolves a pending `sampling.requested` event with a sampling
@@ -80118,15 +74017,7 @@ func (a *UIAPI) HandlePendingSampling(ctx context.Context, params *UIHandlePendi
 			req["response"] = *params.Response
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingSampling", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handlePendingSampling", req)
 }
 
 // HandlePendingSessionLimitsExhausted resolves a pending
@@ -80144,15 +74035,7 @@ func (a *UIAPI) HandlePendingSessionLimitsExhausted(ctx context.Context, params 
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingSessionLimitsExhausted", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handlePendingSessionLimitsExhausted", req)
 }
 
 // HandlePendingUserInput resolves a pending `user_input.requested` event with the user's
@@ -80172,15 +74055,7 @@ func (a *UIAPI) HandlePendingUserInput(ctx context.Context, params *UIHandlePend
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingUserInput", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handlePendingUserInput", req)
 }
 
 // HandlePendingUserInputWithImages resolves a pending `user_input.requested` event with the
@@ -80200,15 +74075,7 @@ func (a *UIAPI) HandlePendingUserInputWithImages(ctx context.Context, params *UI
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handlePendingUserInput", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handlePendingUserInput", req)
 }
 
 // RegisterDirectAutoModeSwitchHandler registers an in-process handler for auto-mode-switch
@@ -80232,15 +74099,7 @@ func (a *UIAPI) RegisterDirectAutoModeSwitchHandler(ctx context.Context, params 
 			req["autoModeRecovery"] = *params.AutoModeRecovery
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.ui.registerDirectAutoModeSwitchHandler", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIRegisterDirectAutoModeSwitchHandlerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIRegisterDirectAutoModeSwitchHandlerResult](ctx, a.client, "session.ui.registerDirectAutoModeSwitchHandler", req)
 }
 
 // Snapshot reads transient prompts and native service state for an attached conversation
@@ -80252,15 +74111,7 @@ func (a *UIAPI) RegisterDirectAutoModeSwitchHandler(ctx context.Context, params 
 // view.
 func (a *UIAPI) Snapshot(ctx context.Context) (*UISnapshot, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.ui.snapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UISnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UISnapshot](ctx, a.client, "session.ui.snapshot", req)
 }
 
 // SubmitFusionFeedbackDetail adds nonempty written detail once to an already accepted
@@ -80276,15 +74127,7 @@ func (a *UIAPI) SubmitFusionFeedbackDetail(ctx context.Context, params *SessionU
 		req["detail"] = params.Detail
 		req["requestId"] = params.RequestID
 	}
-	raw, err := a.client.Request(ctx, "session.ui.submitFusionFeedbackDetail", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionUISubmitFusionFeedbackDetailResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionUISubmitFusionFeedbackDetailResult](ctx, a.client, "session.ui.submitFusionFeedbackDetail", req)
 }
 
 // UnregisterDirectAutoModeSwitchHandler unregisters a previously-registered in-process
@@ -80302,15 +74145,7 @@ func (a *UIAPI) UnregisterDirectAutoModeSwitchHandler(ctx context.Context, param
 	if params != nil {
 		req["handle"] = params.Handle
 	}
-	raw, err := a.client.Request(ctx, "session.ui.unregisterDirectAutoModeSwitchHandler", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIUnregisterDirectAutoModeSwitchHandlerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIUnregisterDirectAutoModeSwitchHandlerResult](ctx, a.client, "session.ui.unregisterDirectAutoModeSwitchHandler", req)
 }
 
 // Experimental: UsageAPI contains experimental APIs that may change or be removed.
@@ -80324,15 +74159,7 @@ type UsageAPI sessionAPI
 // model breakdown, and code-change totals.
 func (a *UsageAPI) GetMetrics(ctx context.Context) (*UsageGetMetricsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.usage.getMetrics", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UsageGetMetricsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UsageGetMetricsResult](ctx, a.client, "session.usage.getMetrics", req)
 }
 
 // Experimental: VisibilityAPI contains experimental APIs that may change or be removed.
@@ -80347,15 +74174,7 @@ type VisibilityAPI sessionAPI
 // Returns: Current sharing status and shareable GitHub URL for a session.
 func (a *VisibilityAPI) Get(ctx context.Context) (*VisibilityGetResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.visibility.get", req)
-	if err != nil {
-		return nil, err
-	}
-	var result VisibilityGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[VisibilityGetResult](ctx, a.client, "session.visibility.get", req)
 }
 
 // Sets the session's Mission Control sharing status, controlling whether the synced session
@@ -80373,15 +74192,7 @@ func (a *VisibilityAPI) Set(ctx context.Context, params *VisibilitySetRequest) (
 	if params != nil {
 		req["status"] = params.Status
 	}
-	raw, err := a.client.Request(ctx, "session.visibility.set", req)
-	if err != nil {
-		return nil, err
-	}
-	var result VisibilitySetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[VisibilitySetResult](ctx, a.client, "session.visibility.set", req)
 }
 
 // Experimental: WorkflowAPI contains experimental APIs that may change or be removed.
@@ -80402,15 +74213,7 @@ func (a *WorkflowAPI) Agent(ctx context.Context, params *WorkflowAgentRequest) (
 		req["prompt"] = params.Prompt
 		req["workflowRunId"] = params.WorkflowRunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.agent", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowAgentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowAgentResult](ctx, a.client, "session.workflow.agent", req)
 }
 
 // Cancel requests cancellation of a dynamic workflow run and returns its run envelope.
@@ -80425,15 +74228,7 @@ func (a *WorkflowAPI) Cancel(ctx context.Context, params *WorkflowCancelRequest)
 	if params != nil {
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.cancel", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowRunResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowRunResult](ctx, a.client, "session.workflow.cancel", req)
 }
 
 // GetRun gets the current or settled envelope for a dynamic workflow run.
@@ -80448,15 +74243,7 @@ func (a *WorkflowAPI) GetRun(ctx context.Context, params *WorkflowGetRunRequest)
 	if params != nil {
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.getRun", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowRunResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowRunResult](ctx, a.client, "session.workflow.getRun", req)
 }
 
 // GetRunDetail gets durable and live observability detail for one dynamic workflow run.
@@ -80471,15 +74258,7 @@ func (a *WorkflowAPI) GetRunDetail(ctx context.Context, params *WorkflowGetRunRe
 	if params != nil {
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.getRunDetail", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowRunDetail
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowRunDetail](ctx, a.client, "session.workflow.getRunDetail", req)
 }
 
 // GetRunProgress pages durable progress for one dynamic workflow run.
@@ -80506,15 +74285,7 @@ func (a *WorkflowAPI) GetRunProgress(ctx context.Context, params *WorkflowGetRun
 		}
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.getRunProgress", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowProgressPage
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowProgressPage](ctx, a.client, "session.workflow.getRunProgress", req)
 }
 
 // ListRuns lists durable dynamic workflow runs for this session in creation order.
@@ -80538,15 +74309,7 @@ func (a *WorkflowAPI) ListRuns(ctx context.Context, params *WorkflowListRunsRequ
 			req["limit"] = *params.Limit
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.listRuns", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowListRunsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowListRunsResult](ctx, a.client, "session.workflow.listRuns", req)
 }
 
 // Log records a batch of ordered dynamic workflow progress lines.
@@ -80567,15 +74330,7 @@ func (a *WorkflowAPI) Log(ctx context.Context, params *WorkflowLogRequest) (*Wor
 		}
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.log", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowAckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowAckResult](ctx, a.client, "session.workflow.log", req)
 }
 
 // Pauses a running dynamic workflow and returns its settled run envelope.
@@ -80590,15 +74345,7 @@ func (a *WorkflowAPI) Pause(ctx context.Context, params *WorkflowPauseRequest) (
 	if params != nil {
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.pause", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowRunResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowRunResult](ctx, a.client, "session.workflow.pause", req)
 }
 
 // Resumes a dynamic workflow run using its persisted name, arguments, journal, and
@@ -80623,15 +74370,7 @@ func (a *WorkflowAPI) Resume(ctx context.Context, params *WorkflowResumeRequest)
 		}
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.resume", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowResumeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowResumeResult](ctx, a.client, "session.workflow.resume", req)
 }
 
 // Runs a registered dynamic workflow by name at the top level.
@@ -80650,15 +74389,7 @@ func (a *WorkflowAPI) Run(ctx context.Context, params *WorkflowRunRequest) (*Wor
 			req["options"] = *params.Options
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.run", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowRunResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowRunResult](ctx, a.client, "session.workflow.run", req)
 }
 
 // Experimental: WorkflowJournalAPI contains experimental APIs that may change or be removed.
@@ -80678,15 +74409,7 @@ func (a *WorkflowJournalAPI) Get(ctx context.Context, params *WorkflowJournalGet
 		req["key"] = params.Key
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.journal.get", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowJournalGetResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowJournalGetResult](ctx, a.client, "session.workflow.journal.get", req)
 }
 
 // Put stores a memoized dynamic workflow journal entry.
@@ -80704,15 +74427,7 @@ func (a *WorkflowJournalAPI) Put(ctx context.Context, params *WorkflowJournalPut
 		req["resultJson"] = params.ResultJSON
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.journal.put", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowAckResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowAckResult](ctx, a.client, "session.workflow.journal.put", req)
 }
 
 // Experimental: Journal returns experimental APIs that may change or be removed.
@@ -80736,15 +74451,7 @@ func (a *WorkspacesAPI) AddSummary(ctx context.Context, params *WorkspacesAddSum
 		req["content"] = params.Content
 		req["title"] = params.Title
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.addSummary", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesAddSummaryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesAddSummaryResult](ctx, a.client, "session.workspaces.addSummary", req)
 }
 
 // AutopilotObjectiveExists checks whether the local session workspace has an autopilot
@@ -80755,15 +74462,7 @@ func (a *WorkspacesAPI) AddSummary(ctx context.Context, params *WorkspacesAddSum
 // Returns: Whether the autopilot objective file exists.
 func (a *WorkspacesAPI) AutopilotObjectiveExists(ctx context.Context) (*WorkspacesAutopilotObjectiveExistsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.workspaces.autopilotObjectiveExists", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesAutopilotObjectiveExistsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesAutopilotObjectiveExistsResult](ctx, a.client, "session.workspaces.autopilotObjectiveExists", req)
 }
 
 // CreateDirectory creates a directory in the session workspace files directory.
@@ -80779,15 +74478,7 @@ func (a *WorkspacesAPI) CreateDirectory(ctx context.Context, params *WorkspacesC
 			req["recursive"] = *params.Recursive
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.createDirectory", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionWorkspacesCreateDirectoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionWorkspacesCreateDirectoryResult](ctx, a.client, "session.workspaces.createDirectory", req)
 }
 
 // CreateFile creates or overwrites a file in the session workspace files directory.
@@ -80801,15 +74492,7 @@ func (a *WorkspacesAPI) CreateFile(ctx context.Context, params *WorkspacesCreate
 		req["content"] = params.Content
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.createFile", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionWorkspacesCreateFileResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionWorkspacesCreateFileResult](ctx, a.client, "session.workspaces.createFile", req)
 }
 
 // DeleteAutopilotObjective deletes the autopilot objective state file from the local
@@ -80820,15 +74503,7 @@ func (a *WorkspacesAPI) CreateFile(ctx context.Context, params *WorkspacesCreate
 // Returns: Result of deleting the autopilot objective file.
 func (a *WorkspacesAPI) DeleteAutopilotObjective(ctx context.Context) (*WorkspacesDeleteAutopilotObjectiveResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.workspaces.deleteAutopilotObjective", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesDeleteAutopilotObjectiveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesDeleteAutopilotObjectiveResult](ctx, a.client, "session.workspaces.deleteAutopilotObjective", req)
 }
 
 // Diff computes a diff for the session workspace. Never rejects for a busy session: a
@@ -80851,15 +74526,7 @@ func (a *WorkspacesAPI) Diff(ctx context.Context, params *WorkspacesDiffRequest)
 		}
 		req["mode"] = params.Mode
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.diff", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspaceDiffResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspaceDiffResult](ctx, a.client, "session.workspaces.diff", req)
 }
 
 // Ensures a local session workspace exists and returns it.
@@ -80878,15 +74545,7 @@ func (a *WorkspacesAPI) Ensure(ctx context.Context, params *WorkspacesEnsureRequ
 			req["context"] = params.Context
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.ensure", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesGetWorkspaceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesGetWorkspaceResult](ctx, a.client, "session.workspaces.ensure", req)
 }
 
 // GetWorkspace gets current workspace metadata for the session.
@@ -80897,15 +74556,7 @@ func (a *WorkspacesAPI) Ensure(ctx context.Context, params *WorkspacesEnsureRequ
 // path when available.
 func (a *WorkspacesAPI) GetWorkspace(ctx context.Context) (*WorkspacesGetWorkspaceResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.workspaces.getWorkspace", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesGetWorkspaceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesGetWorkspaceResult](ctx, a.client, "session.workspaces.getWorkspace", req)
 }
 
 // ListCheckpoints lists workspace checkpoints in chronological order.
@@ -80916,15 +74567,7 @@ func (a *WorkspacesAPI) GetWorkspace(ctx context.Context) (*WorkspacesGetWorkspa
 // enabled.
 func (a *WorkspacesAPI) ListCheckpoints(ctx context.Context) (*WorkspacesListCheckpointsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.workspaces.listCheckpoints", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesListCheckpointsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesListCheckpointsResult](ctx, a.client, "session.workspaces.listCheckpoints", req)
 }
 
 // ListFiles lists files stored in the session workspace files directory.
@@ -80934,15 +74577,7 @@ func (a *WorkspacesAPI) ListCheckpoints(ctx context.Context) (*WorkspacesListChe
 // Returns: Relative paths of files stored in the session workspace files directory.
 func (a *WorkspacesAPI) ListFiles(ctx context.Context) (*WorkspacesListFilesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.workspaces.listFiles", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesListFilesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesListFilesResult](ctx, a.client, "session.workspaces.listFiles", req)
 }
 
 // ReadAutopilotObjective reads the autopilot objective state file from the local session
@@ -80953,15 +74588,7 @@ func (a *WorkspacesAPI) ListFiles(ctx context.Context) (*WorkspacesListFilesResu
 // Returns: Autopilot objective file content, or null when missing.
 func (a *WorkspacesAPI) ReadAutopilotObjective(ctx context.Context) (*WorkspacesReadAutopilotObjectiveResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.workspaces.readAutopilotObjective", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesReadAutopilotObjectiveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesReadAutopilotObjectiveResult](ctx, a.client, "session.workspaces.readAutopilotObjective", req)
 }
 
 // ReadCheckpoint reads the content of a workspace checkpoint by number.
@@ -80977,15 +74604,7 @@ func (a *WorkspacesAPI) ReadCheckpoint(ctx context.Context, params *WorkspacesRe
 	if params != nil {
 		req["number"] = params.Number
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.readCheckpoint", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesReadCheckpointResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesReadCheckpointResult](ctx, a.client, "session.workspaces.readCheckpoint", req)
 }
 
 // ReadFile reads a file from the session workspace files directory.
@@ -81000,15 +74619,7 @@ func (a *WorkspacesAPI) ReadFile(ctx context.Context, params *WorkspacesReadFile
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.readFile", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesReadFileResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesReadFileResult](ctx, a.client, "session.workspaces.readFile", req)
 }
 
 // RemovePath removes a file or directory from the session workspace files directory.
@@ -81027,15 +74638,7 @@ func (a *WorkspacesAPI) RemovePath(ctx context.Context, params *WorkspacesRemove
 			req["recursive"] = *params.Recursive
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.removePath", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionWorkspacesRemovePathResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionWorkspacesRemovePathResult](ctx, a.client, "session.workspaces.removePath", req)
 }
 
 // RenamePath renames a file or directory within the session workspace files directory.
@@ -81050,15 +74653,7 @@ func (a *WorkspacesAPI) RenamePath(ctx context.Context, params *WorkspacesRename
 		req["destination"] = params.Destination
 		req["source"] = params.Source
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.renamePath", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionWorkspacesRenamePathResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionWorkspacesRenamePathResult](ctx, a.client, "session.workspaces.renamePath", req)
 }
 
 // SaveLargePaste saves pasted content as a UTF-8 file in the session workspace.
@@ -81073,15 +74668,7 @@ func (a *WorkspacesAPI) SaveLargePaste(ctx context.Context, params *WorkspacesSa
 	if params != nil {
 		req["content"] = params.Content
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.saveLargePaste", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesSaveLargePasteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesSaveLargePasteResult](ctx, a.client, "session.workspaces.saveLargePaste", req)
 }
 
 // StatFile returns metadata for a file or directory in the session workspace files
@@ -81097,15 +74684,7 @@ func (a *WorkspacesAPI) StatFile(ctx context.Context, params *WorkspacesStatFile
 	if params != nil {
 		req["path"] = params.Path
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.statFile", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesStatFileResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesStatFileResult](ctx, a.client, "session.workspaces.statFile", req)
 }
 
 // TruncateSummaries truncates local workspace compaction summaries after a rollback.
@@ -81121,15 +74700,7 @@ func (a *WorkspacesAPI) TruncateSummaries(ctx context.Context, params *Workspace
 	if params != nil {
 		req["keepCount"] = params.KeepCount
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.truncateSummaries", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesGetWorkspaceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesGetWorkspaceResult](ctx, a.client, "session.workspaces.truncateSummaries", req)
 }
 
 // UpdateMetadata updates workspace metadata for a local session and returns the refreshed
@@ -81152,15 +74723,7 @@ func (a *WorkspacesAPI) UpdateMetadata(ctx context.Context, params *WorkspacesUp
 			req["name"] = *params.Name
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.updateMetadata", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesGetWorkspaceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesGetWorkspaceResult](ctx, a.client, "session.workspaces.updateMetadata", req)
 }
 
 // WriteAutopilotObjective writes the autopilot objective state file in the local session
@@ -81176,15 +74739,7 @@ func (a *WorkspacesAPI) WriteAutopilotObjective(ctx context.Context, params *Wor
 	if params != nil {
 		req["content"] = params.Content
 	}
-	raw, err := a.client.Request(ctx, "session.workspaces.writeAutopilotObjective", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkspacesWriteAutopilotObjectiveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkspacesWriteAutopilotObjectiveResult](ctx, a.client, "session.workspaces.writeAutopilotObjective", req)
 }
 
 // SessionRPC provides typed session-scoped RPC methods.
@@ -81263,15 +74818,7 @@ func (a *SessionRPC) Abort(ctx context.Context, params *AbortRequest) (*AbortRes
 			req["reason"] = *params.Reason
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.abort", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AbortResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AbortResult](ctx, a.common.client, "session.abort", req)
 }
 
 // CancelAllBackgroundAgents cancels every running background agent (task-registry subagents
@@ -81287,15 +74834,7 @@ func (a *SessionRPC) Abort(ctx context.Context, params *AbortRequest) (*AbortRes
 // removed in future versions.
 func (a *SessionRPC) CancelAllBackgroundAgents(ctx context.Context) (*SessionCancelAllBackgroundAgentsResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
-	raw, err := a.common.client.Request(ctx, "session.cancelAllBackgroundAgents", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCancelAllBackgroundAgentsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCancelAllBackgroundAgentsResult](ctx, a.common.client, "session.cancelAllBackgroundAgents", req)
 }
 
 // Escalates the current or most recent Auto/Fusion turn to a stronger pre-minted model or
@@ -81318,15 +74857,7 @@ func (a *SessionRPC) Escalate(ctx context.Context, params *EscalateRequest) (*Es
 			req["userMessage"] = *params.UserMessage
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.escalate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result EscalateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EscalateResult](ctx, a.common.client, "session.escalate", req)
 }
 
 // InterruptMainTurn interrupts the current main agent turn while leaving running background
@@ -81348,15 +74879,7 @@ func (a *SessionRPC) InterruptMainTurn(ctx context.Context, params *InterruptMai
 			req["flushQueued"] = *params.FlushQueued
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.interruptMainTurn", req)
-	if err != nil {
-		return nil, err
-	}
-	var result InterruptMainTurnResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[InterruptMainTurnResult](ctx, a.common.client, "session.interruptMainTurn", req)
 }
 
 // Log emits a user-visible session log event.
@@ -81388,15 +74911,7 @@ func (a *SessionRPC) Log(ctx context.Context, params *LogRequest) (*LogResult, e
 			req["url"] = *params.URL
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.log", req)
-	if err != nil {
-		return nil, err
-	}
-	var result LogResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LogResult](ctx, a.common.client, "session.log", req)
 }
 
 // Sends a user message to the session and returns its message ID.
@@ -81463,15 +74978,7 @@ func (a *SessionRPC) Send(ctx context.Context, params *SendRequest) (*SendResult
 			req["wait"] = *params.Wait
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.send", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SendResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SendResult](ctx, a.common.client, "session.send", req)
 }
 
 // SendMessages appends messages in order and runs one agent turn over the resulting
@@ -81530,15 +75037,7 @@ func (a *SessionRPC) SendMessages(ctx context.Context, params *SendMessagesReque
 			req["wait"] = *params.Wait
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.sendMessages", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SendMessagesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SendMessagesResult](ctx, a.common.client, "session.sendMessages", req)
 }
 
 // Shutdown shuts down the session and persists its final state. Awaits any deferred
@@ -81564,15 +75063,7 @@ func (a *SessionRPC) Shutdown(ctx context.Context, params *ShutdownRequest) (*Se
 			req["type"] = *params.Type
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.shutdown", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionShutdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionShutdownResult](ctx, a.common.client, "session.shutdown", req)
 }
 
 // Suspends the session while preserving persisted state for later resume.
@@ -81590,15 +75081,7 @@ func (a *SessionRPC) Suspend(ctx context.Context, params *SessionSuspendRequest)
 			req["preservePendingPermissions"] = *params.PreservePendingPermissions
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.suspend", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSuspendResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSuspendResult](ctx, a.common.client, "session.suspend", req)
 }
 
 func NewSessionRPC(client *jsonrpc2.Client, sessionID string) *SessionRPC {
@@ -81683,15 +75166,7 @@ func (a *InternalAgentAPI) cancelMetadataGeneration(ctx context.Context, params 
 	if params != nil {
 		req["generationId"] = params.GenerationID
 	}
-	raw, err := a.client.Request(ctx, "session.agent.cancelMetadataGeneration", req)
-	if err != nil {
-		return nil, err
-	}
-	var result sessionAgentCancelMetadataGenerationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[sessionAgentCancelMetadataGenerationResult](ctx, a.client, "session.agent.cancelMetadataGeneration", req)
 }
 
 // FetchRemotePrompt fetches the authored prompt of a remote custom agent with the session's
@@ -81712,15 +75187,7 @@ func (a *InternalAgentAPI) FetchRemotePrompt(ctx context.Context, params *AgentF
 		req["repoName"] = params.RepoName
 		req["repoOwner"] = params.RepoOwner
 	}
-	raw, err := a.client.Request(ctx, "session.agent.fetchRemotePrompt", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentFetchRemotePromptResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentFetchRemotePromptResult](ctx, a.client, "session.agent.fetchRemotePrompt", req)
 }
 
 // GetAvailableSnapshot reads the session's already loaded custom-agent definitions and its
@@ -81736,15 +75203,7 @@ func (a *InternalAgentAPI) FetchRemotePrompt(ctx context.Context, params *AgentF
 // callers should not use it.
 func (a *InternalAgentAPI) GetAvailableSnapshot(ctx context.Context) (*AgentAvailableSnapshotResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.agent.getAvailableSnapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AgentAvailableSnapshotResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AgentAvailableSnapshotResult](ctx, a.client, "session.agent.getAvailableSnapshot", req)
 }
 
 // getMetadataGenerationResult waits for the accepted metadata execution, then consumes its
@@ -81797,15 +75256,7 @@ func (a *InternalAgentAPI) startMetadataGeneration(ctx context.Context, params *
 		}
 		req["description"] = params.Description
 	}
-	raw, err := a.client.Request(ctx, "session.agent.startMetadataGeneration", req)
-	if err != nil {
-		return nil, err
-	}
-	var result agentMetadataGeneration
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[agentMetadataGeneration](ctx, a.client, "session.agent.startMetadataGeneration", req)
 }
 
 // Experimental: InternalAutopilotAPI contains experimental APIs that may change or be
@@ -81824,15 +75275,7 @@ type InternalAutopilotAPI internalSessionAPI
 // external callers should not use it.
 func (a *InternalAutopilotAPI) EvaluateIdleContinuation(ctx context.Context) (*AutopilotEvaluateIdleContinuationResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.autopilot.evaluateIdleContinuation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result AutopilotEvaluateIdleContinuationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[AutopilotEvaluateIdleContinuationResult](ctx, a.client, "session.autopilot.evaluateIdleContinuation", req)
 }
 
 // Experimental: InternalCafeMetricsAPI contains experimental APIs that may change or be
@@ -81847,15 +75290,7 @@ type InternalCafeMetricsAPI internalSessionAPI
 // should not use it.
 func (a *InternalCafeMetricsAPI) Attach(ctx context.Context) (*SessionCafeMetricsAttachResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.cafeMetrics.attach", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCafeMetricsAttachResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCafeMetricsAttachResult](ctx, a.client, "session.cafeMetrics.attach", req)
 }
 
 // Detach stops recording this session. Does nothing if it has no recorder. Requires the
@@ -81866,15 +75301,7 @@ func (a *InternalCafeMetricsAPI) Attach(ctx context.Context) (*SessionCafeMetric
 // should not use it.
 func (a *InternalCafeMetricsAPI) Detach(ctx context.Context) (*SessionCafeMetricsDetachResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.cafeMetrics.detach", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCafeMetricsDetachResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCafeMetricsDetachResult](ctx, a.client, "session.cafeMetrics.detach", req)
 }
 
 // Experimental: InternalCanvasAPI contains experimental APIs that may change or be removed.
@@ -81898,15 +75325,7 @@ func (a *InternalCanvasProviderAPI) Register(ctx context.Context, params *Canvas
 		req["connectionId"] = params.ConnectionID
 		req["info"] = params.Info
 	}
-	raw, err := a.client.Request(ctx, "session.canvas.provider.register", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCanvasProviderRegisterResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCanvasProviderRegisterResult](ctx, a.client, "session.canvas.provider.register", req)
 }
 
 // Unregisters an internal canvas provider connection.
@@ -81921,15 +75340,7 @@ func (a *InternalCanvasProviderAPI) Unregister(ctx context.Context, params *Canv
 	if params != nil {
 		req["connectionId"] = params.ConnectionID
 	}
-	raw, err := a.client.Request(ctx, "session.canvas.provider.unregister", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCanvasProviderUnregisterResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCanvasProviderUnregisterResult](ctx, a.client, "session.canvas.provider.unregister", req)
 }
 
 // Experimental: Provider returns experimental APIs that may change or be removed.
@@ -81957,15 +75368,7 @@ func (a *InternalCanvasSourceAPI) Close(ctx context.Context, params *CanvasSourc
 		}
 		req["instanceId"] = params.InstanceID
 	}
-	raw, err := a.client.Request(ctx, "session.canvasSource.close", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCanvasSourceCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCanvasSourceCloseResult](ctx, a.client, "session.canvasSource.close", req)
 }
 
 // Experimental: InternalCapabilitiesAPI contains experimental APIs that may change or be
@@ -81985,15 +75388,7 @@ type InternalCapabilitiesAPI internalSessionAPI
 // should not use it.
 func (a *InternalCapabilitiesAPI) GetLocal(ctx context.Context) (*SessionCapabilitiesGetLocalResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.capabilities.getLocal", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionCapabilitiesGetLocalResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionCapabilitiesGetLocalResult](ctx, a.client, "session.capabilities.getLocal", req)
 }
 
 // Experimental: InternalCommandsAPI contains experimental APIs that may change or be
@@ -82018,15 +75413,7 @@ func (a *InternalCommandsAPI) FinalizeInvocationEffect(ctx context.Context, para
 		req["effect"] = params.Effect
 		req["outcome"] = params.Outcome
 	}
-	raw, err := a.client.Request(ctx, "session.commands.finalizeInvocationEffect", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandsFinalizeInvocationEffectResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandsFinalizeInvocationEffectResult](ctx, a.client, "session.commands.finalizeInvocationEffect", req)
 }
 
 // ReportQueuedCommandWait reports that the host's execution of a queued command started or
@@ -82049,15 +75436,7 @@ func (a *InternalCommandsAPI) ReportQueuedCommandWait(ctx context.Context, param
 		req["requirement"] = params.Requirement
 		req["waiting"] = params.Waiting
 	}
-	raw, err := a.client.Request(ctx, "session.commands.reportQueuedCommandWait", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CommandsReportQueuedCommandWaitResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CommandsReportQueuedCommandWaitResult](ctx, a.client, "session.commands.reportQueuedCommandWait", req)
 }
 
 // Experimental: InternalConnectorsAPI contains experimental APIs that may change or be
@@ -82082,15 +75461,7 @@ func (a *InternalConnectorsAPI) ReconcileForStartup(ctx context.Context, params 
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.reconcileForStartup", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.reconcileForStartup", req)
 }
 
 // WithdrawProjection removes the runtime-owned Connector MCP projection without changing
@@ -82104,15 +75475,7 @@ func (a *InternalConnectorsAPI) ReconcileForStartup(ctx context.Context, params 
 // callers should not use it.
 func (a *InternalConnectorsAPI) WithdrawProjection(ctx context.Context) (*ConnectorStatus, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.connectors.withdrawProjection", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.withdrawProjection", req)
 }
 
 // Experimental: InternalConnectorsGitHubCLIAuthorizationAPI contains experimental APIs that
@@ -82159,15 +75522,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Apply(ctx context.Context,
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.gitHubCliAuthorization.apply", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionConnectorsGitHubCLIAuthorizationApplyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionConnectorsGitHubCLIAuthorizationApplyResult](ctx, a.client, "session.connectors.gitHubCliAuthorization.apply", req)
 }
 
 // Begin starts `gh auth refresh` to add the Connector scopes to the session's current
@@ -82187,15 +75542,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Begin(ctx context.Context,
 	if params != nil {
 		req["selectionId"] = params.SelectionID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.gitHubCliAuthorization.begin", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorGitHubCLIAuthorizationBegun
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorGitHubCLIAuthorizationBegun](ctx, a.client, "session.connectors.gitHubCliAuthorization.begin", req)
 }
 
 // Cancel requests cancellation of a running GitHub CLI authorization. Call abandon to end
@@ -82211,15 +75558,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Cancel(ctx context.Context
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.gitHubCliAuthorization.cancel", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionConnectorsGitHubCLIAuthorizationCancelResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionConnectorsGitHubCLIAuthorizationCancelResult](ctx, a.client, "session.connectors.gitHubCliAuthorization.cancel", req)
 }
 
 // Complete waits for GitHub CLI authorization to finish and verifies that gh still uses the
@@ -82238,15 +75577,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Complete(ctx context.Conte
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.gitHubCliAuthorization.complete", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionConnectorsGitHubCLIAuthorizationCompleteResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionConnectorsGitHubCLIAuthorizationCompleteResult](ctx, a.client, "session.connectors.gitHubCliAuthorization.complete", req)
 }
 
 // ReadOutput reads the GitHub CLI instructions written so far. The output can contain a
@@ -82264,15 +75595,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) ReadOutput(ctx context.Con
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.gitHubCliAuthorization.readOutput", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ConnectorGitHubCLIAuthorizationOutput
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ConnectorGitHubCLIAuthorizationOutput](ctx, a.client, "session.connectors.gitHubCliAuthorization.readOutput", req)
 }
 
 // Experimental: GitHubCLIAuthorization returns experimental APIs that may change or be
@@ -82298,15 +75621,7 @@ type InternalCustomizationsAPI internalSessionAPI
 // should not use it.
 func (a *InternalCustomizationsAPI) GetPolicy(ctx context.Context) (*CustomizationPolicy, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.customizations.getPolicy", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CustomizationPolicy
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CustomizationPolicy](ctx, a.client, "session.customizations.getPolicy", req)
 }
 
 // Experimental: InternalDiagnosticsAPI contains experimental APIs that may change or be
@@ -82343,15 +75658,7 @@ func (a *InternalDiagnosticsLifecycleAPI) Read(ctx context.Context, params *Life
 			req["waitMs"] = *params.WaitMs
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.diagnostics.lifecycle.read", req)
-	if err != nil {
-		return nil, err
-	}
-	var result LifecycleDiagnosticsReadResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[LifecycleDiagnosticsReadResult](ctx, a.client, "session.diagnostics.lifecycle.read", req)
 }
 
 // Experimental: Lifecycle returns experimental APIs that may change or be removed.
@@ -82384,15 +75691,7 @@ func (a *InternalEventLogAPI) Publish(ctx context.Context, params *SessionEventL
 		req["eventId"] = params.EventID
 		req["eventType"] = params.EventType
 	}
-	raw, err := a.client.Request(ctx, "session.eventLog.publish", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionEventLogPublishResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionEventLogPublishResult](ctx, a.client, "session.eventLog.publish", req)
 }
 
 // ResolveBinaryReferences resolves the binary-asset references in one session event payload
@@ -82413,15 +75712,7 @@ func (a *InternalEventLogAPI) ResolveBinaryReferences(ctx context.Context, param
 		req["data"] = params.Data
 		req["eventType"] = params.EventType
 	}
-	raw, err := a.client.Request(ctx, "session.eventLog.resolveBinaryReferences", req)
-	if err != nil {
-		return nil, err
-	}
-	var result EventLogResolveBinaryReferencesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[EventLogResolveBinaryReferencesResult](ctx, a.client, "session.eventLog.resolveBinaryReferences", req)
 }
 
 // Experimental: InternalExtensionsAPI contains experimental APIs that may change or be
@@ -82477,15 +75768,7 @@ func (a *InternalExtensionsAPI) Configure(ctx context.Context, params *Extension
 		}
 		req["workingDirectory"] = params.WorkingDirectory
 	}
-	raw, err := a.client.Request(ctx, "session.extensions.configure", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsConfigureResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsConfigureResult](ctx, a.client, "session.extensions.configure", req)
 }
 
 // ConfigureHost configures the original host's extension service with runtime-owned
@@ -82528,15 +75811,7 @@ func (a *InternalExtensionsAPI) ConfigureHost(ctx context.Context, params *Sessi
 		req["sdkPath"] = params.SDKPath
 		req["workingDirectory"] = params.WorkingDirectory
 	}
-	raw, err := a.client.Request(ctx, "session.extensions.configureHost", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsInspectServiceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsInspectServiceResult](ctx, a.client, "session.extensions.configureHost", req)
 }
 
 // GetHostState reads canonical extension opt-out and startup state for an existing local
@@ -82550,15 +75825,7 @@ func (a *InternalExtensionsAPI) ConfigureHost(ctx context.Context, params *Sessi
 // should not use it.
 func (a *InternalExtensionsAPI) GetHostState(ctx context.Context) (*SessionExtensionsGetHostStateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.extensions.getHostState", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsGetHostStateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsGetHostStateResult](ctx, a.client, "session.extensions.getHostState", req)
 }
 
 // InspectService inspects whether the selected session has an attached extension service
@@ -82572,15 +75839,7 @@ func (a *InternalExtensionsAPI) GetHostState(ctx context.Context) (*SessionExten
 // callers should not use it.
 func (a *InternalExtensionsAPI) InspectService(ctx context.Context) (*SessionExtensionsInspectServiceResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.extensions.inspectService", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsInspectServiceResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsInspectServiceResult](ctx, a.client, "session.extensions.inspectService", req)
 }
 
 // SetManagementTools changes the live management gate on the canonical extension service
@@ -82598,15 +75857,7 @@ func (a *InternalExtensionsAPI) SetManagementTools(ctx context.Context, params *
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
-	raw, err := a.client.Request(ctx, "session.extensions.setManagementTools", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsSetManagementToolsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsSetManagementToolsResult](ctx, a.client, "session.extensions.setManagementTools", req)
 }
 
 // SetManagementToolsEnabled updates the original host's live extension management-tool
@@ -82623,15 +75874,7 @@ func (a *InternalExtensionsAPI) SetManagementToolsEnabled(ctx context.Context, p
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
-	raw, err := a.client.Request(ctx, "session.extensions.setManagementToolsEnabled", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsSetManagementToolsEnabledResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsSetManagementToolsEnabledResult](ctx, a.client, "session.extensions.setManagementToolsEnabled", req)
 }
 
 // Shutdown stops the canonical extension service and waits for its process and contribution
@@ -82643,15 +75886,7 @@ func (a *InternalExtensionsAPI) SetManagementToolsEnabled(ctx context.Context, p
 // should not use it.
 func (a *InternalExtensionsAPI) Shutdown(ctx context.Context) (*SessionExtensionsShutdownResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.extensions.shutdown", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionExtensionsShutdownResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionExtensionsShutdownResult](ctx, a.client, "session.extensions.shutdown", req)
 }
 
 // Experimental: InternalGitHubAPI contains experimental APIs that may change or be removed.
@@ -82675,15 +75910,7 @@ func (a *InternalGitHubAPI) CreateSecretGist(ctx context.Context, params *GitHub
 		req["files"] = params.Files
 		req["useCase"] = params.UseCase
 	}
-	raw, err := a.client.Request(ctx, "session.github.createSecretGist", req)
-	if err != nil {
-		return nil, err
-	}
-	var result GitHubCreateSecretGistResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[GitHubCreateSecretGistResult](ctx, a.client, "session.github.createSecretGist", req)
 }
 
 // Experimental: InternalGitHubAuthAPI contains experimental APIs that may change or be
@@ -82732,15 +75959,7 @@ func (a *InternalGitHubAuthAPI) ApplySelection(ctx context.Context, params *Sess
 		req["selectionId"] = params.SelectionID
 		req["sourceSessionId"] = params.SourceSessionID
 	}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.applySelection", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionGitHubAuthApplySelectionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionGitHubAuthApplySelectionResult](ctx, a.client, "session.gitHubAuth.applySelection", req)
 }
 
 // ClearCredentials removes the credentials of a session that could not accept its selected
@@ -82752,15 +75971,7 @@ func (a *InternalGitHubAuthAPI) ApplySelection(ctx context.Context, params *Sess
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) ClearCredentials(ctx context.Context) (*SessionGitHubAuthClearCredentialsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.clearCredentials", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionGitHubAuthClearCredentialsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionGitHubAuthClearCredentialsResult](ctx, a.client, "session.gitHubAuth.clearCredentials", req)
 }
 
 // GetAllAuthAvailable gets all authentication accounts available to the internal session
@@ -82773,15 +75984,7 @@ func (a *InternalGitHubAuthAPI) ClearCredentials(ctx context.Context) (*SessionG
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) GetAllAuthAvailable(ctx context.Context) (*SessionGitHubAuthGetAllAuthAvailableResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.getAllAuthAvailable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionGitHubAuthGetAllAuthAvailableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionGitHubAuthGetAllAuthAvailableResult](ctx, a.client, "session.gitHubAuth.getAllAuthAvailable", req)
 }
 
 // GetCurrentAuthInfo gets the current authentication information for internal session hosts.
@@ -82849,15 +76052,7 @@ func (a *InternalGitHubAuthAPI) LogoutUser(ctx context.Context, params *SessionA
 	if params != nil {
 		req["authInfo"] = params.AuthInfo
 	}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.logoutUser", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionGitHubAuthLogoutUserResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionGitHubAuthLogoutUserResult](ctx, a.client, "session.gitHubAuth.logoutUser", req)
 }
 
 // RefreshCopilotUser refreshes Copilot account metadata for the session's current
@@ -82978,15 +76173,7 @@ func (a *InternalGitHubAuthAPI) SwitchToAuth(ctx context.Context, params *Sessio
 			req["token"] = *params.Token
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.switchToAuth", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionGitHubAuthSwitchToAuthResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionGitHubAuthSwitchToAuthResult](ctx, a.client, "session.gitHubAuth.switchToAuth", req)
 }
 
 // WaitForStaffModeActivation waits until staff-mode activation settles for the session's
@@ -83001,15 +76188,7 @@ func (a *InternalGitHubAuthAPI) SwitchToAuth(ctx context.Context, params *Sessio
 // external callers should not use it.
 func (a *InternalGitHubAuthAPI) WaitForStaffModeActivation(ctx context.Context) (*SessionGitHubAuthWaitForStaffModeActivationResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.waitForStaffModeActivation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionGitHubAuthWaitForStaffModeActivationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionGitHubAuthWaitForStaffModeActivationResult](ctx, a.client, "session.gitHubAuth.waitForStaffModeActivation", req)
 }
 
 // Experimental: InternalHistoryAPI contains experimental APIs that may change or be removed.
@@ -83025,15 +76204,7 @@ type InternalHistoryAPI internalSessionAPI
 // external callers should not use it.
 func (a *InternalHistoryAPI) DisableFileChangeTracking(ctx context.Context) (*SessionHistoryDisableFileChangeTrackingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.history.disableFileChangeTracking", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionHistoryDisableFileChangeTrackingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionHistoryDisableFileChangeTrackingResult](ctx, a.client, "session.history.disableFileChangeTracking", req)
 }
 
 // EnableFileChangeTracking enables rewind file-change tracking for a session with a local
@@ -83046,15 +76217,7 @@ func (a *InternalHistoryAPI) DisableFileChangeTracking(ctx context.Context) (*Se
 // external callers should not use it.
 func (a *InternalHistoryAPI) EnableFileChangeTracking(ctx context.Context) (*SessionHistoryEnableFileChangeTrackingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.history.enableFileChangeTracking", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionHistoryEnableFileChangeTrackingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionHistoryEnableFileChangeTrackingResult](ctx, a.client, "session.history.enableFileChangeTracking", req)
 }
 
 // GetChatMessages returns the session's chat history in conversation order. Deferred shell
@@ -83074,15 +76237,7 @@ func (a *InternalHistoryAPI) GetChatMessages(ctx context.Context, params *Histor
 		req["outputDir"] = params.OutputDir
 		req["pathSeparator"] = params.PathSeparator
 	}
-	raw, err := a.client.Request(ctx, "session.history.getChatMessages", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryGetChatMessagesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryGetChatMessagesResult](ctx, a.client, "session.history.getChatMessages", req)
 }
 
 // WasFileChangeTrackingActive reports whether the local session's state directory holds
@@ -83098,15 +76253,7 @@ func (a *InternalHistoryAPI) GetChatMessages(ctx context.Context, params *Histor
 // external callers should not use it.
 func (a *InternalHistoryAPI) WasFileChangeTrackingActive(ctx context.Context) (*HistoryWasFileChangeTrackingActiveResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.history.wasFileChangeTrackingActive", req)
-	if err != nil {
-		return nil, err
-	}
-	var result HistoryWasFileChangeTrackingActiveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[HistoryWasFileChangeTrackingActiveResult](ctx, a.client, "session.history.wasFileChangeTrackingActive", req)
 }
 
 // Experimental: InternalHostAPI contains experimental APIs that may change or be removed.
@@ -83122,15 +76269,7 @@ type InternalHostAPI internalSessionAPI
 // callers should not use it.
 func (a *InternalHostAPI) GetCallbackFileSinks(ctx context.Context) (*SessionHostGetCallbackFileSinksResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.host.getCallbackFileSinks", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionHostGetCallbackFileSinksResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionHostGetCallbackFileSinksResult](ctx, a.client, "session.host.getCallbackFileSinks", req)
 }
 
 // UpdateControls updates transient callback and queue controls owned by the original
@@ -83157,15 +76296,7 @@ func (a *InternalHostAPI) UpdateControls(ctx context.Context, params *SessionHos
 			req["shellAuthenticationPromptsShown"] = *params.ShellAuthenticationPromptsShown
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.host.updateControls", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionHostUpdateControlsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionHostUpdateControlsResult](ctx, a.client, "session.host.updateControls", req)
 }
 
 // WatchClose waits until this canonical session generation starts disposal or this original
@@ -83177,15 +76308,7 @@ func (a *InternalHostAPI) UpdateControls(ctx context.Context, params *SessionHos
 // should not use it.
 func (a *InternalHostAPI) WatchClose(ctx context.Context) (*SessionHostWatchCloseResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.host.watchClose", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionHostWatchCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionHostWatchCloseResult](ctx, a.client, "session.host.watchClose", req)
 }
 
 // Experimental: InternalManagedSettingsAPI contains experimental APIs that may change or be
@@ -83201,15 +76324,7 @@ type InternalManagedSettingsAPI internalSessionAPI
 // callers should not use it.
 func (a *InternalManagedSettingsAPI) EmitResolvedSnapshot(ctx context.Context) (*SessionManagedSettingsEmitResolvedSnapshotResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.managedSettings.emitResolvedSnapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionManagedSettingsEmitResolvedSnapshotResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionManagedSettingsEmitResolvedSnapshotResult](ctx, a.client, "session.managedSettings.emitResolvedSnapshot", req)
 }
 
 // Experimental: InternalMCPAPI contains experimental APIs that may change or be removed.
@@ -83230,15 +76345,7 @@ func (a *InternalMCPAPI) ConfigureGitHub(ctx context.Context, params *MCPConfigu
 	if params != nil {
 		req["authInfo"] = params.AuthInfo
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.configureGitHub", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigureGitHubResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigureGitHubResult](ctx, a.client, "session.mcp.configureGitHub", req)
 }
 
 // GetConfigState reads the original host's MCP server map, GitHub MCP preferences, load
@@ -83260,15 +76367,7 @@ func (a *InternalMCPAPI) GetConfigState(ctx context.Context, params *MCPGetConfi
 			req["awaitReload"] = *params.AwaitReload
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.getConfigState", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigState
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigState](ctx, a.client, "session.mcp.getConfigState", req)
 }
 
 // InspectConfiguration inspects source configuration without starting servers or resolving
@@ -83297,15 +76396,7 @@ func (a *InternalMCPAPI) InspectConfiguration(ctx context.Context, params *Sessi
 		}
 		req["workingDirectory"] = params.WorkingDirectory
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.inspectConfiguration", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPConfigMergeSourcesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPConfigMergeSourcesResult](ctx, a.client, "session.mcp.inspectConfiguration", req)
 }
 
 // RegisterExternalClient registers a pre-connected external MCP client (e.g. IDE) on the
@@ -83328,15 +76419,7 @@ func (a *InternalMCPAPI) RegisterExternalClient(ctx context.Context, params *MCP
 		req["serverName"] = params.ServerName
 		req["transport"] = params.Transport
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.registerExternalClient", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPRegisterExternalClientResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPRegisterExternalClientResult](ctx, a.client, "session.mcp.registerExternalClient", req)
 }
 
 // ReleaseSessionDisable releases a session-only MCP disable after the host saves that
@@ -83353,15 +76436,7 @@ func (a *InternalMCPAPI) ReleaseSessionDisable(ctx context.Context, params *MCPR
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.releaseSessionDisable", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPReleaseSessionDisableResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPReleaseSessionDisableResult](ctx, a.client, "session.mcp.releaseSessionDisable", req)
 }
 
 // ReloadWithConfig reloads MCP server connections for the session with an explicit
@@ -83379,15 +76454,7 @@ func (a *InternalMCPAPI) ReloadWithConfig(ctx context.Context, params *MCPReload
 	if params != nil {
 		req["config"] = params.Config
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.reloadWithConfig", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MCPStartServersResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MCPStartServersResult](ctx, a.client, "session.mcp.reloadWithConfig", req)
 }
 
 // SetConnectedIdeInfo records the IDE the host is connected to, so the agent's system
@@ -83409,15 +76476,7 @@ func (a *InternalMCPAPI) SetConnectedIdeInfo(ctx context.Context, params *Sessio
 			req["ide"] = *params.Ide
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.setConnectedIdeInfo", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPSetConnectedIdeInfoResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPSetConnectedIdeInfoResult](ctx, a.client, "session.mcp.setConnectedIdeInfo", req)
 }
 
 // StopPluginServers stops the session's MCP servers owned by one plugin. Only the original
@@ -83435,15 +76494,7 @@ func (a *InternalMCPAPI) StopPluginServers(ctx context.Context, params *SessionM
 	if params != nil {
 		req["pluginName"] = params.PluginName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.stopPluginServers", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPStopPluginServersResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPStopPluginServersResult](ctx, a.client, "session.mcp.stopPluginServers", req)
 }
 
 // UnregisterExternalClient unregisters a previously registered external MCP client by
@@ -83463,15 +76514,7 @@ func (a *InternalMCPAPI) UnregisterExternalClient(ctx context.Context, params *M
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.unregisterExternalClient", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPUnregisterExternalClientResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPUnregisterExternalClientResult](ctx, a.client, "session.mcp.unregisterExternalClient", req)
 }
 
 // Experimental: InternalMCPExternalClientAPI contains experimental APIs that may change or
@@ -83495,15 +76538,7 @@ func (a *InternalMCPExternalClientAPI) Exchange(ctx context.Context, params *Ses
 	if params != nil {
 		req["request"] = params.Request
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.externalClient.exchange", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPExternalClientExchangeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPExternalClientExchangeResult](ctx, a.client, "session.mcp.externalClient.exchange", req)
 }
 
 // Experimental: ExternalClient returns experimental APIs that may change or be removed.
@@ -83600,15 +76635,7 @@ func (a *InternalMCPOauthAPI) Authenticate(ctx context.Context, params *SessionM
 			req["wwwAuthenticateParams"] = *params.WwwAuthenticateParams
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.authenticate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthAuthenticateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthAuthenticateResult](ctx, a.client, "session.mcp.oauth.authenticate", req)
 }
 
 // CancelFlow cancels an exact host-driven OAuth flow on its original session requester.
@@ -83623,15 +76650,7 @@ func (a *InternalMCPOauthAPI) CancelFlow(ctx context.Context, params *SessionMCP
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.cancelFlow", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthCancelFlowResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthCancelFlowResult](ctx, a.client, "session.mcp.oauth.cancelFlow", req)
 }
 
 // DisposeStore releases an explicit host-owned MCP OAuth store on its original session
@@ -83648,15 +76667,7 @@ func (a *InternalMCPOauthAPI) DisposeStore(ctx context.Context, params *SessionM
 	if params != nil {
 		req["storeId"] = params.StoreID
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.disposeStore", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthDisposeStoreResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthDisposeStoreResult](ctx, a.client, "session.mcp.oauth.disposeStore", req)
 }
 
 // HasValidTokens checks whether the selected MCP credential owner has a valid access token.
@@ -83682,15 +76693,7 @@ func (a *InternalMCPOauthAPI) HasValidTokens(ctx context.Context, params *Sessio
 		}
 		req["storeKey"] = params.StoreKey
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.hasValidTokens", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthHasValidTokensResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthHasValidTokensResult](ctx, a.client, "session.mcp.oauth.hasValidTokens", req)
 }
 
 // PrepareFlow reserves a host-driven OAuth flow identity before authentication or
@@ -83706,15 +76709,7 @@ func (a *InternalMCPOauthAPI) PrepareFlow(ctx context.Context, params *SessionMC
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.prepareFlow", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthPrepareFlowResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthPrepareFlowResult](ctx, a.client, "session.mcp.oauth.prepareFlow", req)
 }
 
 // SaveStaticClientSecret stores a confidential MCP client's static secret in its selected
@@ -83738,15 +76733,7 @@ func (a *InternalMCPOauthAPI) SaveStaticClientSecret(ctx context.Context, params
 		}
 		req["storeKey"] = params.StoreKey
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.saveStaticClientSecret", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthSaveStaticClientSecretResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthSaveStaticClientSecretResult](ctx, a.client, "session.mcp.oauth.saveStaticClientSecret", req)
 }
 
 // StoreKey derives an MCP credential key through the selected session account and store
@@ -83776,15 +76763,7 @@ func (a *InternalMCPOauthAPI) StoreKey(ctx context.Context, params *SessionMCPOa
 			req["store"] = params.Store
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.storeKey", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthStoreKeyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthStoreKeyResult](ctx, a.client, "session.mcp.oauth.storeKey", req)
 }
 
 // TestConnection completes a tokenless initialize handshake for an unsaved remote MCP URL,
@@ -83845,15 +76824,7 @@ func (a *InternalMCPOauthAPI) TryRefreshTokens(ctx context.Context, params *Sess
 		}
 		req["storeKey"] = params.StoreKey
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.tryRefreshTokens", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPOauthTryRefreshTokensResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPOauthTryRefreshTokensResult](ctx, a.client, "session.mcp.oauth.tryRefreshTokens", req)
 }
 
 // Experimental: Oauth returns experimental APIs that may change or be removed.
@@ -83881,15 +76852,7 @@ func (a *InternalMCPSourceAPI) IdeClient(ctx context.Context, params *SessionMCP
 	if params != nil {
 		req["operation"] = params.Operation
 	}
-	raw, err := a.client.Request(ctx, "session.mcpSource.ideClient", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMCPSourceIdeClientResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMCPSourceIdeClientResult](ctx, a.client, "session.mcpSource.ideClient", req)
 }
 
 // Experimental: InternalMemoryPressureAPI contains experimental APIs that may change or be
@@ -83917,15 +76880,7 @@ func (a *InternalMemoryPressureAPI) FinishCompaction(ctx context.Context, params
 		}
 		req["outcome"] = params.Outcome
 	}
-	raw, err := a.client.Request(ctx, "session.memoryPressure.finishCompaction", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMemoryPressureFinishCompactionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMemoryPressureFinishCompactionResult](ctx, a.client, "session.memoryPressure.finishCompaction", req)
 }
 
 // ReportRelief reports to telemetry a memory-pressure response that the host ended before
@@ -83946,15 +76901,7 @@ func (a *InternalMemoryPressureAPI) ReportRelief(ctx context.Context, params *Se
 			req["releasedCount"] = *params.ReleasedCount
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.memoryPressure.reportRelief", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMemoryPressureReportReliefResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMemoryPressureReportReliefResult](ctx, a.client, "session.memoryPressure.reportRelief", req)
 }
 
 // Respond decides whether host memory pressure that the host's own relief did not clear
@@ -83977,15 +76924,7 @@ func (a *InternalMemoryPressureAPI) Respond(ctx context.Context, params *Session
 	if params != nil {
 		req["criticalPressure"] = params.CriticalPressure
 	}
-	raw, err := a.client.Request(ctx, "session.memoryPressure.respond", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionMemoryPressureRespondResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionMemoryPressureRespondResult](ctx, a.client, "session.memoryPressure.respond", req)
 }
 
 // Experimental: InternalMetadataAPI contains experimental APIs that may change or be
@@ -84003,15 +76942,7 @@ type InternalMetadataAPI internalSessionAPI
 // callers should not use it.
 func (a *InternalMetadataAPI) GetLiveMetadata(ctx context.Context) (*MetadataGetLiveMetadataResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.metadata.getLiveMetadata", req)
-	if err != nil {
-		return nil, err
-	}
-	var result MetadataGetLiveMetadataResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[MetadataGetLiveMetadataResult](ctx, a.client, "session.metadata.getLiveMetadata", req)
 }
 
 // Experimental: InternalModelAPI contains experimental APIs that may change or be removed.
@@ -84030,15 +76961,7 @@ func (a *InternalModelAPI) ApplyRequestedSessionLimits(ctx context.Context, para
 	if params != nil {
 		req["maxAiCredits"] = params.MaxAiCredits
 	}
-	raw, err := a.client.Request(ctx, "session.model.applyRequestedSessionLimits", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelApplyRequestedSessionLimitsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelApplyRequestedSessionLimitsResult](ctx, a.client, "session.model.applyRequestedSessionLimits", req)
 }
 
 // ApplyStartupOverlay resolves and applies organization-managed and repository model
@@ -84108,15 +77031,7 @@ func (a *InternalModelAPI) ApplyStartupOverlay(ctx context.Context, params *Mode
 			req["startupModelPolicyPending"] = *params.StartupModelPolicyPending
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.applyStartupOverlay", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelSwitchToResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelSwitchToResult](ctx, a.client, "session.model.applyStartupOverlay", req)
 }
 
 // ClaimStartupDeprecationWarnings claims the `client_version_deprecated` warnings that the
@@ -84134,15 +77049,7 @@ func (a *InternalModelAPI) ApplyStartupOverlay(ctx context.Context, params *Mode
 // handshake/plumbing; external callers should not use it.
 func (a *InternalModelAPI) ClaimStartupDeprecationWarnings(ctx context.Context) (*ModelClaimStartupDeprecationWarningsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.model.claimStartupDeprecationWarnings", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelClaimStartupDeprecationWarningsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelClaimStartupDeprecationWarningsResult](ctx, a.client, "session.model.claimStartupDeprecationWarnings", req)
 }
 
 // ClearStartupSeed clears an unchanged startup model/provider seed before default-model
@@ -84172,15 +77079,7 @@ func (a *InternalModelAPI) ClearStartupSeed(ctx context.Context, params *Session
 			req["sessionModelOverride"] = *params.SessionModelOverride
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.clearStartupSeed", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelClearStartupSeedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelClearStartupSeedResult](ctx, a.client, "session.model.clearStartupSeed", req)
 }
 
 // DescribeClientCatalog describes this client's Copilot model catalog using the session's
@@ -84208,15 +77107,7 @@ func (a *InternalModelAPI) DescribeClientCatalog(ctx context.Context, params *Se
 			req["skipCache"] = *params.SkipCache
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.describeClientCatalog", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelDescribeClientCatalogResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelDescribeClientCatalogResult](ctx, a.client, "session.model.describeClientCatalog", req)
 }
 
 // DescribeLoadError classifies a serialized model-catalog error and returns request
@@ -84239,15 +77130,7 @@ func (a *InternalModelAPI) DescribeLoadError(ctx context.Context, params *Sessio
 			req["wireErrorJson"] = *params.WireErrorJSON
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.describeLoadError", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelDescribeLoadErrorResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelDescribeLoadErrorResult](ctx, a.client, "session.model.describeLoadError", req)
 }
 
 // EnablePolicy enables the organization policy for a catalog model with the session's
@@ -84265,15 +77148,7 @@ func (a *InternalModelAPI) EnablePolicy(ctx context.Context, params *SessionMode
 	if params != nil {
 		req["modelId"] = params.ModelID
 	}
-	raw, err := a.client.Request(ctx, "session.model.enablePolicy", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelEnablePolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelEnablePolicyResult](ctx, a.client, "session.model.enablePolicy", req)
 }
 
 // GenerateBranchSlug generates a branch slug with the original session's model policy and
@@ -84296,15 +77171,7 @@ func (a *InternalModelAPI) GenerateBranchSlug(ctx context.Context, params *Sessi
 			req["taskPrompt"] = *params.TaskPrompt
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.generateBranchSlug", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelGenerateBranchSlugResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelGenerateBranchSlugResult](ctx, a.client, "session.model.generateBranchSlug", req)
 }
 
 // GetComplementaryCritic gets the complementary-family critic model that the rubber-duck
@@ -84321,15 +77188,7 @@ func (a *InternalModelAPI) GenerateBranchSlug(ctx context.Context, params *Sessi
 // external callers should not use it.
 func (a *InternalModelAPI) GetComplementaryCritic(ctx context.Context) (*SessionModelGetComplementaryCriticResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.model.getComplementaryCritic", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelGetComplementaryCriticResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelGetComplementaryCriticResult](ctx, a.client, "session.model.getComplementaryCritic", req)
 }
 
 // GetCurrent gets the session's authoritative model snapshot, including the committed Auto
@@ -84352,15 +77211,7 @@ func (a *InternalModelAPI) GetCurrent(ctx context.Context, params *SessionModelG
 			req["applyManagedDefaults"] = *params.ApplyManagedDefaults
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.getCurrent", req)
-	if err != nil {
-		return nil, err
-	}
-	var result CurrentModel
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[CurrentModel](ctx, a.client, "session.model.getCurrent", req)
 }
 
 // GetProviderReasoningDefault reads the initial provider-defined reasoning effort for a
@@ -84385,15 +77236,7 @@ func (a *InternalModelAPI) GetProviderReasoningDefault(ctx context.Context, para
 		}
 		req["providerConfigured"] = params.ProviderConfigured
 	}
-	raw, err := a.client.Request(ctx, "session.model.getProviderReasoningDefault", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ModelGetProviderReasoningDefaultResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ModelGetProviderReasoningDefaultResult](ctx, a.client, "session.model.getProviderReasoningDefault", req)
 }
 
 // GetSelectionPolicy reads pricing, enablement, entitled reasoning policy, and selectable
@@ -84417,15 +77260,29 @@ func (a *InternalModelAPI) GetSelectionPolicy(ctx context.Context, params *Sessi
 			req["snapshot"] = withEmptyRequiredListsModelSelectionSnapshot(*params.Snapshot)
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.model.getSelectionPolicy", req)
-	if err != nil {
-		return nil, err
+	return requestRPCResult[SessionModelGetSelectionPolicyResult](ctx, a.client, "session.model.getSelectionPolicy", req)
+}
+
+// GetStatus reads the session's model selection with its status-line label, Auto routing,
+// and Auto billing facts. This read never resolves credentials, fetches a catalog, or
+// changes the selection.
+//
+// RPC method: session.model.getStatus.
+//
+// Parameters: Presentation options for a model status read.
+//
+// Returns: The session's model selection and the display facts derived from it.
+// Pass nil for params to use the default request options.
+// Internal: GetStatus is part of the SDK's internal handshake/plumbing; external callers
+// should not use it.
+func (a *InternalModelAPI) GetStatus(ctx context.Context, params *SessionModelGetStatusRequest) (*SessionModelGetStatusResult, error) {
+	req := map[string]any{"sessionId": a.sessionID}
+	if params != nil {
+		if params.StreamerMode != nil {
+			req["streamerMode"] = *params.StreamerMode
+		}
 	}
-	var result SessionModelGetSelectionPolicyResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelGetStatusResult](ctx, a.client, "session.model.getStatus", req)
 }
 
 // InitializeReasoningSummaries runs the one-time cleanup of a persisted `showReasoning`
@@ -84452,15 +77309,48 @@ func (a *InternalModelAPI) InitializeReasoningSummaries(ctx context.Context, par
 		}
 		req["settingsContext"] = params.SettingsContext
 	}
-	raw, err := a.client.Request(ctx, "session.model.initializeReasoningSummaries", req)
-	if err != nil {
-		return nil, err
+	return requestRPCResult[ModelInitializeReasoningSummariesResult](ctx, a.client, "session.model.initializeReasoningSummaries", req)
+}
+
+// InitializeSelection resolves and commits the interactive host's startup model, reasoning
+// effort, and context tier for its own session after the model catalog loads, then returns
+// the resulting status. Requires the trusted in-process CLI host. Returns ready false while
+// the catalog is not loaded.
+//
+// RPC method: session.model.initializeSelection.
+//
+// Parameters: Startup inputs that an interactive host applies once to its own session.
+//
+// Returns: The session's model selection and the display facts derived from it.
+// Pass nil for params to use the default request options.
+// Internal: InitializeSelection is part of the SDK's internal handshake/plumbing; external
+// callers should not use it.
+func (a *InternalModelAPI) InitializeSelection(ctx context.Context, params *SessionModelInitializeSelectionRequest) (*SessionModelInitializeSelectionResult, error) {
+	req := map[string]any{"sessionId": a.sessionID}
+	if params != nil {
+		if params.CLIContextTier != nil {
+			req["cliContextTier"] = *params.CLIContextTier
+		}
+		if params.CLIModel != nil {
+			req["cliModel"] = *params.CLIModel
+		}
+		if params.CLIReasoningEffort != nil {
+			req["cliReasoningEffort"] = *params.CLIReasoningEffort
+		}
+		if params.FallbackContextTier != nil {
+			req["fallbackContextTier"] = *params.FallbackContextTier
+		}
+		if params.FallbackReasoningEffort != nil {
+			req["fallbackReasoningEffort"] = *params.FallbackReasoningEffort
+		}
+		if params.StateStaff != nil {
+			req["stateStaff"] = *params.StateStaff
+		}
+		if params.StreamerMode != nil {
+			req["streamerMode"] = *params.StreamerMode
+		}
 	}
-	var result ModelInitializeReasoningSummariesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelInitializeSelectionResult](ctx, a.client, "session.model.initializeSelection", req)
 }
 
 // IsAutoAvailableForPicker reports Auto eligibility for a model picker without fetching a
@@ -84475,15 +77365,7 @@ func (a *InternalModelAPI) InitializeReasoningSummaries(ctx context.Context, par
 // external callers should not use it.
 func (a *InternalModelAPI) IsAutoAvailableForPicker(ctx context.Context) (*SessionModelIsAutoAvailableForPickerResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.model.isAutoAvailableForPicker", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelIsAutoAvailableForPickerResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelIsAutoAvailableForPickerResult](ctx, a.client, "session.model.isAutoAvailableForPicker", req)
 }
 
 // RefinePrompt refines draft text with the original session's utility-model policy and
@@ -84504,15 +77386,7 @@ func (a *InternalModelAPI) RefinePrompt(ctx context.Context, params *SessionMode
 		}
 		req["text"] = params.Text
 	}
-	raw, err := a.client.Request(ctx, "session.model.refinePrompt", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelRefinePromptResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelRefinePromptResult](ctx, a.client, "session.model.refinePrompt", req)
 }
 
 // ResolveDefault resolves a default model from fresh host settings, the host environment,
@@ -84550,15 +77424,7 @@ func (a *InternalModelAPI) ResolveDefault(ctx context.Context, params *SessionMo
 		}
 		req["settingsContext"] = params.SettingsContext
 	}
-	raw, err := a.client.Request(ctx, "session.model.resolveDefault", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelResolveDefaultResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelResolveDefaultResult](ctx, a.client, "session.model.resolveDefault", req)
 }
 
 // ResolveSelection resolves a model from a trusted host's captured selection, settings,
@@ -84601,15 +77467,7 @@ func (a *InternalModelAPI) ResolveSelection(ctx context.Context, params *Session
 		}
 		req["settings"] = params.Settings
 	}
-	raw, err := a.client.Request(ctx, "session.model.resolveSelection", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelResolveSelectionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelResolveSelectionResult](ctx, a.client, "session.model.resolveSelection", req)
 }
 
 // Experimental: InternalModelListWatchAPI contains experimental APIs that may change or be
@@ -84630,15 +77488,7 @@ func (a *InternalModelListWatchAPI) Close(ctx context.Context, params *SessionMo
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
-	raw, err := a.client.Request(ctx, "session.model.listWatch.close", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelListWatchCloseResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelListWatchCloseResult](ctx, a.client, "session.model.listWatch.close", req)
 }
 
 // NextActivationStatus waits for the next Copilot Free activation status of the watch.
@@ -84656,15 +77506,7 @@ func (a *InternalModelListWatchAPI) NextActivationStatus(ctx context.Context, pa
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
-	raw, err := a.client.Request(ctx, "session.model.listWatch.nextActivationStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelListWatchNextActivationStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelListWatchNextActivationStatusResult](ctx, a.client, "session.model.listWatch.nextActivationStatus", req)
 }
 
 // NextOutcome waits for the next outcome that the runtime publishes for the watch's current
@@ -84683,15 +77525,7 @@ func (a *InternalModelListWatchAPI) NextOutcome(ctx context.Context, params *Ses
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
-	raw, err := a.client.Request(ctx, "session.model.listWatch.nextOutcome", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelListWatchNextOutcomeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelListWatchNextOutcomeResult](ctx, a.client, "session.model.listWatch.nextOutcome", req)
 }
 
 // Opens a model-list watch for the calling connection. The runtime keeps the watch's
@@ -84707,15 +77541,7 @@ func (a *InternalModelListWatchAPI) NextOutcome(ctx context.Context, params *Ses
 // not use it.
 func (a *InternalModelListWatchAPI) Open(ctx context.Context) (*SessionModelListWatchOpenResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.model.listWatch.open", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelListWatchOpenResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelListWatchOpenResult](ctx, a.client, "session.model.listWatch.open", req)
 }
 
 // Refreshes the watch's catalog and returns the generation and the outcome it committed.
@@ -84742,15 +77568,7 @@ func (a *InternalModelListWatchAPI) Refresh(ctx context.Context, params *Session
 		req["skipCache"] = params.SkipCache
 		req["watchId"] = params.WatchID
 	}
-	raw, err := a.client.Request(ctx, "session.model.listWatch.refresh", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelListWatchRefreshResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelListWatchRefreshResult](ctx, a.client, "session.model.listWatch.refresh", req)
 }
 
 // StartCopilotFreeActivation starts polling the catalog until the account lists Copilot
@@ -84769,15 +77587,7 @@ func (a *InternalModelListWatchAPI) StartCopilotFreeActivation(ctx context.Conte
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
-	raw, err := a.client.Request(ctx, "session.model.listWatch.startCopilotFreeActivation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelListWatchStartCopilotFreeActivationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelListWatchStartCopilotFreeActivationResult](ctx, a.client, "session.model.listWatch.startCopilotFreeActivation", req)
 }
 
 // UpdateContext sets the provider context and command-line model that select the watch's
@@ -84801,15 +77611,7 @@ func (a *InternalModelListWatchAPI) UpdateContext(ctx context.Context, params *S
 		}
 		req["watchId"] = params.WatchID
 	}
-	raw, err := a.client.Request(ctx, "session.model.listWatch.updateContext", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionModelListWatchUpdateContextResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionModelListWatchUpdateContextResult](ctx, a.client, "session.model.listWatch.updateContext", req)
 }
 
 // Experimental: ListWatch returns experimental APIs that may change or be removed.
@@ -84838,15 +77640,7 @@ func (a *InternalNameAPI) Generate(ctx context.Context, params *SessionNameGener
 		}
 		req["userMessage"] = params.UserMessage
 	}
-	raw, err := a.client.Request(ctx, "session.name.generate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionNameGenerateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionNameGenerateResult](ctx, a.client, "session.name.generate", req)
 }
 
 // Experimental: InternalPermissionsAPI contains experimental APIs that may change or be
@@ -84870,15 +77664,7 @@ func (a *InternalPermissionsAPI) EvaluateManagedDenial(ctx context.Context, para
 	if params != nil {
 		req["request"] = params.Request
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.evaluateManagedDenial", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsEvaluateManagedDenialResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsEvaluateManagedDenialResult](ctx, a.client, "session.permissions.evaluateManagedDenial", req)
 }
 
 // RecordPreServiceDecision records `permission_prompt` telemetry for a decision that a
@@ -84904,15 +77690,7 @@ func (a *InternalPermissionsAPI) RecordPreServiceDecision(ctx context.Context, p
 		req["request"] = params.Request
 		req["result"] = params.Result
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.recordPreServiceDecision", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsRecordPreServiceDecisionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsRecordPreServiceDecisionResult](ctx, a.client, "session.permissions.recordPreServiceDecision", req)
 }
 
 // RepositoryDisabledNames reads advisory repository-owned resource disables using the bound
@@ -84933,15 +77711,7 @@ func (a *InternalPermissionsAPI) RepositoryDisabledNames(ctx context.Context, pa
 		req["key"] = params.Key
 		req["workingDirectory"] = params.WorkingDirectory
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.repositoryDisabledNames", req)
-	if err != nil {
-		return nil, err
-	}
-	var result RepositoryDisabledNamesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RepositoryDisabledNamesResult](ctx, a.client, "session.permissions.repositoryDisabledNames", req)
 }
 
 // SetRuntimeOwnedCustomTools declares whether the runtime settles the session's custom-tool
@@ -84960,15 +77730,7 @@ func (a *InternalPermissionsAPI) SetRuntimeOwnedCustomTools(ctx context.Context,
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.setRuntimeOwnedCustomTools", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsSetRuntimeOwnedCustomToolsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsSetRuntimeOwnedCustomToolsResult](ctx, a.client, "session.permissions.setRuntimeOwnedCustomTools", req)
 }
 
 // Experimental: InternalPermissionsLocationsAPI contains experimental APIs that may change
@@ -84998,15 +77760,7 @@ func (a *InternalPermissionsLocationsAPI) CheckSamplingApproval(ctx context.Cont
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.permissions.locations.checkSamplingApproval", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPermissionsLocationsCheckSamplingApprovalResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPermissionsLocationsCheckSamplingApprovalResult](ctx, a.client, "session.permissions.locations.checkSamplingApproval", req)
 }
 
 // Experimental: Locations returns experimental APIs that may change or be removed.
@@ -85034,15 +77788,7 @@ func (a *InternalPersistenceAPI) Flush(ctx context.Context, params *SessionPersi
 			req["force"] = *params.Force
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.persistence.flush", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPersistenceFlushResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPersistenceFlushResult](ctx, a.client, "session.persistence.flush", req)
 }
 
 // Experimental: InternalPluginsAPI contains experimental APIs that may change or be removed.
@@ -85065,15 +77811,7 @@ func (a *InternalPluginsAPI) InspectExtensionContributions(ctx context.Context, 
 	if params != nil {
 		req["changedPluginSpec"] = params.ChangedPluginSpec
 	}
-	raw, err := a.client.Request(ctx, "session.plugins.inspectExtensionContributions", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginInspectExtensionContributionsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginInspectExtensionContributionsResult](ctx, a.client, "session.plugins.inspectExtensionContributions", req)
 }
 
 // InspectInventory inspects available and inactive plugins with live, external, and trusted
@@ -85087,15 +77825,7 @@ func (a *InternalPluginsAPI) InspectExtensionContributions(ctx context.Context, 
 // callers should not use it.
 func (a *InternalPluginsAPI) InspectInventory(ctx context.Context) (*SessionPluginInventoryResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plugins.inspectInventory", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginInventoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginInventoryResult](ctx, a.client, "session.plugins.inspectInventory", req)
 }
 
 // ResolveActivation reconciles canonical workspace consent and plugin policy for the
@@ -85108,15 +77838,7 @@ func (a *InternalPluginsAPI) InspectInventory(ctx context.Context) (*SessionPlug
 // callers should not use it.
 func (a *InternalPluginsAPI) ResolveActivation(ctx context.Context) (*SessionPluginsResolveActivationResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.plugins.resolveActivation", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionPluginsResolveActivationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionPluginsResolveActivationResult](ctx, a.client, "session.plugins.resolveActivation", req)
 }
 
 // Experimental: InternalPrAutoAPI contains experimental APIs that may change or be removed.
@@ -85146,15 +77868,7 @@ func (a *InternalPrAutoAPI) Start(ctx context.Context, params *PrAutoStartReques
 		req["owner"] = params.Owner
 		req["repo"] = params.Repo
 	}
-	raw, err := a.client.Request(ctx, "session.prAuto.start", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PrAutoStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PrAutoStatusResult](ctx, a.client, "session.prAuto.start", req)
 }
 
 // Status returns the current status of the session's runtime-owned pull request automation
@@ -85167,15 +77881,7 @@ func (a *InternalPrAutoAPI) Start(ctx context.Context, params *PrAutoStartReques
 // should not use it.
 func (a *InternalPrAutoAPI) Status(ctx context.Context) (*PrAutoStatusResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.prAuto.status", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PrAutoStatusResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PrAutoStatusResult](ctx, a.client, "session.prAuto.status", req)
 }
 
 // Stops the session's runtime-owned pull request automation controller.
@@ -85196,15 +77902,7 @@ func (a *InternalPrAutoAPI) Stop(ctx context.Context, params *PrAutoStopRequest)
 			req["expectedGoal"] = *params.ExpectedGoal
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.prAuto.stop", req)
-	if err != nil {
-		return nil, err
-	}
-	var result PrAutoStopResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[PrAutoStopResult](ctx, a.client, "session.prAuto.stop", req)
 }
 
 // Experimental: InternalProviderAPI contains experimental APIs that may change or be
@@ -85222,15 +77920,7 @@ type InternalProviderAPI internalSessionAPI
 // external callers should not use it.
 func (a *InternalProviderAPI) GetSelectedModelUsageStatus(ctx context.Context) (*ProviderStatus, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.provider.getSelectedModelUsageStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ProviderStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ProviderStatus](ctx, a.client, "session.provider.getSelectedModelUsageStatus", req)
 }
 
 // Experimental: InternalQueueAPI contains experimental APIs that may change or be removed.
@@ -85251,15 +77941,7 @@ func (a *InternalQueueAPI) BeginDeferredIdleDrain(ctx context.Context, params *Q
 	if params != nil {
 		req["activeBackgroundWork"] = params.ActiveBackgroundWork
 	}
-	raw, err := a.client.Request(ctx, "session.queue.beginDeferredIdleDrain", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueBeginDeferredIdleDrainResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueBeginDeferredIdleDrainResult](ctx, a.client, "session.queue.beginDeferredIdleDrain", req)
 }
 
 // ConsumeSystemNotifications consumes queued native system notifications matching an
@@ -85277,15 +77959,7 @@ func (a *InternalQueueAPI) ConsumeSystemNotifications(ctx context.Context, param
 	if params != nil {
 		req["filter"] = params.Filter
 	}
-	raw, err := a.client.Request(ctx, "session.queue.consumeSystemNotifications", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueRemoveMostRecentResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueRemoveMostRecentResult](ctx, a.client, "session.queue.consumeSystemNotifications", req)
 }
 
 // DeferSessionIdle marks session.idle as deferred by native background work state.
@@ -85300,15 +77974,7 @@ func (a *InternalQueueAPI) DeferSessionIdle(ctx context.Context, params *QueueDe
 	if params != nil {
 		req["aborted"] = params.Aborted
 	}
-	raw, err := a.client.Request(ctx, "session.queue.deferSessionIdle", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionQueueDeferSessionIdleResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionQueueDeferSessionIdleResult](ctx, a.client, "session.queue.deferSessionIdle", req)
 }
 
 // EnqueueResumePending enqueues the internal resume-pending wake item when orphan handling
@@ -85321,15 +77987,7 @@ func (a *InternalQueueAPI) DeferSessionIdle(ctx context.Context, params *QueueDe
 // callers should not use it.
 func (a *InternalQueueAPI) EnqueueResumePending(ctx context.Context) (*QueueEnqueueResumePendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.queue.enqueueResumePending", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueEnqueueResumePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueEnqueueResumePendingResult](ctx, a.client, "session.queue.enqueueResumePending", req)
 }
 
 // FinishDeferredIdleDrain finishes a native deferred-idle drain and reports whether to
@@ -85348,15 +78006,7 @@ func (a *InternalQueueAPI) FinishDeferredIdleDrain(ctx context.Context, params *
 		req["activeBackgroundWork"] = params.ActiveBackgroundWork
 		req["hasPending"] = params.HasPending
 	}
-	raw, err := a.client.Request(ctx, "session.queue.finishDeferredIdleDrain", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueFinishDeferredIdleDrainResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueFinishDeferredIdleDrainResult](ctx, a.client, "session.queue.finishDeferredIdleDrain", req)
 }
 
 // HasPending reports whether the local session has native queued work pending.
@@ -85368,15 +78018,7 @@ func (a *InternalQueueAPI) FinishDeferredIdleDrain(ctx context.Context, params *
 // should not use it.
 func (a *InternalQueueAPI) HasPending(ctx context.Context) (*QueueHasPendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.queue.hasPending", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueHasPendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueHasPendingResult](ctx, a.client, "session.queue.hasPending", req)
 }
 
 // Process drains the native local-session work queue for in-process session orchestration.
@@ -85386,15 +78028,7 @@ func (a *InternalQueueAPI) HasPending(ctx context.Context) (*QueueHasPendingResu
 // should not use it.
 func (a *InternalQueueAPI) Process(ctx context.Context) (*SessionQueueProcessResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.queue.process", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionQueueProcessResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionQueueProcessResult](ctx, a.client, "session.queue.process", req)
 }
 
 // Snapshot returns the internal native queue snapshot for in-process session orchestration.
@@ -85406,15 +78040,7 @@ func (a *InternalQueueAPI) Process(ctx context.Context) (*SessionQueueProcessRes
 // should not use it.
 func (a *InternalQueueAPI) Snapshot(ctx context.Context) (*QueueSnapshotResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.queue.snapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result QueueSnapshotResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[QueueSnapshotResult](ctx, a.client, "session.queue.snapshot", req)
 }
 
 // Experimental: InternalRemoteAPI contains experimental APIs that may change or be removed.
@@ -85463,15 +78089,7 @@ func (a *InternalRemoteAPI) AttachMissionControl(ctx context.Context, params *Re
 		req["rpcEnabled"] = params.RPCEnabled
 		req["taskId"] = params.TaskID
 	}
-	raw, err := a.client.Request(ctx, "session.remote.attachMissionControl", req)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteAttachMissionControlResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteAttachMissionControlResult](ctx, a.client, "session.remote.attachMissionControl", req)
 }
 
 // PublishState publishes composer or view state through an owned AHP session. The runtime
@@ -85493,15 +78111,7 @@ func (a *InternalRemoteAPI) PublishState(ctx context.Context, params *SessionRem
 			req["viewJson"] = *params.ViewJSON
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.remote.publishState", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionRemotePublishStateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionRemotePublishStateResult](ctx, a.client, "session.remote.publishState", req)
 }
 
 // ReadProjection reads this caller's read-only AHP collaboration and pending-request
@@ -85522,15 +78132,7 @@ func (a *InternalRemoteAPI) ReadProjection(ctx context.Context, params *SessionR
 			req["afterRevision"] = *params.AfterRevision
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.remote.readProjection", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionRemoteReadProjectionResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionRemoteReadProjectionResult](ctx, a.client, "session.remote.readProjection", req)
 }
 
 // Reattach replaces an owned session subscription in release and restore phases. Release
@@ -85550,15 +78152,7 @@ func (a *InternalRemoteAPI) Reattach(ctx context.Context, params *SessionRemoteR
 	if params != nil {
 		req["phase"] = params.Phase
 	}
-	raw, err := a.client.Request(ctx, "session.remote.reattach", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionRemoteReattachResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionRemoteReattachResult](ctx, a.client, "session.remote.reattach", req)
 }
 
 // SendWithAdmission submits one message through its originating trusted CLI host's
@@ -85578,15 +78172,7 @@ func (a *InternalRemoteAPI) SendWithAdmission(ctx context.Context, params *Sessi
 		req["admissionId"] = params.AdmissionID
 		req["requestJson"] = params.RequestJSON
 	}
-	raw, err := a.client.Request(ctx, "session.remote.sendWithAdmission", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SendResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SendResult](ctx, a.client, "session.remote.sendWithAdmission", req)
 }
 
 // WaitForStart waits for an attached cloud task to publish session.start. SDK hosts and ACP
@@ -85610,15 +78196,7 @@ func (a *InternalRemoteAPI) WaitForStart(ctx context.Context, params *RemoteWait
 			req["timeoutMs"] = *params.TimeoutMs
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.remote.waitForStart", req)
-	if err != nil {
-		return nil, err
-	}
-	var result RemoteWaitForStartResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[RemoteWaitForStartResult](ctx, a.client, "session.remote.waitForStart", req)
 }
 
 // Experimental: InternalResearchAPI contains experimental APIs that may change or be
@@ -85636,15 +78214,7 @@ type InternalResearchAPI internalSessionAPI
 // should not use it.
 func (a *InternalResearchAPI) ListReports(ctx context.Context) (*ResearchListReportsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.research.listReports", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ResearchListReportsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ResearchListReportsResult](ctx, a.client, "session.research.listReports", req)
 }
 
 // Experimental: InternalSandboxAPI contains experimental APIs that may change or be removed.
@@ -85661,15 +78231,7 @@ type InternalSandboxAPI internalSessionAPI
 // external callers should not use it.
 func (a *InternalSandboxAPI) GetCachedEnforcementStatus(ctx context.Context) (*SandboxEnforcementStatus, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.sandbox.getCachedEnforcementStatus", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SandboxEnforcementStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SandboxEnforcementStatus](ctx, a.client, "session.sandbox.getCachedEnforcementStatus", req)
 }
 
 // InvokeOwned invokes a closed sandbox operation through the session's original
@@ -85689,15 +78251,7 @@ func (a *InternalSandboxAPI) InvokeOwned(ctx context.Context, params *SessionSan
 		req["operation"] = params.Operation
 		req["owner"] = params.Owner
 	}
-	raw, err := a.client.Request(ctx, "session.sandbox.invokeOwned", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSandboxInvokeOwnedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSandboxInvokeOwnedResult](ctx, a.client, "session.sandbox.invokeOwned", req)
 }
 
 // RegisterProxySecrets registers the live session's configured sandbox credentials with the
@@ -85710,15 +78264,7 @@ func (a *InternalSandboxAPI) InvokeOwned(ctx context.Context, params *SessionSan
 // callers should not use it.
 func (a *InternalSandboxAPI) RegisterProxySecrets(ctx context.Context) (*SessionSandboxRegisterProxySecretsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.sandbox.registerProxySecrets", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSandboxRegisterProxySecretsResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSandboxRegisterProxySecretsResult](ctx, a.client, "session.sandbox.registerProxySecrets", req)
 }
 
 // Experimental: InternalScheduleAPI contains experimental APIs that may change or be
@@ -85746,15 +78292,7 @@ func (a *InternalScheduleAPI) Add(ctx context.Context, params *ScheduleAddReques
 			req["recurring"] = *params.Recurring
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.schedule.add", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.add", req)
 }
 
 // AddAt registers an absolute-time scheduled prompt.
@@ -85778,15 +78316,7 @@ func (a *InternalScheduleAPI) AddAt(ctx context.Context, params *ScheduleAddAtRe
 			req["recurring"] = *params.Recurring
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.schedule.addAt", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.addAt", req)
 }
 
 // AddCron registers a recurring cron scheduled prompt.
@@ -85813,15 +78343,7 @@ func (a *InternalScheduleAPI) AddCron(ctx context.Context, params *ScheduleAddCr
 			req["tz"] = *params.Tz
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.schedule.addCron", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.addCron", req)
 }
 
 // AddSelfPaced registers a self-paced scheduled prompt.
@@ -85841,15 +78363,7 @@ func (a *InternalScheduleAPI) AddSelfPaced(ctx context.Context, params *Schedule
 		}
 		req["prompt"] = params.Prompt
 	}
-	raw, err := a.client.Request(ctx, "session.schedule.addSelfPaced", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.addSelfPaced", req)
 }
 
 // HasSelfPaced reports whether the session has an active self-paced scheduled prompt.
@@ -85861,15 +78375,7 @@ func (a *InternalScheduleAPI) AddSelfPaced(ctx context.Context, params *Schedule
 // should not use it.
 func (a *InternalScheduleAPI) HasSelfPaced(ctx context.Context) (*ScheduleHasSelfPacedResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.schedule.hasSelfPaced", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleHasSelfPacedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleHasSelfPacedResult](ctx, a.client, "session.schedule.hasSelfPaced", req)
 }
 
 // Hydrates the native schedule registry from persisted session events.
@@ -85879,15 +78385,7 @@ func (a *InternalScheduleAPI) HasSelfPaced(ctx context.Context) (*ScheduleHasSel
 // should not use it.
 func (a *InternalScheduleAPI) Hydrate(ctx context.Context) (*SessionScheduleHydrateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.schedule.hydrate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionScheduleHydrateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionScheduleHydrateResult](ctx, a.client, "session.schedule.hydrate", req)
 }
 
 // RearmSelfPaced re-arms an active self-paced scheduled prompt.
@@ -85905,15 +78403,7 @@ func (a *InternalScheduleAPI) RearmSelfPaced(ctx context.Context, params *Schedu
 		req["at"] = params.At
 		req["id"] = params.ID
 	}
-	raw, err := a.client.Request(ctx, "session.schedule.rearmSelfPaced", req)
-	if err != nil {
-		return nil, err
-	}
-	var result ScheduleAddResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.rearmSelfPaced", req)
 }
 
 // Experimental: InternalSettingsAPI contains experimental APIs that may change or be
@@ -85940,15 +78430,7 @@ func (a *InternalSettingsAPI) EvaluatePredicate(ctx context.Context, params *Ses
 			req["toolName"] = *params.ToolName
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.settings.evaluatePredicate", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSettingsEvaluatePredicateResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSettingsEvaluatePredicateResult](ctx, a.client, "session.settings.evaluatePredicate", req)
 }
 
 // Snapshot returns a redacted snapshot of session runtime settings, with secrets and raw
@@ -85965,15 +78447,7 @@ func (a *InternalSettingsAPI) EvaluatePredicate(ctx context.Context, params *Ses
 // should not use it.
 func (a *InternalSettingsAPI) Snapshot(ctx context.Context) (*SessionSettingsSnapshot, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.settings.snapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSettingsSnapshot
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSettingsSnapshot](ctx, a.client, "session.settings.snapshot", req)
 }
 
 // Experimental: InternalSkillsAPI contains experimental APIs that may change or be removed.
@@ -85991,15 +78465,7 @@ type InternalSkillsAPI internalSessionAPI
 // callers should not use it.
 func (a *InternalSkillsAPI) GetLoadedSnapshot(ctx context.Context) (*SessionSkillsLoadedSnapshotResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.getLoadedSnapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSkillsLoadedSnapshotResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSkillsLoadedSnapshotResult](ctx, a.client, "session.skills.getLoadedSnapshot", req)
 }
 
 // InspectInventory inspects full local and provider skill records under the selected
@@ -86013,15 +78479,7 @@ func (a *InternalSkillsAPI) GetLoadedSnapshot(ctx context.Context) (*SessionSkil
 // callers should not use it.
 func (a *InternalSkillsAPI) InspectInventory(ctx context.Context) (*SessionSkillsInspectInventoryResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.skills.inspectInventory", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSkillsInspectInventoryResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSkillsInspectInventoryResult](ctx, a.client, "session.skills.inspectInventory", req)
 }
 
 // Experimental: InternalSkillsResourcesAPI contains experimental APIs that may change or be
@@ -86047,15 +78505,7 @@ func (a *InternalSkillsResourcesAPI) Install(ctx context.Context, params *Sessio
 		}
 		req["source"] = params.Source
 	}
-	raw, err := a.client.Request(ctx, "session.skills.resources.install", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillResourceInstallResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillResourceInstallResult](ctx, a.client, "session.skills.resources.install", req)
 }
 
 // Removes a personal or project skill or unregisters a directory under the selected
@@ -86074,15 +78524,7 @@ func (a *InternalSkillsResourcesAPI) Remove(ctx context.Context, params *Session
 	if params != nil {
 		req["target"] = params.Target
 	}
-	raw, err := a.client.Request(ctx, "session.skills.resources.remove", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillResourceRemoveResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillResourceRemoveResult](ctx, a.client, "session.skills.resources.remove", req)
 }
 
 // Experimental: Resources returns experimental APIs that may change or be removed.
@@ -86110,15 +78552,7 @@ func (a *InternalSkillsSourceAPI) GetDiagnostics(ctx context.Context, params *Se
 	if params != nil {
 		req["attachId"] = params.AttachID
 	}
-	raw, err := a.client.Request(ctx, "session.skillsSource.getDiagnostics", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SkillsLoadDiagnostics
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SkillsLoadDiagnostics](ctx, a.client, "session.skillsSource.getDiagnostics", req)
 }
 
 // Experimental: InternalTaskAnalyticsAPI contains experimental APIs that may change or be
@@ -86134,15 +78568,7 @@ type InternalTaskAnalyticsAPI internalSessionAPI
 // callers should not use it.
 func (a *InternalTaskAnalyticsAPI) FlushBeforeExit(ctx context.Context) (*SessionTaskAnalyticsFlushBeforeExitResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.taskAnalytics.flushBeforeExit", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionTaskAnalyticsFlushBeforeExitResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionTaskAnalyticsFlushBeforeExitResult](ctx, a.client, "session.taskAnalytics.flushBeforeExit", req)
 }
 
 // Experimental: InternalUIAPI contains experimental APIs that may change or be removed.
@@ -86171,15 +78597,7 @@ func (a *InternalUIAPI) HandleHumanAskUser(ctx context.Context, params *UIHandle
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handleHumanAskUser", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIElicitationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIElicitationResult](ctx, a.client, "session.ui.handleHumanAskUser", req)
 }
 
 // HandleHumanExitPlanMode resolves a pending `exit_plan_mode.requested` event after direct
@@ -86202,15 +78620,7 @@ func (a *InternalUIAPI) HandleHumanExitPlanMode(ctx context.Context, params *UIH
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handleHumanExitPlanMode", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handleHumanExitPlanMode", req)
 }
 
 // HandleHumanUserInput resolves a pending `user_input.requested` event after direct
@@ -86232,15 +78642,7 @@ func (a *InternalUIAPI) HandleHumanUserInput(ctx context.Context, params *UIHand
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handleHumanUserInput", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handleHumanUserInput", req)
 }
 
 // HandleHumanUserInputWithImages resolves a pending `user_input.requested` event after
@@ -86262,15 +78664,7 @@ func (a *InternalUIAPI) HandleHumanUserInputWithImages(ctx context.Context, para
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
-	raw, err := a.client.Request(ctx, "session.ui.handleHumanUserInput", req)
-	if err != nil {
-		return nil, err
-	}
-	var result UIHandlePendingResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handleHumanUserInput", req)
 }
 
 // Experimental: InternalUsageAPI contains experimental APIs that may change or be removed.
@@ -86293,15 +78687,7 @@ func (a *InternalUsageAPI) SetCodeChanges(ctx context.Context, params *SessionUs
 		req["linesAdded"] = params.LinesAdded
 		req["linesRemoved"] = params.LinesRemoved
 	}
-	raw, err := a.client.Request(ctx, "session.usage.setCodeChanges", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionUsageSetCodeChangesResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionUsageSetCodeChangesResult](ctx, a.client, "session.usage.setCodeChanges", req)
 }
 
 // Experimental: InternalWorkflowAPI contains experimental APIs that may change or be
@@ -86323,15 +78709,7 @@ func (a *InternalWorkflowAPI) PauseAtCheckpoint(ctx context.Context, params *Wor
 		req["key"] = params.Key
 		req["runId"] = params.RunID
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.pauseAtCheckpoint", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionWorkflowPauseAtCheckpointResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionWorkflowPauseAtCheckpointResult](ctx, a.client, "session.workflow.pauseAtCheckpoint", req)
 }
 
 // ResumeFromTool internal tool-originated dynamic workflow resume.
@@ -86354,15 +78732,7 @@ func (a *InternalWorkflowAPI) ResumeFromTool(ctx context.Context, params *Workfl
 			req["toolCallId"] = *params.ToolCallID
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.resumeFromTool", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowResumeResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowResumeResult](ctx, a.client, "session.workflow.resumeFromTool", req)
 }
 
 // RunFromTool internal tool-originated dynamic workflow invocation.
@@ -86386,15 +78756,7 @@ func (a *InternalWorkflowAPI) RunFromTool(ctx context.Context, params *WorkflowT
 			req["toolCallId"] = *params.ToolCallID
 		}
 	}
-	raw, err := a.client.Request(ctx, "session.workflow.runFromTool", req)
-	if err != nil {
-		return nil, err
-	}
-	var result WorkflowRunResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[WorkflowRunResult](ctx, a.client, "session.workflow.runFromTool", req)
 }
 
 // InternalSessionRPC provides internal SDK session-scoped RPC methods (handshake helpers
@@ -86465,15 +78827,7 @@ func (a *InternalSessionRPC) ReleaseView(ctx context.Context, params *SessionRel
 	if params != nil {
 		req["retentionId"] = params.RetentionID
 	}
-	raw, err := a.common.client.Request(ctx, "session.releaseView", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionReleaseViewResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionReleaseViewResult](ctx, a.common.client, "session.releaseView", req)
 }
 
 // RetainView retains the active session for a subscribed view without creating, resuming,
@@ -86490,15 +78844,7 @@ func (a *InternalSessionRPC) ReleaseView(ctx context.Context, params *SessionRel
 // should not use it.
 func (a *InternalSessionRPC) RetainView(ctx context.Context) (*SessionRetainViewResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
-	raw, err := a.common.client.Request(ctx, "session.retainView", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionRetainViewResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionRetainViewResult](ctx, a.common.client, "session.retainView", req)
 }
 
 // SendAndWait submits one message through normal admission and waits for its request-owned
@@ -86571,15 +78917,7 @@ func (a *InternalSessionRPC) SendAndWait(ctx context.Context, params *SendReques
 			req["wait"] = *params.Wait
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.sendAndWait", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SendAndWaitResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SendAndWaitResult](ctx, a.common.client, "session.sendAndWait", req)
 }
 
 // SendSystemNotification queues or sends an internal system notification to the session
@@ -86603,15 +78941,7 @@ func (a *InternalSessionRPC) SendSystemNotification(ctx context.Context, params 
 			req["options"] = params.Options
 		}
 	}
-	raw, err := a.common.client.Request(ctx, "session.sendSystemNotification", req)
-	if err != nil {
-		return nil, err
-	}
-	var result SessionSendSystemNotificationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
+	return requestRPCResult[SessionSendSystemNotificationResult](ctx, a.common.client, "session.sendSystemNotification", req)
 }
 
 func NewInternalSessionRPC(client *jsonrpc2.Client, sessionID string) *InternalSessionRPC {
@@ -86761,10 +79091,21 @@ func withEmptyRequiredListsFeatureFlagConfigPatch(value FeatureFlagConfigPatch) 
 
 func withEmptyRequiredListsGrantMatcher(value GrantMatcher) GrantMatcher {
 	switch variant := value.(type) {
+	case GrantMatcherOpenCanvas:
+		return withEmptyRequiredListsGrantMatcherOpenCanvas(variant)
+	case *GrantMatcherOpenCanvas:
+		return withEmptyRequiredListsInPointer(variant, withEmptyRequiredListsGrantMatcherOpenCanvas)
 	case GrantMatcherShellPrograms:
 		return withEmptyRequiredListsGrantMatcherShellPrograms(variant)
 	case *GrantMatcherShellPrograms:
 		return withEmptyRequiredListsInPointer(variant, withEmptyRequiredListsGrantMatcherShellPrograms)
+	}
+	return value
+}
+
+func withEmptyRequiredListsGrantMatcherOpenCanvas(value GrantMatcherOpenCanvas) GrantMatcherOpenCanvas {
+	if value.CanvasIDs == nil {
+		value.CanvasIDs = []string{}
 	}
 	return value
 }

@@ -4,11 +4,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use async_trait::async_trait;
 use copilot_sdk::handler::ApproveAllHandler;
 use copilot_sdk::hooks::{
-    AgentStopInput, AgentStopOutput, ErrorOccurredInput, ErrorOccurredOutput, HookContext,
-    PostToolUseFailureInput, PostToolUseFailureOutput, PostToolUseInput, PostToolUseOutput,
-    PreToolUseInput, PreToolUseOutput, SessionEndInput, SessionEndOutput, SessionHooks,
-    SessionStartInput, SessionStartOutput, UserPromptSubmittedInput, UserPromptSubmittedOutput,
-    UserPromptTransformedInput, UserPromptTransformedOutput,
+    AgentStopInput, AgentStopOutput, HookContext, PreToolUseInput, PreToolUseOutput,
+    SessionEndInput, SessionEndOutput, SessionHooks, SessionStartInput, SessionStartOutput,
+    UserPromptSubmittedInput, UserPromptSubmittedOutput, UserPromptTransformedInput,
+    UserPromptTransformedOutput,
 };
 use copilot_sdk::tool::ToolHandler;
 use copilot_sdk::{CreateSessionOptions, Error, Tool, ToolInvocation, ToolResult};
@@ -30,7 +29,7 @@ async fn should_invoke_onsessionstart_hook_on_new_session() {
                 let client = ctx.start_client().await;
                 let session = client
                     .create_session(ctx.approve_all_session_config().with_hooks(|group| {
-                        group.with_handlers(Arc::new(RecordingHooks::session_start(tx, None)))
+                        group.with_handlers(Arc::new(RecordingHooks::session_start(tx)))
                     }))
                     .await
                     .expect("create session");
@@ -62,7 +61,7 @@ async fn should_invoke_onsessionend_hook_when_session_is_disconnected() {
                 let client = ctx.start_client().await;
                 let session = client
                     .create_session(ctx.approve_all_session_config().with_hooks(|group| {
-                        group.with_handlers(Arc::new(RecordingHooks::session_end(tx, None)))
+                        group.with_handlers(Arc::new(RecordingHooks::session_end(tx)))
                     }))
                     .await
                     .expect("create session");
@@ -266,16 +265,10 @@ async fn should_allow_pretooluse_to_return_modifiedargs_and_suppressoutput() {
 #[derive(Default)]
 struct RecordingHooks {
     session_start: Option<mpsc::UnboundedSender<SessionStartInput>>,
-    session_start_output: Option<SessionStartOutput>,
     session_end: Option<mpsc::UnboundedSender<SessionEndInput>>,
-    session_end_output: Option<SessionEndOutput>,
     user_prompt: Option<mpsc::UnboundedSender<UserPromptSubmittedInput>>,
     user_prompt_output: Option<UserPromptSubmittedOutput>,
-    error: Option<mpsc::UnboundedSender<ErrorOccurredInput>>,
-    error_output: Option<ErrorOccurredOutput>,
     pre_tool: Option<mpsc::UnboundedSender<PreToolUseInput>>,
-    post_tool: Option<mpsc::UnboundedSender<PostToolUseInput>>,
-    post_tool_failure: Option<mpsc::UnboundedSender<PostToolUseFailureInput>>,
 }
 
 struct AgentStopHooks {
@@ -321,24 +314,16 @@ impl SessionHooks for AgentStopHooks {
 }
 
 impl RecordingHooks {
-    fn session_start(
-        tx: mpsc::UnboundedSender<SessionStartInput>,
-        output: Option<SessionStartOutput>,
-    ) -> Self {
+    fn session_start(tx: mpsc::UnboundedSender<SessionStartInput>) -> Self {
         Self {
             session_start: Some(tx),
-            session_start_output: output,
             ..Self::default()
         }
     }
 
-    fn session_end(
-        tx: mpsc::UnboundedSender<SessionEndInput>,
-        output: Option<SessionEndOutput>,
-    ) -> Self {
+    fn session_end(tx: mpsc::UnboundedSender<SessionEndInput>) -> Self {
         Self {
             session_end: Some(tx),
-            session_end_output: output,
             ..Self::default()
         }
     }
@@ -373,7 +358,7 @@ impl SessionHooks for RecordingHooks {
         if let Some(tx) = &self.session_start {
             let _ = tx.send(input);
         }
-        self.session_start_output.clone()
+        None
     }
 
     async fn on_session_end(
@@ -385,7 +370,7 @@ impl SessionHooks for RecordingHooks {
         if let Some(tx) = &self.session_end {
             let _ = tx.send(input);
         }
-        self.session_end_output.clone()
+        None
     }
 
     async fn on_user_prompt_submitted(
@@ -398,22 +383,6 @@ impl SessionHooks for RecordingHooks {
             let _ = tx.send(input);
         }
         self.user_prompt_output.clone()
-    }
-
-    async fn on_error_occurred(
-        &self,
-        input: ErrorOccurredInput,
-        ctx: HookContext,
-    ) -> Option<ErrorOccurredOutput> {
-        assert!(!ctx.session_id.as_str().is_empty());
-        assert!(
-            ["model_call", "tool_execution", "system", "user_input"]
-                .contains(&input.error_context.as_str())
-        );
-        if let Some(tx) = &self.error {
-            let _ = tx.send(input);
-        }
-        self.error_output.clone()
     }
 
     async fn on_pre_tool_use(
@@ -438,42 +407,6 @@ impl SessionHooks for RecordingHooks {
             let _ = tx.send(input);
         }
         Some(output)
-    }
-
-    async fn on_post_tool_use(
-        &self,
-        input: PostToolUseInput,
-        _ctx: HookContext,
-    ) -> Option<PostToolUseOutput> {
-        let output =
-            (self.post_tool.is_some() && input.tool_name == "view").then(|| PostToolUseOutput {
-                modified_result: Some(json!({
-                    "textResultForLlm": "modified by post hook",
-                    "resultType": "success",
-                    "toolTelemetry": {},
-                })),
-                suppress_output: Some(false),
-                ..PostToolUseOutput::default()
-            });
-        if let Some(tx) = &self.post_tool {
-            let _ = tx.send(input);
-        }
-        output
-    }
-
-    async fn on_post_tool_use_failure(
-        &self,
-        input: PostToolUseFailureInput,
-        ctx: HookContext,
-    ) -> Option<PostToolUseFailureOutput> {
-        assert!(!ctx.session_id.as_str().is_empty());
-        if let Some(tx) = &self.post_tool_failure {
-            let _ = tx.send(input);
-            return Some(PostToolUseFailureOutput {
-                additional_context: Some("HOOK_FAILURE_GUIDANCE_APPLIED".to_string()),
-            });
-        }
-        None
     }
 }
 

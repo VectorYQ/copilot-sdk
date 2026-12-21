@@ -802,6 +802,8 @@ pub mod rpc_methods {
         "models.resolveHeadlessConfiguration";
     /// `models.listTokenPriceUnits`
     pub const MODELS_LISTTOKENPRICEUNITS: &str = "models.listTokenPriceUnits";
+    /// `models.resolveDefault`
+    pub(crate) const MODELS_RESOLVEDEFAULT: &str = "models.resolveDefault";
     /// `models.hostAutoAvailability`
     pub(crate) const MODELS_HOSTAUTOAVAILABILITY: &str = "models.hostAutoAvailability";
     /// `azureMl.registration`
@@ -828,6 +830,8 @@ pub mod rpc_methods {
     pub const AZUREML_DISCARD: &str = "azureMl.discard";
     /// `decisions.ask`
     pub const DECISIONS_ASK: &str = "decisions.ask";
+    /// `remote.getRegisteredFrontendUrl`
+    pub(crate) const REMOTE_GETREGISTEREDFRONTENDURL: &str = "remote.getRegisteredFrontendUrl";
     /// `providersSource.addModel`
     pub(crate) const PROVIDERSSOURCE_ADDMODEL: &str = "providersSource.addModel";
     /// `contentExclusion.validatePolicies`
@@ -1168,6 +1172,8 @@ pub mod rpc_methods {
     pub const SESSION_EXTENSIONS_ENABLE: &str = "session.extensions.enable";
     /// `session.extensions.disable`
     pub const SESSION_EXTENSIONS_DISABLE: &str = "session.extensions.disable";
+    /// `session.extensions.setDisabled`
+    pub const SESSION_EXTENSIONS_SETDISABLED: &str = "session.extensions.setDisabled";
     /// `session.extensions.reload`
     pub const SESSION_EXTENSIONS_RELOAD: &str = "session.extensions.reload";
     /// `session.extensions.reconcile`
@@ -1263,6 +1269,10 @@ pub mod rpc_methods {
     pub const SESSION_MODEL_GETSELECTIONPOLICY: &str = "session.model.getSelectionPolicy";
     /// `session.model.getSelectionCatalog`
     pub(crate) const SESSION_MODEL_GETSELECTIONCATALOG: &str = "session.model.getSelectionCatalog";
+    /// `session.model.getStatus`
+    pub(crate) const SESSION_MODEL_GETSTATUS: &str = "session.model.getStatus";
+    /// `session.model.initializeSelection`
+    pub(crate) const SESSION_MODEL_INITIALIZESELECTION: &str = "session.model.initializeSelection";
     /// `session.model.setServiceTier`
     pub const SESSION_MODEL_SETSERVICETIER: &str = "session.model.setServiceTier";
     /// `session.model.getRepositoryPolicy`
@@ -2552,10 +2562,11 @@ pub use api_domain_session::{
     ExactArgValueString, ExactArgValueStringKind, ExtensionList, FleetStartRequest,
     FleetStartResult, GhCliAuthInfo, GhCliAuthInfoType, GrantCaveats, GrantEffect,
     GrantEffectAllow, GrantEffectAllowKind, GrantEffectAttest, GrantEffectAttestKind, GrantMatcher,
-    GrantMatcherBoundTarget, GrantMatcherBoundTargetKind, GrantMatcherResourceHandle,
-    GrantMatcherResourceHandleKind, GrantMatcherShellPrograms, GrantMatcherShellProgramsKind,
-    GrantMatcherToolArgs, GrantMatcherToolArgsKind, HMACAuthInfo, HMACAuthInfoHost,
-    HMACAuthInfoType, LocalSessionMetadataValue, ManagedMcpServerConfig, ManagedPluginRetryEntry,
+    GrantMatcherBoundTarget, GrantMatcherBoundTargetKind, GrantMatcherOpenCanvas,
+    GrantMatcherOpenCanvasKind, GrantMatcherResourceHandle, GrantMatcherResourceHandleKind,
+    GrantMatcherShellPrograms, GrantMatcherShellProgramsKind, GrantMatcherToolArgs,
+    GrantMatcherToolArgsKind, HMACAuthInfo, HMACAuthInfoHost, HMACAuthInfoType,
+    LocalSessionMetadataValue, ManagedMcpServerConfig, ManagedPluginRetryEntry,
     ManagedPluginRetryStatus, ManagedSessionInfo, MemoryConfiguration, MemoryMode,
     ModelContextTierOption, ModelProviderDescriptor, ModelSelectionPolicy,
     ModelSelectionPolicyEntry, OptionsUpdateAdditionalContentExclusionPolicy,
@@ -2727,9 +2738,9 @@ pub use api_domain_session::{
     SessionExtensionsInspectServiceParams, SessionExtensionsListParams,
     SessionExtensionsListResult, SessionExtensionsReconcileParams,
     SessionExtensionsReconcileResult, SessionExtensionsReloadParams,
-    SessionExtensionsSetManagementToolsEnabledResult, SessionFeatureFlagsConfigureParams,
-    SessionFeatureFlagsConfigureResult, SessionFeatureFlagsReadParams,
-    SessionFeatureFlagsReadResult, SessionFeatureFlagsUpdateParams,
+    SessionExtensionsSetDisabledResult, SessionExtensionsSetManagementToolsEnabledResult,
+    SessionFeatureFlagsConfigureParams, SessionFeatureFlagsConfigureResult,
+    SessionFeatureFlagsReadParams, SessionFeatureFlagsReadResult, SessionFeatureFlagsUpdateParams,
     SessionFeatureFlagsUpdateResult, SessionFleetStartResult, SessionFsAppendFileRequest,
     SessionFsAppendFileResult, SessionFsError, SessionFsErrorCode, SessionFsExistsRequest,
     SessionFsExistsResult, SessionFsMkdirRequest, SessionFsMkdirResult,
@@ -3130,9 +3141,11 @@ pub(crate) use api_domain_session::{
     SessionModelGetCurrentWireParams, SessionModelGetProviderReasoningDefaultResult,
     SessionModelGetRepositoryPolicyParams, SessionModelGetRepositoryPolicyResult,
     SessionModelGetSelectionCatalogParams, SessionModelGetSelectionCatalogResult,
-    SessionModelGetSelectionPolicyWireParams, SessionModelInitializeReasoningSummariesResult,
-    SessionModelIsAutoAvailableForPickerParams, SessionModelIsAutoAvailableForPickerResult,
-    SessionModelListWatchCloseParams, SessionModelListWatchNextActivationStatusParams,
+    SessionModelGetSelectionPolicyWireParams, SessionModelGetStatusResult,
+    SessionModelInitializeReasoningSummariesResult, SessionModelInitializeSelectionParams,
+    SessionModelInitializeSelectionResult, SessionModelIsAutoAvailableForPickerParams,
+    SessionModelIsAutoAvailableForPickerResult, SessionModelListWatchCloseParams,
+    SessionModelListWatchNextActivationStatusParams,
     SessionModelListWatchNextActivationStatusResult, SessionModelListWatchNextOutcomeParams,
     SessionModelListWatchNextOutcomeResult, SessionModelListWatchOpenParams,
     SessionModelListWatchOpenResult, SessionModelListWatchRefreshParams,
@@ -3246,10 +3259,11 @@ pub use api_domain_integrations::{
     ExtensionDetails, ExtensionLaunchProfile, ExtensionLaunchProviderResolveRequest,
     ExtensionLaunchProviderResolveResult, ExtensionManagedPolicy, ExtensionSources,
     ExtensionsDisableRequest, ExtensionsDiscoverResult, ExtensionsEnableRequest,
-    InstallationConfirmationRequest, InstallationConfirmationRequestReview,
-    InstallationConfirmationRequestReviewResource, InstallationConfirmationResponse,
-    InstallationDecision, InstallationReview, InstallationReviewMcp, InstallationReviewMcpResource,
-    InstallationReviewPlugin, InstallationReviewPluginResource, InstallationReviewPluginReview,
+    ExtensionsSetDisabledRequest, InstallationConfirmationRequest,
+    InstallationConfirmationRequestReview, InstallationConfirmationRequestReviewResource,
+    InstallationConfirmationResponse, InstallationDecision, InstallationReview,
+    InstallationReviewMcp, InstallationReviewMcpResource, InstallationReviewPlugin,
+    InstallationReviewPluginResource, InstallationReviewPluginReview,
     InstallationReviewPluginReviewAction, InstallationReviewResource, InstallationReviewSkill,
     InstallationReviewSkillResource, McpAdditionalConfigSource, McpAdditionalConfigSourceFile,
     McpAdditionalConfigSourceFileKind, McpAdditionalConfigSourceJson,
@@ -3478,9 +3492,9 @@ pub use api_domain_models::{
     ModelSwitchAutoTierRequest, ModelSwitchAutoTierResult, ModelSwitchFusionTierRequest,
     ModelSwitchToRequest, ModelSwitchToResult, ModelTokenPriceUnit, ModelTokenPriceUnitList,
     ModelsGetBuiltInCatalogResult, ModelsListRequest, ModelsListResult,
-    ModelsListTokenPriceUnitsResult, ModelsResolveSelectionResult, ProviderAddRequest,
-    ProviderAddResult, ProviderEndpoint, ProviderGetEndpointRequest, ProviderStatus,
-    ProviderSyncRequest, ProviderSyncResult, ProviderTokenAcquireRequest,
+    ModelsListTokenPriceUnitsResult, ModelsResolveDefaultResult, ModelsResolveSelectionResult,
+    ProviderAddRequest, ProviderAddResult, ProviderEndpoint, ProviderGetEndpointRequest,
+    ProviderStatus, ProviderSyncRequest, ProviderSyncResult, ProviderTokenAcquireRequest,
     ProviderTokenAcquireResult, ProviderTokenGetTokenResult, ProviderUpdateModelRequest,
     ProviderUpdateProviderRequest, ProviderWithdrawRequest, ProviderWithdrawResult,
     ProvidersConfigAddModelResult, ProvidersConfigReadResult, ProvidersConfigRemoveModelResult,
@@ -3494,17 +3508,17 @@ pub(crate) use api_domain_models::{
     ModelGenerateBranchSlugRequest, ModelGenerateBranchSlugResult,
     ModelGetComplementaryCriticResult, ModelGetCurrentRequest,
     ModelGetProviderReasoningDefaultRequest, ModelGetProviderReasoningDefaultResult,
-    ModelGetSelectionCatalogRequest, ModelGetSelectionPolicyRequest,
+    ModelGetSelectionCatalogRequest, ModelGetSelectionPolicyRequest, ModelGetStatusRequest,
     ModelHostAutoAvailabilityRequest, ModelInitializeReasoningSummariesRequest,
-    ModelInitializeReasoningSummariesResult, ModelListWatchNextActivationStatusResult,
-    ModelListWatchNextOutcomeResult, ModelListWatchOpenResult, ModelListWatchRefreshRequest,
-    ModelListWatchRefreshResult, ModelListWatchRequest,
-    ModelListWatchStartCopilotFreeActivationResult, ModelListWatchUpdateContextRequest,
-    ModelRefinePromptRequest, ModelSelectionCatalog, ModelsHeadlessConfigurationMessage,
-    ModelsHostAutoAvailabilityResult, ModelsResolveHeadlessConfigurationRequest,
-    ModelsResolveHeadlessConfigurationResult, ModelsResolveStartupConfigurationRequest,
-    ModelsResolveStartupConfigurationResult, ProviderContextResolveRequest,
-    ProviderContextResolveResult, ProvidersResolveContextResult,
+    ModelInitializeReasoningSummariesResult, ModelInitializeSelectionRequest,
+    ModelListWatchNextActivationStatusResult, ModelListWatchNextOutcomeResult,
+    ModelListWatchOpenResult, ModelListWatchRefreshRequest, ModelListWatchRefreshResult,
+    ModelListWatchRequest, ModelListWatchStartCopilotFreeActivationResult,
+    ModelListWatchUpdateContextRequest, ModelRefinePromptRequest, ModelSelectionCatalog,
+    ModelStatus, ModelsHeadlessConfigurationMessage, ModelsHostAutoAvailabilityResult,
+    ModelsResolveHeadlessConfigurationRequest, ModelsResolveHeadlessConfigurationResult,
+    ModelsResolveStartupConfigurationRequest, ModelsResolveStartupConfigurationResult,
+    ProviderContextResolveRequest, ProviderContextResolveResult, ProvidersResolveContextResult,
 };
 
 mod api_domain_host;
@@ -3569,7 +3583,7 @@ pub use api_domain_host::{
     RemoteControlStatusConnectingState, RemoteControlStatusError, RemoteControlStatusErrorState,
     RemoteControlStatusOff, RemoteControlStatusOffState, RemoteControlStatusResult,
     RemoteControlStopResult, RemoteControlTransferResult, RemoteEnableRequest, RemoteEnableResult,
-    RemoteGetFrontendUrlRequest, RemoteGetFrontendUrlResult,
+    RemoteGetFrontendUrlRequest, RemoteGetFrontendUrlResult, RemoteGetRegisteredFrontendUrlResult,
     RemoteHostAuthenticateResourcesRequest, RemoteHostAuthenticateResourcesResult,
     RemoteHostCommand, RemoteHostCommandAnnounceActiveClient,
     RemoteHostCommandAnnounceActiveClientType, RemoteHostCommandAuthorizeMcpResource,
@@ -3680,8 +3694,8 @@ pub(crate) use api_domain_host::{
     GitHubSecretGistUseCase, GitRemoteRepository, GitReposFromRemotesRequest,
     GitReposFromRemotesResult, ProcessLoginAccount, ProcessLoginContext, ProcessLoginPersistence,
     ProcessLoginPolicyContext, RemoteAttachMissionControlRequest, RemoteAttachMissionControlResult,
-    RemoteCheckSendAdmissionParams, RemoteCheckSendAdmissionResult, RemoteWaitForStartRequest,
-    RemoteWaitForStartResult,
+    RemoteCheckSendAdmissionParams, RemoteCheckSendAdmissionResult,
+    RemoteGetRegisteredFrontendUrlRequest, RemoteWaitForStartRequest, RemoteWaitForStartResult,
 };
 
 mod api_domain_sandbox;

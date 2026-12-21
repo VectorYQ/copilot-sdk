@@ -14,8 +14,12 @@ import type {
     WorkflowRunSummary,
 } from "./generated/rpc.js";
 import type { ContextTier } from "./generated/session-events.js";
-import type { CopilotSession } from "./session.js";
-import type { CustomAgentConfig, InternalShellContext, ServiceTierOptions } from "./types.js";
+import type { JoinedSession } from "./extension.js";
+import type {
+    CustomAgentConfig,
+    InternalWorkflowShellContext,
+    ServiceTierOptions,
+} from "./types.js";
 
 export type { WorkflowRunResult };
 /** A value that can be represented losslessly on the SDK JSON wire. */
@@ -382,14 +386,14 @@ export interface WorkflowContext<TArgs extends JsonValue = JsonValue> {
      * The session instance returned by `joinSession`. It refuses calls that
      * start, resume, or pause a workflow run.
      */
-    session: CopilotSession;
+    session: JoinedSession;
     /** Cooperative cancellation signal for the current workflow run. */
     signal: AbortSignal;
     /**
      * Runtime-owned sandboxed process execution for host-attested built-ins.
      * @internal
      */
-    readonly shell: InternalShellContext;
+    readonly shell: InternalWorkflowShellContext;
 }
 
 /**

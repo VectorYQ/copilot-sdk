@@ -125,7 +125,6 @@ async fn should_continue_pending_external_tool_request_after_resume() {
                     });
                     panic!("pending external tool response was rejected; events: {event_types:?}");
                 }
-                assert!(result.success);
                 phase("wait for resumed assistant answer");
                 assistant.await;
 

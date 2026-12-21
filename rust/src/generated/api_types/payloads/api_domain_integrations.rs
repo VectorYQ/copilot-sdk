@@ -772,6 +772,21 @@ pub struct ExtensionSources {
 }
 crate::record_serde::wire_record!(ExtensionSources { plugins: "plugins" if is_none, project: "project" if is_none, session: "session" if is_none, user: "user" if is_none });
 
+/// Session-scoped extension identifiers to disable without modifying persisted user settings.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct ExtensionsSetDisabledRequest {
+    /// Source-qualified extension IDs to disable for this session only (for example, `user:my-ext`). Replaces this session's prior per-session override list and composes restrictively (union) with persisted global disables and managed policy.
+    pub ids: Vec<String>,
+}
+crate::record_serde::wire_record!(ExtensionsSetDisabledRequest { ids: "ids" });
+
 /// The live extension management gate for the current session service.
 ///
 /// <div class="warning">

@@ -73,6 +73,44 @@ async def test_grouped_options_preserve_wire_values_and_callback_ownership(resum
         await session.disconnect()
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("resume", [False, True])
+@pytest.mark.parametrize(
+    ("permissions", "expected"),
+    [
+        ({"park_on_autopilot_block": False}, {"request": False}),
+        ({"park_on_autopilot_block": True}, {"request": False, "parkOnAutopilotBlock": True}),
+        (
+            {"on_request": PermissionHandler.approve_all, "park_on_autopilot_block": True},
+            {"request": True, "parkOnAutopilotBlock": True},
+        ),
+    ],
+)
+async def test_autopilot_parking_uses_permissions_before_startup(
+    monkeypatch, resume, permissions, expected
+):
+    runtime = GroupedRuntime()
+    client = CopilotClient(mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1))
+    permissions = permissions.copy()
+
+    async def start():
+        permissions["park_on_autopilot_block"] = not permissions["park_on_autopilot_block"]
+        monkeypatch.setattr(client, "_client", runtime)
+
+    monkeypatch.setattr(client, "start", start)
+    session = (
+        await client.resume_session("parking", permissions=permissions)
+        if resume
+        else await client.create_session(permissions=permissions)
+    )
+    try:
+        method, payload = runtime.requests[0]
+        assert method == ("session.resume" if resume else "session.create")
+        assert payload["permissions"] == expected
+    finally:
+        await session.disconnect()
+
+
 def test_default_runtime_resolves_at_invocation_and_only_accepts_owned_settings(monkeypatch):
     monkeypatch.setenv("COPILOT_SDK_DEFAULT_CONNECTION", "StDiO")
     first = RuntimeConnection.for_default(base_directory="first", session_idle_timeout_seconds=0)

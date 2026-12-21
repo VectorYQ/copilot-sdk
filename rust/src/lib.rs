@@ -602,6 +602,8 @@ struct StartupOptions {
     pub builtin_plugin_directories: Vec<PathBuf>,
     /// Transport mode used to communicate with the CLI server.
     pub transport: Transport,
+    /// Local terminal attachment requires the same protocol as its owner.
+    exact_attachment_protocol: bool,
     /// Experimental UI scheduling for [`Transport::InProcess`] only.
     ///
     /// Execute the supplied native action exactly once on the host's UI thread
@@ -1330,6 +1332,7 @@ impl Default for StartupOptions {
             internal_test_options: None,
             builtin_plugin_directories: Vec::new(),
             transport: Transport::default(),
+            exact_attachment_protocol: false,
             run_on_ui_thread: None,
             github_token: None,
             use_logged_in_user: None,
@@ -1687,6 +1690,8 @@ struct ClientInner {
     router: router::SessionRouter,
     github_token_registry: Arc<github_token::GitHubTokenRegistry>,
     negotiated_protocol_version: OnceLock<u32>,
+    #[cfg(all(feature = "local-runtime", copilot_cli_host))]
+    attachment_model_selection_catalog: OnceLock<Option<bool>>,
     state: parking_lot::Mutex<ConnectionState>,
     lifecycle_tx: broadcast::WeakSender<SessionLifecycleEvent>,
     extension_host_state: Arc<extension_host_state::Notifications<SessionId>>,
@@ -2577,7 +2582,7 @@ impl Client {
                             .map(|value| value.trim().to_owned())
                             .filter(|value| !value.is_empty())
                     });
-                    let explicit_cli = options.in_process_cli_entrypoint.clone().or_else(|| {
+                    let explicit_cli = options.in_process_cli_entrypoint.or_else(|| {
                         std::env::var_os("COPILOT_CLI_PATH")
                             .map(PathBuf::from)
                             .filter(|path| path.is_file())
@@ -2676,9 +2681,13 @@ impl Client {
             "Client::start transport setup complete"
         );
         let handshake_start = Instant::now();
-        client
-            .verify_protocol_version_with_host_configuration(requires_host_configuration)
-            .await?;
+        if options.exact_attachment_protocol {
+            client.verify_local_attachment_protocol().await?;
+        } else {
+            client
+                .verify_protocol_version_with_host_configuration(requires_host_configuration)
+                .await?;
+        }
         timings.handshake_ms = StartupTimings::millis(handshake_start.elapsed());
         debug!(
             elapsed_ms = start_time.elapsed().as_millis(),
@@ -3048,6 +3057,8 @@ impl Client {
         let (host_notification_tx, host_notification_rx) = mpsc::unbounded_channel();
         let router = router::SessionRouter::new();
         router.connect_dispatcher(&notification_tx);
+        #[cfg(copilot_cli_host)]
+        let attachment_ingress = router.event_sink();
         let extension_host_state = Arc::new(extension_host_state::Notifications::default());
         let extension_host_state_sink = extension_host_state.clone();
         let auth_changes = Arc::new(extension_host_state::Notifications::default());
@@ -3056,6 +3067,12 @@ impl Client {
             writer,
             reader,
             Box::new(move |notification| {
+                #[cfg(copilot_cli_host)]
+                if notification.method == "session.event"
+                    && let Some(params) = &notification.params
+                {
+                    attachment_ingress.note_attachment_shutdown(params);
+                }
                 if notification.method == "runtimeHost.extensionHostStateChanged"
                     && let Some(params) = &notification.params
                 {
@@ -3128,6 +3145,8 @@ impl Client {
                 router,
                 github_token_registry: github_token_registry.clone(),
                 negotiated_protocol_version: OnceLock::new(),
+                #[cfg(all(feature = "local-runtime", copilot_cli_host))]
+                attachment_model_selection_catalog: OnceLock::new(),
                 state: parking_lot::Mutex::new(ConnectionState::Connected),
                 lifecycle_tx: lifecycle_tx.downgrade(),
                 extension_host_state,
@@ -3998,21 +4017,21 @@ impl Client {
         session_id: Option<SessionId>,
         preserve_error_text: bool,
     ) -> Error {
-        let structured_session_absence = error
+        let structured_error_code = error
             .data
             .as_ref()
             .and_then(|data| data.get("code"))
             .and_then(serde_json::Value::as_str)
-            == Some("session_not_found");
+            .is_some();
         let message = error.message.as_str();
         let delete_reason = match message.split_once(" failed with message: ") {
             Some(("Request session.delete" | "Request sessions.delete", reason)) => reason,
             _ => message,
         };
         // Repository paths and provider names can contain these messages without referring to a session.
-        // Structured absence errors must retain the data their callers inspect.
+        // Structured errors must retain the data their callers inspect.
         if !preserve_error_text
-            && !structured_session_absence
+            && !structured_error_code
             && (message.contains("Session not found")
                 || delete_reason.starts_with("Session file not found for "))
         {
@@ -4330,6 +4349,52 @@ impl Client {
                 server: result.protocol_version,
             },
         )?))
+    }
+
+    #[cfg(feature = "runtime")]
+    async fn verify_local_attachment_protocol(&self) -> Result<()> {
+        use crate::generated::api_types::rpc_methods::CONNECT;
+        // Unlike general SDK clients, a terminal observer cannot fall back to
+        // ping or accept a runtime with a different event schema version.
+        let params = self
+            .inner
+            .effective_connection_token
+            .as_deref()
+            .map_or_else(
+                || serde_json::json!({}),
+                |token| serde_json::json!({ "token": token }),
+            );
+        let reply = self.call(CONNECT, Some(params)).await?;
+        if reply.get("ok").and_then(serde_json::Value::as_bool) != Some(true) {
+            return Err(Error::with_message(
+                ErrorKind::InvalidConfig,
+                "LocalRpcSession: 'connect' rejected the attachment",
+            ));
+        }
+        let version = reply
+            .get("protocolVersion")
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|version| u32::try_from(version).ok());
+        if version != Some(SDK_PROTOCOL_VERSION) {
+            let reported = version.map_or_else(|| "no valid version".to_owned(), |v| v.to_string());
+            return Err(Error::with_message(
+                ErrorKind::InvalidConfig,
+                format!(
+                    "LocalRpcSession: incompatible SDK protocol version: target reports {reported}, but this client requires {SDK_PROTOCOL_VERSION}. Update the client and target runtime to compatible versions."
+                ),
+            ));
+        }
+        let _ = self
+            .inner
+            .negotiated_protocol_version
+            .set(SDK_PROTOCOL_VERSION);
+        #[cfg(all(feature = "local-runtime", copilot_cli_host))]
+        let _ = self.inner.attachment_model_selection_catalog.set(
+            reply
+                .get("sessionModelSelectionCatalog")
+                .and_then(serde_json::Value::as_bool),
+        );
+        Ok(())
     }
 
     /// Send a `ping` RPC and return the typed [`PingResponse`].

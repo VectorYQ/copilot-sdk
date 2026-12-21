@@ -3079,6 +3079,27 @@ public enum ResumeWorkingDirectoryTrust
     Session
 }
 
+/// <summary>Trust scopes currently supported for explicit trusted roots.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TrustedRootScope>))]
+public enum TrustedRootScope
+{
+    /// <summary>Trust the root for this live session only.</summary>
+    [JsonStringEnumMemberName("session")]
+    Session
+}
+
+/// <summary>One explicit local directory root trusted by the session owner.</summary>
+public class TrustedRoot
+{
+    /// <summary>Absolute path to an existing local directory.</summary>
+    [JsonPropertyName("path")]
+    public required string Path { get; set; }
+
+    /// <summary>Lifetime of this trust grant.</summary>
+    [JsonPropertyName("scope")]
+    public required TrustedRootScope Scope { get; set; }
+}
+
 /// <summary>
 /// Identifies the origin of a message sent to a session.
 /// </summary>
@@ -5047,6 +5068,7 @@ public sealed class CreateSessionOptions : SessionOptionsBase
                 {
                     AdditionalDirectories = base.Filesystem.AdditionalDirectories,
                     TrackFileChanges = base.Filesystem.TrackFileChanges,
+                    TrustedRoots = base.Filesystem.TrustedRoots,
                 };
                 base.Filesystem = options;
             }
@@ -5163,6 +5185,7 @@ public sealed class ResumeSessionOptions : SessionOptionsBase
                 {
                     AdditionalDirectories = base.Filesystem.AdditionalDirectories,
                     TrackFileChanges = base.Filesystem.TrackFileChanges,
+                    TrustedRoots = base.Filesystem.TrustedRoots,
                 };
                 base.Filesystem = options;
             }
@@ -5908,6 +5931,28 @@ public class SessionInferenceOptions
 public class SessionFilesystemOptions
 {
     /// <summary>
+    /// Declares session-scoped trust for absolute local directory roots. Each root
+    /// covers itself and physical descendants, but not ancestors or siblings.
+    /// </summary>
+    /// <remarks>
+    /// Warm omission preserves loaded roots and the same set is accepted, but a
+    /// changed set is rejected. Re-supply the current set on cold resume. While
+    /// loaded, the current working directory can gain session trust and any root can
+    /// gain persistent user trust through folder-trust RPCs. Callers must then use
+    /// each feature's supported reconciliation operation. Selecting a new repository
+    /// settings root, or otherwise changing session-scoped roots, requires a cold
+    /// resume. Trusted roots do not add discovery roots or grant filesystem or tool access.
+    /// They do not independently add MCP discovery roots. MCP uses the session's
+    /// authoritative workspace root; when TrustWorkingDirectory is also supplied,
+    /// MCP remains anchored to that working directory.
+    /// Rejections carry JSON-RPC error data with code
+    /// <c>session_filesystem_trust_rejected</c>, a machine-readable reason, the
+    /// failing option, and a path or entry index when applicable.
+    /// </remarks>
+    [JsonPropertyName("trustedRoots")]
+    public IList<TrustedRoot>? TrustedRoots { get; set; }
+
+    /// <summary>
     /// Opts in to capturing file changes for session rewind and cumulative
     /// session diff.
     /// </summary>
@@ -5930,6 +5975,14 @@ public class SessionFilesystemOptions
     {
         var copy = (SessionFilesystemOptions)MemberwiseClone();
         copy.TrackFileChanges = this.TrackFileChanges;
+        if (this.TrustedRoots is not null)
+        {
+            copy.TrustedRoots = [];
+            foreach (var root in this.TrustedRoots)
+            {
+                copy.TrustedRoots.Add(new TrustedRoot { Path = root.Path, Scope = root.Scope });
+            }
+        }
         copy.AdditionalDirectories = this.AdditionalDirectories is not null ? [.. this.AdditionalDirectories] : null;
         return copy;
     }
@@ -6584,6 +6637,16 @@ public class SessionPermissionOptions
     [JsonPropertyName("mode")]
     public PermissionMode? Mode { get; set; }
 
+    /// <summary>
+    /// Lets local Assisted Autopilot park an eligible blocked root action for human review.
+    /// Requires a permission handler and a host that can suspend and resume pending work.
+    /// Defaults to false on each create and owner resume.
+    /// </summary>
+    [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
+    [JsonPropertyName("parkOnAutopilotBlock")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ParkOnAutopilotBlock { get; set; }
+
     internal SessionPermissionOptions Clone()
     {
         var copy = (SessionPermissionOptions)MemberwiseClone();
@@ -6896,12 +6959,23 @@ public class SessionExtensionOptions
     /// repository configuration. Omission uses legacy launch approval on create
     /// and cold resume, but preserves the loaded value on warm resume. Re-supply
     /// it after a runtime restart. Grant trust on create with
-    /// <see cref="CreateSessionFilesystemOptions.TrustWorkingDirectory"/>, or mid-session
-    /// through folder-trust RPCs followed by extension reconciliation.
+    /// <see cref="SessionFilesystemOptions.TrustedRoots"/> or
+    /// <see cref="CreateSessionFilesystemOptions.TrustWorkingDirectory"/>, or
+    /// mid-session through folder-trust RPCs followed by extension reconciliation.
     /// </summary>
     [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
     [JsonPropertyName("requireRepositoryTrust")]
     public bool? RequireRepositoryTrust { get; set; }
+
+    /// <summary>
+    /// Source-qualified extension IDs (for example, <c>user:my-ext</c>) disabled for this
+    /// session only without modifying persisted user settings or saved launch approvals.
+    /// Composes restrictively (union) with persisted global disables and managed policy.
+    /// Not persisted; re-supply on cold resume. Omission on warm resume preserves loaded overrides.
+    /// </summary>
+    [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
+    [JsonPropertyName("disabledExtensions")]
+    public IList<string>? DisabledExtensions { get; set; }
 
     /// <summary>
     /// Stable extension identity for canvas/tool providers on this connection.
@@ -6918,6 +6992,7 @@ public class SessionExtensionOptions
         copy.Enabled = this.Enabled;
         copy.SdkPath = this.SdkPath;
         copy.RequireRepositoryTrust = this.RequireRepositoryTrust;
+        copy.DisabledExtensions = this.DisabledExtensions != null ? new List<string>(this.DisabledExtensions) : null;
         copy.Identity = this.Identity;
         return copy;
     }

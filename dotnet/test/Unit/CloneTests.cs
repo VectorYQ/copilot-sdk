@@ -386,18 +386,27 @@ public class CloneTests
     {
         var create = new CreateSessionOptions();
         SessionOptionsBase sharedCreate = create;
-        sharedCreate.Filesystem = new SessionFilesystemOptions { AdditionalDirectories = ["/shared"] };
+        sharedCreate.Filesystem = new SessionFilesystemOptions
+        {
+            AdditionalDirectories = ["/shared"],
+            TrustedRoots = [new TrustedRoot { Path = "/repo", Scope = TrustedRootScope.Session }]
+        };
         sharedCreate.Instructions = new SessionInstructionOptions { OrganizationText = "Shared instructions" };
         var createClone = create.Clone();
         createClone.Filesystem.TrustWorkingDirectory = WorkingDirectoryTrust.Session;
         createClone.Instructions.RefreshCustomInstructions = true;
         createClone.Filesystem.AdditionalDirectories!.Add("/clone");
         Assert.Equal(["/shared"], create.Filesystem.AdditionalDirectories);
+        Assert.Equal("/repo", createClone.Filesystem.TrustedRoots![0].Path);
         Assert.Equal("Shared instructions", createClone.Instructions.OrganizationText);
         Assert.Null(create.Instructions.RefreshCustomInstructions);
 
         var resume = new ResumeSessionOptions();
         SessionOptionsBase sharedResume = resume;
+        sharedResume.Filesystem = new SessionFilesystemOptions
+        {
+            TrustedRoots = [new TrustedRoot { Path = "/resume", Scope = TrustedRootScope.Session }]
+        };
         sharedResume.Canvases = new SessionCanvasOptions { RequestRenderer = true };
         var resumeClone = resume.Clone();
         resumeClone.Canvases.Open = [new Microsoft.Copilot.Rpc.OpenCanvasInstance
@@ -405,6 +414,7 @@ public class CloneTests
             CanvasId = "editor", ExtensionId = "test", InstanceId = "document"
         }];
         Assert.True(resumeClone.Canvases.RequestRenderer);
+        Assert.Equal("/resume", resumeClone.Filesystem.TrustedRoots![0].Path);
         Assert.Null(resume.Canvases.Open);
     }
 

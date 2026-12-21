@@ -1372,6 +1372,7 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
                 Filesystem = new SessionFilesystemRequest
                 {
                     TrackFileChanges = config.Filesystem.TrackFileChanges,
+                    TrustedRoots = config.Filesystem.TrustedRoots,
                     TrustWorkingDirectory = config.Filesystem.TrustWorkingDirectory switch
                     {
                         WorkingDirectoryTrust.Session => "session",
@@ -1424,7 +1425,8 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
                 {
                     Request = config.Permissions.OnRequest != null ? true : null,
                     Sandbox = config.Permissions.Sandbox,
-                    Mode = config.Permissions.Mode
+                    Mode = config.Permissions.Mode,
+                    ParkOnAutopilotBlock = config.Permissions.ParkOnAutopilotBlock ? true : null
                 },
                 Events = new SessionEventRequest
                 {
@@ -1489,6 +1491,7 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
                     Enabled = config.Extensions.Enabled,
                     SdkPath = config.Extensions.SdkPath,
                     RequireRepositoryTrust = config.Extensions.RequireRepositoryTrust,
+                    DisabledExtensions = config.Extensions.DisabledExtensions,
                     Identity = config.Extensions.Identity
                 },
                 Policy = new SessionPolicyRequest
@@ -1769,6 +1772,7 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
                 {
                     TrackFileChanges = config.Filesystem.TrackFileChanges,
                     AdditionalDirectories = config.Filesystem.AdditionalDirectories,
+                    TrustedRoots = config.Filesystem.TrustedRoots,
                     TrustWorkingDirectory = config.Filesystem.TrustWorkingDirectory switch
                     {
                         null => null,
@@ -1819,7 +1823,8 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
                 {
                     Request = config.Permissions.OnRequest != null ? true : null,
                     Sandbox = config.Permissions.Sandbox,
-                    Mode = config.Permissions.Mode
+                    Mode = config.Permissions.Mode,
+                    ParkOnAutopilotBlock = config.Permissions.ParkOnAutopilotBlock ? true : null
                 },
                 ConfigDirectory = config.ConfigDirectory,
                 EnableConfigDiscovery = config.EnableConfigDiscovery,
@@ -1883,6 +1888,7 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
                     Enabled = config.Extensions.Enabled,
                     SdkPath = config.Extensions.SdkPath,
                     RequireRepositoryTrust = config.Extensions.RequireRepositoryTrust,
+                    DisabledExtensions = config.Extensions.DisabledExtensions,
                     Identity = config.Extensions.Identity
                 },
                 Policy = new SessionPolicyRequest
@@ -3648,7 +3654,7 @@ public sealed partial class CopilotClient : IDisposable, IAsyncDisposable
                 connection.LlmInference = new LlmInferenceAdapter(requestHandler, () => connection.Server);
             }
             var handler = new RpcHandler(this, lifecycleEvents);
-            rpc.SetLocalRpcNotification<string, SessionEvent?>("session.event", handler.OnSessionEvent);
+            rpc.SetLocalRpcNotification<string, SessionEvent?>(JsonRpc.SessionEventMethod, handler.OnSessionEvent);
             rpc.SetLocalRpcMethod("session.lifecycle", handler.OnSessionLifecycle);
             rpc.SetLocalRpcMethod("userInput.request", handler.OnUserInputRequest);
             rpc.SetLocalRpcMethod("shellAuthentication.request", handler.OnShellAuthenticationRequest, singleObjectParam: true);
@@ -4923,6 +4929,9 @@ internal sealed class SessionToolRequest
 }
 internal sealed class SessionFilesystemRequest
 {
+    [JsonPropertyName("trustedRoots")]
+    public IList<TrustedRoot>? TrustedRoots { get; init; }
+
     [JsonPropertyName("trackFileChanges")]
     public bool? TrackFileChanges { get; init; }
 
@@ -5031,6 +5040,9 @@ internal sealed class SessionPermissionRequest
 
     [JsonPropertyName("mode")]
     public PermissionMode? Mode { get; init; }
+
+    [JsonPropertyName("parkOnAutopilotBlock")]
+    public bool? ParkOnAutopilotBlock { get; init; }
 }
 internal sealed class SessionHookRequest
 {
@@ -5173,6 +5185,9 @@ internal sealed class SessionExtensionRequest
 
     [JsonPropertyName("requireRepositoryTrust")]
     public bool? RequireRepositoryTrust { get; init; }
+
+    [JsonPropertyName("disabledExtensions")]
+    public IList<string>? DisabledExtensions { get; init; }
 
     [JsonPropertyName("identity")]
     public ExtensionInfo? Identity { get; init; }

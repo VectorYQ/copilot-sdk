@@ -99,7 +99,6 @@ impl DiscoveryPublisher {
                     .as_ref()
                     .and_then(|workspace| field(workspace).as_ref())
                     .filter(|value| !value.is_empty())
-                    .cloned()
             };
         let session_cwd =
             (!metadata.working_directory.is_empty()).then_some(metadata.working_directory.as_str());

@@ -36,7 +36,10 @@ export type JoinSessionOptions = Omit<
     ResumeSessionOptions,
     "extensions" | "extensionSources" | "extensionPaths" | "skills" | "tools" | "permissions"
 > & {
-    extensions?: Omit<SessionExtensionOptions, "sdkPath" | "requireRepositoryTrust">;
+    extensions?: Omit<
+        SessionExtensionOptions,
+        "sdkPath" | "requireRepositoryTrust" | "disabledExtensions"
+    >;
     skills?: Omit<SessionSkillOptions, "provider">;
     tools?: Omit<SessionToolOptions, "imageGeneration" | "programmaticToolCalling">;
     permissions?: Omit<SessionPermissionOptions, "hostPolicyPreCheck" | "parkOnAutopilotBlock">;
@@ -80,7 +83,7 @@ export type JoinSessionOptions = Omit<
 
 export type { ExtensionInfo } from "./types.js";
 
-/** A joined session with HTTP transport owned by the extension's connection. */
+/** A joined session with runtime services owned by the extension's connection. */
 export interface JoinedSession extends CopilotSession {
     /**
      * Create, send, read, and cancel HTTP requests through the shared runtime transport.
@@ -88,6 +91,8 @@ export interface JoinedSession extends CopilotSession {
      * @experimental These methods may change or be removed in future SDK or CLI releases.
      */
     readonly fetch: CopilotClient["rpc"]["fetch"];
+    /** @experimental Host sandbox support for the built-in AutoImprove extension when enabled. */
+    readonly sandbox?: Pick<CopilotClient["rpc"]["sandbox"], "getHostSupport">;
 }
 
 export {
@@ -165,6 +170,7 @@ export async function joinSession(config: JoinSessionOptions = {}): Promise<Join
     const {
         sdkPath: _stripped,
         requireRepositoryTrust: _strippedRepositoryTrustPolicy,
+        disabledExtensions: _strippedDisabledExtensions,
         ...extensions
     } = (config.extensions ?? {}) as SessionExtensionOptions;
     const { provider: _strippedSkillProvider, ...skills } = (config.skills ??
@@ -181,6 +187,7 @@ export async function joinSession(config: JoinSessionOptions = {}): Promise<Join
     } = (config.permissions ?? {}) as SessionPermissionOptions;
     void _stripped;
     void _strippedRepositoryTrustPolicy;
+    void _strippedDisabledExtensions;
     void _strippedSkillProvider;
     // Image generation consent belongs to the session owner, not joining extensions.
     void _strippedImageGeneration;
@@ -205,7 +212,5 @@ export async function joinSession(config: JoinSessionOptions = {}): Promise<Join
         { workflows },
         requestedEnvironmentVariables?.length ? { requestedEnvironmentVariables } : undefined
     );
-    return Object.defineProperty(session, "fetch", {
-        get: () => client.rpc.fetch,
-    }) as JoinedSession;
+    return session as JoinedSession;
 }

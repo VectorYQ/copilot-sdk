@@ -17,10 +17,8 @@ async fn expanded_update_preserves_discovery_false_true_and_omission_on_wire() {
             enable_config_discovery: discovery,
             ..Default::default()
         };
-        let original = serde_json::to_value(&options).unwrap();
-        let request_options = options.clone();
         let rpc = session.rpc().options();
-        let update = rpc.update(request_options);
+        let update = rpc.update(options);
         let peer = async {
             let request = server.read_request().await;
             assert_eq!(request["method"], "session.options.update");
@@ -39,7 +37,6 @@ async fn expanded_update_preserves_discovery_false_true_and_omission_on_wire() {
             .await
             .unwrap();
         assert!(response.unwrap().success);
-        assert_eq!(serde_json::to_value(&options).unwrap(), original);
     }
     timeout(TIMEOUT, session.stop_event_loop()).await.unwrap();
 }

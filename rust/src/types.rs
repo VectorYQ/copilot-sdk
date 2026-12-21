@@ -2717,6 +2717,33 @@ pub enum ResumeWorkingDirectoryTrust {
     Session,
 }
 
+/// Scope of an explicit trusted-root grant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TrustedRootScope {
+    /// Trust the root for this live session only.
+    Session,
+}
+
+/// One explicit local directory root trusted by the session owner.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrustedRoot {
+    /// Absolute path to an existing local directory.
+    pub path: PathBuf,
+    /// Lifetime of this trust grant.
+    pub scope: TrustedRootScope,
+}
+
+impl std::fmt::Debug for TrustedRoot {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("TrustedRoot")
+            .field("scope", &self.scope)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Model tuning and provider catalog. The selected model stays on the session options.
 #[derive(Clone, Default)]
 #[non_exhaustive]
@@ -3338,9 +3365,17 @@ pub struct SessionExtensionOptions {
     /// repository configuration. Omission uses legacy launch approval on create
     /// and cold resume, but preserves the loaded value on warm resume; re-supply
     /// it after a runtime restart. Grant trust on create with
+    /// `CreateSessionFilesystemOptions::trusted_roots` or
     /// `CreateSessionFilesystemOptions::trust_working_directory`, or mid-session
     /// through folder-trust RPCs followed by extension reconciliation.
     pub require_repository_trust: Option<bool>,
+    /// Source-qualified extension IDs (for example, `user:my-ext`) disabled for
+    /// this session only, without modifying persisted user settings or saved
+    /// launch approvals. Composes restrictively (union) with persisted global
+    /// `extensions.disabledExtensions` and managed policy. Not persisted;
+    /// re-supply on cold resume. Omission on warm resume preserves the loaded
+    /// session's per-session overrides.
+    pub disabled_extensions: Option<Vec<String>>,
     /// Stable extension identity for canvas/tool providers on this connection.
     pub identity: Option<ExtensionInfo>,
 }
@@ -3373,6 +3408,16 @@ impl SessionExtensionOptions {
     /// Require repository trust for repository-configured extensions.
     pub fn with_require_repository_trust(mut self, required: bool) -> Self {
         self.require_repository_trust = Some(required);
+        self
+    }
+
+    /// Set source-qualified extension IDs to disable for this session only.
+    pub fn with_disabled_extensions<I, S>(mut self, ids: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.disabled_extensions = Some(ids.into_iter().map(Into::into).collect());
         self
     }
 
@@ -3655,6 +3700,23 @@ pub struct CreateSessionFilesystemOptions {
     /// Trust the working directory for this session (`"session"`) or persistently
     /// for the user (`"user"`). `None` leaves existing folder trust unchanged.
     pub trust_working_directory: Option<WorkingDirectoryTrust>,
+    /// Session-scoped trust for absolute local directory roots. Each root covers
+    /// itself and physical descendants, but not ancestors or siblings.
+    ///
+    /// Warm omission preserves loaded roots and the same set is accepted, but a
+    /// changed set is rejected. Re-supply the current set on cold resume. While
+    /// loaded, the current working directory can gain session trust and any root can
+    /// gain persistent user trust through folder-trust RPCs. Callers must then use
+    /// each feature's supported reconciliation operation. Selecting a new repository
+    /// settings root, or otherwise changing session-scoped roots, requires a cold
+    /// resume. Trusted roots do not add discovery roots or grant filesystem or tool access.
+    /// They do not independently add MCP discovery roots. MCP uses the session's
+    /// authoritative workspace root; when `trust_working_directory` is also supplied,
+    /// MCP remains anchored to that working directory.
+    /// Rejections carry JSON-RPC error data with code
+    /// `session_filesystem_trust_rejected`, a machine-readable reason, the failing
+    /// option, and a path or entry index when applicable.
+    pub trusted_roots: Option<Vec<TrustedRoot>>,
     /// Opts in to capturing file changes from the first turn for session rewind
     /// and cumulative session diff.
     pub track_file_changes: Option<bool>,
@@ -4157,6 +4219,8 @@ pub struct SessionPermissionOptions {
     /// reports. See [`SessionPermissionOptions::mode`]. Set via
     /// [`with_permission_mode`](Self::with_mode).
     pub mode: Option<PermissionMode>,
+    /// **Experimental.** See [`Self::with_park_on_autopilot_block`].
+    pub park_on_autopilot_block: bool,
     /// Optional permission-request handler. See
     /// [`SessionPermissionOptions::on_request`].
     pub on_request: Option<Arc<dyn PermissionHandler>>,
@@ -4214,6 +4278,15 @@ impl SessionPermissionOptions {
     /// Set the permission mode applied before resumed work continues.
     pub fn with_mode(mut self, permission_mode: PermissionMode) -> Self {
         self.mode = Some(permission_mode);
+        self
+    }
+
+    /// **Experimental.** Let local Assisted Autopilot park an eligible blocked
+    /// root action on a durable `permission.requested` prompt for human review.
+    /// Requires a permission handler and a host that can suspend and resume
+    /// pending work. Defaults to false on each create and owner resume.
+    pub fn with_park_on_autopilot_block(mut self, enabled: bool) -> Self {
+        self.park_on_autopilot_block = enabled;
         self
     }
 }
@@ -4452,6 +4525,23 @@ pub struct SessionFilesystemOptions {
     /// Declare current host trust for the explicit local working directory before
     /// resume loads workspace configuration. Re-supply session trust after restart.
     pub trust_working_directory: Option<ResumeWorkingDirectoryTrust>,
+    /// Session-scoped trust for absolute local directory roots. Each root covers
+    /// itself and physical descendants, but not ancestors or siblings.
+    ///
+    /// Warm omission preserves loaded roots and the same set is accepted, but a
+    /// changed set is rejected. Re-supply the current set on cold resume. While
+    /// loaded, the current working directory can gain session trust and any root can
+    /// gain persistent user trust through folder-trust RPCs. Callers must then use
+    /// each feature's supported reconciliation operation. Selecting a new repository
+    /// settings root, or otherwise changing session-scoped roots, requires a cold
+    /// resume. Trusted roots do not add discovery roots or grant filesystem or tool access.
+    /// They do not independently add MCP discovery roots. MCP uses the session's
+    /// authoritative workspace root; when `trust_working_directory` is also supplied,
+    /// MCP remains anchored to that working directory.
+    /// Rejections carry JSON-RPC error data with code
+    /// `session_filesystem_trust_rejected`, a machine-readable reason, the failing
+    /// option, and a path or entry index when applicable.
+    pub trusted_roots: Option<Vec<TrustedRoot>>,
     /// Opts in to capturing file changes for session rewind and cumulative
     /// session diff when the resumed session has a valid baseline. Earlier
     /// untracked changes cannot be reconstructed.
@@ -4741,6 +4831,7 @@ impl CreateSessionOptions {
                 enabled: self.extensions.enabled,
                 sdk_path: self.extensions.sdk_path,
                 require_repository_trust: self.extensions.require_repository_trust,
+                disabled_extensions: self.extensions.disabled_extensions,
                 identity: self.extensions.identity,
             },
             agents: crate::wire::SessionAgentWire {
@@ -4776,6 +4867,7 @@ impl CreateSessionOptions {
             extension_paths: self.extension_paths,
             filesystem: crate::wire::SessionCreateFilesystemWire {
                 trust_working_directory: self.filesystem.trust_working_directory,
+                trusted_roots: self.filesystem.trusted_roots,
                 track_file_changes: self.filesystem.track_file_changes,
                 additional_directories: self.filesystem.additional_directories,
             },
@@ -4805,6 +4897,7 @@ impl CreateSessionOptions {
                 request: self.permissions.on_request.is_some() || self.permissions.policy.is_some(),
                 sandbox: self.permissions.sandbox,
                 mode: self.permissions.mode,
+                park_on_autopilot_block: self.permissions.park_on_autopilot_block,
             },
             github,
             plugins: crate::wire::SessionPluginWire {
@@ -5311,6 +5404,7 @@ impl ResumeSessionOptions {
                 enabled: self.extensions.enabled,
                 sdk_path: self.extensions.sdk_path,
                 require_repository_trust: self.extensions.require_repository_trust,
+                disabled_extensions: self.extensions.disabled_extensions,
                 identity: self.extensions.identity,
             },
             agents: crate::wire::SessionAgentWire {
@@ -5369,6 +5463,7 @@ impl ResumeSessionOptions {
                 request: self.permissions.on_request.is_some() || self.permissions.policy.is_some(),
                 sandbox: self.permissions.sandbox,
                 mode: self.permissions.mode,
+                park_on_autopilot_block: self.permissions.park_on_autopilot_block,
             },
             github,
             plugins: crate::wire::SessionPluginWire {
@@ -5376,6 +5471,7 @@ impl ResumeSessionOptions {
             },
             filesystem: crate::wire::SessionResumeFilesystemWire {
                 trust_working_directory: self.filesystem.trust_working_directory,
+                trusted_roots: self.filesystem.trusted_roots,
                 track_file_changes: self.filesystem.track_file_changes,
                 additional_directories: self.filesystem.additional_directories,
             },

@@ -142,7 +142,10 @@ pub fn subscribe_notifications(
 }
 
 mod session_events;
-pub use session_events::{SessionEvents, subscribe_session, subscribe_session_bounded};
+pub use session_events::{
+    LocalAttachmentEvents, SessionEvents, subscribe_local_attachment, subscribe_session,
+    subscribe_session_bounded,
+};
 
 /// Immutable inputs for an OTel attachment to the native CLI's original engine.
 #[derive(serde::Serialize)]
@@ -472,7 +475,7 @@ where
     .await
 }
 
-/// Startup settings for the repository's CLI-owned host.
+/// Startup settings for the repository's CLI host.
 #[derive(Default)]
 pub struct StartupConfig {
     /// Apply CLI startup policy even when no live process auth owner is supplied.
@@ -489,7 +492,8 @@ pub struct StartupConfig {
     pub auth_directory: Option<String>,
     /// Root of the CLI's bundled binaries and assets (process-wide).
     pub bundle_root: Option<PathBuf>,
-    /// Opt the process into the allocator release of a long-running host.
+    /// Opt the process into allocator release. Borrowed Linux/glibc roots opt in
+    /// through admission on the original image, not server startup.
     pub allocator_release: bool,
     /// Host version in the process user agent, such as Node's `process.version`.
     pub process_version: Option<String>,
@@ -549,6 +553,12 @@ where
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "copilot-developer-cli".to_owned());
+    let admit_with_allocator_release = cfg!(all(target_os = "linux", target_env = "gnu"))
+        && startup.allocator_release
+        && matches!(
+            &options.runtime,
+            Some(RuntimeConnection::AttachedInProcess(_))
+        );
     // Keep SDK startup out of the native host's nested initialization frames.
     let client = Box::pin(async move {
         let mut options = startup_options(options, configuration, startup)?;
@@ -557,7 +567,7 @@ where
     })
     .await
     .map_err(E::from)?;
-    finish_start(client, validate_image)
+    finish_start(client, admit_with_allocator_release, validate_image)
 }
 
 /// The SDK startup options of the native CLI's in-process runtime.
@@ -586,12 +596,17 @@ pub(crate) fn startup_options(
 
 fn finish_start<E>(
     client: Client,
+    admit_with_allocator_release: bool,
     validate_image: impl FnOnce(&Client) -> Result<(), E>,
 ) -> Result<Client, E>
 where
     E: From<Error>,
 {
-    let _span = tracing::debug_span!("session.timing.cli_host_admission").entered();
+    let _span = tracing::debug_span!(
+        "session.timing.cli_host_admission",
+        allocator_release = admit_with_allocator_release
+    )
+    .entered();
     let admission = validate_image(&client).and_then(|()| {
         let host = client.inner.ffi_host.lock();
         let host = host.as_ref().ok_or_else(|| {
@@ -600,7 +615,8 @@ where
                 "native CLI construction requires an active in-process connection",
             ))
         })?;
-        host.admit_cli_host().map_err(E::from)
+        host.admit_cli_host(admit_with_allocator_release)
+            .map_err(E::from)
     });
     if let Err(error) = admission {
         client.force_stop();

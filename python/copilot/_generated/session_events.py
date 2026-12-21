@@ -4138,18 +4138,23 @@ class WorkflowRunUpdatedData:
 class AbortData:
     "Turn abort information including the reason for termination"
     reason: AbortReason
+    originating_message_id: str | None = None
 
     @staticmethod
     def from_dict(obj: Any) -> "AbortData":
         assert isinstance(obj, dict)
         reason = parse_enum(AbortReason, obj.get("reason"))
+        originating_message_id = from_union([from_none, from_str], obj.get("originatingMessageId"))
         return AbortData(
             reason=reason,
+            originating_message_id=originating_message_id,
         )
 
     def to_dict(self) -> dict:
         result: dict = {}
         result["reason"] = to_enum(AbortReason, self.reason)
+        if self.originating_message_id is not None:
+            result["originatingMessageId"] = from_union([from_none, from_str], self.originating_message_id)
         return result
 
 

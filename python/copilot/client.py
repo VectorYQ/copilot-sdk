@@ -1869,6 +1869,7 @@ _SESSION_WIRE_GROUPS: dict[str, tuple[str, ...]] = {
     "requestExtensions": ("extensions", "enabled"),
     "extensionSdkPath": ("extensions", "sdkPath"),
     "requireRepositoryTrust": ("extensions", "requireRepositoryTrust"),
+    "disabledExtensions": ("extensions", "disabledExtensions"),
     "extensionInfo": ("extensions", "identity"),
     "canvasProvider": ("canvases", "provider"),
     "commands": ("interaction", "commands"),
@@ -1932,6 +1933,7 @@ _SESSION_WIRE_GROUPS: dict[str, tuple[str, ...]] = {
     "enforceManagedModelDefaults": ("policy", "enforceManagedModelDefaults"),
     "interactiveUser": ("github", "interactiveUser"),
     "permissionMode": ("permissions", "mode"),
+    "parkOnAutopilotBlock": ("permissions", "parkOnAutopilotBlock"),
     "managedSettings": ("policy", "managedSettings"),
     "skipEmbeddingRetrieval": ("state", "skipEmbeddingRetrieval"),
     "embeddingCacheStorage": ("state", "embeddingCacheStorage"),
@@ -1949,6 +1951,7 @@ _SESSION_WIRE_GROUPS: dict[str, tuple[str, ...]] = {
     "featureFlags": ("experiments", "flags"),
     "expAssignments": ("experiments", "assignments"),
     "trustWorkingDirectory": ("filesystem", "trustWorkingDirectory"),
+    "trustedRoots": ("filesystem", "trustedRoots"),
     "refreshCustomInstructions": ("instructions", "refreshCustomInstructions"),
     "openCanvases": ("canvases", "open"),
     "requestPermission": ("permissions", "request"),
@@ -2072,6 +2075,7 @@ class SessionPermissionOptions(TypedDict, total=False):
     on_request: _PermissionHandlerFn | None
     sandbox: SandboxConfig | None
     mode: PermissionMode | None
+    park_on_autopilot_block: bool
 
 
 class SessionInferenceOptions(TypedDict, total=False):
@@ -2135,10 +2139,35 @@ class SessionHookOptions(TypedDict, total=False):
     directories: list[str] | None
 
 
+class TrustedRoot(TypedDict):
+    """One explicit local directory root trusted for this live session."""
+
+    path: str
+    scope: Literal["session"]
+
+
 class SessionFilesystemOptions(TypedDict, total=False):
-    """Session filesystem options. Resume accepts only "session" trust, not "user"."""
+    """Session filesystem options.
+
+    ``trusted_roots`` are session-scoped authority declarations, not discovery or
+    filesystem-access grants. Warm omission preserves loaded roots and the same set
+    is accepted, but a changed set is rejected. Re-supply the current set on cold
+    resume. While loaded, the current working directory can gain session trust and
+    any root can gain persistent user trust through folder-trust RPCs. Callers must
+    then use each feature's supported reconciliation operation. Selecting a new
+    repository settings root, or otherwise changing session-scoped roots, requires
+    a cold resume. Trusted roots do not independently add MCP discovery roots.
+    MCP uses the session's authoritative workspace root; when
+    ``trust_working_directory`` is also supplied, MCP remains anchored to that
+    working directory. Rejections carry JSON-RPC error data with code
+    ``session_filesystem_trust_rejected``, a machine-readable reason, the failing
+    option, and a path or entry index when applicable.
+
+    Resume accepts only ``"session"`` working-directory trust, not ``"user"``.
+    """
 
     trust_working_directory: Literal["session"] | None
+    trusted_roots: list[TrustedRoot] | None
     additional_directories: list[str] | None
     track_file_changes: bool | None
 
@@ -2147,6 +2176,7 @@ class CreateSessionFilesystemOptions(TypedDict, total=False):
     """Filesystem options for session creation."""
 
     trust_working_directory: Literal["session", "user"] | None
+    trusted_roots: list[TrustedRoot] | None
     additional_directories: list[str] | None
     track_file_changes: bool | None
 
@@ -2276,13 +2306,21 @@ class SessionExtensionOptions(TypedDict, total=False):
     ``require_repository_trust`` uses legacy launch approval on create and cold
     resume when omitted, but warm omission preserves the loaded value. Re-supply
     it after a runtime restart. Grant trust on create with
-    ``filesystem.trust_working_directory``, or mid-session through folder-trust
-    RPCs followed by extension reconciliation.
+    ``filesystem.trusted_roots`` or ``filesystem.trust_working_directory``, or
+    mid-session through folder-trust RPCs followed by extension reconciliation.
+
+    ``disabled_extensions`` lists source-qualified IDs (e.g. ``user:my-ext``)
+    disabled for this session only, unioned with global disables and managed
+    policy without modifying persisted settings. Omission or ``None`` on warm
+    resume preserves loaded overrides, and ``[]`` clears only this session's
+    overrides. Overrides are not persisted; re-supply them on cold resume, or
+    previously disabled extensions may start after a runtime restart.
     """
 
     enabled: bool | None
     sdk_path: str | None
     require_repository_trust: bool | None
+    disabled_extensions: list[str] | None
     identity: ExtensionInfo | None
 
 
@@ -3911,6 +3949,10 @@ class CopilotClient:
                 conversation, enabling user-message analysis telemetry for
                 user-authored messages. Automated messages remain excluded.
                 Defaults to False for SDK sessions. Ignored for cloud sessions.
+            permissions.park_on_autopilot_block: Experimental. Let local Assisted
+                Autopilot park an eligible blocked root action for human review.
+                Requires a permission handler and a host that can suspend and
+                resume pending work. Defaults to False on each attachment.
             permissions.mode: Permission mode applied before the session's first
                 turn, before this method returns. Uses the same checks as
                 ``session.rpc.permissions.set_mode``; a mode that managed policy
@@ -4014,6 +4056,7 @@ class CopilotClient:
         skip_custom_instructions = (instructions or {}).get("skip_custom_instructions", None)
         refresh_custom_instructions = (instructions or {}).get("refresh_custom_instructions", None)
         trust_working_directory = (filesystem or {}).get("trust_working_directory", None)
+        trusted_roots = (filesystem or {}).get("trusted_roots", None)
         custom_agents_local_only = (agents or {}).get("local_discovery_only", None)
         coauthor_enabled = (git or {}).get("coauthor_enabled", None)
         manage_schedule_enabled = (tools or {}).get("manage_schedule_enabled", None)
@@ -4070,6 +4113,7 @@ class CopilotClient:
         request_extensions = (extensions or {}).get("enabled", None)
         extension_sdk_path = (extensions or {}).get("sdk_path", None)
         require_repository_trust = (extensions or {}).get("require_repository_trust", None)
+        disabled_extensions = (extensions or {}).get("disabled_extensions", None)
         extension_info = (extensions or {}).get("identity", None)
         canvas_provider = (canvases or {}).get("provider", None)
         canvas_handler = (canvases or {}).get("handler", None)
@@ -4080,6 +4124,7 @@ class CopilotClient:
         enforce_managed_model_defaults = (policy or {}).get("enforce_managed_model_defaults", None)
         interactive_user = (github or {}).get("interactive_user", None)
         permission_mode = (permissions or {}).get("mode", None)
+        park_on_autopilot_block = (permissions or {}).get("park_on_autopilot_block") is True
         github_mcp_tool_config = (github or {}).get("mcp", None)
         managed_settings = (policy or {}).get("managed_settings", None)
         if auto_mode_recovery and not callable(on_auto_mode_switch_request):
@@ -4166,6 +4211,8 @@ class CopilotClient:
 
         # Enable permission request callback if handler provided
         payload["requestPermission"] = bool(on_permission_request)
+        if park_on_autopilot_block:
+            payload["parkOnAutopilotBlock"] = True
 
         # Enable user input request callback if handler provided
         if on_user_input_request:
@@ -4286,6 +4333,8 @@ class CopilotClient:
             payload["refreshCustomInstructions"] = refresh_custom_instructions
         if trust_working_directory is not None:
             payload["trustWorkingDirectory"] = trust_working_directory
+        if trusted_roots is not None:
+            payload["trustedRoots"] = trusted_roots
 
         # Add model capabilities override if provided
         if model_capabilities:
@@ -4417,6 +4466,8 @@ class CopilotClient:
             payload["extensionSdkPath"] = extension_sdk_path
         if require_repository_trust is not None:
             payload["requireRepositoryTrust"] = require_repository_trust
+        if disabled_extensions is not None:
+            payload["disabledExtensions"] = disabled_extensions
         if extension_info is not None:
             payload["extensionInfo"] = extension_info.to_dict()
         if canvas_provider is not None:
@@ -5110,6 +5161,9 @@ class CopilotClient:
                 session loaded from storage keeps the declaration. It is not
                 persisted and is ignored if the session is already active in the
                 runtime process.
+            permissions.park_on_autopilot_block: Experimental. Opt in to local
+                Assisted Autopilot permission parking as in :meth:`create_session`.
+                Defaults to False on each owner resume.
             permissions.mode: Permission mode applied before resumed pending work
                 continues and before this method returns. If it is refused (for
                 example by managed policy), continued work runs under the mode
@@ -5261,6 +5315,7 @@ class CopilotClient:
         request_extensions = (extensions or {}).get("enabled", None)
         extension_sdk_path = (extensions or {}).get("sdk_path", None)
         require_repository_trust = (extensions or {}).get("require_repository_trust", None)
+        disabled_extensions = (extensions or {}).get("disabled_extensions", None)
         extension_info = (extensions or {}).get("identity", None)
         canvas_provider = (canvases or {}).get("provider", None)
         canvas_handler = (canvases or {}).get("handler", None)
@@ -5272,6 +5327,7 @@ class CopilotClient:
         enforce_managed_model_defaults = (policy or {}).get("enforce_managed_model_defaults", None)
         interactive_user = (github or {}).get("interactive_user", None)
         permission_mode = (permissions or {}).get("mode", None)
+        park_on_autopilot_block = (permissions or {}).get("park_on_autopilot_block") is True
         github_mcp_tool_config = (github or {}).get("mcp", None)
         managed_settings = (policy or {}).get("managed_settings", None)
         if auto_mode_recovery and not callable(on_auto_mode_switch_request):
@@ -5391,6 +5447,8 @@ class CopilotClient:
 
         # Enable permission request callback if handler provided
         payload["requestPermission"] = bool(on_permission_request)
+        if park_on_autopilot_block:
+            payload["parkOnAutopilotBlock"] = True
 
         if on_user_input_request:
             payload["requestUserInput"] = True
@@ -5459,6 +5517,9 @@ class CopilotClient:
         trust_working_directory = (filesystem or {}).get("trust_working_directory")
         if trust_working_directory is not None:
             payload["trustWorkingDirectory"] = trust_working_directory
+        trusted_roots = (filesystem or {}).get("trusted_roots")
+        if trusted_roots is not None:
+            payload["trustedRoots"] = trusted_roots
         if enable_config_discovery is not None:
             payload["enableConfigDiscovery"] = enable_config_discovery
         if session_lifecycle_mode is not None:
@@ -5578,6 +5639,8 @@ class CopilotClient:
             payload["extensionSdkPath"] = extension_sdk_path
         if require_repository_trust is not None:
             payload["requireRepositoryTrust"] = require_repository_trust
+        if disabled_extensions is not None:
+            payload["disabledExtensions"] = disabled_extensions
         if extension_info is not None:
             payload["extensionInfo"] = extension_info.to_dict()
         if canvas_provider is not None:

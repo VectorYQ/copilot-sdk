@@ -19,6 +19,19 @@ namespace Microsoft.Copilot.Test.Unit;
 /// </summary>
 public class SerializationTests
 {
+    [Fact]
+    public void SessionPermissionOptions_SerializesParkingOnlyWhenEnabled()
+    {
+        var options = GetSerializerOptions();
+        var permissions = new SessionPermissionOptions();
+        var defaults = JsonSerializer.SerializeToElement(permissions, options);
+        Assert.False(defaults.TryGetProperty("parkOnAutopilotBlock", out _));
+
+        permissions.ParkOnAutopilotBlock = true;
+        var enabled = JsonSerializer.SerializeToElement(permissions, options);
+        Assert.True(enabled.GetProperty("parkOnAutopilotBlock").GetBoolean());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("/granted/directory")]

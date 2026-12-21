@@ -96,8 +96,9 @@ def test_next_action_prediction_suggest_result_leaves_rpc_positional_constructor
     assert parameter.default is None
 
 
-def test_model_policy_additions_preserve_rpc_positional_constructor():
+def test_rpc_additions_preserve_positional_constructor():
     additions = (
+        "extensions_set_disabled_request",
         "model_get_selection_policy_request",
         "model_selection_snapshot",
         "session_model_get_selection_policy_request",
@@ -127,7 +128,7 @@ def test_model_policy_additions_preserve_rpc_positional_constructor():
 
 
 def _isolate_rpc_aggregate_codec(method):
-    # Other required aggregate fields are unrelated to the model policy codec.
+    # Stub only the aggregate fields unrelated to the optional additions under test.
     class OtherValue:
         def to_dict(self):
             return None
@@ -145,6 +146,7 @@ def _isolate_rpc_aggregate_codec(method):
     namespace = method.__globals__.copy()
     keep = {
         "RPC",
+        "ExtensionsSetDisabledRequest",
         "_ModelGetSelectionPolicyRequest",
         "_ModelSelectionSnapshot",
         "from_none",
@@ -158,6 +160,7 @@ def _isolate_rpc_aggregate_codec(method):
 
     def to_class(cls, value):
         if cls in (
+            generated_rpc.ExtensionsSetDisabledRequest,
             generated_rpc._ModelGetSelectionPolicyRequest,
             generated_rpc._ModelSelectionSnapshot,
         ):
@@ -168,10 +171,11 @@ def _isolate_rpc_aggregate_codec(method):
     return types.FunctionType(method.__code__, namespace)
 
 
-def test_model_policy_aggregate_fields_preserve_optional_wire_values():
+def test_rpc_aggregate_fields_preserve_optional_wire_values():
     decode = _isolate_rpc_aggregate_codec(rpc.RPC.from_dict)
     encode = _isolate_rpc_aggregate_codec(rpc.RPC.to_dict)
     fields = {
+        "ExtensionsSetDisabledRequest": "extensions_set_disabled_request",
         "ModelGetSelectionPolicyRequest": "model_get_selection_policy_request",
         "ModelSelectionSnapshot": "model_selection_snapshot",
         "SessionModelGetSelectionPolicyRequest": "session_model_get_selection_policy_request",
@@ -184,6 +188,7 @@ def test_model_policy_aggregate_fields_preserve_optional_wire_values():
 
     snapshot = {"catalog": [{"id": "gpt-5.4"}], "modelId": "gpt-5.4"}
     wire = {
+        "ExtensionsSetDisabledRequest": {"ids": []},
         "ModelGetSelectionPolicyRequest": {"snapshot": snapshot},
         "ModelSelectionSnapshot": snapshot,
         "SessionModelGetSelectionPolicyRequest": {"snapshot": snapshot},

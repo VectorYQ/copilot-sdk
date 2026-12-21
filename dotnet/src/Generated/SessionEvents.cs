@@ -6469,13 +6469,13 @@ public sealed partial class AssistantUsageData
     [JsonPropertyName("outputTtftMs")]
     public TimeSpan? OutputTtft { get; set; }
 
-    /// <summary>Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted outside the adaptive TTL experiment.</summary>
+    /// <summary>Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted when the policy does not choose the call's TTL.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonInclude]
     [JsonPropertyName("promptCacheCreditsBucket")]
     internal string? PromptCacheCreditsBucket { get; set; }
 
-    /// <summary>Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted outside the adaptive TTL experiment.</summary>
+    /// <summary>Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted when the policy does not choose the call's TTL.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonInclude]
     [JsonPropertyName("promptCacheTtlReason")]
@@ -7269,6 +7269,11 @@ public sealed partial class ModelCallStartData
 /// <summary>Turn abort information including the reason for termination.</summary>
 public sealed partial class AbortData
 {
+    /// <summary>The originating message ID when the runtime can identify the submission being cancelled. Session-wide aborts and older runtimes may omit it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("originatingMessageId")]
+    public string? OriginatingMessageId { get; set; }
+
     /// <summary>Finite reason code describing why the current turn was aborted.</summary>
     [JsonPropertyName("reason")]
     public required AbortReason Reason { get; set; }

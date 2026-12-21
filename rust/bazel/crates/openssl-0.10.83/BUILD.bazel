@@ -9,7 +9,7 @@
 package(default_visibility = ["//visibility:public"])
 
 alias(
-    name = "openssl-0.10.82",
-    actual = "@sdk_vendor__openssl-0.10.82//:openssl",
+    name = "openssl-0.10.83",
+    actual = "@sdk_vendor__openssl-0.10.83//:openssl",
     tags = ["manual"],
 )

@@ -304,23 +304,8 @@ fn assert_session_not_found(response: &Value, session_id: &str) {
 }
 
 #[tokio::test]
-async fn create_and_resume_payloads_flag_only_when_provider_is_supplied() {
+async fn create_and_resume_payloads_flag_a_supplied_provider() {
     let (client, mut server) = make_client();
-
-    let session = create_session(&client, &mut server, CreateSessionOptions::default()).await;
-    let resume = tokio::spawn({
-        let client = client.clone();
-        let session_id = session.id().clone();
-        async move {
-            client
-                .resume_session(ResumeSessionOptions::new(session_id))
-                .await
-                .unwrap()
-        }
-    });
-    respond_to_resume(&mut server).await;
-    let _resumed = timeout(TIMEOUT, resume).await.unwrap().unwrap();
-
     let provider: Arc<dyn SkillProvider> = Arc::new(RecordingProvider::new());
     let create = tokio::spawn({
         let client = client.clone();

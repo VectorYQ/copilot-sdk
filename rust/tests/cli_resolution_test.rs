@@ -378,38 +378,26 @@ fn pin_file_when_present_is_well_formed() {
 }
 
 /// With `bundled-cli` on AND a supported target, `install_bundled_cli`
-/// returns a real on-disk path and is idempotent across calls.
+/// idempotently installs the full CLI, distinct from the runtime wrapper.
 #[cfg(all(feature = "bundled-cli", has_bundled_cli))]
 #[test]
-fn install_bundled_cli_returns_extracted_path() {
+fn bundled_cli_is_distinct_from_runtime_and_supports_version_probe() {
     const { assert!(HAS_BUNDLED_CLI) };
 
-    let first = install_bundled_cli().expect("bundled CLI should install");
-    assert!(
-        first.is_file(),
-        "install_bundled_cli returned a path that is not a file: {}",
-        first.display()
-    );
+    let cli = install_bundled_cli().expect("bundled CLI should install");
     assert_eq!(
-        first.file_name().and_then(|name| name.to_str()),
+        cli.file_name().and_then(|name| name.to_str()),
         Some(if cfg!(windows) {
             "copilot.exe"
         } else {
             "copilot"
         })
     );
-
-    let second = install_bundled_cli().expect("second call should also succeed");
     assert_eq!(
-        first, second,
+        install_bundled_cli().expect("second call should also succeed"),
+        cli,
         "install_bundled_cli must be idempotent across calls"
     );
-}
-
-#[cfg(all(feature = "bundled-cli", has_bundled_cli))]
-#[test]
-fn bundled_cli_is_distinct_from_runtime_and_supports_version_probe() {
-    let cli = install_bundled_cli().expect("bundled CLI should install");
     let runtime = install_bundled_runtime().expect("bundled runtime should install");
 
     assert_ne!(cli, runtime);

@@ -32,7 +32,6 @@ async fn should_receive_session_created_lifecycle_event() {
                         event.event_type == SessionLifecycleEventType::Created
                     })
                     .await;
-                assert_eq!(event.event_type, SessionLifecycleEventType::Created);
                 assert_eq!(&event.session_id, session.id());
 
                 session.disconnect().await.expect("disconnect session");
@@ -186,10 +185,6 @@ async fn stop_detaches_both_real_sessions_before_releasing_either_reply() {
     .await;
 }
 
-// This test represents github/app#2303: the SDK-hosting GitHub Copilot app
-// process exits abruptly, so Client cleanup never runs. The helper starts a
-// real CLI client, is terminated through `TerminateProcess`, and relies only
-// on Job Object kill-on-close behavior to terminate the CLI.
 #[tokio::test]
 async fn should_receive_session_updated_lifecycle_event_for_non_ephemeral_activity() {
     with_e2e_context(

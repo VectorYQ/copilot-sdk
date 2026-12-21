@@ -150,10 +150,11 @@ The OTLP protocol field configures the runtime's `"otlp-http"` exporter for all 
 
 Content remains opt-in. Prompt capture includes supported user image attachments
 as base64 `blob` parts with `modality=image` and the image MIME type. Tool output
-capture records `gen_ai.tool.call.result` as an object, including available
-client-facing multimodal content. The subsequent conversation inference instead
-records the model-facing tool response: client-only images are not substituted
-for model input. Interned images are resolved locally; unavailable, unsupported,
+capture records `gen_ai.tool.call.result` as a JSON string containing `value`
+(any JSON value), `parts` (including client-facing blobs with base64 `content`),
+or both. Tool result objects previously at the root now appear under `value`.
+The subsequent inference records the model-facing response, not client-only
+images. Interned images are resolved locally; unavailable, unsupported,
 and oversized model-facing images retain their omission behavior. Local asset
 hashes are never reported as provider file IDs.
 Telemetry does not read image paths: attachments need materialized bytes or

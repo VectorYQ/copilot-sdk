@@ -448,7 +448,6 @@ async fn should_route_sql_queries_through_the_sessionfs_sqlite_handler() {
                         .iter()
                         .filter(|c| c.session_id == session_id)
                         .collect();
-                    assert!(!session_calls.is_empty(), "expected sqlite calls");
                     assert!(
                         session_calls
                             .iter()

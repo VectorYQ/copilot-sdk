@@ -83,19 +83,15 @@ unsafe extern "C" fn test_run_ui_action(connection_id: u32, action_id: u32) -> b
 }
 
 #[test]
-fn argv_without_entrypoint_contains_only_client_options() {
+fn argv_adds_host_options_only_for_an_entrypoint() {
     let argv: Vec<String> = serde_json::from_slice(&build_argv_json(
         None,
         None,
         &["--log-level".into(), "debug".into()],
     ))
     .unwrap();
-
     assert_eq!(argv, ["--log-level", "debug"]);
-}
 
-#[test]
-fn explicit_javascript_entrypoint_uses_node() {
     let argv: Vec<String> = serde_json::from_slice(&build_argv_json(
         Some(Path::new("index.js")),
         Some("microsoft/vscode"),
@@ -129,12 +125,7 @@ fn child_process_path_removes_windows_verbatim_prefix() {
 }
 
 #[test]
-fn environment_is_omitted_when_empty() {
-    assert_eq!(build_env_json(&[]), None);
-}
-
-#[test]
-fn environment_key_casing_preserves_later_overrides_on_windows() {
+fn environment_overrides_inherited_variables_with_platform_key_casing() {
     let env: serde_json::Value = serde_json::from_slice(
         &build_env_json(&[
             ("COPILOT_HOME".into(), "original-home".into()),
@@ -156,21 +147,6 @@ fn environment_key_casing_preserves_later_overrides_on_windows() {
         assert_eq!(env["copilot_home"], "alias-home");
         assert_eq!(env["http_proxy"], "http://proxy");
     }
-}
-
-#[test]
-fn environment_serializes_worker_overrides() {
-    let env: serde_json::Value = serde_json::from_slice(
-        &build_env_json(&[
-            ("COPILOT_HOME".into(), "state".into()),
-            ("COPILOT_DISABLE_KEYTAR".into(), "1".into()),
-        ])
-        .unwrap(),
-    )
-    .unwrap();
-
-    assert_eq!(env["COPILOT_HOME"], "state");
-    assert_eq!(env["COPILOT_DISABLE_KEYTAR"], "1");
     for (name, value) in std::env::vars_os() {
         let (Ok(name), Ok(value)) = (name.into_string(), value.into_string()) else {
             continue;
@@ -180,7 +156,10 @@ fn environment_serializes_worker_overrides() {
         } else {
             name
         };
-        if matches!(name.as_str(), "COPILOT_HOME" | "COPILOT_DISABLE_KEYTAR") {
+        if matches!(
+            name.as_str(),
+            "COPILOT_HOME" | "copilot_home" | "HTTP_PROXY" | "http_proxy"
+        ) {
             continue;
         }
         assert!(

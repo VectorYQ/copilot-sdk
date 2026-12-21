@@ -327,7 +327,7 @@ _NORMAL_DEPENDENCIES = {
             "tokio-util": Label("@sdk_vendor//tokio-util-0.7.20"),
             "tracing": Label("@sdk_vendor//tracing-0.1.45"),
             "uuid": Label("@sdk_vendor//uuid-1.29.3"),
-            "zip": Label("@sdk_vendor//zip-9.9.0"),
+            "zip": Label("@sdk_vendor//zip-9.10.0"),
         },
         "aarch64-apple-darwin": {
             "rustls-platform-verifier": Label("@sdk_vendor//rustls-platform-verifier-0.7.1"),
@@ -338,7 +338,7 @@ _NORMAL_DEPENDENCIES = {
         },
         "aarch64-unknown-linux-gnu": {
             "native-tls": Label("@sdk_vendor//native-tls-0.2.18"),
-            "openssl-sys": Label("@sdk_vendor//openssl-sys-0.9.118"),
+            "openssl-sys": Label("@sdk_vendor//openssl-sys-0.9.119"),
         },
         "cfg(unix)": {
             "libc": Label("@sdk_vendor//libc-0.2.191"),
@@ -355,7 +355,7 @@ _NORMAL_DEPENDENCIES = {
         },
         "x86_64-unknown-linux-gnu": {
             "native-tls": Label("@sdk_vendor//native-tls-0.2.18"),
-            "openssl-sys": Label("@sdk_vendor//openssl-sys-0.9.118"),
+            "openssl-sys": Label("@sdk_vendor//openssl-sys-0.9.119"),
         },
     },
 }
@@ -401,7 +401,7 @@ _NORMAL_DEV_DEPENDENCIES = {
             "ureq": Label("@sdk_vendor//ureq-3.6.0"),
         },
         "cfg(target_os = \"linux\")": {
-            "openssl": Label("@sdk_vendor//openssl-0.10.82"),
+            "openssl": Label("@sdk_vendor//openssl-0.10.83"),
         },
         "cfg(target_os = \"macos\")": {
             "rustls": Label("@sdk_vendor//rustls-0.23.49"),
@@ -460,7 +460,7 @@ _BUILD_DEPENDENCIES = {
             "flate2": Label("@sdk_vendor//flate2-1.1.11"),
             "serde_json": Label("@sdk_vendor//serde_json-1.0.157"),
             "tar": Label("@sdk_vendor//tar-0.4.47"),
-            "zip": Label("@sdk_vendor//zip-9.9.0"),
+            "zip": Label("@sdk_vendor//zip-9.10.0"),
         },
         "cfg(windows)": {
             "windows-sys": Label("@sdk_vendor//windows-sys-0.61.2"),
@@ -747,12 +747,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__block-buffer-0.12.2",
-        sha256 = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7",
+        name = "sdk_vendor__block-buffer-0.12.3",
+        sha256 = "43e7eabd7bc4da18c621ff9b7b3c6709f373bc4894616cdc37a72d4cf98b5e88",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/block-buffer/0.12.2/download"],
-        strip_prefix = "block-buffer-0.12.2",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.block-buffer-0.12.2.bazel"),
+        urls = ["https://static.crates.io/crates/block-buffer/0.12.3/download"],
+        strip_prefix = "block-buffer-0.12.3",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.block-buffer-0.12.3.bazel"),
     )
 
     maybe(
@@ -777,12 +777,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__cc-1.14.0",
-        sha256 = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9",
+        name = "sdk_vendor__cc-1.15.0",
+        sha256 = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/cc/1.14.0/download"],
-        strip_prefix = "cc-1.14.0",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.cc-1.14.0.bazel"),
+        urls = ["https://static.crates.io/crates/cc/1.15.0/download"],
+        strip_prefix = "cc-1.15.0",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.cc-1.15.0.bazel"),
     )
 
     maybe(
@@ -1837,12 +1837,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__openssl-0.10.82",
-        sha256 = "4de8111e94a56adca7ebfe6c365b6d42f99deb69b74b6becacd4204e2f193aa2",
+        name = "sdk_vendor__openssl-0.10.83",
+        sha256 = "5afbb421262f92493420c49d81f59a59357241666f42859ed77403785685df51",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/openssl/0.10.82/download"],
-        strip_prefix = "openssl-0.10.82",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.openssl-0.10.82.bazel"),
+        urls = ["https://static.crates.io/crates/openssl/0.10.83/download"],
+        strip_prefix = "openssl-0.10.83",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.openssl-0.10.83.bazel"),
     )
 
     maybe(
@@ -1867,12 +1867,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__openssl-sys-0.9.118",
-        sha256 = "19c413d6ec9ebaf5e1c829d355cb3e9f783778d700f135be0921d52fce3c60ae",
+        name = "sdk_vendor__openssl-sys-0.9.119",
+        sha256 = "22848cd05d6e4ca75458b03a9723dfec6c9d8827032e53a0d1dc32f2a6e06608",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/openssl-sys/0.9.118/download"],
-        strip_prefix = "openssl-sys-0.9.118",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.openssl-sys-0.9.118.bazel"),
+        urls = ["https://static.crates.io/crates/openssl-sys/0.9.119/download"],
+        strip_prefix = "openssl-sys-0.9.119",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.openssl-sys-0.9.119.bazel"),
     )
 
     maybe(
@@ -2527,12 +2527,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__smallvec-1.16.6",
-        sha256 = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+        name = "sdk_vendor__smallvec-1.16.7",
+        sha256 = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/smallvec/1.16.6/download"],
-        strip_prefix = "smallvec-1.16.6",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.smallvec-1.16.6.bazel"),
+        urls = ["https://static.crates.io/crates/smallvec/1.16.7/download"],
+        strip_prefix = "smallvec-1.16.7",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.smallvec-1.16.7.bazel"),
     )
 
     maybe(
@@ -2547,12 +2547,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__sqlite-wasm-rs-0.7.0",
-        sha256 = "041d3b724dec5e8a8d664028967a027b9a02b304101e83f4db79af17efc8d860",
+        name = "sdk_vendor__sqlite-wasm-rs-0.7.1",
+        sha256 = "96a699020b511fe064f00451f05c8730f19da4d06a1c979e601737569e8ab468",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/sqlite-wasm-rs/0.7.0/download"],
-        strip_prefix = "sqlite-wasm-rs-0.7.0",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.sqlite-wasm-rs-0.7.0.bazel"),
+        urls = ["https://static.crates.io/crates/sqlite-wasm-rs/0.7.1/download"],
+        strip_prefix = "sqlite-wasm-rs-0.7.1",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.sqlite-wasm-rs-0.7.1.bazel"),
     )
 
     maybe(
@@ -3387,12 +3387,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__zip-9.9.0",
-        sha256 = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9",
+        name = "sdk_vendor__zip-9.10.0",
+        sha256 = "9fffaf455379727f22cc7e9c3cbb53957829e61d7d92d8462d626e7f9114d304",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/zip/9.9.0/download"],
-        strip_prefix = "zip-9.9.0",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.zip-9.9.0.bazel"),
+        urls = ["https://static.crates.io/crates/zip/9.10.0/download"],
+        strip_prefix = "zip-9.10.0",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.zip-9.10.0.bazel"),
     )
 
     maybe(
@@ -3429,7 +3429,7 @@ def crate_repositories():
         struct(repo = "sdk_vendor__libloading-0.9.1", is_dev_dep = False),
         struct(repo = "sdk_vendor__memchr-2.8.4", is_dev_dep = False),
         struct(repo = "sdk_vendor__native-tls-0.2.18", is_dev_dep = False),
-        struct(repo = "sdk_vendor__openssl-sys-0.9.118", is_dev_dep = False),
+        struct(repo = "sdk_vendor__openssl-sys-0.9.119", is_dev_dep = False),
         struct(repo = "sdk_vendor__parking_lot-0.12.5", is_dev_dep = False),
         struct(repo = "sdk_vendor__regex-1.13.2", is_dev_dep = False),
         struct(repo = "sdk_vendor__reqwest-0.13.5", is_dev_dep = False),
@@ -3445,12 +3445,12 @@ def crate_repositories():
         struct(repo = "sdk_vendor__tracing-0.1.45", is_dev_dep = False),
         struct(repo = "sdk_vendor__uuid-1.29.3", is_dev_dep = False),
         struct(repo = "sdk_vendor__windows-sys-0.61.2", is_dev_dep = False),
-        struct(repo = "sdk_vendor__zip-9.9.0", is_dev_dep = False),
+        struct(repo = "sdk_vendor__zip-9.10.0", is_dev_dep = False),
         struct(repo = "sdk_vendor__ahp-1.1.0", is_dev_dep = True),
         struct(repo = "sdk_vendor__ahp-types-1.1.0", is_dev_dep = True),
         struct(repo = "sdk_vendor__ahp-ws-1.1.0", is_dev_dep = True),
         struct(repo = "sdk_vendor__hpke-0.15.3", is_dev_dep = True),
-        struct(repo = "sdk_vendor__openssl-0.10.82", is_dev_dep = True),
+        struct(repo = "sdk_vendor__openssl-0.10.83", is_dev_dep = True),
         struct(repo = "sdk_vendor__rand_chacha-0.10.0", is_dev_dep = True),
         struct(repo = "sdk_vendor__rusqlite-0.44.0", is_dev_dep = True),
         struct(repo = "sdk_vendor__rustls-0.23.49", is_dev_dep = True),

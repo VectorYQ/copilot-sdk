@@ -1774,6 +1774,7 @@ impl JsonRpcClient {
                 | "localModels.watch"
                 | "feedback.upload.read"
                 | "taskAnalytics.classifyTrajectory"
+                | "session.name.generate"
                 | "session.resume"
                 | "host.telemetry.prepare"
         );

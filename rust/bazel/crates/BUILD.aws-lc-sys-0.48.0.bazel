@@ -145,7 +145,7 @@ cargo_build_script(
     version = "0.48.0",
     visibility = ["//visibility:private"],
     deps = [
-        "@sdk_vendor__cc-1.14.0//:cc",
+        "@sdk_vendor__cc-1.15.0//:cc",
         "@sdk_vendor__cmake-0.1.58//:cmake",
         "@sdk_vendor__dunce-1.0.5//:dunce",
     ] + select({

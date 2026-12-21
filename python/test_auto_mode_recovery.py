@@ -671,7 +671,7 @@ async def test_unsupported_enrollment_does_not_wait_for_detach(resume, cancel_re
             assert not cancelled.is_set(), "caller cancellation stopped remote cleanup"
         else:
             with pytest.raises(RuntimeError, match="does not support auto_mode_recovery") as error:
-                await asyncio.wait_for(asyncio.shield(initialization), 15)
+                await initialization
             assert isinstance(error.value.__cause__, TimeoutError)
         if cancel_request:
             assert client._sessions[rejected_session.session_id] is rejected_session

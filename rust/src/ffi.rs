@@ -256,7 +256,7 @@ impl FfiShared {
     }
 
     #[cfg(copilot_cli_host)]
-    pub(crate) fn admit_cli_host(&self) -> Result<(), Error> {
+    pub(crate) fn admit_cli_host(&self, allocator_release: bool) -> Result<(), Error> {
         let _operation = self.operation_lock.lock();
         let connection = self.connection_id().ok_or_else(|| {
             Error::with_message(
@@ -264,11 +264,13 @@ impl FfiShared {
                 "the SDK's in-process connection is no longer active",
             )
         })?;
-        let admit = bind::<unsafe extern "C" fn(u32) -> bool>(
-            self.library,
-            b"copilot_runtime_cli_host_connection_admit\0",
-            &self.library_path,
-        )?;
+        let symbol: &[u8] = if allocator_release {
+            b"copilot_runtime_cli_host_connection_admit_with_allocator_release\0"
+        } else {
+            b"copilot_runtime_cli_host_connection_admit\0"
+        };
+        let admit =
+            bind::<unsafe extern "C" fn(u32) -> bool>(self.library, symbol, &self.library_path)?;
         // SAFETY: the SDK retains this exact image and owns the live connection.
         if unsafe { admit(connection) } {
             Ok(())

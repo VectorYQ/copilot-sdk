@@ -451,6 +451,31 @@ pub struct GrantMatcherResourceHandle {
 }
 crate::record_serde::wire_record!(GrantMatcherResourceHandle { actions: "actions" if is_none, instance_id: "instanceId", kind: "kind", provider_id: "providerId", resource_id: "resourceId" });
 
+/// Matches an `open_canvas` call targeting a currently registered, non-`connection:*`
+/// canvas declared by `providerId` whose canvas ID is in `canvasIds`. Strictly `attest`-only;
+/// never attests arbitrary `input` payloads or agent-chosen `instanceId` values.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct GrantMatcherOpenCanvas {
+    /// One to sixteen unique provider-local canvas identifiers (`canvasId`) covered for `open_canvas` under `providerId`.
+    pub canvas_ids: Vec<String>,
+    /// Authority grant matcher kind discriminator.
+    pub kind: GrantMatcherOpenCanvasKind,
+    /// Owning canvas provider identifier (`extensionId`). Must not use the reserved `connection:` prefix.
+    pub provider_id: String,
+}
+crate::record_serde::wire_record!(GrantMatcherOpenCanvas {
+    canvas_ids: "canvasIds",
+    kind: "kind",
+    provider_id: "providerId"
+});
+
 /// Matches a shell command on the `commands` boundary when any command reported by the runtime's advisory shell analyzer invokes one of `programs`. Strictly `attest`-only; does not verify flags, arguments, targets, or chained commands.
 ///
 /// <div class="warning">
@@ -2452,6 +2477,9 @@ pub struct PermissionsCapabilities {
     /// Whether this local session accepts typed `authorityGrants` in
     /// `session.permissions.configure`.
     pub authority_grants: Option<bool>,
+    /// Whether this local session's `authorityGrants` accepts the `attest`-only
+    /// `open_canvas` grant matcher.
+    pub authority_grants_open_canvas: Option<bool>,
     /// Whether this local session accepts `boundTargets` in
     /// `session.permissions.configure` and honors tool `targetBinding`
     /// declarations.
@@ -2466,7 +2494,7 @@ pub struct PermissionsCapabilities {
     /// `hostPolicy.preCheck` capability.
     pub host_policy_pre_check: Option<bool>,
 }
-crate::record_serde::wire_record!(PermissionsCapabilities { assisted_approval: "assistedApproval", authority_grants: "authorityGrants" if is_none, bound_targets: "boundTargets" if is_none, bypass_permissions: "bypassPermissions", delegated_user_messages: "delegatedUserMessages" if is_none, host_policy_pre_check: "hostPolicyPreCheck" if is_none });
+crate::record_serde::wire_record!(PermissionsCapabilities { assisted_approval: "assistedApproval", authority_grants: "authorityGrants" if is_none, authority_grants_open_canvas: "authorityGrantsOpenCanvas" if is_none, bound_targets: "boundTargets" if is_none, bypass_permissions: "bypassPermissions", delegated_user_messages: "delegatedUserMessages" if is_none, host_policy_pre_check: "hostPolicyPreCheck" if is_none });
 
 /// MCP server whose standing sampling approval should be checked.
 ///
@@ -11709,6 +11737,25 @@ pub struct SessionExtensionsListResult {
 }
 crate::record_serde::wire_record!(SessionExtensionsListResult { configured: "configured" if is_none, explicit_opt_out: "explicitOptOut" if is_none, extensions: "extensions" });
 
+/// Extensions discovered for the session, with their current status.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct SessionExtensionsSetDisabledResult {
+    /// Whether the runtime installed an extension service, including an empty catalog.
+    pub configured: Option<bool>,
+    /// Whether the latest explicit create or resume choice disabled extensions.
+    pub explicit_opt_out: Option<bool>,
+    /// Discovered extensions and their current status
+    pub extensions: Vec<Extension>,
+}
+crate::record_serde::wire_record!(SessionExtensionsSetDisabledResult { configured: "configured" if is_none, explicit_opt_out: "explicitOptOut" if is_none, extensions: "extensions" });
+
 /// Identifies the target session.
 ///
 /// <div class="warning">
@@ -12910,6 +12957,135 @@ pub(crate) struct SessionModelGetSelectionCatalogResult {
     pub token_based_billing: bool,
 }
 crate::record_serde::wire_record!(SessionModelGetSelectionCatalogResult { auto_available: "autoAvailable", auto_discount_percent: "autoDiscountPercent" if is_none, auto_tier_metadata: "autoTierMetadata" if is_none, available: "available", billing_identity: "billingIdentity", can_upgrade_plan: "canUpgradePlan", custom_models: "customModels", default_model_id: "defaultModelId" if is_none, dynamic_auto_tiers: "dynamicAutoTiers", invalid_custom_models: "invalidCustomModels", managed_model_id: "managedModelId" if is_none, models: "models", plan_tier: "planTier", policy_blocked: "policyBlocked", ready: "ready", settings_link: "settingsLink" if is_none, subscription_unavailable: "subscriptionUnavailable", token_based_billing: "tokenBasedBilling" });
+
+/// The session's model selection and the display facts derived from it.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SessionModelGetStatusResult {
+    /// Whether the account can select Auto.
+    pub auto_mode_available: bool,
+    /// Fingerprint of the billing account, stable across token refreshes.
+    pub auto_mode_billing_auth_identity: Option<String>,
+    /// Whether the Auto billing lookup failed.
+    pub auto_mode_discount_lookup_failed: bool,
+    /// Rounded Auto discount percent from live billing.
+    pub auto_mode_discount_percent: Option<f64>,
+    /// Unrounded fractional Auto discount from live billing, never a catalog fallback.
+    pub auto_mode_discount_rate: Option<f64>,
+    /// Whether live Auto billing resolved for the current account, also without a discount.
+    pub auto_mode_discount_resolved: bool,
+    /// Model that Auto routed to.
+    pub auto_mode_resolved_model: Option<String>,
+    /// Committed Auto tier. Omitted for provider-default routing.
+    pub auto_tier: Option<String>,
+    /// Context tier of the selection.
+    pub context_tier: Option<String>,
+    /// One-time warning when the requested model was replaced.
+    pub fallback_message: Option<String>,
+    /// One-time warning when the requested reasoning effort was rejected.
+    pub invalid_reasoning_effort_message: Option<String>,
+    /// Whether the selected model is Auto.
+    pub is_auto: bool,
+    /// Error text when a configured provider offers no supported model.
+    pub missing_model_message: Option<String>,
+    /// Model label for a status line, empty when no model is selected.
+    pub model_display: String,
+    /// Requested Auto tier that a later turn commits.
+    pub pending_auto_tier: Option<String>,
+    /// False while the session's model catalog is not loaded yet.
+    pub ready: bool,
+    /// Reasoning effort of the selection.
+    pub reasoning_effort: Option<String>,
+    /// Selected model identifier.
+    pub selected_model: Option<String>,
+    /// Provider of the selected model.
+    pub selected_provider_id: Option<String>,
+}
+crate::record_serde::wire_record!(SessionModelGetStatusResult { auto_mode_available: "autoModeAvailable", auto_mode_billing_auth_identity: "autoModeBillingAuthIdentity" if is_none, auto_mode_discount_lookup_failed: "autoModeDiscountLookupFailed", auto_mode_discount_percent: "autoModeDiscountPercent" if is_none, auto_mode_discount_rate: "autoModeDiscountRate" if is_none, auto_mode_discount_resolved: "autoModeDiscountResolved", auto_mode_resolved_model: "autoModeResolvedModel" if is_none, auto_tier: "autoTier" if is_none, context_tier: "contextTier" if is_none, fallback_message: "fallbackMessage" if is_none, invalid_reasoning_effort_message: "invalidReasoningEffortMessage" if is_none, is_auto: "isAuto", missing_model_message: "missingModelMessage" if is_none, model_display: "modelDisplay", pending_auto_tier: "pendingAutoTier" if is_none, ready: "ready", reasoning_effort: "reasoningEffort" if is_none, selected_model: "selectedModel" if is_none, selected_provider_id: "selectedProviderId" if is_none });
+
+/// Startup inputs that an interactive host applies once to its own session.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SessionModelInitializeSelectionParams {
+    /// Model requested on the command line or restored by the host.
+    pub cli_model: Option<String>,
+    /// Reasoning effort requested on the command line.
+    pub cli_reasoning_effort: Option<String>,
+    /// Context tier requested on the command line.
+    pub cli_context_tier: Option<String>,
+    /// Reasoning effort from host settings, used when the session has none.
+    pub fallback_reasoning_effort: Option<String>,
+    /// Context tier from host settings, used when the session has none.
+    pub fallback_context_tier: Option<String>,
+    /// Whether the signed-in user has staff access.
+    pub state_staff: Option<bool>,
+    /// Masks model names that the catalog marks as hidden in streamer mode.
+    pub streamer_mode: Option<bool>,
+}
+crate::record_serde::wire_record!(SessionModelInitializeSelectionParams { cli_model: "cliModel" if is_none, cli_reasoning_effort: "cliReasoningEffort" if is_none, cli_context_tier: "cliContextTier" if is_none, fallback_reasoning_effort: "fallbackReasoningEffort" if is_none, fallback_context_tier: "fallbackContextTier" if is_none, state_staff: "stateStaff" if is_none, streamer_mode: "streamerMode" if is_none });
+
+/// The session's model selection and the display facts derived from it.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SessionModelInitializeSelectionResult {
+    /// Whether the account can select Auto.
+    pub auto_mode_available: bool,
+    /// Fingerprint of the billing account, stable across token refreshes.
+    pub auto_mode_billing_auth_identity: Option<String>,
+    /// Whether the Auto billing lookup failed.
+    pub auto_mode_discount_lookup_failed: bool,
+    /// Rounded Auto discount percent from live billing.
+    pub auto_mode_discount_percent: Option<f64>,
+    /// Unrounded fractional Auto discount from live billing, never a catalog fallback.
+    pub auto_mode_discount_rate: Option<f64>,
+    /// Whether live Auto billing resolved for the current account, also without a discount.
+    pub auto_mode_discount_resolved: bool,
+    /// Model that Auto routed to.
+    pub auto_mode_resolved_model: Option<String>,
+    /// Committed Auto tier. Omitted for provider-default routing.
+    pub auto_tier: Option<String>,
+    /// Context tier of the selection.
+    pub context_tier: Option<String>,
+    /// One-time warning when the requested model was replaced.
+    pub fallback_message: Option<String>,
+    /// One-time warning when the requested reasoning effort was rejected.
+    pub invalid_reasoning_effort_message: Option<String>,
+    /// Whether the selected model is Auto.
+    pub is_auto: bool,
+    /// Error text when a configured provider offers no supported model.
+    pub missing_model_message: Option<String>,
+    /// Model label for a status line, empty when no model is selected.
+    pub model_display: String,
+    /// Requested Auto tier that a later turn commits.
+    pub pending_auto_tier: Option<String>,
+    /// False while the session's model catalog is not loaded yet.
+    pub ready: bool,
+    /// Reasoning effort of the selection.
+    pub reasoning_effort: Option<String>,
+    /// Selected model identifier.
+    pub selected_model: Option<String>,
+    /// Provider of the selected model.
+    pub selected_provider_id: Option<String>,
+}
+crate::record_serde::wire_record!(SessionModelInitializeSelectionResult { auto_mode_available: "autoModeAvailable", auto_mode_billing_auth_identity: "autoModeBillingAuthIdentity" if is_none, auto_mode_discount_lookup_failed: "autoModeDiscountLookupFailed", auto_mode_discount_percent: "autoModeDiscountPercent" if is_none, auto_mode_discount_rate: "autoModeDiscountRate" if is_none, auto_mode_discount_resolved: "autoModeDiscountResolved", auto_mode_resolved_model: "autoModeResolvedModel" if is_none, auto_tier: "autoTier" if is_none, context_tier: "contextTier" if is_none, fallback_message: "fallbackMessage" if is_none, invalid_reasoning_effort_message: "invalidReasoningEffortMessage" if is_none, is_auto: "isAuto", missing_model_message: "missingModelMessage" if is_none, model_display: "modelDisplay", pending_auto_tier: "pendingAutoTier" if is_none, ready: "ready", reasoning_effort: "reasoningEffort" if is_none, selected_model: "selectedModel" if is_none, selected_provider_id: "selectedProviderId" if is_none });
 
 /// The service tier preference recorded on the session. The runtime applies it from the next model request, including tool continuations and retries in the current turn.
 ///
@@ -20493,6 +20669,9 @@ pub struct SessionPermissionsGetCapabilitiesResult {
     /// Whether this local session accepts typed `authorityGrants` in
     /// `session.permissions.configure`.
     pub authority_grants: Option<bool>,
+    /// Whether this local session's `authorityGrants` accepts the `attest`-only
+    /// `open_canvas` grant matcher.
+    pub authority_grants_open_canvas: Option<bool>,
     /// Whether this local session accepts `boundTargets` in
     /// `session.permissions.configure` and honors tool `targetBinding`
     /// declarations.
@@ -20507,7 +20686,7 @@ pub struct SessionPermissionsGetCapabilitiesResult {
     /// `hostPolicy.preCheck` capability.
     pub host_policy_pre_check: Option<bool>,
 }
-crate::record_serde::wire_record!(SessionPermissionsGetCapabilitiesResult { assisted_approval: "assistedApproval", authority_grants: "authorityGrants" if is_none, bound_targets: "boundTargets" if is_none, bypass_permissions: "bypassPermissions", delegated_user_messages: "delegatedUserMessages" if is_none, host_policy_pre_check: "hostPolicyPreCheck" if is_none });
+crate::record_serde::wire_record!(SessionPermissionsGetCapabilitiesResult { assisted_approval: "assistedApproval", authority_grants: "authorityGrants" if is_none, authority_grants_open_canvas: "authorityGrantsOpenCanvas" if is_none, bound_targets: "boundTargets" if is_none, bypass_permissions: "bypassPermissions", delegated_user_messages: "delegatedUserMessages" if is_none, host_policy_pre_check: "hostPolicyPreCheck" if is_none });
 
 /// Indicates whether the operation succeeded.
 ///
@@ -24170,6 +24349,25 @@ impl<'de> Deserialize<'de> for GrantMatcherResourceHandleKind {
 
 /// Authority grant matcher kind discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub enum GrantMatcherOpenCanvasKind {
+    #[serde(rename = "open_canvas")]
+    #[default]
+    OpenCanvas,
+}
+impl<'de> Deserialize<'de> for GrantMatcherOpenCanvasKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        crate::enum_serde::deserialize_variant(
+            deserializer,
+            "GrantMatcherOpenCanvasKind",
+            &["open_canvas"],
+            None,
+        )?;
+        Ok(Self::OpenCanvas)
+    }
+}
+
+/// Authority grant matcher kind discriminator.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum GrantMatcherShellProgramsKind {
     #[serde(rename = "shell_programs")]
     #[default]
@@ -24201,6 +24399,7 @@ pub enum GrantMatcher {
     ToolArgs(GrantMatcherToolArgs),
     BoundTarget(GrantMatcherBoundTarget),
     ResourceHandle(GrantMatcherResourceHandle),
+    OpenCanvas(GrantMatcherOpenCanvas),
     ShellPrograms(GrantMatcherShellPrograms),
 }
 

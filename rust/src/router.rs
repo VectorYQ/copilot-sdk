@@ -191,8 +191,43 @@ struct SessionSenders {
 }
 
 struct RawObserver {
-    sender: mpsc::Sender<Value>,
+    sender: RawObserverSender,
     ready: bool,
+}
+
+enum RawObserverSender {
+    #[cfg(any(copilot_cli_host, test))]
+    Bounded(mpsc::Sender<Value>),
+    #[cfg(copilot_cli_host)]
+    LocalAttachment {
+        on_event: Box<dyn Fn(&Value) + Send + Sync>,
+        closed: tokio_util::sync::CancellationToken,
+    },
+}
+
+impl RawObserverSender {
+    fn send(&self, event: &Value) -> bool {
+        #[cfg(not(any(copilot_cli_host, test)))]
+        let _ = event;
+        match self {
+            #[cfg(any(copilot_cli_host, test))]
+            Self::Bounded(sender) => match sender.try_send(event.clone()) {
+                Ok(()) => true,
+                Err(mpsc::error::TrySendError::Full(_)) => {
+                    warn!("session observer overflowed; ending its stream");
+                    false
+                }
+                Err(mpsc::error::TrySendError::Closed(_)) => false,
+            },
+            #[cfg(copilot_cli_host)]
+            Self::LocalAttachment { on_event, .. } => {
+                on_event(event);
+                true
+            }
+            #[cfg(not(any(copilot_cli_host, test)))]
+            _ => unreachable!("raw observers are only registered by the native host"),
+        }
+    }
 }
 
 /// A registration displaced by [`SessionRouter::replace`].
@@ -632,6 +667,29 @@ fn log_dropped(notification: &SessionEventNotification, reason: &'static str) {
 pub(crate) struct SessionEventSink(Arc<Mutex<RouterState>>);
 
 impl SessionEventSink {
+    #[cfg(copilot_cli_host)]
+    pub(crate) fn note_attachment_shutdown(&self, params: &Value) {
+        let Some(event) = params.get("event") else {
+            return;
+        };
+        if event.get("type").and_then(Value::as_str) != Some("session.shutdown")
+            || event.get("agentId").is_some_and(|id| !id.is_null())
+        {
+            return;
+        }
+        let Some(session_id) = params.get("sessionId").and_then(Value::as_str) else {
+            return;
+        };
+        // A later reply can reach the caller before the event dispatcher runs.
+        if let Some(observers) = self.0.lock().observers.get(session_id) {
+            for observer in observers.values() {
+                if let RawObserverSender::LocalAttachment { closed, .. } = &observer.sender {
+                    closed.cancel();
+                }
+            }
+        }
+    }
+
     /// Drop every route once the connection has closed and the dispatcher
     /// has delivered everything read before it, which ends each session's
     /// event loop.
@@ -706,14 +764,7 @@ impl SessionEventSink {
                         if !observer.ready {
                             return true;
                         }
-                        match observer.sender.try_send(event.clone()) {
-                            Ok(()) => true,
-                            Err(mpsc::error::TrySendError::Full(_)) => {
-                                warn!("session observer overflowed; ending its stream");
-                                false
-                            }
-                            Err(mpsc::error::TrySendError::Closed(_)) => false,
-                        }
+                        observer.sender.send(event)
                     });
                 }
                 if event.get("type").and_then(Value::as_str) == Some("session.shutdown")
@@ -846,6 +897,32 @@ impl SessionRouter {
         capacity: usize,
     ) -> (RegistrationToken, mpsc::Receiver<Value>) {
         let (sender, receiver) = mpsc::channel(capacity);
+        let token = self.register_raw_observer(session_id, RawObserverSender::Bounded(sender));
+        (token, receiver)
+    }
+
+    #[cfg(copilot_cli_host)]
+    pub(crate) fn observe_local_attachment(
+        &self,
+        session_id: &SessionId,
+        closed: tokio_util::sync::CancellationToken,
+        on_event: impl Fn(&Value) + Send + Sync + 'static,
+    ) -> RegistrationToken {
+        self.register_raw_observer(
+            session_id,
+            RawObserverSender::LocalAttachment {
+                on_event: Box::new(on_event),
+                closed,
+            },
+        )
+    }
+
+    #[cfg(any(copilot_cli_host, test))]
+    fn register_raw_observer(
+        &self,
+        session_id: &SessionId,
+        sender: RawObserverSender,
+    ) -> RegistrationToken {
         let dispatcher = self.dispatcher();
         let mut state = self.state.lock();
         let token = RegistrationToken(self.next_token.fetch_add(1, Ordering::Relaxed));
@@ -869,7 +946,7 @@ impl SessionRouter {
                 state.claim(session_id, token);
             }
         }
-        (token, receiver)
+        token
     }
 
     #[cfg(copilot_cli_host)]

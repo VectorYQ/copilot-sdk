@@ -39,6 +39,7 @@ import type {
     SessionManagementPolicy,
 } from "./generated/rpc.js";
 import { type Canvas, type CanvasCallbackSession, CanvasError } from "./canvas.js";
+import type { JoinedSession } from "./extension.js";
 import type { OpenCanvasInstance } from "./generated/rpc.js";
 import { getTraceContext } from "./telemetry.js";
 import { rawHistoryResponse } from "./taskAnalyticsJson.js";
@@ -109,6 +110,8 @@ import type {
     InternalExecArgvRequest,
     InternalExecArgvResult,
     InternalShellContext,
+    InternalShellRunOptions,
+    InternalShellRunResult,
     HostPolicyPreCheckOptions,
     HostPolicyPreCheckRequest,
     HostPolicyPreCheckResult,
@@ -239,6 +242,37 @@ function protectInternalShell<T extends { readonly shell: InternalShellContext }
         writable: false,
     });
     return context;
+}
+
+function parseShellRunResult(value: unknown): InternalShellRunResult {
+    if (typeof value !== "string") {
+        throw new Error("context.shell.run could not start the command");
+    }
+    const result = JSON.parse(value) as Record<string, unknown>;
+    const text = (key: string) => {
+        const field = result[key];
+        if (typeof field !== "string") {
+            throw new Error(`context.shell.run returned a malformed ${result.outcome} result`);
+        }
+        return field;
+    };
+    switch (result.outcome) {
+        case "completed":
+            if (!Number.isSafeInteger(result.exitCode)) {
+                throw new Error("context.shell.run returned a malformed completed result");
+            }
+            return {
+                outcome: "completed",
+                exitCode: result.exitCode as number,
+                output: text("output"),
+            };
+        case "timedOut":
+            return { outcome: "timedOut", output: text("output") };
+        case "denied":
+        case "failed":
+            return { outcome: result.outcome, reason: text("reason") };
+    }
+    throw new Error("context.shell.run returned an unknown outcome");
 }
 
 function decodeExecArgvStdout(value: unknown): Uint8Array {
@@ -2513,7 +2547,8 @@ export class CopilotSession {
             this.workflows.set(definition.meta.name, definition);
         }
 
-        const self = this;
+        // Only joined extensions register workflows.
+        const self = this as this & JoinedSession;
         this.clientSessionApis.workflow = {
             async execute(params) {
                 const definition = self.workflows.get(params.name);
@@ -2541,6 +2576,52 @@ export class CopilotSession {
                         lines,
                     });
                 });
+                // Shared by agent() and shell.run(): both run one workflow child
+                // and translate its cancellation the same way.
+                const invokeWorkflowAgent = async (
+                    prompt: string,
+                    opts: object,
+                    signal: AbortSignal | undefined,
+                    extra: { includeUsage?: true; cancellable?: true } = {}
+                ): Promise<PrivateWorkflowAgentResult> => {
+                    await progress.flush();
+                    throwIfWorkflowAborted(controller.signal);
+                    if (signal?.aborted) {
+                        throw new WorkflowAgentAbortError(signal.reason);
+                    }
+                    try {
+                        const response = await sendCancellableRequest<PrivateWorkflowAgentResult>(
+                            self.connection,
+                            "session.workflow.agent",
+                            {
+                                sessionId: self.sessionId,
+                                workflowRunId: params.runId,
+                                executionToken: params.executionToken,
+                                prompt,
+                                opts,
+                                ...extra,
+                            },
+                            signal
+                        );
+                        throwIfWorkflowAborted(controller.signal);
+                        return response;
+                    } catch (error) {
+                        if (
+                            error instanceof ResponseError &&
+                            error.data?.code === "workflow_run_stopped"
+                        ) {
+                            throwIfWorkflowAborted(controller.signal);
+                        }
+                        if (
+                            !controller.signal.aborted &&
+                            error instanceof ResponseError &&
+                            error.data?.code === "workflow_agent_cancelled"
+                        ) {
+                            throw new WorkflowAgentAbortError(signal?.reason);
+                        }
+                        throw error;
+                    }
+                };
                 try {
                     const context: WorkflowContext = protectInternalShell({
                         runId: params.runId,
@@ -2548,7 +2629,33 @@ export class CopilotSession {
                         args: params.args,
                         session: self,
                         signal: controller.signal,
-                        shell: self.contextShell,
+                        shell: Object.freeze({
+                            execArgv: self.contextShell.execArgv,
+                            run: async (
+                                command: string,
+                                options: InternalShellRunOptions
+                            ): Promise<InternalShellRunResult> => {
+                                const opts = {
+                                    label: options.label,
+                                    workingDirectory: options.workingDirectory,
+                                    sandbox: options.sandbox,
+                                    command: {
+                                        text: command,
+                                        timeoutSeconds: options.timeoutSeconds,
+                                        description: options.description,
+                                    },
+                                };
+                                // Opted in even without a signal, so a host cancelling the
+                                // command's child rejects with AbortError instead of failing.
+                                const response = await invokeWorkflowAgent(
+                                    options.description ?? command,
+                                    opts,
+                                    options.signal,
+                                    { cancellable: true }
+                                );
+                                return parseShellRunResult(response.result);
+                            },
+                        }),
                         phase: (title: string) => {
                             throwIfWorkflowAborted(controller.signal);
                             progress.enqueue("phase", title);
@@ -2559,11 +2666,6 @@ export class CopilotSession {
                         },
                         agent: async (prompt, options = {}) => {
                             const includeUsage = options.includeUsage === true;
-                            await progress.flush();
-                            throwIfWorkflowAborted(controller.signal);
-                            if (options.signal?.aborted) {
-                                throw new WorkflowAgentAbortError(options.signal.reason);
-                            }
                             const opts: PrivateWorkflowAgentTransportOptions = {};
                             for (const key of WORKFLOW_AGENT_OPTION_KEYS) {
                                 if (key === "agent") {
@@ -2581,45 +2683,19 @@ export class CopilotSession {
                             }
                             copyDefinedWorkflowAgentOption(options, opts, "workingDirectory");
                             copyDefinedWorkflowAgentOption(options, opts, "sandbox");
-                            try {
-                                const response =
-                                    await sendCancellableRequest<PrivateWorkflowAgentResult>(
-                                        self.connection,
-                                        "session.workflow.agent",
-                                        {
-                                            sessionId: self.sessionId,
-                                            workflowRunId: params.runId,
-                                            executionToken: params.executionToken,
-                                            prompt,
-                                            opts,
-                                            ...(includeUsage && { includeUsage: true }),
-                                        },
-                                        options.signal
-                                    );
-                                throwIfWorkflowAborted(controller.signal);
-                                return includeUsage
-                                    ? {
-                                          result: response.result ?? null,
-                                          model: response.model ?? null,
-                                          usage: response.usage ?? null,
-                                      }
-                                    : (response.result ?? null);
-                            } catch (error) {
-                                if (
-                                    error instanceof ResponseError &&
-                                    error.data?.code === "workflow_run_stopped"
-                                ) {
-                                    throwIfWorkflowAborted(controller.signal);
-                                }
-                                if (
-                                    !controller.signal.aborted &&
-                                    error instanceof ResponseError &&
-                                    error.data?.code === "workflow_agent_cancelled"
-                                ) {
-                                    throw new WorkflowAgentAbortError(options.signal?.reason);
-                                }
-                                throw error;
-                            }
+                            const response = await invokeWorkflowAgent(
+                                prompt,
+                                opts,
+                                options.signal,
+                                includeUsage ? { includeUsage: true } : {}
+                            );
+                            return includeUsage
+                                ? {
+                                      result: response.result ?? null,
+                                      model: response.model ?? null,
+                                      usage: response.usage ?? null,
+                                  }
+                                : (response.result ?? null);
                         },
                         step: async (
                             key: string,

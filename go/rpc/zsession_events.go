@@ -2300,10 +2300,10 @@ type AssistantUsageData struct {
 	OutputTokens *int64 `json:"outputTokens,omitempty"`
 	// Time to first observable model output in milliseconds. Includes text, reasoning, and tool-call output; only available for streaming requests that produce observable output.
 	OutputTtftMs *float64 `json:"outputTtftMs,omitempty"`
-	// Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted outside the adaptive TTL experiment.
+	// Bucket of AI credits the session had billed before this call, for the adaptive Anthropic prompt-cache policy. Omitted when the policy does not choose the call's TTL.
 	// Internal: PromptCacheCreditsBucket is part of the SDK's internal API surface and is not intended for external use.
 	PromptCacheCreditsBucket *string `json:"promptCacheCreditsBucket,omitempty"`
-	// Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted outside the adaptive TTL experiment.
+	// Why the adaptive Anthropic prompt-cache policy chose this call's TTL: warmup, l1_first, l1_lapsed, l1_hot, g_guard, or ineligible. Omitted when the policy does not choose the call's TTL.
 	// Internal: PromptCacheTtlReason is part of the SDK's internal API surface and is not intended for external use.
 	PromptCacheTtlReason *string `json:"promptCacheTtlReason,omitempty"`
 	// Provider identity and product label captured by the actual call's dispatch path.
@@ -4250,6 +4250,8 @@ func (*SessionCanvasUnavailableData) Type() SessionEventType {
 
 // Turn abort information including the reason for termination
 type AbortData struct {
+	// The originating message ID when the runtime can identify the submission being cancelled. Session-wide aborts and older runtimes may omit it.
+	OriginatingMessageID *string `json:"originatingMessageId,omitempty"`
 	// Finite reason code describing why the current turn was aborted
 	Reason AbortReason `json:"reason"`
 }

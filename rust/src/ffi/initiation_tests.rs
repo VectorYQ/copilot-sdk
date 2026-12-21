@@ -69,7 +69,7 @@ async fn abandoned_native_preparation_releases_the_original_hosts_reservation() 
         )
         .unwrap();
         let (mut reader, shared) = host.start().await.unwrap();
-        shared.admit_cli_host().unwrap();
+        shared.admit_cli_host(false).unwrap();
         let requests = Arc::new(Mutex::new(HashMap::<Value, Value>::new()));
         let recorded = requests.clone();
         let sender = shared.clone();

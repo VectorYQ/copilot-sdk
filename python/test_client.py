@@ -37,6 +37,7 @@ from copilot import (
     PermissionMode,
     RuntimeConnection,
     SpawnedStdioRuntimeConnection,
+    TrustedRoot,
     define_tool,
 )
 from copilot._generated.rpc import FusionTier as FusionTierEnum
@@ -83,6 +84,10 @@ from copilot.session_fs_provider import SessionFsProvider, create_session_fs_ada
 from copilot.tools import Tool, ToolBinaryResult, ToolResult, ToolTargetBinding
 from e2e.testharness import CLI_PATH
 from e2e.testharness.provider_options import byok_inference
+
+
+def test_trusted_root_is_exported_from_the_package_root():
+    assert TrustedRoot.__required_keys__ == frozenset({"path", "scope"})
 
 
 @pytest.fixture

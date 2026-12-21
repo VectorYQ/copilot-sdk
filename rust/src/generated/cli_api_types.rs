@@ -56,8 +56,12 @@ pub mod rpc_methods {
     pub const MODELS_RESOLVESELECTION: &str = "models.resolveSelection";
     /// `models.resolveHeadlessConfiguration`
     pub const MODELS_RESOLVEHEADLESSCONFIGURATION: &str = "models.resolveHeadlessConfiguration";
+    /// `models.resolveDefault`
+    pub const MODELS_RESOLVEDEFAULT: &str = "models.resolveDefault";
     /// `models.hostAutoAvailability`
     pub const MODELS_HOSTAUTOAVAILABILITY: &str = "models.hostAutoAvailability";
+    /// `remote.getRegisteredFrontendUrl`
+    pub const REMOTE_GETREGISTEREDFRONTENDURL: &str = "remote.getRegisteredFrontendUrl";
     /// `providersSource.addModel`
     pub const PROVIDERSSOURCE_ADDMODEL: &str = "providersSource.addModel";
     /// `catalog.releaseHandles`
@@ -1665,6 +1669,48 @@ pub struct ModelDefaultResolutionPolicy {
 }
 crate::record_serde::wire_record!(ModelDefaultResolutionPolicy { state: "state" if is_none });
 
+/// Catalog facts used by default resolution, with the original catalog field names.
+/// Other catalog fields do not affect resolution and are ignored on input.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelDefaultResolutionCatalogEntry {
+    /// Billing facts used to select an eligible default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub billing: Option<ModelDefaultResolutionBilling>,
+    /// Presence allows warn-only issues on a custom model.
+    #[serde(rename = "custom_model", skip_serializing_if = "Option::is_none")]
+    pub custom_model: Option<ModelDefaultResolutionCustomModel>,
+    /// Model identifier.
+    pub id: String,
+    /// Issues used for availability, family aliases, and limitation warnings.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub issues: Option<Vec<ModelDefaultResolutionIssue>>,
+    /// False excludes a provider model from default fallback.
+    #[serde(
+        rename = "model_picker_enabled",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub model_picker_enabled: Option<bool>,
+    /// Provider identity used to validate saved provider/model pairs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_provider_id: Option<String>,
+    /// Display name used in limitation warnings.
+    pub name: String,
+    /// Catalog policy state.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub policy: Option<ModelDefaultResolutionPolicy>,
+    /// Preview models cannot satisfy a saved family alias.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview: Option<bool>,
+}
+
 /// Selects the controller's local session projection for an Auto picker read.
 ///
 /// <div class="warning">
@@ -1681,6 +1727,76 @@ pub struct ModelHostAutoAvailabilityRequest {
 crate::record_serde::wire_record!(ModelHostAutoAvailabilityRequest {
     session_id: "sessionId"
 });
+
+/// Filesystem and environment context used to resolve model-picker settings.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct ModelPickerSettingsContext {
+    /// Optional Copilot configuration directory containing persisted settings.
+    pub config_dir: Option<String>,
+    /// Environment variables consulted while resolving model-picker settings.
+    pub environment: serde_json::Value,
+    /// User home directory used when resolving persisted settings.
+    pub home_directory: String,
+}
+crate::record_serde::wire_record!(ModelPickerSettingsContext { config_dir: "configDir" if is_none, environment: "environment", home_directory: "homeDirectory" });
+
+/// Host inputs for resolving the default model without retaining an agent's selection.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct ModelResolveDefaultRequest {
+    /// Original local attachment, supplied only by the trusted CLI bridge.
+    pub attach_id: Option<i64>,
+    /// Whether the session currently permits Auto as a fallback.
+    pub auto_available: bool,
+    /// Explicit command-line selection, when present.
+    pub cli_model: Option<String>,
+    /// The host's current GPT-default experiment evaluation.
+    pub gpt_default_enabled: bool,
+    /// Staff status captured by the host. Missing status means false.
+    pub is_staff: Option<bool>,
+    /// The caller's exact catalog snapshot, in its original order.
+    /// An unavailable catalog must be an empty array, not a cached session catalog.
+    pub models: Vec<ModelDefaultResolutionCatalogEntry>,
+    /// Settings paths and host environment, read afresh for this request.
+    pub settings_context: ModelPickerSettingsContext,
+}
+crate::record_serde::wire_record!(ModelResolveDefaultRequest { attach_id: "attachId" if is_none, auto_available: "autoAvailable", cli_model: "cliModel" if is_none, gpt_default_enabled: "gptDefaultEnabled", is_staff: "isStaff" if is_none, models: "models", settings_context: "settingsContext" });
+
+/// Default selection facts. Resolution does not change the session or persisted settings.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct ModelResolveDefaultResult {
+    /// Resolved model, omitted when no supported default exists.
+    pub model_id: Option<String>,
+    /// Provider identity attached to the resolved saved selection.
+    pub provider_id: Option<String>,
+    /// Reasoning effort to restore. Null explicitly clears an agent override.
+    pub reasoning_effort: Option<String>,
+    /// Resolver source annotation, distinct from a later model-switch source.
+    pub source: String,
+    /// Nonfatal selection warning. The runtime also logs resolver diagnostics.
+    pub warning: Option<String>,
+}
+crate::record_serde::wire_record!(ModelResolveDefaultResult { model_id: "modelId" if is_none, provider_id: "providerId" if is_none, reasoning_effort: "reasoningEffort", source: "source", warning: "warning" if is_none });
 
 /// Catalog facts used to resolve the selected model.
 ///
@@ -2090,6 +2206,40 @@ pub struct ProviderContextResolveResult {
     pub warnings: Vec<String>,
 }
 crate::record_serde::wire_record!(ProviderContextResolveResult { configured: "configured", context_id: "contextId" if is_none, errors: "errors", ghes_credentials_ignored_offline_off: "ghesCredentialsIgnoredOfflineOff", is_ghes: "isGhes", model_id: "modelId" if is_none, warnings: "warnings" });
+
+/// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct RemoteGetFrontendUrlResult {
+    /// Registered task URL, including its configured frontend origin, or null without an attachment.
+    pub frontend_url: Option<String>,
+}
+crate::record_serde::wire_record!(RemoteGetFrontendUrlResult {
+    frontend_url: "frontendUrl"
+});
+
+/// Reads the task link this host registered for a session it does not own.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct RemoteGetRegisteredFrontendUrlRequest {
+    /// Public identity of the session that the task link was registered for.
+    pub public_session_id: String,
+}
+crate::record_serde::wire_record!(RemoteGetRegisteredFrontendUrlRequest {
+    public_session_id: "publicSessionId"
+});
 
 /// Forwards the runtime's own `tracing` records to the calling host.
 ///
@@ -2504,6 +2654,46 @@ pub struct ModelsResolveSelectionResult {
     pub source: String,
 }
 crate::record_serde::wire_record!(ModelsResolveSelectionResult { model_id: "modelId" if is_none, provider_id: "providerId" if is_none, source: "source" });
+
+/// Default selection facts. Resolution does not change the session or persisted settings.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct ModelsResolveDefaultResult {
+    /// Resolved model, omitted when no supported default exists.
+    pub model_id: Option<String>,
+    /// Provider identity attached to the resolved saved selection.
+    pub provider_id: Option<String>,
+    /// Reasoning effort to restore. Null explicitly clears an agent override.
+    pub reasoning_effort: Option<String>,
+    /// Resolver source annotation, distinct from a later model-switch source.
+    pub source: String,
+    /// Nonfatal selection warning. The runtime also logs resolver diagnostics.
+    pub warning: Option<String>,
+}
+crate::record_serde::wire_record!(ModelsResolveDefaultResult { model_id: "modelId" if is_none, provider_id: "providerId" if is_none, reasoning_effort: "reasoningEffort", source: "source", warning: "warning" if is_none });
+
+/// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
+///
+/// <div class="warning">
+///
+/// **Experimental.** This type is part of an experimental wire-protocol surface
+/// and may change or be removed in future SDK or CLI releases.
+///
+/// </div>
+#[derive(Debug, Clone, Default)]
+pub struct RemoteGetRegisteredFrontendUrlResult {
+    /// Registered task URL, including its configured frontend origin, or null without an attachment.
+    pub frontend_url: Option<String>,
+}
+crate::record_serde::wire_record!(RemoteGetRegisteredFrontendUrlResult {
+    frontend_url: "frontendUrl"
+});
 
 /// Result of adding a model to the saved provider configuration.
 ///

@@ -21,11 +21,14 @@ cargo_toml_env_vars(
 )
 
 rust_library(
-    name = "openssl_sys",
+    name = "openssl",
     srcs = glob(
         include = ["**/*.rs"],
         allow_empty = True,
     ),
+    aliases = {
+        "@sdk_vendor__openssl-sys-0.9.119//:openssl_sys": "ffi",
+    },
     compile_data = glob(
         include = ["**"],
         allow_empty = True,
@@ -38,8 +41,14 @@ rust_library(
             "WORKSPACE.bazel",
         ],
     ),
+    crate_features = [
+        "default",
+    ],
     crate_root = "src/lib.rs",
     edition = "2021",
+    proc_macro_deps = [
+        "@sdk_vendor__openssl-macros-0.1.2//:openssl_macros",
+    ],
     rustc_env_files = [
         ":cargo_toml_env_vars",
     ],
@@ -48,7 +57,7 @@ rust_library(
     ],
     tags = [
         "cargo-bazel",
-        "crate-name=openssl-sys",
+        "crate-name=openssl",
         "manual",
         "noclippy",
         "norustfmt",
@@ -62,19 +71,15 @@ rust_library(
         "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
-    version = "0.9.118",
+    version = "0.10.83",
     deps = [
-        ":build_script_main",
+        ":build_script_build",
+        "@sdk_vendor__bitflags-2.13.2//:bitflags",
+        "@sdk_vendor__cfg-if-1.0.5//:cfg_if",
+        "@sdk_vendor__foreign-types-0.3.2//:foreign_types",
         "@sdk_vendor__libc-0.2.191//:libc",
-    ] + select({
-        "@rules_rust//rust/platform:aarch64-unknown-linux-gnu": [
-            "@copilot_agent_runtime//bazel:system_openssl_link",  # aarch64-unknown-linux-gnu
-        ],
-        "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": [
-            "@copilot_agent_runtime//bazel:system_openssl_link",  # x86_64-unknown-linux-gnu
-        ],
-        "//conditions:default": [],
-    }),
+        "@sdk_vendor__openssl-sys-0.9.119//:openssl_sys",
+    ],
 )
 
 cargo_build_script(
@@ -83,22 +88,6 @@ cargo_build_script(
         include = ["**/*.rs"],
         allow_empty = True,
     ),
-    build_script_env = select({
-        "@rules_rust//rust/platform:aarch64-unknown-linux-gnu": {
-            "OPENSSL_DIR": "$(execpath @copilot_agent_runtime//bazel:system_openssl)",  # aarch64-unknown-linux-gnu
-            "OPENSSL_NO_VENDOR": "1",
-            "OPENSSL_STATIC": "0",
-        },
-        "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": {
-            "OPENSSL_DIR": "$(execpath @copilot_agent_runtime//bazel:system_openssl)",  # x86_64-unknown-linux-gnu
-            "OPENSSL_NO_VENDOR": "1",
-            "OPENSSL_STATIC": "0",
-        },
-        "//conditions:default": {
-            "OPENSSL_NO_VENDOR": "1",
-            "OPENSSL_STATIC": "0",
-        },
-    }),
     build_script_env_files = [
         ":cargo_toml_env_vars",
     ],
@@ -115,8 +104,11 @@ cargo_build_script(
             "WORKSPACE.bazel",
         ],
     ),
-    crate_name = "build_script_main",
-    crate_root = "build/main.rs",
+    crate_features = [
+        "default",
+    ],
+    crate_name = "build_script_build",
+    crate_root = "build.rs",
     data = glob(
         include = ["**"],
         allow_empty = True,
@@ -128,19 +120,13 @@ cargo_build_script(
             "WORKSPACE",
             "WORKSPACE.bazel",
         ],
-    ) + select({
-        "@rules_rust//rust/platform:aarch64-unknown-linux-gnu": [
-            "@copilot_agent_runtime//bazel:system_openssl",  # aarch64-unknown-linux-gnu
-        ],
-        "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": [
-            "@copilot_agent_runtime//bazel:system_openssl",  # x86_64-unknown-linux-gnu
-        ],
-        "//conditions:default": [],
-    }),
+    ),
     edition = "2021",
     emit_warnings = False,
-    links = "openssl",
-    pkg_name = "openssl-sys",
+    link_deps = [
+        "@sdk_vendor__openssl-sys-0.9.119//:openssl_sys",
+    ],
+    pkg_name = "openssl",
     rustc_env_files = [
         ":cargo_toml_env_vars",
     ],
@@ -149,22 +135,17 @@ cargo_build_script(
     ],
     tags = [
         "cargo-bazel",
-        "crate-name=openssl-sys",
+        "crate-name=openssl",
         "manual",
         "noclippy",
         "norustfmt",
     ],
-    version = "0.9.118",
+    version = "0.10.83",
     visibility = ["//visibility:private"],
-    deps = [
-        "@sdk_vendor__cc-1.14.0//:cc",
-        "@sdk_vendor__pkg-config-0.3.34//:pkg_config",
-        "@sdk_vendor__vcpkg-0.2.15//:vcpkg",
-    ],
 )
 
 alias(
-    name = "build_script_main",
+    name = "build_script_build",
     actual = ":_bs",
     tags = ["manual"],
 )

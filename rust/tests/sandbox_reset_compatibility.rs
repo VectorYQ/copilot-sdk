@@ -15,41 +15,35 @@ use copilot_sdk::{Error, SandboxChoiceEvent, SessionEvent, session::Session};
 use serde_json::json;
 
 #[test]
-fn legacy_reset_literal_still_sends_an_unconditional_request() -> Result<(), serde_json::Error> {
+fn legacy_reset_literals_still_send_an_unconditional_request() -> Result<(), serde_json::Error> {
+    let expected = json!({"config": {"enabled": false}, "configSource": "user_disabled"});
     let params = SessionSandboxResetSessionChoicesParams {
         config: json!({"enabled": false}),
         config_source: SandboxConfigSource::UserDisabled,
     };
+    assert_eq!(serde_json::to_value(params)?, expected);
+    let SandboxResetSessionChoicesRequest {
+        config,
+        config_source,
+    } = SandboxResetSessionChoicesRequest {
+        config: json!({"enabled": false}),
+        config_source: SandboxConfigSource::UserDisabled,
+    };
     assert_eq!(
-        serde_json::to_value(params)?,
-        json!({"config": {"enabled": false}, "configSource": "user_disabled"}),
+        serde_json::to_value(SandboxResetSessionChoicesRequest {
+            config,
+            config_source,
+        })?,
+        expected,
     );
     Ok(())
 }
 
 #[test]
-fn sandbox_choice_projection_also_accepts_other_typed_events() -> Result<(), serde_json::Error> {
-    let wire = json!({
-        "id": "idle-event",
-        "timestamp": "2026-01-01T00:00:00Z",
-        "parentId": "previous-event",
-        "type": "session.idle",
-        "data": {"aborted": false},
-    });
-    let event: SandboxChoiceEvent = serde_json::from_value(wire.clone())?;
-    assert_eq!(event.choice_revision(), None);
-    assert_eq!(event.program_tool_call_id(), None);
-    assert!(matches!(
-        &event.event().payload,
-        SessionEventData::SessionIdle(state) if state.aborted == Some(false)
-    ));
-    assert_eq!(serde_json::to_value(event)?, wire);
-    Ok(())
-}
-
-#[test]
-fn sandbox_choice_projection_preserves_program_owned_events() -> Result<(), serde_json::Error> {
+fn sandbox_choice_projection_accepts_other_and_program_owned_events()
+-> Result<(), serde_json::Error> {
     for (event_type, mut data) in [
+        ("session.idle", json!({"aborted": false})),
         (
             "tool.execution_start",
             json!({"toolCallId": "child-1", "toolName": "view"}),
@@ -66,11 +60,14 @@ fn sandbox_choice_projection_preserves_program_owned_events() -> Result<(), serd
             }),
         ),
     ] {
-        data["programToolCallId"] = json!("program-root");
+        let program_owned = event_type != "session.idle";
+        if program_owned {
+            data["programToolCallId"] = json!("program-root");
+        }
         let wire = json!({
-            "id": "program-owned-event",
+            "id": "event",
             "timestamp": "2026-01-01T00:00:00Z",
-            "parentId": null,
+            "parentId": "previous-event",
             "type": event_type,
             "data": data,
         });
@@ -78,35 +75,13 @@ fn sandbox_choice_projection_preserves_program_owned_events() -> Result<(), serd
         assert_eq!(event.choice_revision(), None);
         assert_eq!(
             event.program_tool_call_id(),
-            Some("program-root"),
+            program_owned.then_some("program-root"),
             "{event_type}"
         );
         assert_eq!(serde_json::to_value(event)?, wire, "{event_type}");
     }
     Ok(())
 }
-
-#[test]
-fn legacy_raw_reset_literal_still_sends_an_unconditional_request() -> Result<(), serde_json::Error>
-{
-    let request = SandboxResetSessionChoicesRequest {
-        config: json!({"enabled": false}),
-        config_source: SandboxConfigSource::UserDisabled,
-    };
-    let SandboxResetSessionChoicesRequest {
-        config,
-        config_source,
-    } = request;
-    assert_eq!(
-        serde_json::to_value(SandboxResetSessionChoicesRequest {
-            config,
-            config_source,
-        })?,
-        json!({"config": {"enabled": false}, "configSource": "user_disabled"}),
-    );
-    Ok(())
-}
-
 #[test]
 fn conditional_reset_options_send_the_choice_on_the_same_request() -> Result<(), serde_json::Error>
 {

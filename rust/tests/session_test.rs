@@ -436,6 +436,19 @@ impl FakeServer {
         write_framed(&mut self.write, &serde_json::to_vec(&response).unwrap()).await;
     }
 
+    async fn acknowledge_user_message(&mut self, request: &Value) {
+        self.respond(request, serde_json::json!({"messageId":"user-1"}))
+            .await;
+    }
+
+    async fn send_lifecycle_fence(&mut self) {
+        self.send_notification(
+            "session.lifecycle",
+            serde_json::json!({ "type": "session.updated", "sessionId": "fence" }),
+        )
+        .await;
+    }
+
     async fn respond_error(&mut self, request: &Value, code: i64, message: &str) {
         self.respond_error_with_data(request, code, message, None)
             .await;
@@ -742,13 +755,18 @@ async fn extension_inventory_preserves_typed_paths() {
     let rpc = session.rpc();
     let extensions = rpc.extensions();
     let respond = async {
-        for method in ["session.extensions.list", "session.extensions.reconcile"] {
+        for method in [
+            "session.extensions.list",
+            "session.extensions.reconcile",
+            "session.extensions.setDisabled",
+        ] {
             let request = server.read_request().await;
             assert_eq!(request["method"], method);
-            assert_eq!(
-                request["params"],
-                serde_json::json!({"sessionId": session.id()})
-            );
+            let mut params = serde_json::json!({"sessionId": session.id()});
+            if method == "session.extensions.setDisabled" {
+                params["ids"] = serde_json::json!(["user:other"]);
+            }
+            assert_eq!(request["params"], params);
             server
                 .respond(
                     &request,
@@ -775,6 +793,12 @@ async fn extension_inventory_preserves_typed_paths() {
                 [
                     extensions.list_details().await.unwrap(),
                     extensions.reconcile_details().await.unwrap(),
+                    extensions
+                        .set_disabled(copilot_sdk::rpc::ExtensionsSetDisabledRequest {
+                            ids: vec!["user:other".to_owned()],
+                        })
+                        .await
+                        .unwrap(),
                 ]
             },
             respond
@@ -4870,9 +4894,7 @@ async fn send_and_wait_rejects_aborted_idle_and_autopilot_terminals() {
                 .await
         });
         let request = timeout(TIMEOUT, server.read_request()).await.unwrap();
-        server
-            .respond(&request, serde_json::json!({"messageId":"user-1"}))
-            .await;
+        server.acknowledge_user_message(&request).await;
         server
             .send_event(
                 "user.message",
@@ -4946,9 +4968,7 @@ async fn autopilot_terminal_preserves_pre_ack_outcome_through_retirement() {
             timeout(TIMEOUT, observed.recv()).await.unwrap().unwrap();
         }
         session.stop_event_loop().await;
-        server
-            .respond(&request, serde_json::json!({"messageId":"user-1"}))
-            .await;
+        server.acknowledge_user_message(&request).await;
         let result = timeout(TIMEOUT, waiting).await.unwrap().unwrap();
         if terminal == "session.error" {
             assert!(result.unwrap_err().to_string().contains("original failure"));
@@ -4973,9 +4993,7 @@ async fn autopilot_terminal_correlates_without_idle_before_or_after_ack() {
             });
             let request = timeout(TIMEOUT, server.read_request()).await.unwrap();
             if !before_ack {
-                server
-                    .respond(&request, serde_json::json!({"messageId":"user-1"}))
-                    .await;
+                server.acknowledge_user_message(&request).await;
             }
             server
                 .send_event(
@@ -5043,9 +5061,7 @@ async fn autopilot_terminal_correlates_without_idle_before_or_after_ack() {
                 timeout(TIMEOUT, observed.recv()).await.unwrap().unwrap();
             }
             if before_ack {
-                server
-                    .respond(&request, serde_json::json!({"messageId":"user-1"}))
-                    .await;
+                server.acknowledge_user_message(&request).await;
             }
             let result = timeout(TIMEOUT, waiting)
                 .await
@@ -5487,9 +5503,7 @@ async fn autopilot_terminal_error_does_not_require_session_error() {
             session.send_and_wait(options).await
         });
         let request = timeout(TIMEOUT, server.read_request()).await.unwrap();
-        server
-            .respond(&request, serde_json::json!({"messageId":"user-1"}))
-            .await;
+        server.acknowledge_user_message(&request).await;
         server
             .send_event(
                 "session.autopilot_stopped",
@@ -5545,9 +5559,7 @@ async fn structured_output_infers_schema_and_buffers_pre_ack_corrections() {
     server
         .send_event("session.idle", serde_json::json!({}))
         .await;
-    server
-        .respond(&request, serde_json::json!({"messageId":"user-1"}))
-        .await;
+    server.acknowledge_user_message(&request).await;
     assert_eq!(
         timeout(TIMEOUT, waiting).await.unwrap().unwrap().unwrap(),
         StructuredInventory {
@@ -5575,9 +5587,7 @@ async fn structured_output_preserves_wide_integers() {
         });
         let request = server.read_request().await;
         let content = format!(r#"{{"signed":{signed},"unsigned":{}}}"#, u128::MAX);
-        server
-            .respond(&request, serde_json::json!({"messageId":"user-1"}))
-            .await;
+        server.acknowledge_user_message(&request).await;
         server
             .send_event(
                 "assistant.message",
@@ -5609,9 +5619,7 @@ async fn structured_output_rejects_null_even_for_optional_results() {
             .await
     });
     let request = server.read_request().await;
-    server
-        .respond(&request, serde_json::json!({"messageId":"user-1"}))
-        .await;
+    server.acknowledge_user_message(&request).await;
     server
         .send_event(
             "assistant.message",
@@ -5647,9 +5655,7 @@ async fn structured_output_rejects_invalid_results() {
                 .await
         });
         let request = server.read_request().await;
-        server
-            .respond(&request, serde_json::json!({"messageId":"user-1"}))
-            .await;
+        server.acknowledge_user_message(&request).await;
         server
             .send_event(
                 "assistant.message",
@@ -5746,9 +5752,7 @@ async fn structured_output_rejects_aborted_missing_and_tool_only_responses() {
                 .await
         });
         let request = server.read_request().await;
-        server
-            .respond(&request, serde_json::json!({"messageId":"user-1"}))
-            .await;
+        server.acknowledge_user_message(&request).await;
         server
             .send_event(
                 "user.message",
@@ -5819,9 +5823,7 @@ async fn structured_output_timeout_and_cancellation_do_not_block_later_sends() {
             }
         });
         let request = server.read_request().await;
-        server
-            .respond(&request, serde_json::json!({"messageId":"user-1"}))
-            .await;
+        server.acknowledge_user_message(&request).await;
         if cancel {
             waiting.abort();
             assert!(waiting.await.unwrap_err().is_cancelled());
@@ -8439,12 +8441,7 @@ async fn rejoined_request_reaches_its_handler(before_disconnect_returns: bool) {
     }
     // The client delivers notifications in order, so once this arrives the
     // request above has been routed.
-    server
-        .send_notification(
-            "session.lifecycle",
-            serde_json::json!({ "type": "session.updated", "sessionId": "fence" }),
-        )
-        .await;
+    server.send_lifecycle_fence().await;
     timeout(TIMEOUT, lifecycle.recv()).await.unwrap().unwrap();
 
     let (handled_tx, mut handled) = tokio::sync::mpsc::unbounded_channel();
@@ -8507,12 +8504,7 @@ async fn deleting_a_disconnected_session_discards_its_held_requests() {
             )
             .await;
         let mut lifecycle = client.subscribe_lifecycle();
-        server
-            .send_notification(
-                "session.lifecycle",
-                serde_json::json!({ "type": "session.updated", "sessionId": "fence" }),
-            )
-            .await;
+        server.send_lifecycle_fence().await;
         timeout(TIMEOUT, lifecycle.recv()).await.unwrap().unwrap();
 
         let mut delete = tokio::spawn({
@@ -8547,12 +8539,7 @@ async fn deleting_a_disconnected_session_discards_its_held_requests() {
             if !abandon_wait {
                 timeout(TIMEOUT, &mut delete).await.unwrap().unwrap();
             }
-            server
-                .send_notification(
-                    "session.lifecycle",
-                    serde_json::json!({ "type": "session.updated", "sessionId": "fence" }),
-                )
-                .await;
+            server.send_lifecycle_fence().await;
         }
         let boundary = timeout(TIMEOUT, lifecycle.recv()).await.unwrap().unwrap();
         if lifecycle_first {
@@ -8626,12 +8613,7 @@ async fn deleting_a_disconnected_session_discards_its_held_requests() {
                     }),
                 )
                 .await;
-            server
-                .send_notification(
-                    "session.lifecycle",
-                    serde_json::json!({ "type": "session.updated", "sessionId": "fence" }),
-                )
-                .await;
+            server.send_lifecycle_fence().await;
             timeout(TIMEOUT, lifecycle.recv()).await.unwrap().unwrap();
             // The old reply must not retire the replacement's rejoined requests.
             server
@@ -8640,12 +8622,7 @@ async fn deleting_a_disconnected_session_discards_its_held_requests() {
             if !abandon_wait {
                 timeout(TIMEOUT, &mut delete).await.unwrap().unwrap();
             }
-            server
-                .send_notification(
-                    "session.lifecycle",
-                    serde_json::json!({ "type": "session.updated", "sessionId": "fence" }),
-                )
-                .await;
+            server.send_lifecycle_fence().await;
             timeout(TIMEOUT, lifecycle.recv()).await.unwrap().unwrap();
 
             let resume = tokio::spawn({
@@ -8815,12 +8792,7 @@ async fn request_answered_before_its_session_registers_is_observed_not_handled()
         .await;
     // The client delivers notifications in order, so once this arrives both
     // events above are held for the unregistered session.
-    server
-        .send_notification(
-            "session.lifecycle",
-            serde_json::json!({ "type": "session.updated", "sessionId": "fence" }),
-        )
-        .await;
+    server.send_lifecycle_fence().await;
     let fence = timeout(TIMEOUT, lifecycle.recv()).await.unwrap().unwrap();
     assert_eq!(fence.session_id, SessionId::new("fence"));
 

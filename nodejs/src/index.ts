@@ -582,6 +582,8 @@ export type {
     SessionCapabilities,
     CreateSessionOptions,
     SessionOptionsBase,
+    TrustedRoot,
+    TrustedRootScope,
     WorkingDirectoryTrust,
     SessionEvent,
     SessionEventHandler,

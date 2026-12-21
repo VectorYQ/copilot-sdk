@@ -5074,6 +5074,35 @@ public sealed partial class ClientSessionLifetimeTests
     }
 
     [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task CreateAndResumeSessionAsync_Serialize_AutopilotParking(bool enabled, bool withHandler)
+    {
+        await using var server = await FakeCopilotServer.StartAsync();
+        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        var permissions = new SessionPermissionOptions
+        {
+            OnRequest = withHandler ? PermissionHandler.ApproveAll : null,
+            ParkOnAutopilotBlock = enabled
+        };
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = permissions }.Clone());
+        await using var resumed = await client.ResumeSessionAsync("parking", new ResumeSessionOptions { Permissions = permissions }.Clone());
+
+        foreach (var method in new[] { "session.create", "session.resume" })
+        {
+            var request = Assert.Single(server.Requests, request => request.Method == method);
+            var group = request.Params.GetProperty("permissions");
+            Assert.Equal(enabled, group.TryGetProperty("parkOnAutopilotBlock", out var park));
+            if (enabled)
+            {
+                Assert.True(park.GetBoolean());
+            }
+            Assert.Equal(withHandler, group.TryGetProperty("request", out var flag) && flag.GetBoolean());
+        }
+    }
+
+    [Theory]
     [InlineData("manual")]
     [InlineData("assisted")]
     [InlineData("allow-all")]

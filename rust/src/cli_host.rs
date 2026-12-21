@@ -230,6 +230,70 @@ pub fn connection_closed_token(client: &Client) -> tokio_util::sync::Cancellatio
     client.inner.rpc.connection_closed_token().child_token()
 }
 
+/// Stops this attachment's transport if an admitted request still owns it.
+/// The returned handle does not keep the transport alive after detach.
+#[cfg(copilot_cli_host)]
+pub fn local_attachment_stop_handle(client: &Client) -> impl Fn() + Send + Sync + 'static + use<> {
+    let weak = crate::WeakClientInner::downgrade(&client.inner);
+    move || {
+        if let Some(inner) = weak.upgrade() {
+            Client::from_inner(inner).force_stop();
+        }
+    }
+}
+
+/// Connect to a terminal session owner on the same protocol version.
+///
+/// The returned catalog capability distinguishes older owners that omit it
+/// from owners that explicitly do not support the attached catalog read.
+#[cfg(copilot_cli_host)]
+pub async fn connect_local_attachment(
+    target: crate::TcpRuntimeOptions,
+) -> Result<(Client, Option<bool>), Error> {
+    let mut options = crate::ClientOptions::new(crate::ClientMode::CodingAgent)
+        .with_runtime(crate::RuntimeConnection::Tcp(target))
+        .into_startup()?;
+    options.exact_attachment_protocol = true;
+    let client = Client::start_with_options(options, None, None).await?;
+    let catalog = client
+        .inner
+        .attachment_model_selection_catalog
+        .get()
+        .copied()
+        .flatten();
+    Ok((client, catalog))
+}
+
+#[cfg(copilot_cli_host)]
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalAttachmentForeground {
+    pub session_id: Option<crate::SessionId>,
+    pub workspace_path: Option<String>,
+}
+
+#[cfg(copilot_cli_host)]
+pub async fn local_attachment_foreground(
+    client: &Client,
+) -> Result<LocalAttachmentForeground, Error> {
+    client
+        .call_typed("session.getForeground", Some(serde_json::json!({})))
+        .await
+}
+
+/// Prepare a passive attachment without changing the owner session's options.
+///
+/// The controller may observe prompt events only for a sibling it owns. The
+/// caller makes that decision before preparing the attachment.
+#[cfg(copilot_cli_host)]
+pub fn prepare_local_attachment(
+    client: &Client,
+    session_id: crate::SessionId,
+    observe_prompt_events: bool,
+) -> PreparedSession {
+    client.prepare_local_attachment(session_id, observe_prompt_events)
+}
+
 /// Prepare an engine-owned CLI session with the SDK's callback registration.
 ///
 /// `options` carries shared construction options. `callbacks` supplies

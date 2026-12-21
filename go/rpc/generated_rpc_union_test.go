@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"reflect"
 	"testing"
@@ -388,8 +389,14 @@ func TestCommandsInvokeUnmarshalsSlashCommandInvocationResult(t *testing.T) {
 		if err := json.Unmarshal(params, &request); err != nil {
 			return nil, &jsonrpc2.Error{Code: -32602, Message: err.Error()}
 		}
-		if request.SessionID != "session-1" || request.Name != "help" || request.Input != "details" {
+		if request.SessionID != "session-1" || request.Input != "details" {
 			return nil, &jsonrpc2.Error{Code: -32602, Message: "unexpected invoke request"}
+		}
+		if request.Name == "malformed" {
+			return json.RawMessage(`{"kind":"text","text":false}`), nil
+		}
+		if request.Name != "help" {
+			return nil, &jsonrpc2.Error{Code: -32602, Message: "unexpected command"}
 		}
 		return json.RawMessage(`{"kind":"text","text":"hello","markdown":true}`), nil
 	})
@@ -422,6 +429,47 @@ func TestCommandsInvokeUnmarshalsSlashCommandInvocationResult(t *testing.T) {
 	}
 	if textResult.Markdown == nil || !*textResult.Markdown {
 		t.Fatalf("invoke result markdown = %v, want true", textResult.Markdown)
+	}
+
+	result, err = NewSessionRPC(client, "session-1").Commands.Invoke(t.Context(), &CommandsInvokeRequest{
+		Input: &input,
+		Name:  "malformed",
+	})
+	var decodeError *json.UnmarshalTypeError
+	if result != nil || !errors.As(err, &decodeError) || decodeError.Field != "text" {
+		t.Fatalf("malformed invoke result = %#v, error = %v, want nil and a text field type error", result, err)
+	}
+}
+
+func TestUnionDecodeFailuresReturnNil(t *testing.T) {
+	tests := []struct {
+		name   string
+		decode func() (any, error)
+		field  string
+	}{
+		{
+			name: "boolean discriminator",
+			decode: func() (any, error) {
+				return unmarshalQueuedCommandResult([]byte(`{"handled":true,"stopProcessingQueue":"yes"}`))
+			},
+			field: "stopProcessingQueue",
+		},
+		{
+			name: "required field selection",
+			decode: func() (any, error) {
+				return unmarshalMCPServerConfig([]byte(`{"command":"node","args":false}`))
+			},
+			field: "args",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			result, err := test.decode()
+			var decodeError *json.UnmarshalTypeError
+			if result != nil || !errors.As(err, &decodeError) || decodeError.Field != test.field {
+				t.Fatalf("decoded = %#v, error = %v, want nil and a %s field type error", result, err, test.field)
+			}
+		})
 	}
 }
 

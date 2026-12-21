@@ -17,7 +17,7 @@ async fn _read_signature(
 }
 
 #[test]
-fn flag_read_request_includes_display_options() {
+fn flag_read_wire_carries_display_options_and_state() {
     let params = FeatureFlagServiceReadParams {
         display_only: Some(true),
         service_id: Some("display-service".to_string()),
@@ -27,10 +27,7 @@ fn flag_read_request_includes_display_options() {
         serde_json::to_value(params).unwrap(),
         json!({ "displayOnly": true, "serviceId": "display-service" }),
     );
-}
 
-#[test]
-fn flag_read_result_retains_display_state() {
     let result: SessionFeatureFlagsReadResult = serde_json::from_value(json!({
         "flags": { "enabled": true },
         "overrides": [false, null],

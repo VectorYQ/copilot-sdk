@@ -2374,6 +2374,8 @@ fn client_with_list_models_handler(handler: Arc<dyn ListModelsHandler>) -> Clien
             router: router::SessionRouter::new(),
             github_token_registry: Arc::new(github_token::GitHubTokenRegistry::new()),
             negotiated_protocol_version: OnceLock::new(),
+            #[cfg(all(feature = "local-runtime", copilot_cli_host))]
+            attachment_model_selection_catalog: OnceLock::new(),
             state: parking_lot::Mutex::new(ConnectionState::Connected),
             lifecycle_tx: broadcast::channel(16).0.downgrade(),
             extension_host_state: Arc::default(),

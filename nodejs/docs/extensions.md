@@ -154,7 +154,7 @@ await joinSession({
 });
 ```
 
-Prefer `ctx.session` over capturing a module-level `const session = await joinSession(...)` variable: `ctx.session` is always populated during retained-canvas rehydration and reconnects. In Node.js, `ctx.session` is a `Proxy` over the underlying `CopilotSession` that also serves the deprecated `ctx.session?.workingDirectory` property for backwards compatibility, so `ctx.session` may not be `===` to the reference returned by `joinSession()`; compare `ctx.session.sessionId` for identity and prefer `ctx.workingDirectory` for the session's working directory.
+Prefer `ctx.session` over capturing a module-level `const session = await joinSession(...)` variable: `ctx.session` is always populated during retained-canvas rehydration and reconnects. In Node.js, `ctx.session` is a `Proxy` over the underlying `CopilotSession` that also serves the deprecated `ctx.session?.workingDirectory` property for backwards compatibility, so `ctx.session` may not be `===` to the reference returned by `joinSession()`; compare `ctx.session.sessionId` for identity and prefer `ctx.workingDirectory` for the session's working directory. In an extension, `ctx.session` also has the joined session's `fetch` and, for AutoImprove, `sandbox`, even during rehydration. Both are optional on the type because callbacks on an owner's session don't have them.
 
 ## Selecting sources from an SDK host
 

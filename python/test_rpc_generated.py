@@ -547,6 +547,25 @@ def test_session_open_options_preserve_positional_working_directory():
     assert options.to_dict() == {"workingDirectory": "/workspace"}
 
 
+def test_open_canvas_additions_preserve_positional_arguments():
+    matcher = generated_rpc.GrantMatcher(
+        generated_rpc.GrantMatcherKind.SHELL_PROGRAMS,
+        *([None] * 8),
+        ["git"],
+    )
+    assert matcher.to_dict() == {"kind": "shell_programs", "programs": ["git"]}
+
+    caps = generated_rpc.PermissionsCapabilities(True, False, True, False, True, False)
+    assert caps.to_dict() == {
+        "assistedApproval": True,
+        "bypassPermissions": False,
+        "authorityGrants": True,
+        "boundTargets": False,
+        "delegatedUserMessages": True,
+        "hostPolicyPreCheck": False,
+    }
+
+
 def test_session_handoff_preserves_positional_options():
     metadata = RemoteSessionMetadataValue.from_dict(
         {

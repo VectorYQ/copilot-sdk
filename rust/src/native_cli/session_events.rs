@@ -74,6 +74,47 @@ pub fn subscribe_session_bounded(
     }
 }
 
+/// A callback-only observer for a passive local attachment.
+///
+/// Drop removes only this observer. It does not detach or close the session.
+pub struct LocalAttachmentEvents {
+    client: WeakClientInner,
+    session_id: SessionId,
+    token: RegistrationToken,
+}
+
+/// Observe live envelopes before passive resume, so no envelope falls between
+/// resume and the first event-log read.
+///
+/// The dispatcher callback runs under the router lock and must not call or
+/// own an SDK session. `closed` is cancelled when the root session shuts down.
+pub fn subscribe_local_attachment(
+    client: &Client,
+    session_id: impl Into<SessionId>,
+    closed: tokio_util::sync::CancellationToken,
+    on_event: impl Fn(&serde_json::Value) + Send + Sync + 'static,
+) -> LocalAttachmentEvents {
+    let session_id = session_id.into();
+    client.inner.router.ensure_started(&client.inner);
+    let token = client
+        .inner
+        .router
+        .observe_local_attachment(&session_id, closed, on_event);
+    LocalAttachmentEvents {
+        client: WeakClientInner::downgrade(&client.inner),
+        session_id,
+        token,
+    }
+}
+
+impl Drop for LocalAttachmentEvents {
+    fn drop(&mut self) {
+        if let Some(inner) = self.client.upgrade() {
+            inner.router.unobserve(&self.session_id, self.token);
+        }
+    }
+}
+
 impl SessionEvents {
     /// Receive the next routed runtime event, or `None` after disconnection.
     ///

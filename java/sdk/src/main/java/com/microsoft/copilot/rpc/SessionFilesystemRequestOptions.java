@@ -16,6 +16,9 @@ public class SessionFilesystemRequestOptions {
     @JsonProperty("trustWorkingDirectory")
     private String trustWorkingDirectory;
 
+    @JsonProperty("trustedRoots")
+    private List<TrustedRoot> trustedRoots;
+
     /** Gets the file change tracking flag. @return the flag */
     public Boolean getTrackFileChanges() {
         return trackFileChanges;
@@ -61,6 +64,19 @@ public class SessionFilesystemRequestOptions {
      */
     public SessionFilesystemRequestOptions setTrustWorkingDirectory(String trustWorkingDirectory) {
         this.trustWorkingDirectory = trustWorkingDirectory;
+        return this;
+    }
+
+    /** Gets session-scoped trusted roots. @return the trusted roots */
+    public List<TrustedRoot> getTrustedRoots() {
+        return trustedRoots;
+    }
+
+    /**
+     * Sets session-scoped trusted roots. @param trustedRoots the trusted roots
+     */
+    public SessionFilesystemRequestOptions setTrustedRoots(List<TrustedRoot> trustedRoots) {
+        this.trustedRoots = trustedRoots;
         return this;
     }
 }

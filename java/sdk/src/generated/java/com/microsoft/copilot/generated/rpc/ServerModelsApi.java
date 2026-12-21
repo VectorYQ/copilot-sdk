@@ -119,6 +119,17 @@ public final class ServerModelsApi {
     }
 
     /**
+     * Resolves the default model from the calling host's settings, without the managed model of any session.
+     *
+     * @apiNote This method is experimental and may change in a future version.
+     * @since 1.0.0
+     */
+    @CopilotExperimental
+    CompletableFuture<ModelResolveDefaultResult> resolveDefault(ModelsResolveDefaultParams params) {
+        return caller.invoke("models.resolveDefault", params, ModelResolveDefaultResult.class);
+    }
+
+    /**
      * Reads Auto picker availability from the controller's local session snapshot.
      *
      * @apiNote This method is experimental and may change in a future version.

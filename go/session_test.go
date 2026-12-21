@@ -296,6 +296,16 @@ func TestToolInvocationNamesTheSubAgentAndRequestBehindTheCall(t *testing.T) {
 	}
 }
 
+func startRecordNote(session *Session) {
+	session.startExternalTool(&ExternalToolRequestedData{
+		RequestID:  "request-1",
+		SessionID:  "session-1",
+		ToolCallID: "tool-call-1",
+		ToolName:   "record_note",
+		Arguments:  map[string]any{},
+	}, "", nil)
+}
+
 func TestToolResultWithEmptyTextIsSentAsEmptyText(t *testing.T) {
 	type noArgs struct{}
 	tests := []struct {
@@ -347,13 +357,7 @@ func TestToolResultWithEmptyTextIsSentAsEmptyText(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			session, server := newSetToolsTestSession(t)
 			session.registerTools([]Tool{tt.tool})
-			session.startExternalTool(&ExternalToolRequestedData{
-				RequestID:  "request-1",
-				SessionID:  "session-1",
-				ToolCallID: "tool-call-1",
-				ToolName:   "record_note",
-				Arguments:  map[string]any{},
-			}, "", nil)
+			startRecordNote(session)
 
 			completion := server.expectRequest(t, "session.tools.handlePendingToolCall")
 			result, ok := completion.Params["result"].(map[string]any)
@@ -383,10 +387,7 @@ func TestToolResultPreservesLargeOutputPolicy(t *testing.T) {
 			session.registerTools([]Tool{{Name: "record_note", Handler: func(ToolInvocation) (ToolResult, error) {
 				return ToolResult{TextResultForLLM: "large output", SkipLargeOutputProcessing: tt.skip}, nil
 			}}})
-			session.startExternalTool(&ExternalToolRequestedData{
-				RequestID: "request-1", SessionID: "session-1", ToolCallID: "tool-call-1",
-				ToolName: "record_note", Arguments: map[string]any{},
-			}, "", nil)
+			startRecordNote(session)
 
 			completion := server.expectRequest(t, "session.tools.handlePendingToolCall")
 			result, ok := completion.Params["result"].(map[string]any)
@@ -412,13 +413,7 @@ func TestToolResultThatFailsToSendIsReportedAndAnsweredWithError(t *testing.T) {
 	session.registerTools([]Tool{{Name: "record_note", Handler: func(ToolInvocation) (ToolResult, error) {
 		return ToolResult{TextResultForLLM: "ok"}, nil
 	}}})
-	session.startExternalTool(&ExternalToolRequestedData{
-		RequestID:  "request-1",
-		SessionID:  "session-1",
-		ToolCallID: "tool-call-1",
-		ToolName:   "record_note",
-		Arguments:  map[string]any{},
-	}, "", nil)
+	startRecordNote(session)
 
 	delivery := server.expectRequest(t, "session.tools.handlePendingToolCall")
 	if _, ok := delivery.Params["result"].(map[string]any); !ok {
@@ -450,13 +445,7 @@ func TestToolResultThatFailsToSendAfterDisconnectIsNotAnswered(t *testing.T) {
 		invocations <- invocation.TraceContext
 		return ToolResult{TextResultForLLM: "ok"}, nil
 	}}})
-	session.startExternalTool(&ExternalToolRequestedData{
-		RequestID:  "request-1",
-		SessionID:  "session-1",
-		ToolCallID: "tool-call-1",
-		ToolName:   "record_note",
-		Arguments:  map[string]any{},
-	}, "", nil)
+	startRecordNote(session)
 
 	delivery := server.expectRequest(t, "session.tools.handlePendingToolCall")
 	// The request is already claimed, so disconnecting cannot cancel it.
@@ -478,13 +467,7 @@ func TestSetToolsTestSessionCleanupRetiresInFlightToolResult(t *testing.T) {
 			invocations <- invocation.TraceContext
 			return ToolResult{TextResultForLLM: "ok"}, nil
 		}}})
-		session.startExternalTool(&ExternalToolRequestedData{
-			RequestID:  "request-1",
-			SessionID:  "session-1",
-			ToolCallID: "tool-call-1",
-			ToolName:   "record_note",
-			Arguments:  map[string]any{},
-		}, "", nil)
+		startRecordNote(session)
 
 		// Leave the claimed result unanswered so fixture cleanup interrupts delivery.
 		server.expectRequest(t, "session.tools.handlePendingToolCall")
@@ -540,13 +523,7 @@ func TestToolErrorThatFailsToSendIsAnsweredOnceWithDeliveryError(t *testing.T) {
 				invocations <- invocation.TraceContext
 				return tt.handler(invocation)
 			}}})
-			session.startExternalTool(&ExternalToolRequestedData{
-				RequestID:  "request-1",
-				SessionID:  "session-1",
-				ToolCallID: "tool-call-1",
-				ToolName:   "record_note",
-				Arguments:  map[string]any{},
-			}, "", nil)
+			startRecordNote(session)
 
 			delivery := server.expectRequest(t, "session.tools.handlePendingToolCall")
 			if delivery.Params["error"] != tt.wantErr {
@@ -593,13 +570,7 @@ func TestToolResultWithUnencodableTelemetryIsAnsweredWithError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			session, server := newSetToolsTestSession(t)
 			session.registerTools([]Tool{tt.tool})
-			session.startExternalTool(&ExternalToolRequestedData{
-				RequestID:  "request-1",
-				SessionID:  "session-1",
-				ToolCallID: "tool-call-1",
-				ToolName:   "record_note",
-				Arguments:  map[string]any{},
-			}, "", nil)
+			startRecordNote(session)
 
 			completion := server.expectRequest(t, "session.tools.handlePendingToolCall")
 			if result, ok := completion.Params["result"]; ok {
@@ -639,13 +610,7 @@ func TestToolHandlerErrorWithEmptyMessageIsAnsweredWithError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			session, server := newSetToolsTestSession(t)
 			session.registerTools([]Tool{tt.tool})
-			session.startExternalTool(&ExternalToolRequestedData{
-				RequestID:  "request-1",
-				SessionID:  "session-1",
-				ToolCallID: "tool-call-1",
-				ToolName:   "record_note",
-				Arguments:  map[string]any{},
-			}, "", nil)
+			startRecordNote(session)
 
 			completion := server.expectRequest(t, "session.tools.handlePendingToolCall")
 			if result, ok := completion.Params["result"]; ok {
@@ -665,13 +630,7 @@ func TestToolResultTelemetryIsEncodedOnce(t *testing.T) {
 	session.registerTools([]Tool{{Name: "record_note", Handler: func(ToolInvocation) (ToolResult, error) {
 		return ToolResult{TextResultForLLM: "ok", ToolTelemetry: map[string]any{"count": marker}}, nil
 	}}})
-	session.startExternalTool(&ExternalToolRequestedData{
-		RequestID:  "request-1",
-		SessionID:  "session-1",
-		ToolCallID: "tool-call-1",
-		ToolName:   "record_note",
-		Arguments:  map[string]any{},
-	}, "", nil)
+	startRecordNote(session)
 
 	completion := server.expectRequest(t, "session.tools.handlePendingToolCall")
 	if err, ok := completion.Params["error"]; ok {

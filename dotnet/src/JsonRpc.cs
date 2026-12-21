@@ -36,6 +36,7 @@ internal sealed partial class JsonRpc : IDisposable
     private const int MaxOutgoingMessageDepth = 64;
     private const int InitialReadBufferSize = 256;
     private const int MaximumRetainedReadBufferSize = 1024 * 1024;
+    internal const string SessionEventMethod = "session.event";
 
     // Frames carry UTF-8 JSON, not HTML. In particular, don't expand base64 '+' to "\u002B".
     private static readonly JsonWriterOptions s_wireWriterOptions = new()
@@ -551,14 +552,19 @@ internal sealed partial class JsonRpc : IDisposable
 
                     // Route while the document is alive. Incoming method arguments are
                     // materialized synchronously before dispatch can become asynchronous.
-                    if (parsed.TryGetProperty("id", out var idProp) && !parsed.TryGetProperty("method", out _))
+                    if (parsed.TryGetProperty("method"u8, out var methodProp))
+                    {
+                        // Avoid allocating a method name for every streaming delta.
+                        string? methodName = methodProp.ValueEquals(SessionEventMethod) ? SessionEventMethod : methodProp.GetString();
+                        if (methodName is not null)
+                        {
+                            _ = HandleIncomingMethodAsync(methodName, parsed, cancellationToken);
+                        }
+                    }
+                    else if (parsed.TryGetProperty("id"u8, out var idProp))
                     {
                         // It's a response to one of our requests.
                         HandleResponse(parsed, idProp);
-                    }
-                    else if (parsed.TryGetProperty("method", out var methodProp) && methodProp.GetString() is string methodName)
-                    {
-                        _ = HandleIncomingMethodAsync(methodName, parsed, cancellationToken);
                     }
                 }
                 catch (JsonException ex)

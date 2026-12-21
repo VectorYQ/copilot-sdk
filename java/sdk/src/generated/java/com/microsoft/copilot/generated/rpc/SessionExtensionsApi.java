@@ -182,6 +182,22 @@ public final class SessionExtensionsApi {
     }
 
     /**
+     * Replaces the session-scoped list of disabled extension IDs without modifying persisted user settings or saved launch approvals. Composes restrictively (union) with persisted global disables and managed policy: global disables and managed denials always win. Stops newly disabled extensions and hides their tools, canvases, and commands, and re-admits newly re-enabled extensions without restarting unrelated running extensions. Callable only by the session owner.
+     * <p>
+     * Note: the {@code sessionId} field in the params record is overridden
+     * by the session-scoped wrapper; any value provided is ignored.
+     *
+     * @apiNote This method is experimental and may change in a future version.
+     * @since 1.0.0
+     */
+    @CopilotExperimental
+    public CompletableFuture<SessionExtensionsSetDisabledResult> setDisabled(SessionExtensionsSetDisabledParams params) {
+        com.fasterxml.jackson.databind.node.ObjectNode _p = MAPPER.valueToTree(params);
+        _p.put("sessionId", this.sessionId);
+        return caller.invoke("session.extensions.setDisabled", _p, SessionExtensionsSetDisabledResult.class);
+    }
+
+    /**
      * Reloads extension definitions and processes for the session.
      *
      * @apiNote This method is experimental and may change in a future version.

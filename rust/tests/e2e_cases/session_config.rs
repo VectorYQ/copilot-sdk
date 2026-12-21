@@ -10,8 +10,8 @@ use bytes::Bytes;
 use copilot_sdk::handler::ApproveAllHandler;
 use copilot_sdk::{
     Attachment, Client, CopilotHttpRequest, CopilotHttpResponse, CopilotRequestContext,
-    CopilotRequestError, CopilotRequestHandler, CreateSessionOptions, MessageOptions,
-    ProviderConfig, ResumeSessionOptions, SessionLimitsConfig,
+    CopilotRequestError, CopilotRequestHandler, CreateSessionOptions, ErrorKind, MessageOptions,
+    ProviderConfig, ResumeSessionOptions, SessionLimitsConfig, TrustedRoot, TrustedRootScope,
 };
 use http::{HeaderMap, HeaderValue};
 use parking_lot::Mutex;
@@ -26,6 +26,105 @@ static E2E: super::support::SharedE2eGroup =
 
 const SYNTHETIC_TEXT: &str = "OK from the synthetic stream.";
 const CITATION_PROMPT: &str = "Summarize the attached PDF with citations enabled.";
+
+fn with_missing_trusted_root(
+    path: std::path::PathBuf,
+) -> impl FnOnce(
+    copilot_sdk::types::CreateSessionFilesystemOptions,
+) -> copilot_sdk::types::CreateSessionFilesystemOptions {
+    |mut filesystem| {
+        filesystem.trusted_roots = Some(vec![TrustedRoot {
+            path,
+            scope: TrustedRootScope::Session,
+        }]);
+        filesystem
+    }
+}
+
+fn assert_missing_trusted_root(error: copilot_sdk::Error, path: &std::path::Path) {
+    assert_eq!(error.kind(), &ErrorKind::Rpc { code: -32602 });
+    assert_eq!(
+        error.rpc_data(),
+        Some(&json!({
+            "code": "session_filesystem_trust_rejected",
+            "reason": "unavailable_directory",
+            "option": "filesystem.trustedRoots",
+            "path": path.to_string_lossy(),
+        }))
+    );
+}
+
+#[tokio::test]
+async fn trusted_root_errors_survive_create_and_cold_resume() {
+    with_e2e_context_no_snapshot(|ctx| {
+        Box::pin(async move {
+            ctx.set_default_copilot_user();
+            let missing = ctx.work_dir().join("Session not found trusted root");
+            let client = ctx.start_client().await;
+
+            let create_error = match client
+                .create_session(
+                    ctx.approve_all_session_config()
+                        .with_filesystem(with_missing_trusted_root(missing.clone())),
+                )
+                .await
+            {
+                Ok(session) => {
+                    session
+                        .disconnect()
+                        .await
+                        .expect("disconnect unexpected session");
+                    panic!("missing trusted root must reject create");
+                }
+                Err(error) => error,
+            };
+            assert_missing_trusted_root(create_error, &missing);
+
+            let session = client
+                .create_session(
+                    ctx.approve_all_session_config()
+                        .with_name("Rust trusted roots cold resume fixture"),
+                )
+                .await
+                .expect("create persisted session");
+            let session_id = session.id().clone();
+            session.disconnect().await.expect("disconnect session");
+            client.stop().await.expect("stop client");
+
+            let resumed_client = ctx.start_client().await;
+            let resume_error = match resumed_client
+                .resume_session(
+                    ResumeSessionOptions::new(session_id)
+                        .with_working_directory(ctx.work_dir())
+                        .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN))
+                        .with_permissions(|group| {
+                            group.with_on_request(Arc::new(ApproveAllHandler))
+                        })
+                        .with_filesystem(|mut filesystem| {
+                            filesystem.trusted_roots = Some(vec![TrustedRoot {
+                                path: missing.clone(),
+                                scope: TrustedRootScope::Session,
+                            }]);
+                            filesystem
+                        }),
+                )
+                .await
+            {
+                Ok(session) => {
+                    session
+                        .disconnect()
+                        .await
+                        .expect("disconnect unexpected session");
+                    panic!("missing trusted root must reject cold resume");
+                }
+                Err(error) => error,
+            };
+            assert_missing_trusted_root(resume_error, &missing);
+            resumed_client.stop().await.expect("stop resumed client");
+        })
+    })
+    .await;
+}
 
 fn session_limits(max_ai_credits: f64) -> SessionLimitsConfig {
     SessionLimitsConfig {
