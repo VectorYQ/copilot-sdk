@@ -57474,6 +57474,20 @@ const (
 	WorkspacesWorkspaceDetailsHostTypeGitHub WorkspacesWorkspaceDetailsHostType = "github"
 )
 
+func putOptional[T any](req map[string]any, key string, value *T) {
+	if value != nil {
+		req[key] = *value
+	}
+}
+
+// A typed nil request would send null instead of the default options object.
+func defaultRPCParams[T any](params *T) *T {
+	if params == nil {
+		return new(T)
+	}
+	return params
+}
+
 func requestRPCResult[T any](ctx context.Context, client *jsonrpc2.Client, method string, params any) (*T, error) {
 	raw, err := client.Request(ctx, method, params)
 	if err != nil {
@@ -57484,6 +57498,24 @@ func requestRPCResult[T any](ctx context.Context, client *jsonrpc2.Client, metho
 		return nil, err
 	}
 	return &result, nil
+}
+
+func requestNullableRPCResult[T any](ctx context.Context, client *jsonrpc2.Client, method string, params any) (T, error) {
+	result, err := requestRPCResult[T](ctx, client, method, params)
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+	return *result, nil
+}
+
+func requestRPCUnion[T any](ctx context.Context, client *jsonrpc2.Client, method string, params any, decode func([]byte) (T, error)) (T, error) {
+	raw, err := client.Request(ctx, method, params)
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+	return decode(raw)
 }
 
 type serverAPI struct {
@@ -57522,9 +57554,7 @@ func (a *ServerAccountAPI) GetCurrentAuth(ctx context.Context) (*AccountGetCurre
 // Returns: Quota usage snapshots for the resolved user, keyed by quota type.
 // Pass nil for params to use the default request options.
 func (a *ServerAccountAPI) GetQuota(ctx context.Context, params *AccountGetQuotaRequest) (*AccountGetQuotaResult, error) {
-	if params == nil {
-		params = &AccountGetQuotaRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AccountGetQuotaResult](ctx, a.client, "account.getQuota", params)
 }
 
@@ -57539,9 +57569,7 @@ func (a *ServerAccountAPI) GetQuota(ctx context.Context, params *AccountGetQuota
 // Returns: Quota usage snapshots for the resolved user, keyed by quota type.
 // Pass nil for params to use the default request options.
 func (a *ServerAccountAPI) GetQuotaWithOptions(ctx context.Context, params *AccountGetQuotaOptions) (*AccountGetQuotaResult, error) {
-	if params == nil {
-		params = &AccountGetQuotaOptions{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AccountGetQuotaResult](ctx, a.client, "account.getQuota", params)
 }
 
@@ -57576,9 +57604,7 @@ func (a *ServerAccountAPI) Login(ctx context.Context, params *AccountLoginReques
 // both legacy fields are present, selectionId takes precedence.
 // Pass nil for params to use the default request options.
 func (a *ServerAccountAPI) Logout(ctx context.Context, params *AccountLogoutRequest) (*AccountLogoutResult, error) {
-	if params == nil {
-		params = &AccountLogoutRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AccountLogoutResult](ctx, a.client, "account.logout", params)
 }
 
@@ -57590,9 +57616,7 @@ func (a *ServerAccountAPI) Logout(ctx context.Context, params *AccountLogoutRequ
 // both legacy fields are present, selectionId takes precedence.
 // Pass nil for params to use the default request options.
 func (a *ServerAccountAPI) LogoutWithOptions(ctx context.Context, params *AccountLogoutOptions) (*AccountLogoutResult, error) {
-	if params == nil {
-		params = &AccountLogoutOptions{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AccountLogoutResult](ctx, a.client, "account.logout", params)
 }
 
@@ -57622,15 +57646,7 @@ type ServerAccountAuthenticateAPI serverAPI
 //
 // Returns: The next action or terminal result of a connection-owned authentication flow.
 func (a *ServerAccountAuthenticateAPI) Advance(ctx context.Context, params *AccountAuthenticateAdvanceRequest) (AccountAuthenticateStep, error) {
-	raw, err := a.client.Request(ctx, "account.authenticate.advance", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAccountAuthenticateStep(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "account.authenticate.advance", params, unmarshalAccountAuthenticateStep)
 }
 
 // Begin creates a connection-owned flow to authenticate and save one provider account. Does
@@ -57694,15 +57710,7 @@ type ServerAgentRegistryAPI serverAPI
 //
 // Returns: Outcome of an agentRegistry.spawn call.
 func (a *ServerAgentRegistryAPI) Spawn(ctx context.Context, params *AgentRegistrySpawnRequest) (AgentRegistrySpawnResult, error) {
-	raw, err := a.client.Request(ctx, "agentRegistry.spawn", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAgentRegistrySpawnResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "agentRegistry.spawn", params, unmarshalAgentRegistrySpawnResult)
 }
 
 // Experimental: ServerAgentsAPI contains experimental APIs that may change or be removed.
@@ -57717,15 +57725,7 @@ type ServerAgentsAPI serverAPI
 //
 // Returns: The outcome of agent file creation.
 func (a *ServerAgentsAPI) CreateFile(ctx context.Context, params *AgentsCreateFileRequest) (AgentsCreateFileResult, error) {
-	raw, err := a.client.Request(ctx, "agents.createFile", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAgentsCreateFileResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "agents.createFile", params, unmarshalAgentsCreateFileResult)
 }
 
 // Discovers custom agents across user, project, plugin, and remote sources.
@@ -57737,9 +57737,7 @@ func (a *ServerAgentsAPI) CreateFile(ctx context.Context, params *AgentsCreateFi
 // Returns: Agents discovered across user, project, plugin, and remote sources.
 // Pass nil for params to use the default request options.
 func (a *ServerAgentsAPI) Discover(ctx context.Context, params *AgentsDiscoverRequest) (*ServerAgentList, error) {
-	if params == nil {
-		params = &AgentsDiscoverRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ServerAgentList](ctx, a.client, "agents.discover", params)
 }
 
@@ -57768,9 +57766,7 @@ func (a *ServerAgentsAPI) GenerateFileContent(ctx context.Context, params *Agent
 // recognize them.
 // Pass nil for params to use the default request options.
 func (a *ServerAgentsAPI) GetDiscoveryPaths(ctx context.Context, params *AgentsGetDiscoveryPathsRequest) (*AgentDiscoveryPathList, error) {
-	if params == nil {
-		params = &AgentsGetDiscoveryPathsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AgentDiscoveryPathList](ctx, a.client, "agents.getDiscoveryPaths", params)
 }
 
@@ -57964,15 +57960,7 @@ func (a *ServerAzureMlAPI) Resolve(ctx context.Context, params *AzureMlResolveRe
 //
 // Returns: Active Azure ML download progress or null.
 func (a *ServerAzureMlAPI) Status(ctx context.Context, params *AzureMlDownloadIDRequest) (*AzureMlDownloadStatus, error) {
-	raw, err := a.client.Request(ctx, "azureMl.status", params)
-	if err != nil {
-		return nil, err
-	}
-	var result *AzureMlDownloadStatus
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*AzureMlDownloadStatus](ctx, a.client, "azureMl.status", params)
 }
 
 // Experimental: ServerCatalogAPI contains experimental APIs that may change or be removed.
@@ -58004,15 +57992,7 @@ func (a *ServerCatalogAPI) GetGeneratedFeed(ctx context.Context, params *Catalog
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "catalog.getGeneratedFeed", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalCatalogResourceGeneratedFeedResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "catalog.getGeneratedFeed", params, unmarshalCatalogResourceGeneratedFeedResult)
 }
 
 // GetSavedFeed retrieves one saved feed by its opaque ID, optionally filtered by trust
@@ -58039,15 +58019,7 @@ func (a *ServerCatalogAPI) GetSavedFeed(ctx context.Context, params *CatalogGetS
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "catalog.getSavedFeed", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalCatalogResourceSavedFeedResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "catalog.getSavedFeed", params, unmarshalCatalogResourceSavedFeedResult)
 }
 
 // PlanInstallFromReference plans installing the resource an Agent Finder materialisation
@@ -58072,15 +58044,7 @@ func (a *ServerCatalogAPI) PlanInstallFromReference(ctx context.Context, params 
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "catalog.planInstallFromReference", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalCatalogReferenceInstallationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "catalog.planInstallFromReference", params, unmarshalCatalogReferenceInstallationResult)
 }
 
 // Recommend requests the initial page of at most ten official-product recommendations for a
@@ -58107,15 +58071,7 @@ func (a *ServerCatalogAPI) Recommend(ctx context.Context, params *CatalogRecomme
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "catalog.recommend", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalCatalogSearchResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "catalog.recommend", params, unmarshalCatalogSearchResult)
 }
 
 // Search requests a bounded catalog search. This host-implemented server method is
@@ -58141,15 +58097,7 @@ func (a *ServerCatalogAPI) Search(ctx context.Context, params *CatalogSearchRequ
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "catalog.search", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalCatalogSearchResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "catalog.search", params, unmarshalCatalogSearchResult)
 }
 
 // Select terminates one retained catalog selection group. A selected outcome returns the
@@ -58172,15 +58120,7 @@ func (a *ServerCatalogAPI) Select(ctx context.Context, params *CatalogSelectionR
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "catalog.select", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalCatalogSelectionResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "catalog.select", params, unmarshalCatalogSelectionResult)
 }
 
 // Experimental: ServerCommandsAPI contains experimental APIs that may change or be removed.
@@ -58213,9 +58153,7 @@ func (a *ServerCommandsAPI) List(ctx context.Context) (*CommandList, error) {
 // filters.
 // Pass nil for params to use the default request options.
 func (a *ServerCommandsAPI) ListWithOptions(ctx context.Context, params *RuntimeCommandCatalogRequest) (*CommandListWithMetadata, error) {
-	if params == nil {
-		params = &RuntimeCommandCatalogRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[CommandListWithMetadata](ctx, a.client, "commands.list", params)
 }
 
@@ -58368,9 +58306,7 @@ func (a *ServerEnvironmentsAPI) Get(ctx context.Context, params *EnvironmentsGet
 // filters.
 // Pass nil for params to use the default request options.
 func (a *ServerEnvironmentsAPI) List(ctx context.Context, params *EnvironmentsListRequest) (*EnvironmentsListResult, error) {
-	if params == nil {
-		params = &EnvironmentsListRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[EnvironmentsListResult](ctx, a.client, "environments.list", params)
 }
 
@@ -58511,15 +58447,7 @@ func (a *ServerFetchAPI) ResolveProxy(ctx context.Context, params *FetchResolveP
 // Returns: HTTP response metadata and the selected body representation. HTTP error statuses
 // remain successful transport outcomes.
 func (a *ServerFetchAPI) Send(ctx context.Context, params *FetchSendParams) (FetchSendResult, error) {
-	raw, err := a.client.Request(ctx, "fetch.send", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalFetchSendResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "fetch.send", params, unmarshalFetchSendResult)
 }
 
 // Experimental: ServerHooksAPI contains experimental APIs that may change or be removed.
@@ -58538,9 +58466,7 @@ type ServerHooksAPI serverAPI
 // session-specific hook sources.
 // Pass nil for params to use the default request options.
 func (a *ServerHooksAPI) Discover(ctx context.Context, params *HooksDiscoverRequest) (*HooksDiscoverResult, error) {
-	if params == nil {
-		params = &HooksDiscoverRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HooksDiscoverResult](ctx, a.client, "hooks.discover", params)
 }
 
@@ -58571,9 +58497,7 @@ func (a *ServerHostAPI) Dispose(ctx context.Context, params *HostDisposeRequest)
 // sessions.
 // Pass nil for params to use the default request options.
 func (a *ServerHostAPI) ListSessions(ctx context.Context, params *HostListSessionsRequest) (*HostListSessionsResult, error) {
-	if params == nil {
-		params = &HostListSessionsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HostListSessionsResult](ctx, a.client, "host.listSessions", params)
 }
 
@@ -58660,9 +58584,7 @@ type ServerHostCallbacksAPI serverAPI
 // Parameters: Callbacks supplied by the original SDK-owned runtime controller.
 // Pass nil for params to use the default request options.
 func (a *ServerHostCallbacksAPI) Register(ctx context.Context, params *HostCallbacksRegisterRequest) (*HostCallbacksRegisterResult, error) {
-	if params == nil {
-		params = &HostCallbacksRegisterRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HostCallbacksRegisterResult](ctx, a.client, "host.callbacks.register", params)
 }
 
@@ -58736,9 +58658,7 @@ type ServerInstructionsAPI serverAPI
 // Returns: Instruction sources discovered across user, repository, and plugin sources.
 // Pass nil for params to use the default request options.
 func (a *ServerInstructionsAPI) Discover(ctx context.Context, params *InstructionsDiscoverRequest) (*ServerInstructionSourceList, error) {
-	if params == nil {
-		params = &InstructionsDiscoverRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ServerInstructionSourceList](ctx, a.client, "instructions.discover", params)
 }
 
@@ -58755,9 +58675,7 @@ func (a *ServerInstructionsAPI) Discover(ctx context.Context, params *Instructio
 // runtime will recognize them.
 // Pass nil for params to use the default request options.
 func (a *ServerInstructionsAPI) GetDiscoveryPaths(ctx context.Context, params *InstructionsGetDiscoveryPathsRequest) (*InstructionDiscoveryPathList, error) {
-	if params == nil {
-		params = &InstructionsGetDiscoveryPathsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[InstructionDiscoveryPathList](ctx, a.client, "instructions.getDiscoveryPaths", params)
 }
 
@@ -58958,9 +58876,7 @@ func (a *ServerLoggingFileAPI) Flush(ctx context.Context, params *FileLogResourc
 // Returns: Identifies a file logger owned by the originating SDK connection generation.
 // Pass nil for params to use the default request options.
 func (a *ServerLoggingFileAPI) Open(ctx context.Context, params *FileLogOpenRequest) (*FileLogResource, error) {
-	if params == nil {
-		params = &FileLogOpenRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[FileLogResource](ctx, a.client, "logging.file.open", params)
 }
 
@@ -59073,9 +58989,7 @@ func (a *ServerManagedSettingsAPI) Read(ctx context.Context) (*ManagedSettingsRe
 // Returns: Effective enterprise managed settings for an account, resolved without a session.
 // Pass nil for params to use the default request options.
 func (a *ServerManagedSettingsAPI) Resolve(ctx context.Context, params *ManagedSettingsResolveRequest) (*ManagedSettingsResolveResult, error) {
-	if params == nil {
-		params = &ManagedSettingsResolveRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ManagedSettingsResolveResult](ctx, a.client, "managedSettings.resolve", params)
 }
 
@@ -59161,15 +59075,7 @@ func (a *ServerMCPAPI) ApplyInstall(ctx context.Context, params *MCPApplyInstall
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.applyInstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.applyInstall", params, unmarshalMCPInstallationResult)
 }
 
 // ApplyUninstall consumes the original owned-removal plan once and requests fresh exact
@@ -59188,15 +59094,7 @@ func (a *ServerMCPAPI) ApplyUninstall(ctx context.Context, params *MCPApplyUnins
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.applyUninstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.applyUninstall", params, unmarshalMCPInstallationResult)
 }
 
 // Discovers MCP servers from user, workspace, plugin, and builtin sources.
@@ -59208,9 +59106,7 @@ func (a *ServerMCPAPI) ApplyUninstall(ctx context.Context, params *MCPApplyUnins
 // Returns: MCP servers discovered from user, workspace, plugin, and built-in sources.
 // Pass nil for params to use the default request options.
 func (a *ServerMCPAPI) Discover(ctx context.Context, params *MCPDiscoverRequest) (*MCPDiscoverResult, error) {
-	if params == nil {
-		params = &MCPDiscoverRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MCPDiscoverResult](ctx, a.client, "mcp.discover", params)
 }
 
@@ -59259,15 +59155,7 @@ func (a *ServerMCPAPI) PlanInstall(ctx context.Context, params *MCPPlanInstallRe
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.planInstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPPlanInstallResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.planInstall", params, unmarshalMCPPlanInstallResult)
 }
 
 // PlanUninstall prepares a read-only removal plan for an exact owned receipt under the
@@ -59286,15 +59174,7 @@ func (a *ServerMCPAPI) PlanUninstall(ctx context.Context, params *MCPPlanUninsta
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.planUninstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.planUninstall", params, unmarshalMCPInstallationManagementResult)
 }
 
 // PrepareInstall consumes a bound catalogue plan and retains one exact fully resolved
@@ -59321,15 +59201,7 @@ func (a *ServerMCPAPI) PrepareInstall(ctx context.Context, params *MCPPrepareIns
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.prepareInstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.prepareInstall", params, unmarshalMCPInstallationManagementResult)
 }
 
 // Experimental: ServerMCPConfigAPI contains experimental APIs that may change or be removed.
@@ -59395,9 +59267,7 @@ func (a *ServerMCPConfigAPI) Enable(ctx context.Context, params *MCPConfigEnable
 // Returns: User-configured MCP servers, keyed by server name.
 // Pass nil for params to use the default request options.
 func (a *ServerMCPConfigAPI) List(ctx context.Context, params *MCPConfigListRequest) (*MCPConfigList, error) {
-	if params == nil {
-		params = &MCPConfigListRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MCPConfigList](ctx, a.client, "mcp.config.list", params)
 }
 
@@ -59461,15 +59331,7 @@ func (a *ServerMCPInstallationsAPI) Cancel(ctx context.Context, params *MCPInsta
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.installations.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.installations.cancel", params, unmarshalMCPInstallationManagementResult)
 }
 
 // List reads receipt-owned MCP inventory for the selected account and host without
@@ -59488,15 +59350,7 @@ func (a *ServerMCPInstallationsAPI) List(ctx context.Context, params *MCPInstall
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.installations.list", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.installations.list", params, unmarshalMCPInstallationManagementResult)
 }
 
 // Recover reconciles already-confirmed durable MCP transactions, then inspects owned
@@ -59515,15 +59369,7 @@ func (a *ServerMCPInstallationsAPI) Recover(ctx context.Context, params *MCPInst
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.installations.recover", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.installations.recover", params, unmarshalMCPInstallationManagementResult)
 }
 
 // Status inspects a known operation only on its original connection. Remains available
@@ -59542,15 +59388,7 @@ func (a *ServerMCPInstallationsAPI) Status(ctx context.Context, params *MCPInsta
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "mcp.installations.status", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "mcp.installations.status", params, unmarshalMCPInstallationManagementResult)
 }
 
 // Experimental: Installations returns experimental APIs that may change or be removed.
@@ -59640,9 +59478,7 @@ func (a *ServerModelsAPI) GetBuiltInCatalog(ctx context.Context) (*BuiltInModelC
 // and billing metadata.
 // Pass nil for params to use the default request options.
 func (a *ServerModelsAPI) List(ctx context.Context, params *ModelsListRequest) (*ModelList, error) {
-	if params == nil {
-		params = &ModelsListRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ModelList](ctx, a.client, "models.list", params)
 }
 
@@ -59659,9 +59495,7 @@ func (a *ServerModelsAPI) List(ctx context.Context, params *ModelsListRequest) (
 // Returns: Price units for every catalog model that publishes token prices.
 // Pass nil for params to use the default request options.
 func (a *ServerModelsAPI) ListTokenPriceUnits(ctx context.Context, params *ModelsListTokenPriceUnitsRequest) (*ModelTokenPriceUnitList, error) {
-	if params == nil {
-		params = &ModelsListTokenPriceUnitsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ModelTokenPriceUnitList](ctx, a.client, "models.listTokenPriceUnits", params)
 }
 
@@ -59687,9 +59521,7 @@ type ServerNetworkAPI serverAPI
 // previous registration.
 // Pass nil for params to use the default request options.
 func (a *ServerNetworkAPI) SetProvider(ctx context.Context, params *NetworkSetProviderRequest) (*NetworkSetProviderResult, error) {
-	if params == nil {
-		params = &NetworkSetProviderRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[NetworkSetProviderResult](ctx, a.client, "network.setProvider", params)
 }
 
@@ -59724,9 +59556,7 @@ func (a *ServerPermissionsExtensionApprovalsAPI) Grant(ctx context.Context, para
 // Returns: All user-scoped plugin extension approvals.
 // Pass nil for params to use the default request options.
 func (a *ServerPermissionsExtensionApprovalsAPI) List(ctx context.Context, params *PermissionsExtensionApprovalsListRequest) (*PermissionsExtensionApprovalsListResult, error) {
-	if params == nil {
-		params = &PermissionsExtensionApprovalsListRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[PermissionsExtensionApprovalsListResult](ctx, a.client, "permissions.extensionApprovals.list", params)
 }
 
@@ -59810,15 +59640,7 @@ func (a *ServerPluginsAPI) ApplyInstall(ctx context.Context, params *PluginApply
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "plugins.applyInstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalPluginInstallationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "plugins.applyInstall", params, unmarshalPluginInstallationResult)
 }
 
 // Disables installed plugins for new sessions.
@@ -59876,9 +59698,7 @@ func (a *ServerPluginsAPI) Install(ctx context.Context, params *PluginsInstallRe
 // Returns: Plugins installed in user/global state.
 // Pass nil for params to use the default request options.
 func (a *ServerPluginsAPI) List(ctx context.Context, params *PluginsListRequest) (*PluginListResult, error) {
-	if params == nil {
-		params = &PluginsListRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[PluginListResult](ctx, a.client, "plugins.list", params)
 }
 
@@ -59900,15 +59720,7 @@ func (a *ServerPluginsAPI) PlanInstall(ctx context.Context, params *PluginPlanIn
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "plugins.planInstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalPluginInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "plugins.planInstall", params, unmarshalPluginInstallationManagementResult)
 }
 
 // ScanDirectories inspects explicit plugin directories without installation or activation.
@@ -59962,9 +59774,7 @@ func (a *ServerPluginsAPI) Update(ctx context.Context, params *PluginsUpdateRequ
 // Returns: Result of updating all installed plugins.
 // Pass nil for params to use the default request options.
 func (a *ServerPluginsAPI) UpdateAll(ctx context.Context, params *PluginsInvocationRequest) (*PluginUpdateAllResult, error) {
-	if params == nil {
-		params = &PluginsInvocationRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[PluginUpdateAllResult](ctx, a.client, "plugins.updateAll", params)
 }
 
@@ -60048,9 +59858,7 @@ func (a *ServerPluginsMarketplacesAPI) Browse(ctx context.Context, params *Plugi
 // Returns: All registered marketplaces, including built-in defaults.
 // Pass nil for params to use the default request options.
 func (a *ServerPluginsMarketplacesAPI) List(ctx context.Context, params *PluginsInvocationRequest) (*MarketplaceListResult, error) {
-	if params == nil {
-		params = &PluginsInvocationRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MarketplaceListResult](ctx, a.client, "plugins.marketplaces.list", params)
 }
 
@@ -60076,9 +59884,7 @@ func (a *ServerPluginsMarketplacesAPI) MigrateRetiredDefault(ctx context.Context
 // Returns: Result of refreshing one or more marketplace catalogs.
 // Pass nil for params to use the default request options.
 func (a *ServerPluginsMarketplacesAPI) Refresh(ctx context.Context, params *PluginsMarketplacesRefreshRequest) (*MarketplaceRefreshResult, error) {
-	if params == nil {
-		params = &PluginsMarketplacesRefreshRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MarketplaceRefreshResult](ctx, a.client, "plugins.marketplaces.refresh", params)
 }
 
@@ -60253,9 +60059,7 @@ func (a *ServerSandboxProxyCaAPI) CheckInstallationSupport(ctx context.Context) 
 // certificate-authority setup.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) CheckRelevance(ctx context.Context, params *SandboxProxyCaRequest) (*SandboxProxyCaCheckRelevanceResult, error) {
-	if params == nil {
-		params = &SandboxProxyCaRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60281,9 +60085,7 @@ func (a *ServerSandboxProxyCaAPI) CheckRelevance(ctx context.Context, params *Sa
 // credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) Create(ctx context.Context, params *SandboxProxyCaRequest) (*SandboxProxyCaCreateResult, error) {
-	if params == nil {
-		params = &SandboxProxyCaRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60307,9 +60109,7 @@ func (a *ServerSandboxProxyCaAPI) Create(ctx context.Context, params *SandboxPro
 // credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) CreateForConfigDir(ctx context.Context, params *SandboxProxyCaProfileRequest) (*SandboxProxyCaCreateResult, error) {
-	if params == nil {
-		params = &SandboxProxyCaProfileRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60360,9 +60160,7 @@ func (a *ServerSandboxProxyCaAPI) GetDeclined(ctx context.Context, params *UserS
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) GetStatus(ctx context.Context, params *SandboxProxyCaRequest) (*SandboxProxyCaStatus, error) {
-	if params == nil {
-		params = &SandboxProxyCaRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60384,9 +60182,7 @@ func (a *ServerSandboxProxyCaAPI) GetStatus(ctx context.Context, params *Sandbox
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) GetStatusForConfigDir(ctx context.Context, params *SandboxProxyCaProfileRequest) (*SandboxProxyCaStatus, error) {
-	if params == nil {
-		params = &SandboxProxyCaProfileRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60420,9 +60216,7 @@ func (a *ServerSandboxProxyCaAPI) Remove(ctx context.Context) (*SandboxProxyCaSt
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) RemoveForConfigDir(ctx context.Context, params *SandboxProxyCaProfileRequest) (*SandboxProxyCaStatus, error) {
-	if params == nil {
-		params = &SandboxProxyCaProfileRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60445,9 +60239,7 @@ func (a *ServerSandboxProxyCaAPI) RemoveForConfigDir(ctx context.Context, params
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) Rotate(ctx context.Context, params *SandboxProxyCaRequest) (*SandboxProxyCaStatus, error) {
-	if params == nil {
-		params = &SandboxProxyCaRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60471,9 +60263,7 @@ func (a *ServerSandboxProxyCaAPI) Rotate(ctx context.Context, params *SandboxPro
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) RotateForConfigDir(ctx context.Context, params *SandboxProxyCaProfileRequest) (*SandboxProxyCaStatus, error) {
-	if params == nil {
-		params = &SandboxProxyCaProfileRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60497,9 +60287,7 @@ func (a *ServerSandboxProxyCaAPI) RotateForConfigDir(ctx context.Context, params
 // Returns: True when the untrusted stale certificate authority was replaced.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) RotateIfUntrusted(ctx context.Context, params *SandboxProxyCaProfileRequest) (*SandboxProxyCaRotateIfUntrustedResult, error) {
-	if params == nil {
-		params = &SandboxProxyCaProfileRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60522,9 +60310,7 @@ func (a *ServerSandboxProxyCaAPI) RotateIfUntrusted(ctx context.Context, params 
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) Trust(ctx context.Context, params *SandboxProxyCaRequest) (*SandboxProxyCaStatus, error) {
-	if params == nil {
-		params = &SandboxProxyCaRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60570,9 +60356,7 @@ func (a *ServerSandboxProxyCaAPI) TrustCertificate(ctx context.Context, params *
 // Returns: Status of the persistent certificate authority of the sandbox credential proxy.
 // Pass nil for params to use the default request options.
 func (a *ServerSandboxProxyCaAPI) TrustForConfigDir(ctx context.Context, params *SandboxProxyCaProfileRequest) (*SandboxProxyCaStatus, error) {
-	if params == nil {
-		params = &SandboxProxyCaProfileRequest{}
-	}
+	params = defaultRPCParams(params)
 	if params != nil {
 		request := *params
 		request.SandboxConfig = withEmptyRequiredListsInPointer(request.SandboxConfig, withEmptyRequiredListsSandboxConfig)
@@ -60719,9 +60503,7 @@ func (a *ServerSessionsAPI) CheckInUse(ctx context.Context, params *SessionsChec
 // currently active.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) Close(ctx context.Context, params *SessionsCloseRequest) (*SessionsCloseResult, error) {
-	if params == nil {
-		params = &SessionsCloseRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsCloseResult](ctx, a.client, "sessions.close", params)
 }
 
@@ -60734,9 +60516,7 @@ func (a *ServerSessionsAPI) Close(ctx context.Context, params *SessionsCloseRequ
 // Returns: Remote session connection result.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) Connect(ctx context.Context, params *ConnectRemoteSessionParams) (*RemoteSessionConnectionResult, error) {
-	if params == nil {
-		params = &ConnectRemoteSessionParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[RemoteSessionConnectionResult](ctx, a.client, "sessions.connect", params)
 }
 
@@ -60810,9 +60590,7 @@ func (a *ServerSessionsAPI) FindByTaskId(ctx context.Context, params *SessionsFi
 // Returns: Identifier and optional friendly name assigned to the newly forked session.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) Fork(ctx context.Context, params *SessionsForkRequest) (*SessionsForkResult, error) {
-	if params == nil {
-		params = &SessionsForkRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsForkResult](ctx, a.client, "sessions.fork", params)
 }
 
@@ -60847,9 +60625,7 @@ func (a *ServerSessionsAPI) GetClientMetadata(ctx context.Context, params *Sessi
 // exist.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) GetLastForContext(ctx context.Context, params *SessionsGetLastForContextRequest) (*SessionsGetLastForContextResult, error) {
-	if params == nil {
-		params = &SessionsGetLastForContextRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsGetLastForContextResult](ctx, a.client, "sessions.getLastForContext", params)
 }
 
@@ -60885,9 +60661,7 @@ func (a *ServerSessionsAPI) GetSizes(ctx context.Context) (*SessionSizes, error)
 // Returns: Whether the local session has a persisted event-log path, including an empty log.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) HasEvents(ctx context.Context, params *SessionsHasEventsRequest) (*SessionsHasEventsResult, error) {
-	if params == nil {
-		params = &SessionsHasEventsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsHasEventsResult](ctx, a.client, "sessions.hasEvents", params)
 }
 
@@ -60928,9 +60702,7 @@ func (a *ServerSessionsAPI) ImportWithOptions(ctx context.Context, params *Sessi
 // Returns: Sessions matching the filter, ordered most-recently-modified first.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) List(ctx context.Context, params *SessionsListRequest) (*SessionList, error) {
-	if params == nil {
-		params = &SessionsListRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionList](ctx, a.client, "sessions.list", params)
 }
 
@@ -60944,9 +60716,7 @@ func (a *ServerSessionsAPI) List(ctx context.Context, params *SessionsListReques
 // Returns: Queued repo-level startup prompts and the total hook command count after loading.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) LoadDeferredRepoHooks(ctx context.Context, params *SessionsLoadDeferredRepoHooksRequest) (*SessionLoadDeferredRepoHooksResult, error) {
-	if params == nil {
-		params = &SessionsLoadDeferredRepoHooksRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionLoadDeferredRepoHooksResult](ctx, a.client, "sessions.loadDeferredRepoHooks", params)
 }
 
@@ -61047,9 +60817,7 @@ func (a *ServerSessionsAPI) ReadBinaryAsset(ctx context.Context, params *Session
 // metadata.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) ReadPersistedEvents(ctx context.Context, params *SessionsReadPersistedEventsRequest) (*EventsReadResult, error) {
-	if params == nil {
-		params = &SessionsReadPersistedEventsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[EventsReadResult](ctx, a.client, "sessions.readPersistedEvents", params)
 }
 
@@ -61063,9 +60831,7 @@ func (a *ServerSessionsAPI) ReadPersistedEvents(ctx context.Context, params *Ses
 // this process does not currently hold a lock for the session.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) ReleaseLock(ctx context.Context, params *SessionsReleaseLockRequest) (*SessionsReleaseLockResult, error) {
-	if params == nil {
-		params = &SessionsReleaseLockRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsReleaseLockResult](ctx, a.client, "sessions.releaseLock", params)
 }
 
@@ -61081,9 +60847,7 @@ func (a *ServerSessionsAPI) ReleaseLock(ctx context.Context, params *SessionsRel
 // immediately. No-op when no active session matches the given sessionId.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) ReloadPluginHooks(ctx context.Context, params *SessionsReloadPluginHooksRequest) (*SessionsReloadPluginHooksResult, error) {
-	if params == nil {
-		params = &SessionsReloadPluginHooksRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsReloadPluginHooksResult](ctx, a.client, "sessions.reloadPluginHooks", params)
 }
 
@@ -61097,9 +60861,7 @@ func (a *ServerSessionsAPI) ReloadPluginHooks(ctx context.Context, params *Sessi
 // session (e.g., already closed).
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) Save(ctx context.Context, params *SessionsSaveRequest) (*SessionsSaveResult, error) {
-	if params == nil {
-		params = &SessionsSaveRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsSaveResult](ctx, a.client, "sessions.save", params)
 }
 
@@ -61165,9 +60927,7 @@ func (a *ServerSessionsAPI) StartRemoteControl(ctx context.Context, params *Sess
 // Returns: Outcome of a stopRemoteControl call.
 // Pass nil for params to use the default request options.
 func (a *ServerSessionsAPI) StopRemoteControl(ctx context.Context, params *SessionsStopRemoteControlRequest) (*RemoteControlStopResult, error) {
-	if params == nil {
-		params = &SessionsStopRemoteControlRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[RemoteControlStopResult](ctx, a.client, "sessions.stopRemoteControl", params)
 }
 
@@ -61232,15 +60992,7 @@ func (a *ServerSkillsAPI) ApplyInstall(ctx context.Context, params *SkillApplyIn
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.applyInstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.applyInstall", params, unmarshalSkillInstallationResult)
 }
 
 // ApplyUninstall consumes an owned Skill removal plan, requests explicit human consent
@@ -61259,15 +61011,7 @@ func (a *ServerSkillsAPI) ApplyUninstall(ctx context.Context, params *SkillApply
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.applyUninstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.applyUninstall", params, unmarshalSkillInstallationResult)
 }
 
 // Discovers skills across global and project sources.
@@ -61280,9 +61024,7 @@ func (a *ServerSkillsAPI) ApplyUninstall(ctx context.Context, params *SkillApply
 // Returns: Skills discovered across global and project sources.
 // Pass nil for params to use the default request options.
 func (a *ServerSkillsAPI) Discover(ctx context.Context, params *SkillsDiscoverRequest) (*ServerSkillList, error) {
-	if params == nil {
-		params = &SkillsDiscoverRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ServerSkillList](ctx, a.client, "skills.discover", params)
 }
 
@@ -61296,9 +61038,7 @@ func (a *ServerSkillsAPI) Discover(ctx context.Context, params *SkillsDiscoverRe
 // Returns: Skills discovered across global and project sources.
 // Pass nil for params to use the default request options.
 func (a *ServerSkillsAPI) DiscoverWithOptions(ctx context.Context, params *SkillsDiscoverOptions) (*ServerSkillList, error) {
-	if params == nil {
-		params = &SkillsDiscoverOptions{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ServerSkillList](ctx, a.client, "skills.discover", params)
 }
 
@@ -61324,9 +61064,7 @@ func (a *ServerSkillsAPI) GetCacheGeneration(ctx context.Context) (*SkillsGetCac
 // them.
 // Pass nil for params to use the default request options.
 func (a *ServerSkillsAPI) GetDiscoveryPaths(ctx context.Context, params *SkillsGetDiscoveryPathsRequest) (*SkillDiscoveryPathList, error) {
-	if params == nil {
-		params = &SkillsGetDiscoveryPathsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SkillDiscoveryPathList](ctx, a.client, "skills.getDiscoveryPaths", params)
 }
 
@@ -61342,9 +61080,7 @@ func (a *ServerSkillsAPI) GetDiscoveryPaths(ctx context.Context, params *SkillsG
 // them.
 // Pass nil for params to use the default request options.
 func (a *ServerSkillsAPI) GetDiscoveryPathsWithOptions(ctx context.Context, params *SkillsGetDiscoveryPathsOptions) (*SkillDiscoveryPathList, error) {
-	if params == nil {
-		params = &SkillsGetDiscoveryPathsOptions{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SkillDiscoveryPathList](ctx, a.client, "skills.getDiscoveryPaths", params)
 }
 
@@ -61415,15 +61151,7 @@ func (a *ServerSkillsAPI) PlanInstall(ctx context.Context, params *SkillPlanInst
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.planInstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.planInstall", params, unmarshalSkillInstallationManagementResult)
 }
 
 // PlanUninstall prepares a read-only removal plan for an owned verified Agent Finder Skill
@@ -61442,15 +61170,7 @@ func (a *ServerSkillsAPI) PlanUninstall(ctx context.Context, params *SkillPlanUn
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.planUninstall", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.planUninstall", params, unmarshalSkillInstallationManagementResult)
 }
 
 // RemoveSource removes a directly installed local skill or unregisters a discovery
@@ -61474,15 +61194,7 @@ func (a *ServerSkillsAPI) RemoveSource(ctx context.Context, params *SkillsRemove
 		request.Inventory = withEmptyRequiredListsInPointer(request.Inventory, withEmptyRequiredListsSkillsRemoveSourceInventory)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.removeSource", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillsRemoveSourceOutcome(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.removeSource", params, unmarshalSkillsRemoveSourceOutcome)
 }
 
 // Experimental: ServerSkillsConfigAPI contains experimental APIs that may change or be
@@ -61551,15 +61263,7 @@ func (a *ServerSkillsInstallationsAPI) Cancel(ctx context.Context, params *Skill
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.installations.cancel", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.installations.cancel", params, unmarshalSkillInstallationManagementResult)
 }
 
 // Lists owned verified Agent Finder Skill installations for the selected existing session.
@@ -61577,15 +61281,7 @@ func (a *ServerSkillsInstallationsAPI) List(ctx context.Context, params *SkillIn
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.installations.list", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.installations.list", params, unmarshalSkillInstallationManagementResult)
 }
 
 // Recover reconciles interrupted owned Skill installation work for the selected existing
@@ -61604,15 +61300,7 @@ func (a *ServerSkillsInstallationsAPI) Recover(ctx context.Context, params *Skil
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.installations.recover", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.installations.recover", params, unmarshalSkillInstallationManagementResult)
 }
 
 // SetEnabled atomically persists enablement for one owned Agent Finder Skill and reconciles
@@ -61631,15 +61319,7 @@ func (a *ServerSkillsInstallationsAPI) SetEnabled(ctx context.Context, params *S
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.installations.setEnabled", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.installations.setEnabled", params, unmarshalSkillInstallationManagementResult)
 }
 
 // Status inspects a known Skill installation operation on its original runtime connection.
@@ -61658,15 +61338,7 @@ func (a *ServerSkillsInstallationsAPI) Status(ctx context.Context, params *Skill
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
 		params = &request
 	}
-	raw, err := a.client.Request(ctx, "skills.installations.status", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSkillInstallationManagementResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "skills.installations.status", params, unmarshalSkillInstallationManagementResult)
 }
 
 // Experimental: Installations returns experimental APIs that may change or be removed.
@@ -61727,9 +61399,7 @@ type ServerToolsAPI serverAPI
 // instructions.
 // Pass nil for params to use the default request options.
 func (a *ServerToolsAPI) List(ctx context.Context, params *ToolsListRequest) (*ToolList, error) {
-	if params == nil {
-		params = &ToolsListRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ToolList](ctx, a.client, "tools.list", params)
 }
 
@@ -61825,9 +61495,7 @@ type ServerRPC struct {
 // Pass nil for params to use the default request options.
 // Experimental: Ping is an experimental API and may change or be removed in future versions.
 func (a *ServerRPC) Ping(ctx context.Context, params *PingRequest) (*PingResult, error) {
-	if params == nil {
-		params = &PingRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[PingResult](ctx, a.common.client, "ping", params)
 }
 
@@ -61942,18 +61610,8 @@ func (a *InternalServerAccountAPI) GetGistSupport(ctx context.Context, params *A
 // Internal: GetGitHubApiUrlIfAuthenticated is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerAccountAPI) GetGitHubApiUrlIfAuthenticated(ctx context.Context, params *AccountCredentialSessionRequest) (AccountGetGitHubAPIURLIfAuthenticatedResult, error) {
-	if params == nil {
-		params = &AccountCredentialSessionRequest{}
-	}
-	raw, err := a.client.Request(ctx, "account.getGitHubApiUrlIfAuthenticated", params)
-	if err != nil {
-		return nil, err
-	}
-	var result AccountGetGitHubAPIURLIfAuthenticatedResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	params = defaultRPCParams(params)
+	return requestNullableRPCResult[AccountGetGitHubAPIURLIfAuthenticatedResult](ctx, a.client, "account.getGitHubApiUrlIfAuthenticated", params)
 }
 
 // GetHostUrl resolves the base URL of the GitHub host from its configured names,
@@ -61971,9 +61629,7 @@ func (a *InternalServerAccountAPI) GetGitHubApiUrlIfAuthenticated(ctx context.Co
 // Internal: GetHostUrl is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAccountAPI) GetHostUrl(ctx context.Context, params *AccountGetHostURLRequest) (*AccountGetHostURLResult, error) {
-	if params == nil {
-		params = &AccountGetHostURLRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AccountGetHostURLResult](ctx, a.client, "account.getHostUrl", params)
 }
 
@@ -61991,9 +61647,7 @@ func (a *InternalServerAccountAPI) GetHostUrl(ctx context.Context, params *Accou
 // Internal: GetRelayBootstrapConfig is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerAccountAPI) GetRelayBootstrapConfig(ctx context.Context, params *AccountCredentialSessionRequest) (*AccountRelayBootstrapConfig, error) {
-	if params == nil {
-		params = &AccountCredentialSessionRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AccountRelayBootstrapConfig](ctx, a.client, "account.getRelayBootstrapConfig", params)
 }
 
@@ -62040,15 +61694,7 @@ func (a *InternalServerAccountAPI) GetWebUrl(ctx context.Context, params *Accoun
 // should not use it.
 func (a *InternalServerAccountAPI) LoginProcess(ctx context.Context, params AccountLoginProcessRequest) (AccountLoginProcessResult, error) {
 	// Keep nil interface requests as explicit JSON null, matching typed nil pointers.
-	raw, err := a.client.Request(ctx, "account.loginProcess", &params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAccountLoginProcessResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "account.loginProcess", &params, unmarshalAccountLoginProcessResult)
 }
 
 // ResolveCurrentState resolves the connection's current credential and returns its exact
@@ -62063,15 +61709,7 @@ func (a *InternalServerAccountAPI) LoginProcess(ctx context.Context, params Acco
 // Internal: ResolveCurrentState is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAccountAPI) ResolveCurrentState(ctx context.Context) (*SessionAuthState, error) {
-	raw, err := a.client.Request(ctx, "account.resolveCurrentState", nil)
-	if err != nil {
-		return nil, err
-	}
-	var result *SessionAuthState
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*SessionAuthState](ctx, a.client, "account.resolveCurrentState", nil)
 }
 
 // SubscribeCopilotFree enrolls the supplied identity in Copilot Free. A host offers this
@@ -62119,15 +61757,7 @@ type InternalServerAccountWebReauthorizeAPI internalServerAPI
 // Internal: Advance is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerAccountWebReauthorizeAPI) Advance(ctx context.Context, params *AccountWebReauthorizeAdvanceRequest) (AuthLoginStep, error) {
-	raw, err := a.client.Request(ctx, "account.webReauthorize.advance", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAuthLoginStep(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "account.webReauthorize.advance", params, unmarshalAuthLoginStep)
 }
 
 // Begin starts a browser reauthorization of one saved GitHub.com OAuth account through the
@@ -62299,9 +61929,7 @@ func (a *InternalServerAgentsAPI) CustomAgentInitialModelDecision(ctx context.Co
 // Internal: GetAvailableBuiltins is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAgentsAPI) GetAvailableBuiltins(ctx context.Context, params *AgentsGetAvailableBuiltinsRequest) (*AgentsGetAvailableBuiltinsResult, error) {
-	if params == nil {
-		params = &AgentsGetAvailableBuiltinsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[AgentsGetAvailableBuiltinsResult](ctx, a.client, "agents.getAvailableBuiltins", params)
 }
 
@@ -62387,15 +62015,7 @@ func (a *InternalServerAgentsAPI) LoadFilePrompt(ctx context.Context, params *Ag
 // Internal: ParseMarkdown is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerAgentsAPI) ParseMarkdown(ctx context.Context, params *AgentsParseMarkdownRequest) (AgentsParseMarkdownResult, error) {
-	raw, err := a.client.Request(ctx, "agents.parseMarkdown", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAgentsParseMarkdownResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "agents.parseMarkdown", params, unmarshalAgentsParseMarkdownResult)
 }
 
 // Experimental: InternalServerAhpAPI contains experimental APIs that may change or be
@@ -62677,15 +62297,7 @@ func (a *InternalServerCafeMetricsAPI) RecordResumeResult(ctx context.Context, p
 // callers should not use it.
 func (a *InternalServerCafeMetricsAPI) ResolveAdmission(ctx context.Context, params CafeMetricsResolveAdmissionRequest) (CafeMetricsResolveAdmissionResult, error) {
 	// Keep nil interface requests as explicit JSON null, matching typed nil pointers.
-	raw, err := a.client.Request(ctx, "cafeMetrics.resolveAdmission", &params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalCafeMetricsResolveAdmissionResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "cafeMetrics.resolveAdmission", &params, unmarshalCafeMetricsResolveAdmissionResult)
 }
 
 // Shutdown stops recording and drains within one 1.5-second deadline. flushOnly sends at
@@ -62699,9 +62311,7 @@ func (a *InternalServerCafeMetricsAPI) ResolveAdmission(ctx context.Context, par
 // Internal: Shutdown is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerCafeMetricsAPI) Shutdown(ctx context.Context, params *CafeMetricsShutdownRequest) (*CafeMetricsShutdownResult, error) {
-	if params == nil {
-		params = &CafeMetricsShutdownRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[CafeMetricsShutdownResult](ctx, a.client, "cafeMetrics.shutdown", params)
 }
 
@@ -63108,9 +62718,7 @@ func (a *InternalServerCloudTasksAPI) ResolveResumeTarget(ctx context.Context, p
 // Internal: ResolveSessionFacets is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerCloudTasksAPI) ResolveSessionFacets(ctx context.Context, params *CloudTasksResolveSessionFacetsParams) (*CloudTasksResolveSessionFacetsResult, error) {
-	if params == nil {
-		params = &CloudTasksResolveSessionFacetsParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[CloudTasksResolveSessionFacetsResult](ctx, a.client, "cloudTasks.resolveSessionFacets", params)
 }
 
@@ -63813,15 +63421,7 @@ func (a *InternalServerGitHubFetchAPI) Cancel(ctx context.Context, params *GitHu
 // Internal: ExecuteOperation is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGitHubFetchAPI) ExecuteOperation(ctx context.Context, params *GitHubFetchOperationRequest) (GitHubFetchResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubFetch.executeOperation", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalGitHubFetchResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "gitHubFetch.executeOperation", params, unmarshalGitHubFetchResult)
 }
 
 // Request calls the GitHub API with session credentials, or process credentials when
@@ -63842,15 +63442,7 @@ func (a *InternalServerGitHubFetchAPI) ExecuteOperation(ctx context.Context, par
 // Internal: Request is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubFetchAPI) Request(ctx context.Context, params *GitHubFetchRequest) (GitHubFetchResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubFetch.request", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalGitHubFetchResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "gitHubFetch.request", params, unmarshalGitHubFetchResult)
 }
 
 // Experimental: InternalServerGitHubOwnersAPI contains experimental APIs that may change or
@@ -64021,15 +63613,7 @@ func (a *InternalServerGitHubReleaseAPI) GetDownloadProgress(ctx context.Context
 // Internal: GetSnapshot is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerGitHubReleaseAPI) GetSnapshot(ctx context.Context, params *GitHubReleaseSnapshotRequest) (GitHubReleaseSnapshotResult, error) {
-	raw, err := a.client.Request(ctx, "gitHubRelease.getSnapshot", params)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalGitHubReleaseSnapshotResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "gitHubRelease.getSnapshot", params, unmarshalGitHubReleaseSnapshotResult)
 }
 
 // Lookup looks up a published release or release list. A bound host connection uses its
@@ -64136,9 +63720,7 @@ type InternalServerGlobalStateAPI internalServerAPI
 // Internal: GetDiagnostics is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGlobalStateAPI) GetDiagnostics(ctx context.Context, params *GlobalStateLoadForConfigDirRequest) (*GlobalStateGetDiagnosticsResult, error) {
-	if params == nil {
-		params = &GlobalStateLoadForConfigDirRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[GlobalStateGetDiagnosticsResult](ctx, a.client, "globalState.getDiagnostics", params)
 }
 
@@ -64183,9 +63765,7 @@ func (a *InternalServerGlobalStateAPI) Load(ctx context.Context) (*GlobalStateLo
 // Internal: LoadForConfigDir is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerGlobalStateAPI) LoadForConfigDir(ctx context.Context, params *GlobalStateLoadForConfigDirRequest) (*GlobalStateLoadResult, error) {
-	if params == nil {
-		params = &GlobalStateLoadForConfigDirRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[GlobalStateLoadResult](ctx, a.client, "globalState.loadForConfigDir", params)
 }
 
@@ -64248,15 +63828,7 @@ type InternalServerHostAPI internalServerAPI
 // Internal: Authenticate is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerHostAPI) Authenticate(ctx context.Context, params *HostAuthenticateRequest) (*HostAuthenticationResult, error) {
-	raw, err := a.client.Request(ctx, "host.authenticate", params)
-	if err != nil {
-		return nil, err
-	}
-	var result *HostAuthenticationResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*HostAuthenticationResult](ctx, a.client, "host.authenticate", params)
 }
 
 // CancelAuthentication cancels a supervised participant's pending admission validation.
@@ -64288,9 +63860,7 @@ func (a *InternalServerHostAPI) CancelAuthentication(ctx context.Context, params
 // Internal: ConfigureSessionDefaults is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerHostAPI) ConfigureSessionDefaults(ctx context.Context, params *RuntimeHostConfiguration) (*HostConfigureSessionDefaultsResult, error) {
-	if params == nil {
-		params = &RuntimeHostConfiguration{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HostConfigureSessionDefaultsResult](ctx, a.client, "host.configureSessionDefaults", params)
 }
 
@@ -64391,9 +63961,7 @@ func (a *InternalServerHostAPI) GetEnvironmentCredentials(ctx context.Context) (
 // Internal: GetOrCreateComputeId is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) GetOrCreateComputeId(ctx context.Context, params *UserSettingsDocumentRequest) (*HostGetOrCreateComputeIDResult, error) {
-	if params == nil {
-		params = &UserSettingsDocumentRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HostGetOrCreateComputeIDResult](ctx, a.client, "host.getOrCreateComputeId", params)
 }
 
@@ -64435,9 +64003,7 @@ func (a *InternalServerHostAPI) PrepareMcpGithubAuth(ctx context.Context, params
 // Internal: Ready is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerHostAPI) Ready(ctx context.Context, params *HostReadyRequest) (*HostReadyResult, error) {
-	if params == nil {
-		params = &HostReadyRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HostReadyResult](ctx, a.client, "host.ready", params)
 }
 
@@ -64482,9 +64048,7 @@ func (a *InternalServerHostAPI) ReleaseSessionRetention(ctx context.Context, par
 // Internal: RetainSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) RetainSession(ctx context.Context, params *HostRetainSessionRequest) (*HostRetainSessionResult, error) {
-	if params == nil {
-		params = &HostRetainSessionRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HostRetainSessionResult](ctx, a.client, "host.retainSession", params)
 }
 
@@ -64503,18 +64067,8 @@ func (a *InternalServerHostAPI) RetainSession(ctx context.Context, params *HostR
 // Internal: SetForegroundSession is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostAPI) SetForegroundSession(ctx context.Context, params *HostSetForegroundSessionRequest) (*HostForegroundSessionUpdate, error) {
-	if params == nil {
-		params = &HostSetForegroundSessionRequest{}
-	}
-	raw, err := a.client.Request(ctx, "host.setForegroundSession", params)
-	if err != nil {
-		return nil, err
-	}
-	var result *HostForegroundSessionUpdate
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	params = defaultRPCParams(params)
+	return requestNullableRPCResult[*HostForegroundSessionUpdate](ctx, a.client, "host.setForegroundSession", params)
 }
 
 // Experimental: InternalServerHostCallbacksAPI contains experimental APIs that may change
@@ -64533,9 +64087,7 @@ type InternalServerHostCallbacksAPI internalServerAPI
 // Internal: RegisterApplication is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerHostCallbacksAPI) RegisterApplication(ctx context.Context, params *HostApplicationCallbacksRegisterRequest) (*HostCallbacksRegisterApplicationResult, error) {
-	if params == nil {
-		params = &HostApplicationCallbacksRegisterRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[HostCallbacksRegisterApplicationResult](ctx, a.client, "host.callbacks.registerApplication", params)
 }
 
@@ -64800,9 +64352,7 @@ func (a *InternalServerManagedSettingsAPI) LoadRemoteControl(ctx context.Context
 // Internal: ParseClientValue is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerManagedSettingsAPI) ParseClientValue(ctx context.Context, params *ManagedSettingsParseClientValueParams) (*ManagedSettingsParseClientValueResult, error) {
-	if params == nil {
-		params = &ManagedSettingsParseClientValueParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ManagedSettingsParseClientValueResult](ctx, a.client, "managedSettings.parseClientValue", params)
 }
 
@@ -64906,9 +64456,7 @@ func (a *InternalServerManagedSettingsAPI) ResolveDeviceForceLoginOrgsGate(ctx c
 // Internal: ResolveEffectiveValue is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerManagedSettingsAPI) ResolveEffectiveValue(ctx context.Context, params *ManagedSettingsResolveEffectiveValueParams) (*ManagedSettingsResolveEffectiveValueResult, error) {
-	if params == nil {
-		params = &ManagedSettingsResolveEffectiveValueParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ManagedSettingsResolveEffectiveValueResult](ctx, a.client, "managedSettings.resolveEffectiveValue", params)
 }
 
@@ -64994,9 +64542,7 @@ func (a *InternalServerMCPAPI) ListBuiltinServerNames(ctx context.Context) (*MCP
 // Internal: ResolveGitHubConfig is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPAPI) ResolveGitHubConfig(ctx context.Context, params *MCPResolveGitHubConfigRequest) (*MCPResolveGitHubConfigResult, error) {
-	if params == nil {
-		params = &MCPResolveGitHubConfigRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MCPResolveGitHubConfigResult](ctx, a.client, "mcp.resolveGitHubConfig", params)
 }
 
@@ -65023,9 +64569,7 @@ func (a *InternalServerMCPAPI) ResolveGitHubConfig(ctx context.Context, params *
 // Internal: ShouldExcludeGitHubTools is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerMCPAPI) ShouldExcludeGitHubTools(ctx context.Context, params *MCPShouldExcludeGitHubToolsRequest) (*MCPShouldExcludeGitHubToolsResult, error) {
-	if params == nil {
-		params = &MCPShouldExcludeGitHubToolsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MCPShouldExcludeGitHubToolsResult](ctx, a.client, "mcp.shouldExcludeGitHubTools", params)
 }
 
@@ -65085,9 +64629,7 @@ func (a *InternalServerMCPConfigAPI) ComposeAdditional(ctx context.Context, para
 // Internal: Files is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerMCPConfigAPI) Files(ctx context.Context, params *MCPConfigFilesRequest) (*MCPConfigFilesResult, error) {
-	if params == nil {
-		params = &MCPConfigFilesRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MCPConfigFilesResult](ctx, a.client, "mcp.config.files", params)
 }
 
@@ -65122,9 +64664,7 @@ func (a *InternalServerMCPConfigAPI) MergeSources(ctx context.Context, params *M
 // Internal: Read is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalServerMCPConfigAPI) Read(ctx context.Context, params *MCPConfigReadRequest) (*MCPConfigReadResult, error) {
-	if params == nil {
-		params = &MCPConfigReadRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MCPConfigReadResult](ctx, a.client, "mcp.config.read", params)
 }
 
@@ -65343,9 +64883,7 @@ func (a *InternalServerMCPRegistryAPI) FilterConfig(ctx context.Context, params 
 // Internal: ResolvePolicy is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerMCPRegistryAPI) ResolvePolicy(ctx context.Context, params *MCPRegistryResolvePolicyRequest) (*MCPRegistryResolvePolicyResult, error) {
-	if params == nil {
-		params = &MCPRegistryResolvePolicyRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[MCPRegistryResolvePolicyResult](ctx, a.client, "mcp.registry.resolvePolicy", params)
 }
 
@@ -65429,9 +64967,7 @@ type InternalServerModelsAPI internalServerAPI
 // Internal: HostAutoAvailability is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerModelsAPI) HostAutoAvailability(ctx context.Context, params *ModelHostAutoAvailabilityRequest) (*ModelsHostAutoAvailabilityResult, error) {
-	if params == nil {
-		params = &ModelHostAutoAvailabilityRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ModelsHostAutoAvailabilityResult](ctx, a.client, "models.hostAutoAvailability", params)
 }
 
@@ -65527,9 +65063,7 @@ type InternalServerPermissionsAPI internalServerAPI
 // Internal: EvaluateManagedPolicy is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerPermissionsAPI) EvaluateManagedPolicy(ctx context.Context, params *PermissionsEvaluateManagedPolicyParams) (*PermissionsEvaluateManagedPolicyResult, error) {
-	if params == nil {
-		params = &PermissionsEvaluateManagedPolicyParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[PermissionsEvaluateManagedPolicyResult](ctx, a.client, "permissions.evaluateManagedPolicy", params)
 }
 
@@ -65556,9 +65090,7 @@ func (a *InternalServerPermissionsAPI) EvaluateManagedPolicy(ctx context.Context
 // Internal: EvaluateManagedPolicyWithDetails is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalServerPermissionsAPI) EvaluateManagedPolicyWithDetails(ctx context.Context, params *PermissionsEvaluateManagedPolicyParams) (*PermissionsEvaluateManagedPolicyResultDetails, error) {
-	if params == nil {
-		params = &PermissionsEvaluateManagedPolicyParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[PermissionsEvaluateManagedPolicyResultDetails](ctx, a.client, "permissions.evaluateManagedPolicy", params)
 }
 
@@ -66152,9 +65684,7 @@ func (a *InternalServerSandboxAPI) CheckWindowsHostLoopbackSupport(ctx context.C
 // Internal: ConfigsEqual is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSandboxAPI) ConfigsEqual(ctx context.Context, params *SandboxConfigsEqualParams) (*SandboxConfigsEqualResult, error) {
-	if params == nil {
-		params = &SandboxConfigsEqualParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SandboxConfigsEqualResult](ctx, a.client, "sandbox.configsEqual", params)
 }
 
@@ -66326,9 +65856,7 @@ func (a *InternalServerSandboxAPI) GetUnsupportedSettingDisabledNotice(ctx conte
 // Internal: GetUnsupportedStartupNotice is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSandboxAPI) GetUnsupportedStartupNotice(ctx context.Context, params *SandboxUnsupportedStartupNoticeParams) (*SandboxUnsupportedStartupNoticeResult, error) {
-	if params == nil {
-		params = &SandboxUnsupportedStartupNoticeParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SandboxUnsupportedStartupNoticeResult](ctx, a.client, "sandbox.getUnsupportedStartupNotice", params)
 }
 
@@ -66384,9 +65912,7 @@ func (a *InternalServerSandboxAPI) PreparePickerPolicy(ctx context.Context, para
 // Internal: ResolveFlooredConfig is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSandboxAPI) ResolveFlooredConfig(ctx context.Context, params *SandboxResolveFlooredConfigParams) (*SandboxResolveFlooredConfigResult, error) {
-	if params == nil {
-		params = &SandboxResolveFlooredConfigParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SandboxResolveFlooredConfigResult](ctx, a.client, "sandbox.resolveFlooredConfig", params)
 }
 
@@ -66597,9 +66123,7 @@ type InternalServerSessionsAPI internalServerAPI
 // Internal: ConfigureSessionExtensions is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSessionsAPI) ConfigureSessionExtensions(ctx context.Context, params *ConfigureSessionExtensionsParams) (*SessionsConfigureSessionExtensionsResult, error) {
-	if params == nil {
-		params = &ConfigureSessionExtensionsParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsConfigureSessionExtensionsResult](ctx, a.client, "sessions.configureSessionExtensions", params)
 }
 
@@ -66632,9 +66156,7 @@ func (a *InternalServerSessionsAPI) CreateWorkspace(ctx context.Context, params 
 // Internal: Delete is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsAPI) Delete(ctx context.Context, params *SessionsDeleteRequest) (*SessionsDeleteResult, error) {
-	if params == nil {
-		params = &SessionsDeleteRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsDeleteResult](ctx, a.client, "sessions.delete", params)
 }
 
@@ -66654,9 +66176,7 @@ func (a *InternalServerSessionsAPI) Delete(ctx context.Context, params *Sessions
 // Internal: GetBoardEntryCount is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsAPI) GetBoardEntryCount(ctx context.Context, params *SessionsGetBoardEntryCountRequest) (*SessionsGetBoardEntryCountResult, error) {
-	if params == nil {
-		params = &SessionsGetBoardEntryCountRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsGetBoardEntryCountResult](ctx, a.client, "sessions.getBoardEntryCount", params)
 }
 
@@ -66675,9 +66195,7 @@ func (a *InternalServerSessionsAPI) GetBoardEntryCount(ctx context.Context, para
 // Internal: GetEventFilePath is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerSessionsAPI) GetEventFilePath(ctx context.Context, params *SessionsGetEventFilePathRequest) (*SessionsGetEventFilePathResult, error) {
-	if params == nil {
-		params = &SessionsGetEventFilePathRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsGetEventFilePathResult](ctx, a.client, "sessions.getEventFilePath", params)
 }
 
@@ -66692,9 +66210,7 @@ func (a *InternalServerSessionsAPI) GetEventFilePath(ctx context.Context, params
 // Internal: GetMetadata is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsAPI) GetMetadata(ctx context.Context, params *SessionsGetMetadataRequest) (*SessionsGetMetadataResult, error) {
-	if params == nil {
-		params = &SessionsGetMetadataRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsGetMetadataResult](ctx, a.client, "sessions.getMetadata", params)
 }
 
@@ -66714,9 +66230,7 @@ func (a *InternalServerSessionsAPI) GetMetadata(ctx context.Context, params *Ses
 // Internal: GetPersistedRemoteSteerable is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSessionsAPI) GetPersistedRemoteSteerable(ctx context.Context, params *SessionsGetPersistedRemoteSteerableRequest) (*SessionsGetPersistedRemoteSteerableResult, error) {
-	if params == nil {
-		params = &SessionsGetPersistedRemoteSteerableRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsGetPersistedRemoteSteerableResult](ctx, a.client, "sessions.getPersistedRemoteSteerable", params)
 }
 
@@ -66761,9 +66275,7 @@ func (a *InternalServerSessionsAPI) ImportSemanticWithOptions(ctx context.Contex
 // Internal: ListActive is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsAPI) ListActive(ctx context.Context, params *SessionsListActiveRequest) (*SessionsListActiveResult, error) {
-	if params == nil {
-		params = &SessionsListActiveRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsListActiveResult](ctx, a.client, "sessions.listActive", params)
 }
 
@@ -66780,9 +66292,7 @@ func (a *InternalServerSessionsAPI) ListActive(ctx context.Context, params *Sess
 // Internal: ListLocal is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsAPI) ListLocal(ctx context.Context, params *SessionsListLocalRequest) (*SessionList, error) {
-	if params == nil {
-		params = &SessionsListLocalRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionList](ctx, a.client, "sessions.listLocal", params)
 }
 
@@ -66798,9 +66308,7 @@ func (a *InternalServerSessionsAPI) ListLocal(ctx context.Context, params *Sessi
 // Internal: ListNonEmptySessionIds is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerSessionsAPI) ListNonEmptySessionIds(ctx context.Context, params *SessionsListNonEmptySessionIDsRequest) (*SessionsListNonEmptySessionIDsResult, error) {
-	if params == nil {
-		params = &SessionsListNonEmptySessionIDsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsListNonEmptySessionIDsResult](ctx, a.client, "sessions.listNonEmptySessionIds", params)
 }
 
@@ -66866,9 +66374,7 @@ func (a *InternalServerSessionsAPI) PrepareProcessExit(ctx context.Context) (*Se
 // Internal: ReserveNew is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerSessionsAPI) ReserveNew(ctx context.Context, params *SessionsReserveNewRequest) (*SessionsReserveNewResult, error) {
-	if params == nil {
-		params = &SessionsReserveNewRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[SessionsReserveNewResult](ctx, a.client, "sessions.reserveNew", params)
 }
 
@@ -67158,9 +66664,7 @@ type InternalServerTelemetryAPI internalServerAPI
 // Internal: SetHostEditorAttribution is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerTelemetryAPI) SetHostEditorAttribution(ctx context.Context, params *HostEditorAttributionRequest) (*TelemetrySetHostEditorAttributionResult, error) {
-	if params == nil {
-		params = &HostEditorAttributionRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[TelemetrySetHostEditorAttributionResult](ctx, a.client, "telemetry.setHostEditorAttribution", params)
 }
 
@@ -67253,9 +66757,7 @@ func (a *InternalServerUserSettingsAPI) BuildRuntime(ctx context.Context, params
 // Internal: DiagnoseProblems is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) DiagnoseProblems(ctx context.Context, params *UserSettingsProblemsRequest) (*UserSettingsProblemsResult, error) {
-	if params == nil {
-		params = &UserSettingsProblemsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[UserSettingsProblemsResult](ctx, a.client, "user.settings.diagnoseProblems", params)
 }
 
@@ -67278,12 +66780,8 @@ func (a *InternalServerUserSettingsAPI) Edit(ctx context.Context, params *UserSe
 	req := settingsRequest{}
 	if params != nil {
 		req["canonicalPath"] = params.CanonicalPath
-		if params.ConfigDir != nil {
-			req["configDir"] = *params.ConfigDir
-		}
-		if params.Context != nil {
-			req["context"] = *params.Context
-		}
+		putOptional(req, "configDir", params.ConfigDir)
+		putOptional(req, "context", params.Context)
 		req["operation"] = params.Operation
 		if params.Value != nil {
 			req["value"] = params.Value
@@ -67341,9 +66839,7 @@ func (a *InternalServerUserSettingsAPI) GetPath(ctx context.Context) (*UserSetti
 // Internal: GetPaths is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) GetPaths(ctx context.Context, params *UserSettingsGetPathsRequest) (*UserSettingsGetPathsResult, error) {
-	if params == nil {
-		params = &UserSettingsGetPathsRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[UserSettingsGetPathsResult](ctx, a.client, "user.settings.getPaths", params)
 }
 
@@ -67425,9 +66921,7 @@ func (a *InternalServerUserSettingsAPI) LoadAndMergeRepo(ctx context.Context, pa
 // Internal: LoadForConfigDir is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) LoadForConfigDir(ctx context.Context, params *UserSettingsLoadForConfigDirRequest) (*UserSettingsLoadForConfigDirResult, error) {
-	if params == nil {
-		params = &UserSettingsLoadForConfigDirRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[UserSettingsLoadForConfigDirResult](ctx, a.client, "user.settings.loadForConfigDir", params)
 }
 
@@ -67461,9 +66955,7 @@ func (a *InternalServerUserSettingsAPI) LoadForConfigDirJson(ctx context.Context
 // Internal: LoadForEdit is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerUserSettingsAPI) LoadForEdit(ctx context.Context, params *UserSettingsLoadForConfigDirRequest) (*UserSettingsLoadForEditResult, error) {
-	if params == nil {
-		params = &UserSettingsLoadForConfigDirRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[UserSettingsLoadForEditResult](ctx, a.client, "user.settings.loadForEdit", params)
 }
 
@@ -67568,9 +67060,7 @@ func (a *InternalServerUserSettingsAPI) LoadRepoWithOptions(ctx context.Context,
 // Internal: LoadWithWarning is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) LoadWithWarning(ctx context.Context, params *UserSettingsLoadWithWarningRequest) (*UserSettingsLoadWithWarningResult, error) {
-	if params == nil {
-		params = &UserSettingsLoadWithWarningRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[UserSettingsLoadWithWarningResult](ctx, a.client, "user.settings.loadWithWarning", params)
 }
 
@@ -67599,9 +67089,7 @@ func (a *InternalServerUserSettingsAPI) LoadWithWarning(ctx context.Context, par
 // Internal: MergeManagedAndUser is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalServerUserSettingsAPI) MergeManagedAndUser(ctx context.Context, params *UserSettingsMergeManagedAndUserParams) (*UserSettingsMergeManagedAndUserResult, error) {
-	if params == nil {
-		params = &UserSettingsMergeManagedAndUserParams{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[UserSettingsMergeManagedAndUserResult](ctx, a.client, "user.settings.mergeManagedAndUser", params)
 }
 
@@ -67647,9 +67135,7 @@ func (a *InternalServerUserSettingsAPI) MergeRepoValue(ctx context.Context, para
 // Internal: MigrateObsoleteOnDisk is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalServerUserSettingsAPI) MigrateObsoleteOnDisk(ctx context.Context, params *UserSettingsMigrateObsoleteOnDiskRequest) (*UserSettingsMigrateObsoleteOnDiskResult, error) {
-	if params == nil {
-		params = &UserSettingsMigrateObsoleteOnDiskRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[UserSettingsMigrateObsoleteOnDiskResult](ctx, a.client, "user.settings.migrateObsoleteOnDisk", params)
 }
 
@@ -67942,9 +67428,7 @@ type InternalServerRPC struct {
 // Internal: Connect is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalServerRPC) Connect(ctx context.Context, params *ConnectRequest) (*ConnectResult, error) {
-	if params == nil {
-		params = &ConnectRequest{}
-	}
+	params = defaultRPCParams(params)
 	return requestRPCResult[ConnectResult](ctx, a.common.client, "connect", params)
 }
 
@@ -68013,15 +67497,7 @@ type AccountAPI sessionAPI
 // Returns: The selected account, or null when none is active.
 func (a *AccountAPI) GetActive(ctx context.Context) (*Account, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.account.getActive", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *Account
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*Account](ctx, a.client, "session.account.getActive", req)
 }
 
 // LastErrors gets validation errors from the most recent authentication attempt, not errors
@@ -68092,12 +67568,8 @@ func (a *AgentAPI) GetCurrent(ctx context.Context) (*AgentGetCurrentResult, erro
 func (a *AgentAPI) List(ctx context.Context, params *SessionAgentListRequest) (*AgentList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.IncludeBuiltInAgents != nil {
-			req["includeBuiltInAgents"] = *params.IncludeBuiltInAgents
-		}
-		if params.IncludePrompt != nil {
-			req["includePrompt"] = *params.IncludePrompt
-		}
+		putOptional(req, "includeBuiltInAgents", params.IncludeBuiltInAgents)
+		putOptional(req, "includePrompt", params.IncludePrompt)
 	}
 	return requestRPCResult[AgentList](ctx, a.client, "session.agent.list", req)
 }
@@ -68222,9 +67694,7 @@ func (a *CanvasAPI) Open(ctx context.Context, params *CanvasOpenRequest) (*OpenC
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["canvasId"] = params.CanvasID
-		if params.ExtensionID != nil {
-			req["extensionId"] = *params.ExtensionID
-		}
+		putOptional(req, "extensionId", params.ExtensionID)
 		if params.Input != nil {
 			req["input"] = params.Input
 		}
@@ -68274,19 +67744,9 @@ func (a *CommandsAPI) Enqueue(ctx context.Context, params *EnqueueCommandParams)
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["command"] = params.Command
-		if params.DisplayText != nil {
-			req["displayText"] = *params.DisplayText
-		}
+		putOptional(req, "displayText", params.DisplayText)
 	}
-	raw, err := a.client.Request(ctx, "session.commands.enqueue", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalEnqueueCommandResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.commands.enqueue", req, unmarshalEnqueueCommandResult)
 }
 
 // Executes a slash command synchronously and returns any error.
@@ -68315,9 +67775,7 @@ func (a *CommandsAPI) Execute(ctx context.Context, params *ExecuteCommandParams)
 func (a *CommandsAPI) HandlePendingCommand(ctx context.Context, params *CommandsHandlePendingCommandRequest) (*CommandsHandlePendingCommandResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Error != nil {
-			req["error"] = *params.Error
-		}
+		putOptional(req, "error", params.Error)
 		req["requestId"] = params.RequestID
 	}
 	return requestRPCResult[CommandsHandlePendingCommandResult](ctx, a.client, "session.commands.handlePendingCommand", req)
@@ -68334,23 +67792,11 @@ func (a *CommandsAPI) HandlePendingCommand(ctx context.Context, params *Commands
 func (a *CommandsAPI) Invoke(ctx context.Context, params *CommandsInvokeRequest) (SlashCommandInvocationResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Input != nil {
-			req["input"] = *params.Input
-		}
+		putOptional(req, "input", params.Input)
 		req["name"] = params.Name
-		if params.Origin != nil {
-			req["origin"] = *params.Origin
-		}
+		putOptional(req, "origin", params.Origin)
 	}
-	raw, err := a.client.Request(ctx, "session.commands.invoke", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSlashCommandInvocationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.commands.invoke", req, unmarshalSlashCommandInvocationResult)
 }
 
 // Lists slash commands available in the session.
@@ -68365,15 +67811,9 @@ func (a *CommandsAPI) Invoke(ctx context.Context, params *CommandsInvokeRequest)
 func (a *CommandsAPI) List(ctx context.Context, params *SessionCommandsListRequest) (*CommandList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.IncludeBuiltins != nil {
-			req["includeBuiltins"] = *params.IncludeBuiltins
-		}
-		if params.IncludeClientCommands != nil {
-			req["includeClientCommands"] = *params.IncludeClientCommands
-		}
-		if params.IncludeSkills != nil {
-			req["includeSkills"] = *params.IncludeSkills
-		}
+		putOptional(req, "includeBuiltins", params.IncludeBuiltins)
+		putOptional(req, "includeClientCommands", params.IncludeClientCommands)
+		putOptional(req, "includeSkills", params.IncludeSkills)
 	}
 	return requestRPCResult[CommandList](ctx, a.client, "session.commands.list", req)
 }
@@ -68390,15 +67830,9 @@ func (a *CommandsAPI) List(ctx context.Context, params *SessionCommandsListReque
 func (a *CommandsAPI) ListWithMetadata(ctx context.Context, params *SessionCommandsListRequest) (*CommandListWithMetadata, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.IncludeBuiltins != nil {
-			req["includeBuiltins"] = *params.IncludeBuiltins
-		}
-		if params.IncludeClientCommands != nil {
-			req["includeClientCommands"] = *params.IncludeClientCommands
-		}
-		if params.IncludeSkills != nil {
-			req["includeSkills"] = *params.IncludeSkills
-		}
+		putOptional(req, "includeBuiltins", params.IncludeBuiltins)
+		putOptional(req, "includeClientCommands", params.IncludeClientCommands)
+		putOptional(req, "includeSkills", params.IncludeSkills)
 	}
 	return requestRPCResult[CommandListWithMetadata](ctx, a.client, "session.commands.list", req)
 }
@@ -68475,15 +67909,7 @@ func (a *ConnectorsAPI) Connect(ctx context.Context, params *ConnectorConnectReq
 		req["accountId"] = params.AccountID
 		req["connectorName"] = params.ConnectorName
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.connect", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalConnectorConnectResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.connectors.connect", req, unmarshalConnectorConnectResult)
 }
 
 // ContinueConnection continues a pending Connector connection with caller-supplied attempt,
@@ -68502,15 +67928,7 @@ func (a *ConnectorsAPI) ContinueConnection(ctx context.Context, params *Connecto
 		req["maxAttempts"] = params.MaxAttempts
 		req["pollIntervalMs"] = params.PollIntervalMs
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.continueConnection", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalConnectorConnectResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.connectors.continueConnection", req, unmarshalConnectorConnectResult)
 }
 
 // Disconnects one Connector for the pinned opaque account selection, refreshes the
@@ -68538,15 +67956,7 @@ func (a *ConnectorsAPI) Disconnect(ctx context.Context, params *ConnectorConnect
 // Returns: Session account selection, or null.
 func (a *ConnectorsAPI) GetAccount(ctx context.Context) (*ConnectorSessionAccount, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.connectors.getAccount", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *ConnectorSessionAccount
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*ConnectorSessionAccount](ctx, a.client, "session.connectors.getAccount", req)
 }
 
 // GetCapabilities returns feature availability and bounded polling limits for the
@@ -68605,12 +68015,8 @@ func (a *ConnectorsAPI) Reconcile(ctx context.Context, params *ConnectorReconcil
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["accountId"] = params.AccountID
-		if params.ForceConnectorName != nil {
-			req["forceConnectorName"] = *params.ForceConnectorName
-		}
-		if params.RefreshCatalog != nil {
-			req["refreshCatalog"] = *params.RefreshCatalog
-		}
+		putOptional(req, "forceConnectorName", params.ForceConnectorName)
+		putOptional(req, "refreshCatalog", params.RefreshCatalog)
 	}
 	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.reconcile", req)
 }
@@ -68630,15 +68036,7 @@ func (a *ConnectorsAPI) Reconnect(ctx context.Context, params *ConnectorConnectR
 		req["accountId"] = params.AccountID
 		req["connectorName"] = params.ConnectorName
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.reconnect", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalConnectorConnectResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.connectors.reconnect", req, unmarshalConnectorConnectResult)
 }
 
 // Refreshes and validates the Connector catalog for the pinned opaque account selection.
@@ -68725,9 +68123,7 @@ func (a *DebugAPI) CollectLogs(ctx context.Context, params *DebugCollectLogsRequ
 			req["additionalEntries"] = params.AdditionalEntries
 		}
 		req["destination"] = params.Destination
-		if params.Include != nil {
-			req["include"] = *params.Include
-		}
+		putOptional(req, "include", params.Include)
 	}
 	return requestRPCResult[DebugCollectLogsResult](ctx, a.client, "session.debug.collectLogs", req)
 }
@@ -68764,20 +68160,14 @@ func (a *DiagnosticsAPI) Configure(ctx context.Context, params *DiagnosticsConfi
 func (a *DiagnosticsAPI) Read(ctx context.Context, params *DiagnosticsReadRequest) (*DiagnosticsReadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cursor != nil {
-			req["cursor"] = *params.Cursor
-		}
-		if params.Max != nil {
-			req["max"] = *params.Max
-		}
+		putOptional(req, "cursor", params.Cursor)
+		putOptional(req, "max", params.Max)
 		if params.Sources == nil {
 			req["sources"] = []DiagnosticSource{}
 		} else {
 			req["sources"] = params.Sources
 		}
-		if params.WaitMs != nil {
-			req["waitMs"] = *params.WaitMs
-		}
+		putOptional(req, "waitMs", params.WaitMs)
 	}
 	return requestRPCResult[DiagnosticsReadResult](ctx, a.client, "session.diagnostics.read", req)
 }
@@ -68844,33 +68234,15 @@ func (a *EventLogAPI) Read(ctx context.Context, params *EventLogReadRequest) (*E
 		if params.AgentIDs != nil {
 			req["agentIds"] = params.AgentIDs
 		}
-		if params.AgentScope != nil {
-			req["agentScope"] = *params.AgentScope
-		}
-		if params.BinaryReferences != nil {
-			req["binaryReferences"] = *params.BinaryReferences
-		}
-		if params.Cursor != nil {
-			req["cursor"] = *params.Cursor
-		}
-		if params.Direction != nil {
-			req["direction"] = *params.Direction
-		}
-		if params.IncludeEphemeral != nil {
-			req["includeEphemeral"] = *params.IncludeEphemeral
-		}
-		if params.Max != nil {
-			req["max"] = *params.Max
-		}
-		if params.Types != nil {
-			req["types"] = *params.Types
-		}
-		if params.View != nil {
-			req["view"] = *params.View
-		}
-		if params.WaitMs != nil {
-			req["waitMs"] = *params.WaitMs
-		}
+		putOptional(req, "agentScope", params.AgentScope)
+		putOptional(req, "binaryReferences", params.BinaryReferences)
+		putOptional(req, "cursor", params.Cursor)
+		putOptional(req, "direction", params.Direction)
+		putOptional(req, "includeEphemeral", params.IncludeEphemeral)
+		putOptional(req, "max", params.Max)
+		putOptional(req, "types", params.Types)
+		putOptional(req, "view", params.View)
+		putOptional(req, "waitMs", params.WaitMs)
 	}
 	return requestRPCResult[EventsReadResult](ctx, a.client, "session.eventLog.read", req)
 }
@@ -69033,9 +68405,7 @@ func (a *ExtensionsAPI) SendAttachmentsToMessage(ctx context.Context, params *Se
 		} else {
 			req["attachments"] = params.Attachments
 		}
-		if params.InstanceID != nil {
-			req["instanceId"] = *params.InstanceID
-		}
+		putOptional(req, "instanceId", params.InstanceID)
 	}
 	return requestRPCResult[SessionExtensionsSendAttachmentsToMessageResult](ctx, a.client, "session.extensions.sendAttachmentsToMessage", req)
 }
@@ -69081,9 +68451,7 @@ type FeatureFlagsAPI sessionAPI
 func (a *FeatureFlagsAPI) Configure(ctx context.Context, params *SessionFeatureFlagsConfigureRequest) (*SessionFeatureFlagsConfigureResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Assignments != nil {
-			req["assignments"] = *params.Assignments
-		}
+		putOptional(req, "assignments", params.Assignments)
 		if params.Config != nil {
 			req["config"] = params.Config
 		}
@@ -69093,9 +68461,7 @@ func (a *FeatureFlagsAPI) Configure(ctx context.Context, params *SessionFeatureF
 		if params.ExpFlagOverrides != nil {
 			req["expFlagOverrides"] = params.ExpFlagOverrides
 		}
-		if params.FirstLaunchAtMillis != nil {
-			req["firstLaunchAtMillis"] = *params.FirstLaunchAtMillis
-		}
+		putOptional(req, "firstLaunchAtMillis", params.FirstLaunchAtMillis)
 		if params.FlagOverrides != nil {
 			req["flagOverrides"] = params.FlagOverrides
 		}
@@ -69104,12 +68470,8 @@ func (a *FeatureFlagsAPI) Configure(ctx context.Context, params *SessionFeatureF
 		}
 		req["isExperimental"] = params.IsExperimental
 		req["isStaff"] = params.IsStaff
-		if params.IsStaffGitHub != nil {
-			req["isStaffGithub"] = *params.IsStaffGitHub
-		}
-		if params.IsStaffMicrosoft != nil {
-			req["isStaffMicrosoft"] = *params.IsStaffMicrosoft
-		}
+		putOptional(req, "isStaffGithub", params.IsStaffGitHub)
+		putOptional(req, "isStaffMicrosoft", params.IsStaffMicrosoft)
 		req["isTeam"] = params.IsTeam
 		req["online"] = params.Online
 		req["streamerMode"] = params.StreamerMode
@@ -69133,24 +68495,16 @@ func (a *FeatureFlagsAPI) Configure(ctx context.Context, params *SessionFeatureF
 func (a *FeatureFlagsAPI) Read(ctx context.Context, params *SessionFeatureFlagsReadRequest) (*SessionFeatureFlagsReadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AfterRevision != nil {
-			req["afterRevision"] = *params.AfterRevision
-		}
-		if params.DisplayOnly != nil {
-			req["displayOnly"] = *params.DisplayOnly
-		}
+		putOptional(req, "afterRevision", params.AfterRevision)
+		putOptional(req, "displayOnly", params.DisplayOnly)
 		if params.Flags != nil {
 			req["flags"] = params.Flags
 		}
 		if params.Overrides != nil {
 			req["overrides"] = params.Overrides
 		}
-		if params.ServiceID != nil {
-			req["serviceId"] = *params.ServiceID
-		}
-		if params.WaitForExpResponse != nil {
-			req["waitForExpResponse"] = *params.WaitForExpResponse
-		}
+		putOptional(req, "serviceId", params.ServiceID)
+		putOptional(req, "waitForExpResponse", params.WaitForExpResponse)
 	}
 	return requestRPCResult[SessionFeatureFlagsReadResult](ctx, a.client, "session.featureFlags.read", req)
 }
@@ -69169,18 +68523,12 @@ func (a *FeatureFlagsAPI) Read(ctx context.Context, params *SessionFeatureFlagsR
 func (a *FeatureFlagsAPI) Update(ctx context.Context, params *SessionFeatureFlagsUpdateRequest) (*SessionFeatureFlagsUpdateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Assignments != nil {
-			req["assignments"] = *params.Assignments
-		}
+		putOptional(req, "assignments", params.Assignments)
 		if params.ConfigPatch != nil {
 			req["configPatch"] = withEmptyRequiredListsFeatureFlagConfigPatch(*params.ConfigPatch)
 		}
-		if params.EnabledOverride != nil {
-			req["enabledOverride"] = *params.EnabledOverride
-		}
-		if params.SecondaryAssignmentContext != nil {
-			req["secondaryAssignmentContext"] = *params.SecondaryAssignmentContext
-		}
+		putOptional(req, "enabledOverride", params.EnabledOverride)
+		putOptional(req, "secondaryAssignmentContext", params.SecondaryAssignmentContext)
 	}
 	return requestRPCResult[SessionFeatureFlagsUpdateResult](ctx, a.client, "session.featureFlags.update", req)
 }
@@ -69203,15 +68551,9 @@ func (a *FleetAPI) Start(ctx context.Context, params *FleetStartRequest) (*Fleet
 		if params.Attachments != nil {
 			req["attachments"] = params.Attachments
 		}
-		if params.Billable != nil {
-			req["billable"] = *params.Billable
-		}
-		if params.Prompt != nil {
-			req["prompt"] = *params.Prompt
-		}
-		if params.Wait != nil {
-			req["wait"] = *params.Wait
-		}
+		putOptional(req, "billable", params.Billable)
+		putOptional(req, "prompt", params.Prompt)
+		putOptional(req, "wait", params.Wait)
 	}
 	return requestRPCResult[FleetStartResult](ctx, a.client, "session.fleet.start", req)
 }
@@ -69317,15 +68659,9 @@ func (a *HistoryAPI) ClearContext(ctx context.Context, params *HistoryClearConte
 func (a *HistoryAPI) Compact(ctx context.Context, params *SessionHistoryCompactRequest) (*HistoryCompactResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.CustomInstructions != nil {
-			req["customInstructions"] = *params.CustomInstructions
-		}
-		if params.TokenLimit != nil {
-			req["tokenLimit"] = *params.TokenLimit
-		}
-		if params.Trigger != nil {
-			req["trigger"] = *params.Trigger
-		}
+		putOptional(req, "customInstructions", params.CustomInstructions)
+		putOptional(req, "tokenLimit", params.TokenLimit)
+		putOptional(req, "trigger", params.Trigger)
 	}
 	return requestRPCResult[HistoryCompactResult](ctx, a.client, "session.history.compact", req)
 }
@@ -69421,15 +68757,9 @@ func (a *HistoryAPI) Rewind(ctx context.Context, params *HistoryRewindRequest) (
 func (a *HistoryAPI) SetCompactionConfig(ctx context.Context, params *HistorySetCompactionConfigRequest) (*SessionHistorySetCompactionConfigResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Model != nil {
-			req["model"] = *params.Model
-		}
-		if params.Prompt != nil {
-			req["prompt"] = *params.Prompt
-		}
-		if params.ReasoningEffort != nil {
-			req["reasoningEffort"] = *params.ReasoningEffort
-		}
+		putOptional(req, "model", params.Model)
+		putOptional(req, "prompt", params.Prompt)
+		putOptional(req, "reasoningEffort", params.ReasoningEffort)
 	}
 	return requestRPCResult[SessionHistorySetCompactionConfigResult](ctx, a.client, "session.history.setCompactionConfig", req)
 }
@@ -69526,22 +68856,10 @@ type LimitPredictionAPI sessionAPI
 func (a *LimitPredictionAPI) Predict(ctx context.Context, params *SessionLimitPredictionPredictRequest) (SessionLimitPredictionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ClientType != nil {
-			req["clientType"] = *params.ClientType
-		}
-		if params.ModelID != nil {
-			req["modelId"] = *params.ModelID
-		}
+		putOptional(req, "clientType", params.ClientType)
+		putOptional(req, "modelId", params.ModelID)
 	}
-	raw, err := a.client.Request(ctx, "session.limitPrediction.predict", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSessionLimitPredictionResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.limitPrediction.predict", req, unmarshalSessionLimitPredictionResult)
 }
 
 // Experimental: LspAPI contains experimental APIs that may change or be removed.
@@ -69572,15 +68890,9 @@ func (a *LspAPI) Diagnose(ctx context.Context, params *SessionLspDiagnoseRequest
 func (a *LspAPI) Initialize(ctx context.Context, params *LspInitializeRequest) (*SessionLspInitializeResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Force != nil {
-			req["force"] = *params.Force
-		}
-		if params.GitRoot != nil {
-			req["gitRoot"] = *params.GitRoot
-		}
-		if params.WorkingDirectory != nil {
-			req["workingDirectory"] = *params.WorkingDirectory
-		}
+		putOptional(req, "force", params.Force)
+		putOptional(req, "gitRoot", params.GitRoot)
+		putOptional(req, "workingDirectory", params.WorkingDirectory)
 	}
 	return requestRPCResult[SessionLspInitializeResult](ctx, a.client, "session.lsp.initialize", req)
 }
@@ -69597,15 +68909,9 @@ func (a *LspAPI) Initialize(ctx context.Context, params *LspInitializeRequest) (
 func (a *LspAPI) List(ctx context.Context, params *LspInitializeRequest) (*SessionLspListResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Force != nil {
-			req["force"] = *params.Force
-		}
-		if params.GitRoot != nil {
-			req["gitRoot"] = *params.GitRoot
-		}
-		if params.WorkingDirectory != nil {
-			req["workingDirectory"] = *params.WorkingDirectory
-		}
+		putOptional(req, "force", params.Force)
+		putOptional(req, "gitRoot", params.GitRoot)
+		putOptional(req, "workingDirectory", params.WorkingDirectory)
 	}
 	return requestRPCResult[SessionLspListResult](ctx, a.client, "session.lsp.list", req)
 }
@@ -69637,15 +68943,9 @@ func (a *LspAPI) Set(ctx context.Context, params *SessionLspSetRequest) (*Sessio
 func (a *LspAPI) Start(ctx context.Context, params *LspInitializeRequest) (*SessionLspStartResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Force != nil {
-			req["force"] = *params.Force
-		}
-		if params.GitRoot != nil {
-			req["gitRoot"] = *params.GitRoot
-		}
-		if params.WorkingDirectory != nil {
-			req["workingDirectory"] = *params.WorkingDirectory
-		}
+		putOptional(req, "force", params.Force)
+		putOptional(req, "gitRoot", params.GitRoot)
+		putOptional(req, "workingDirectory", params.WorkingDirectory)
 	}
 	return requestRPCResult[SessionLspStartResult](ctx, a.client, "session.lsp.start", req)
 }
@@ -69709,15 +69009,7 @@ func (a *ManagedSettingsAPI) Get(ctx context.Context) (*ManagedSettingsResolvedD
 // Returns: Current retained policy event payload, or null before policy resolution.
 func (a *ManagedSettingsAPI) GetCurrentSnapshot(ctx context.Context) (*ManagedSettingsResolvedData, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.managedSettings.getCurrentSnapshot", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *ManagedSettingsResolvedData
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.getCurrentSnapshot", req)
 }
 
 // RecheckPolicyHelper runs a fresh Policy Helper evaluation for the live session's current
@@ -69793,18 +69085,10 @@ func (a *ManagementAPI) Close(ctx context.Context, params *SessionManagementClos
 func (a *ManagementAPI) Configure(ctx context.Context, params *SessionManagementConfigureRequest) (*SessionManagementPolicy, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cwd != nil {
-			req["cwd"] = *params.Cwd
-		}
-		if params.Enabled != nil {
-			req["enabled"] = *params.Enabled
-		}
-		if params.Scope != nil {
-			req["scope"] = *params.Scope
-		}
-		if params.Tools != nil {
-			req["tools"] = *params.Tools
-		}
+		putOptional(req, "cwd", params.Cwd)
+		putOptional(req, "enabled", params.Enabled)
+		putOptional(req, "scope", params.Scope)
+		putOptional(req, "tools", params.Tools)
 	}
 	return requestRPCResult[SessionManagementPolicy](ctx, a.client, "session.management.configure", req)
 }
@@ -69821,9 +69105,7 @@ func (a *ManagementAPI) Configure(ctx context.Context, params *SessionManagement
 func (a *ManagementAPI) List(ctx context.Context, params *SessionManagementListRequest) (*SessionManagementListResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cwd != nil {
-			req["cwd"] = *params.Cwd
-		}
+		putOptional(req, "cwd", params.Cwd)
 	}
 	return requestRPCResult[SessionManagementListResult](ctx, a.client, "session.management.list", req)
 }
@@ -69865,15 +69147,7 @@ func (a *MCPAPI) CallTool(ctx context.Context, params *SessionMCPCallToolRequest
 		req["serverName"] = params.ServerName
 		req["toolName"] = params.ToolName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.callTool", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *MCPToolResult
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*MCPToolResult](ctx, a.client, "session.mcp.callTool", req)
 }
 
 // CancelSamplingExecution cancels an in-flight MCP sampling execution by request ID.
@@ -69900,9 +69174,7 @@ func (a *MCPAPI) CancelSamplingExecution(ctx context.Context, params *MCPCancelS
 func (a *MCPAPI) Disable(ctx context.Context, params *MCPDisableRequest) (*SessionMCPDisableResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ExpectedInstallationID != nil {
-			req["expectedInstallationId"] = *params.ExpectedInstallationID
-		}
+		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[SessionMCPDisableResult](ctx, a.client, "session.mcp.disable", req)
@@ -69916,9 +69188,7 @@ func (a *MCPAPI) Disable(ctx context.Context, params *MCPDisableRequest) (*Sessi
 func (a *MCPAPI) Enable(ctx context.Context, params *MCPEnableRequest) (*SessionMCPEnableResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ExpectedInstallationID != nil {
-			req["expectedInstallationId"] = *params.ExpectedInstallationID
-		}
+		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[SessionMCPEnableResult](ctx, a.client, "session.mcp.enable", req)
@@ -70074,9 +69344,7 @@ func (a *MCPAPI) RestartServer(ctx context.Context, params *MCPRestartServerRequ
 		if params.Config != nil {
 			req["config"] = params.Config
 		}
-		if params.ExpectedInstallationID != nil {
-			req["expectedInstallationId"] = *params.ExpectedInstallationID
-		}
+		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[SessionMCPRestartServerResult](ctx, a.client, "session.mcp.restartServer", req)
@@ -70120,9 +69388,7 @@ func (a *MCPAPI) StartServer(ctx context.Context, params *MCPStartServerRequest)
 		if params.Config != nil {
 			req["config"] = params.Config
 		}
-		if params.ExpectedInstallationID != nil {
-			req["expectedInstallationId"] = *params.ExpectedInstallationID
-		}
+		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[SessionMCPStartServerResult](ctx, a.client, "session.mcp.startServer", req)
@@ -70140,13 +69406,9 @@ func (a *MCPAPI) StartServer(ctx context.Context, params *MCPStartServerRequest)
 func (a *MCPAPI) StopServer(ctx context.Context, params *MCPStopServerRequest) (*SessionMCPStopServerResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ExpectedInstallationID != nil {
-			req["expectedInstallationId"] = *params.ExpectedInstallationID
-		}
+		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
-		if params.Transport != nil {
-			req["transport"] = *params.Transport
-		}
+		putOptional(req, "transport", params.Transport)
 	}
 	return requestRPCResult[SessionMCPStopServerResult](ctx, a.client, "session.mcp.stopServer", req)
 }
@@ -70318,12 +69580,8 @@ type MCPOauthAPI sessionAPI
 func (a *MCPOauthAPI) AuthenticationStateChanged(ctx context.Context, params *MCPOauthAuthenticationStateChangedRequest) (*SessionMCPOauthAuthenticationStateChangedResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.RefreshSessionToken != nil {
-			req["refreshSessionToken"] = *params.RefreshSessionToken
-		}
-		if params.ServerName != nil {
-			req["serverName"] = *params.ServerName
-		}
+		putOptional(req, "refreshSessionToken", params.RefreshSessionToken)
+		putOptional(req, "serverName", params.ServerName)
 	}
 	return requestRPCResult[SessionMCPOauthAuthenticationStateChangedResult](ctx, a.client, "session.mcp.oauth.authenticationStateChanged", req)
 }
@@ -70396,36 +69654,16 @@ func (a *MCPOauthAPI) HandlePendingRequest(ctx context.Context, params *MCPOauth
 func (a *MCPOauthAPI) Login(ctx context.Context, params *MCPOauthLoginRequest) (*MCPOauthLoginResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.CallbackSuccessMessage != nil {
-			req["callbackSuccessMessage"] = *params.CallbackSuccessMessage
-		}
-		if params.ClientID != nil {
-			req["clientId"] = *params.ClientID
-		}
-		if params.ClientName != nil {
-			req["clientName"] = *params.ClientName
-		}
-		if params.ClientSecret != nil {
-			req["clientSecret"] = *params.ClientSecret
-		}
-		if params.ExpectedInstallationID != nil {
-			req["expectedInstallationId"] = *params.ExpectedInstallationID
-		}
-		if params.ForceReauth != nil {
-			req["forceReauth"] = *params.ForceReauth
-		}
-		if params.GrantType != nil {
-			req["grantType"] = *params.GrantType
-		}
-		if params.LoginID != nil {
-			req["loginId"] = *params.LoginID
-		}
-		if params.PublicClient != nil {
-			req["publicClient"] = *params.PublicClient
-		}
-		if params.RedirectURI != nil {
-			req["redirectUri"] = *params.RedirectURI
-		}
+		putOptional(req, "callbackSuccessMessage", params.CallbackSuccessMessage)
+		putOptional(req, "clientId", params.ClientID)
+		putOptional(req, "clientName", params.ClientName)
+		putOptional(req, "clientSecret", params.ClientSecret)
+		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
+		putOptional(req, "forceReauth", params.ForceReauth)
+		putOptional(req, "grantType", params.GrantType)
+		putOptional(req, "loginId", params.LoginID)
+		putOptional(req, "publicClient", params.PublicClient)
+		putOptional(req, "redirectUri", params.RedirectURI)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[MCPOauthLoginResult](ctx, a.client, "session.mcp.oauth.login", req)
@@ -70445,16 +69683,10 @@ func (a *MCPOauthAPI) Login(ctx context.Context, params *MCPOauthLoginRequest) (
 func (a *MCPOauthAPI) PrepareLogin(ctx context.Context, params *SessionMCPOauthPrepareLoginRequest) (*SessionMCPOauthPrepareLoginResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.CallbackSuccessMessage != nil {
-			req["callbackSuccessMessage"] = *params.CallbackSuccessMessage
-		}
-		if params.ClientName != nil {
-			req["clientName"] = *params.ClientName
-		}
+		putOptional(req, "callbackSuccessMessage", params.CallbackSuccessMessage)
+		putOptional(req, "clientName", params.ClientName)
 		req["expectedInstallationId"] = params.ExpectedInstallationID
-		if params.ForceReauth != nil {
-			req["forceReauth"] = *params.ForceReauth
-		}
+		putOptional(req, "forceReauth", params.ForceReauth)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[SessionMCPOauthPrepareLoginResult](ctx, a.client, "session.mcp.oauth.prepareLogin", req)
@@ -70476,20 +69708,10 @@ func (a *MCPOauthAPI) PrepareLogin(ctx context.Context, params *SessionMCPOauthP
 func (a *MCPOauthAPI) Probe(ctx context.Context, params *MCPOauthProbeRequest) (MCPOauthProbeResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ExpectedInstallationID != nil {
-			req["expectedInstallationId"] = *params.ExpectedInstallationID
-		}
+		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.probe", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalMCPOauthProbeResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.mcp.oauth.probe", req, unmarshalMCPOauthProbeResult)
 }
 
 // Responds to a pending MCP OAuth authorization request by its request id.
@@ -70547,9 +69769,7 @@ func (a *MCPPromptsAPI) Get(ctx context.Context, params *MCPPromptsGetRequest) (
 func (a *MCPPromptsAPI) List(ctx context.Context, params *MCPPromptsListRequest) (*MCPPromptsListResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cursor != nil {
-			req["cursor"] = *params.Cursor
-		}
+		putOptional(req, "cursor", params.Cursor)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[MCPPromptsListResult](ctx, a.client, "session.mcp.prompts.list", req)
@@ -70574,9 +69794,7 @@ type MCPResourcesAPI sessionAPI
 func (a *MCPResourcesAPI) List(ctx context.Context, params *MCPResourcesListRequest) (*MCPResourcesListResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cursor != nil {
-			req["cursor"] = *params.Cursor
-		}
+		putOptional(req, "cursor", params.Cursor)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[MCPResourcesListResult](ctx, a.client, "session.mcp.resources.list", req)
@@ -70594,9 +69812,7 @@ func (a *MCPResourcesAPI) List(ctx context.Context, params *MCPResourcesListRequ
 func (a *MCPResourcesAPI) ListTemplates(ctx context.Context, params *MCPResourcesListTemplatesRequest) (*MCPResourcesListTemplatesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cursor != nil {
-			req["cursor"] = *params.Cursor
-		}
+		putOptional(req, "cursor", params.Cursor)
 		req["serverName"] = params.ServerName
 	}
 	return requestRPCResult[MCPResourcesListTemplatesResult](ctx, a.client, "session.mcp.resources.listTemplates", req)
@@ -70675,15 +69891,9 @@ func (a *MetadataAPI) ContextInfo(ctx context.Context, params *MetadataContextIn
 	if params != nil {
 		req["outputTokenLimit"] = params.OutputTokenLimit
 		req["promptTokenLimit"] = params.PromptTokenLimit
-		if params.ProviderID != nil {
-			req["providerId"] = *params.ProviderID
-		}
-		if params.ResolveOutputTokenLimit != nil {
-			req["resolveOutputTokenLimit"] = *params.ResolveOutputTokenLimit
-		}
-		if params.SelectedModel != nil {
-			req["selectedModel"] = *params.SelectedModel
-		}
+		putOptional(req, "providerId", params.ProviderID)
+		putOptional(req, "resolveOutputTokenLimit", params.ResolveOutputTokenLimit)
+		putOptional(req, "selectedModel", params.SelectedModel)
 	}
 	return requestRPCResult[MetadataContextInfoResult](ctx, a.client, "session.metadata.contextInfo", req)
 }
@@ -70734,9 +69944,7 @@ func (a *MetadataAPI) GetContextAttribution(ctx context.Context) (*MetadataConte
 func (a *MetadataAPI) GetContextHeaviestMessages(ctx context.Context, params *MetadataContextHeaviestMessagesRequest) (*MetadataContextHeaviestMessagesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Limit != nil {
-			req["limit"] = *params.Limit
-		}
+		putOptional(req, "limit", params.Limit)
 	}
 	return requestRPCResult[MetadataContextHeaviestMessagesResult](ctx, a.client, "session.metadata.getContextHeaviestMessages", req)
 }
@@ -70754,9 +69962,7 @@ func (a *MetadataAPI) GetWorkingDirectoryContext(ctx context.Context, params *Se
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["cwd"] = params.Cwd
-		if params.IncludeDefaultBranch != nil {
-			req["includeDefaultBranch"] = *params.IncludeDefaultBranch
-		}
+		putOptional(req, "includeDefaultBranch", params.IncludeDefaultBranch)
 	}
 	return requestRPCResult[SessionMetadataGetWorkingDirectoryContextResult](ctx, a.client, "session.metadata.getWorkingDirectoryContext", req)
 }
@@ -70877,9 +70083,7 @@ func (a *MetadataAPI) Snapshot(ctx context.Context) (*SessionMetadataSnapshot, e
 func (a *MetadataAPI) UpdateClientMetadata(ctx context.Context, params *MetadataUpdateClientMetadataRequest) (*ClientMetadata, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Clear != nil {
-			req["clear"] = *params.Clear
-		}
+		putOptional(req, "clear", params.Clear)
 		if params.Remove != nil {
 			req["remove"] = params.Remove
 		}
@@ -70914,43 +70118,19 @@ func (a *ModeAPI) Get(ctx context.Context) (*SessionMode, error) {
 func (a *ModeAPI) Set(ctx context.Context, params *ModeSetRequest) (*ModeSetResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.CompactionDecision != nil {
-			req["compactionDecision"] = *params.CompactionDecision
-		}
-		if params.ExpectedMode != nil {
-			req["expectedMode"] = *params.ExpectedMode
-		}
-		if params.InheritPlanBaseFromSessionID != nil {
-			req["inheritPlanBaseFromSessionId"] = *params.InheritPlanBaseFromSessionID
-		}
+		putOptional(req, "compactionDecision", params.CompactionDecision)
+		putOptional(req, "expectedMode", params.ExpectedMode)
+		putOptional(req, "inheritPlanBaseFromSessionId", params.InheritPlanBaseFromSessionID)
 		req["mode"] = params.Mode
-		if params.PersistPlanSelection != nil {
-			req["persistPlanSelection"] = *params.PersistPlanSelection
-		}
-		if params.PickerSettingsContext != nil {
-			req["pickerSettingsContext"] = *params.PickerSettingsContext
-		}
-		if params.PlanContextTier != nil {
-			req["planContextTier"] = *params.PlanContextTier
-		}
-		if params.PlanExitAction != nil {
-			req["planExitAction"] = *params.PlanExitAction
-		}
-		if params.PlanModel != nil {
-			req["planModel"] = *params.PlanModel
-		}
-		if params.PlanModelConfigured != nil {
-			req["planModelConfigured"] = *params.PlanModelConfigured
-		}
-		if params.PlanModelProviderID != nil {
-			req["planModelProviderId"] = *params.PlanModelProviderID
-		}
-		if params.PlanReasoningEffort != nil {
-			req["planReasoningEffort"] = *params.PlanReasoningEffort
-		}
-		if params.RestorePlanModel != nil {
-			req["restorePlanModel"] = *params.RestorePlanModel
-		}
+		putOptional(req, "persistPlanSelection", params.PersistPlanSelection)
+		putOptional(req, "pickerSettingsContext", params.PickerSettingsContext)
+		putOptional(req, "planContextTier", params.PlanContextTier)
+		putOptional(req, "planExitAction", params.PlanExitAction)
+		putOptional(req, "planModel", params.PlanModel)
+		putOptional(req, "planModelConfigured", params.PlanModelConfigured)
+		putOptional(req, "planModelProviderId", params.PlanModelProviderID)
+		putOptional(req, "planReasoningEffort", params.PlanReasoningEffort)
+		putOptional(req, "restorePlanModel", params.RestorePlanModel)
 	}
 	return requestRPCResult[ModeSetResult](ctx, a.client, "session.mode.set", req)
 }
@@ -70991,12 +70171,8 @@ func (a *ModelAPI) GetCurrent(ctx context.Context) (*CurrentModel, error) {
 func (a *ModelAPI) GetReasoningSummaries(ctx context.Context, params *ModelGetReasoningSummariesRequest) (*ModelGetReasoningSummariesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.PersistedShowReasoning != nil {
-			req["persistedShowReasoning"] = *params.PersistedShowReasoning
-		}
-		if params.SummariesVisible != nil {
-			req["summariesVisible"] = *params.SummariesVisible
-		}
+		putOptional(req, "persistedShowReasoning", params.PersistedShowReasoning)
+		putOptional(req, "summariesVisible", params.SummariesVisible)
 	}
 	return requestRPCResult[ModelGetReasoningSummariesResult](ctx, a.client, "session.model.getReasoningSummaries", req)
 }
@@ -71028,9 +70204,7 @@ func (a *ModelAPI) GetSelectionPolicy(ctx context.Context) (*SessionModelGetSele
 func (a *ModelAPI) List(ctx context.Context, params *SessionModelListRequest) (*SessionModelList, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.SkipCache != nil {
-			req["skipCache"] = *params.SkipCache
-		}
+		putOptional(req, "skipCache", params.SkipCache)
 	}
 	return requestRPCResult[SessionModelList](ctx, a.client, "session.model.list", req)
 }
@@ -71112,9 +70286,7 @@ func (a *ModelAPI) SetServiceTier(ctx context.Context, params *ModelSetServiceTi
 func (a *ModelAPI) StartupAdmission(ctx context.Context, params *ModelStartupAdmissionRequest) (*ModelStartupAdmissionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ClaimEnablement != nil {
-			req["claimEnablement"] = *params.ClaimEnablement
-		}
+		putOptional(req, "claimEnablement", params.ClaimEnablement)
 	}
 	return requestRPCResult[ModelStartupAdmissionResult](ctx, a.client, "session.model.startupAdmission", req)
 }
@@ -71138,9 +70310,7 @@ func (a *ModelAPI) SwitchAutoTier(ctx context.Context, params *ModelSwitchAutoTi
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["autoTier"] = params.AutoTier
-		if params.Source != nil {
-			req["source"] = *params.Source
-		}
+		putOptional(req, "source", params.Source)
 	}
 	return requestRPCResult[ModelSwitchAutoTierResult](ctx, a.client, "session.model.switchAutoTier", req)
 }
@@ -71164,9 +70334,7 @@ func (a *ModelAPI) SwitchFusionTier(ctx context.Context, params *ModelSwitchFusi
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["fusionTier"] = params.FusionTier
-		if params.Source != nil {
-			req["source"] = *params.Source
-		}
+		putOptional(req, "source", params.Source)
 	}
 	return requestRPCResult[ModelSwitchAutoTierResult](ctx, a.client, "session.model.switchFusionTier", req)
 }
@@ -71182,55 +70350,23 @@ func (a *ModelAPI) SwitchFusionTier(ctx context.Context, params *ModelSwitchFusi
 func (a *ModelAPI) SwitchTo(ctx context.Context, params *ModelSwitchToRequest) (*ModelSwitchToResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AutoTier != nil {
-			req["autoTier"] = *params.AutoTier
-		}
-		if params.CompactionDecision != nil {
-			req["compactionDecision"] = *params.CompactionDecision
-		}
-		if params.ContextTier != nil {
-			req["contextTier"] = *params.ContextTier
-		}
-		if params.DeferIfModelChangeQueued != nil {
-			req["deferIfModelChangeQueued"] = *params.DeferIfModelChangeQueued
-		}
-		if params.FusionTier != nil {
-			req["fusionTier"] = *params.FusionTier
-		}
-		if params.ModelCapabilities != nil {
-			req["modelCapabilities"] = *params.ModelCapabilities
-		}
-		if params.ModelChangeScope != nil {
-			req["modelChangeScope"] = *params.ModelChangeScope
-		}
+		putOptional(req, "autoTier", params.AutoTier)
+		putOptional(req, "compactionDecision", params.CompactionDecision)
+		putOptional(req, "contextTier", params.ContextTier)
+		putOptional(req, "deferIfModelChangeQueued", params.DeferIfModelChangeQueued)
+		putOptional(req, "fusionTier", params.FusionTier)
+		putOptional(req, "modelCapabilities", params.ModelCapabilities)
+		putOptional(req, "modelChangeScope", params.ModelChangeScope)
 		req["modelId"] = params.ModelID
-		if params.PickerPersistence != nil {
-			req["pickerPersistence"] = *params.PickerPersistence
-		}
-		if params.ProviderID != nil {
-			req["providerId"] = *params.ProviderID
-		}
-		if params.ReasoningEffort != nil {
-			req["reasoningEffort"] = *params.ReasoningEffort
-		}
-		if params.ReasoningSummary != nil {
-			req["reasoningSummary"] = *params.ReasoningSummary
-		}
-		if params.RepoScope != nil {
-			req["repoScope"] = *params.RepoScope
-		}
-		if params.RequireAvailable != nil {
-			req["requireAvailable"] = *params.RequireAvailable
-		}
-		if params.RunCompactionPreflight != nil {
-			req["runCompactionPreflight"] = *params.RunCompactionPreflight
-		}
-		if params.Source != nil {
-			req["source"] = *params.Source
-		}
-		if params.Verbosity != nil {
-			req["verbosity"] = *params.Verbosity
-		}
+		putOptional(req, "pickerPersistence", params.PickerPersistence)
+		putOptional(req, "providerId", params.ProviderID)
+		putOptional(req, "reasoningEffort", params.ReasoningEffort)
+		putOptional(req, "reasoningSummary", params.ReasoningSummary)
+		putOptional(req, "repoScope", params.RepoScope)
+		putOptional(req, "requireAvailable", params.RequireAvailable)
+		putOptional(req, "runCompactionPreflight", params.RunCompactionPreflight)
+		putOptional(req, "source", params.Source)
+		putOptional(req, "verbosity", params.Verbosity)
 	}
 	return requestRPCResult[ModelSwitchToResult](ctx, a.client, "session.model.switchTo", req)
 }
@@ -71291,18 +70427,10 @@ func (a *NextActionPredictionAPI) ReportInteraction(ctx context.Context, params 
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["action"] = params.Action
-		if params.MessageID != nil {
-			req["messageId"] = *params.MessageID
-		}
-		if params.Reason != nil {
-			req["reason"] = *params.Reason
-		}
-		if params.RequestID != nil {
-			req["requestId"] = *params.RequestID
-		}
-		if params.SuggestedText != nil {
-			req["suggestedText"] = *params.SuggestedText
-		}
+		putOptional(req, "messageId", params.MessageID)
+		putOptional(req, "reason", params.Reason)
+		putOptional(req, "requestId", params.RequestID)
+		putOptional(req, "suggestedText", params.SuggestedText)
 		req["suggestionId"] = params.SuggestionID
 	}
 	return requestRPCResult[SessionNextActionPredictionReportInteractionResult](ctx, a.client, "session.nextActionPrediction.reportInteraction", req)
@@ -71355,15 +70483,9 @@ func (a *NextActionPredictionAPI) UpdateInput(ctx context.Context, params *NextA
 		req["focused"] = params.Focused
 		req["inputId"] = params.InputID
 		req["length"] = params.Length
-		if params.QuestionID != nil {
-			req["questionId"] = *params.QuestionID
-		}
-		if params.RequestID != nil {
-			req["requestId"] = *params.RequestID
-		}
-		if params.Text != nil {
-			req["text"] = *params.Text
-		}
+		putOptional(req, "questionId", params.QuestionID)
+		putOptional(req, "requestId", params.RequestID)
+		putOptional(req, "text", params.Text)
 		req["version"] = params.Version
 	}
 	return requestRPCResult[SessionNextActionPredictionUpdateInputResult](ctx, a.client, "session.nextActionPrediction.updateInput", req)
@@ -71383,81 +70505,37 @@ type OptionsAPI sessionAPI
 func (a *OptionsAPI) Update(ctx context.Context, params *SessionUpdateOptionsParams) (*SessionUpdateOptionsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Agents != nil {
-			req["agents"] = *params.Agents
-		}
-		if params.ClientName != nil {
-			req["clientName"] = *params.ClientName
-		}
-		if params.EnableConfigDiscovery != nil {
-			req["enableConfigDiscovery"] = *params.EnableConfigDiscovery
-		}
-		if params.Events != nil {
-			req["events"] = *params.Events
-		}
-		if params.Execution != nil {
-			req["execution"] = *params.Execution
-		}
-		if params.Experiments != nil {
-			req["experiments"] = *params.Experiments
-		}
-		if params.Git != nil {
-			req["git"] = *params.Git
-		}
-		if params.GitHub != nil {
-			req["github"] = *params.GitHub
-		}
-		if params.Hooks != nil {
-			req["hooks"] = *params.Hooks
-		}
-		if params.Inference != nil {
-			req["inference"] = *params.Inference
-		}
-		if params.Instructions != nil {
-			req["instructions"] = *params.Instructions
-		}
-		if params.IntegrationID != nil {
-			req["integrationId"] = *params.IntegrationID
-		}
-		if params.Interaction != nil {
-			req["interaction"] = *params.Interaction
-		}
-		if params.LspClientName != nil {
-			req["lspClientName"] = *params.LspClientName
-		}
-		if params.MCP != nil {
-			req["mcp"] = *params.MCP
-		}
-		if params.Model != nil {
-			req["model"] = *params.Model
-		}
+		putOptional(req, "agents", params.Agents)
+		putOptional(req, "clientName", params.ClientName)
+		putOptional(req, "enableConfigDiscovery", params.EnableConfigDiscovery)
+		putOptional(req, "events", params.Events)
+		putOptional(req, "execution", params.Execution)
+		putOptional(req, "experiments", params.Experiments)
+		putOptional(req, "git", params.Git)
+		putOptional(req, "github", params.GitHub)
+		putOptional(req, "hooks", params.Hooks)
+		putOptional(req, "inference", params.Inference)
+		putOptional(req, "instructions", params.Instructions)
+		putOptional(req, "integrationId", params.IntegrationID)
+		putOptional(req, "interaction", params.Interaction)
+		putOptional(req, "lspClientName", params.LspClientName)
+		putOptional(req, "mcp", params.MCP)
+		putOptional(req, "model", params.Model)
 		if params.Permissions != nil {
 			req["permissions"] = withEmptyRequiredListsSessionUpdatePermissionOptions(*params.Permissions)
 		}
-		if params.Plugins != nil {
-			req["plugins"] = *params.Plugins
-		}
+		putOptional(req, "plugins", params.Plugins)
 		if params.Policy != nil {
 			req["policy"] = withEmptyRequiredListsSessionUpdatePolicyOptions(*params.Policy)
 		}
 		if params.SessionCapabilities != nil {
 			req["sessionCapabilities"] = params.SessionCapabilities
 		}
-		if params.Settings != nil {
-			req["settings"] = *params.Settings
-		}
-		if params.Skills != nil {
-			req["skills"] = *params.Skills
-		}
-		if params.State != nil {
-			req["state"] = *params.State
-		}
-		if params.Tools != nil {
-			req["tools"] = *params.Tools
-		}
-		if params.WorkingDirectory != nil {
-			req["workingDirectory"] = *params.WorkingDirectory
-		}
+		putOptional(req, "settings", params.Settings)
+		putOptional(req, "skills", params.Skills)
+		putOptional(req, "state", params.State)
+		putOptional(req, "tools", params.Tools)
+		putOptional(req, "workingDirectory", params.WorkingDirectory)
 	}
 	return requestRPCResult[SessionUpdateOptionsResult](ctx, a.client, "session.options.update", req)
 }
@@ -71514,48 +70592,28 @@ func (a *PermissionsAPI) Configure(ctx context.Context, params *PermissionsConfi
 		if params.AdditionalContentExclusionPolicies != nil {
 			req["additionalContentExclusionPolicies"] = withEmptyRequiredListsInSlice(params.AdditionalContentExclusionPolicies, withEmptyRequiredListsPermissionsConfigureAdditionalContentExclusionPolicy)
 		}
-		if params.ApproveAllReadPermissionRequests != nil {
-			req["approveAllReadPermissionRequests"] = *params.ApproveAllReadPermissionRequests
-		}
-		if params.ApproveAllToolPermissionRequests != nil {
-			req["approveAllToolPermissionRequests"] = *params.ApproveAllToolPermissionRequests
-		}
-		if params.ApproveReadOnlyShellPermissionRequests != nil {
-			req["approveReadOnlyShellPermissionRequests"] = *params.ApproveReadOnlyShellPermissionRequests
-		}
-		if params.AssistedApprovalContext != nil {
-			req["assistedApprovalContext"] = *params.AssistedApprovalContext
-		}
-		if params.AssistedApprovalInstructions != nil {
-			req["assistedApprovalInstructions"] = *params.AssistedApprovalInstructions
-		}
+		putOptional(req, "approveAllReadPermissionRequests", params.ApproveAllReadPermissionRequests)
+		putOptional(req, "approveAllToolPermissionRequests", params.ApproveAllToolPermissionRequests)
+		putOptional(req, "approveReadOnlyShellPermissionRequests", params.ApproveReadOnlyShellPermissionRequests)
+		putOptional(req, "assistedApprovalContext", params.AssistedApprovalContext)
+		putOptional(req, "assistedApprovalInstructions", params.AssistedApprovalInstructions)
 		if params.AuthenticatedAuthority != nil {
 			req["authenticatedAuthority"] = withEmptyRequiredListsAuthenticatedAuthorityUpdate(*params.AuthenticatedAuthority)
 		}
 		if params.AuthorityGrants != nil {
 			req["authorityGrants"] = withEmptyRequiredListsAuthorityGrantsUpdate(*params.AuthorityGrants)
 		}
-		if params.BoundTargets != nil {
-			req["boundTargets"] = *params.BoundTargets
-		}
+		putOptional(req, "boundTargets", params.BoundTargets)
 		if params.DelegatedUserMessages != nil {
 			req["delegatedUserMessages"] = withEmptyRequiredListsDelegatedUserMessagesUpdate(*params.DelegatedUserMessages)
 		}
-		if params.HostPolicyPermissionHandler != nil {
-			req["hostPolicyPermissionHandler"] = *params.HostPolicyPermissionHandler
-		}
-		if params.HostPolicyPreCheck != nil {
-			req["hostPolicyPreCheck"] = *params.HostPolicyPreCheck
-		}
-		if params.Paths != nil {
-			req["paths"] = *params.Paths
-		}
+		putOptional(req, "hostPolicyPermissionHandler", params.HostPolicyPermissionHandler)
+		putOptional(req, "hostPolicyPreCheck", params.HostPolicyPreCheck)
+		putOptional(req, "paths", params.Paths)
 		if params.Rules != nil {
 			req["rules"] = withEmptyRequiredListsPermissionRulesSet(*params.Rules)
 		}
-		if params.URLs != nil {
-			req["urls"] = *params.URLs
-		}
+		putOptional(req, "urls", params.URLs)
 	}
 	return requestRPCResult[PermissionsConfigureResult](ctx, a.client, "session.permissions.configure", req)
 }
@@ -71617,9 +70675,7 @@ func (a *PermissionsAPI) GetRequired(ctx context.Context) (*SessionPermissionsGe
 func (a *PermissionsAPI) HandlePendingPermissionRequest(ctx context.Context, params *PermissionDecisionRequest) (*PermissionRequestResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["result"] = withEmptyRequiredListsPermissionDecision(params.Result)
 	}
@@ -71659,9 +70715,7 @@ func (a *PermissionsAPI) ModifyRules(ctx context.Context, params *PermissionsMod
 		if params.Remove != nil {
 			req["remove"] = params.Remove
 		}
-		if params.RemoveAll != nil {
-			req["removeAll"] = *params.RemoveAll
-		}
+		putOptional(req, "removeAll", params.RemoveAll)
 		req["scope"] = params.Scope
 	}
 	return requestRPCResult[PermissionsModifyRulesResult](ctx, a.client, "session.permissions.modifyRules", req)
@@ -71725,9 +70779,7 @@ func (a *PermissionsAPI) PendingRequests(ctx context.Context) (*PendingPermissio
 func (a *PermissionsAPI) ResetSessionApprovals(ctx context.Context, params *PermissionsResetSessionApprovalsRequest) (*PermissionsResetSessionApprovalsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.IncludeLocation != nil {
-			req["includeLocation"] = *params.IncludeLocation
-		}
+		putOptional(req, "includeLocation", params.IncludeLocation)
 	}
 	return requestRPCResult[PermissionsResetSessionApprovalsResult](ctx, a.client, "session.permissions.resetSessionApprovals", req)
 }
@@ -71745,9 +70797,7 @@ func (a *PermissionsAPI) SetApproveAll(ctx context.Context, params *PermissionsS
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["enabled"] = params.Enabled
-		if params.Source != nil {
-			req["source"] = *params.Source
-		}
+		putOptional(req, "source", params.Source)
 	}
 	return requestRPCResult[PermissionsSetApproveAllResult](ctx, a.client, "session.permissions.setApproveAll", req)
 }
@@ -71767,13 +70817,9 @@ func (a *PermissionsAPI) SetApproveAll(ctx context.Context, params *PermissionsS
 func (a *PermissionsAPI) SetMode(ctx context.Context, params *PermissionsSetModeRequest) (*PermissionsSetModeResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AssistedApprovalModel != nil {
-			req["assistedApprovalModel"] = *params.AssistedApprovalModel
-		}
+		putOptional(req, "assistedApprovalModel", params.AssistedApprovalModel)
 		req["mode"] = params.Mode
-		if params.Source != nil {
-			req["source"] = *params.Source
-		}
+		putOptional(req, "source", params.Source)
 	}
 	return requestRPCResult[PermissionsSetModeResult](ctx, a.client, "session.permissions.setMode", req)
 }
@@ -71790,9 +70836,7 @@ func (a *PermissionsAPI) SetMode(ctx context.Context, params *PermissionsSetMode
 func (a *PermissionsAPI) SetRequired(ctx context.Context, params *PermissionsSetRequiredRequest) (*PermissionsSetRequiredResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ProviderID != nil {
-			req["providerId"] = *params.ProviderID
-		}
+		putOptional(req, "providerId", params.ProviderID)
 		req["required"] = params.Required
 	}
 	return requestRPCResult[PermissionsSetRequiredResult](ctx, a.client, "session.permissions.setRequired", req)
@@ -72211,21 +71255,11 @@ func (a *PluginsAPI) List(ctx context.Context) (*PluginList, error) {
 func (a *PluginsAPI) Reload(ctx context.Context, params *SessionPluginsReloadRequest) (*SessionPluginsReloadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DeferRepoHooks != nil {
-			req["deferRepoHooks"] = *params.DeferRepoHooks
-		}
-		if params.ReloadCustomAgents != nil {
-			req["reloadCustomAgents"] = *params.ReloadCustomAgents
-		}
-		if params.ReloadExtensions != nil {
-			req["reloadExtensions"] = *params.ReloadExtensions
-		}
-		if params.ReloadHooks != nil {
-			req["reloadHooks"] = *params.ReloadHooks
-		}
-		if params.ReloadMCP != nil {
-			req["reloadMcp"] = *params.ReloadMCP
-		}
+		putOptional(req, "deferRepoHooks", params.DeferRepoHooks)
+		putOptional(req, "reloadCustomAgents", params.ReloadCustomAgents)
+		putOptional(req, "reloadExtensions", params.ReloadExtensions)
+		putOptional(req, "reloadHooks", params.ReloadHooks)
+		putOptional(req, "reloadMcp", params.ReloadMCP)
 	}
 	return requestRPCResult[SessionPluginsReloadResult](ctx, a.client, "session.plugins.reload", req)
 }
@@ -72261,9 +71295,7 @@ func (a *PluginsAPI) RetryManaged(ctx context.Context, params *SessionPluginsRet
 func (a *PluginsAPI) Uninstall(ctx context.Context, params *PluginsUninstallRequest) (*SessionPluginsUninstallResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DirectSourceID != nil {
-			req["directSourceId"] = *params.DirectSourceID
-		}
+		putOptional(req, "directSourceId", params.DirectSourceID)
 		req["name"] = params.Name
 	}
 	return requestRPCResult[SessionPluginsUninstallResult](ctx, a.client, "session.plugins.uninstall", req)
@@ -72301,9 +71333,7 @@ func (a *PluginsMarketplacesAPI) Add(ctx context.Context, params *PluginsMarketp
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["source"] = params.Source
-		if params.WorkingDirectory != nil {
-			req["workingDirectory"] = *params.WorkingDirectory
-		}
+		putOptional(req, "workingDirectory", params.WorkingDirectory)
 	}
 	return requestRPCResult[MarketplaceAddResult](ctx, a.client, "session.plugins.marketplaces.add", req)
 }
@@ -72364,9 +71394,7 @@ func (a *PluginsMarketplacesAPI) List(ctx context.Context) (*MarketplaceListResu
 func (a *PluginsMarketplacesAPI) Refresh(ctx context.Context, params *SessionPluginsMarketplacesRefreshRequest) (*MarketplaceRefreshResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Name != nil {
-			req["name"] = *params.Name
-		}
+		putOptional(req, "name", params.Name)
 	}
 	return requestRPCResult[MarketplaceRefreshResult](ctx, a.client, "session.plugins.marketplaces.refresh", req)
 }
@@ -72381,9 +71409,7 @@ func (a *PluginsMarketplacesAPI) Refresh(ctx context.Context, params *SessionPlu
 func (a *PluginsMarketplacesAPI) Remove(ctx context.Context, params *PluginsMarketplacesRemoveRequest) (*MarketplaceRemoveResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Force != nil {
-			req["force"] = *params.Force
-		}
+		putOptional(req, "force", params.Force)
 		req["name"] = params.Name
 	}
 	return requestRPCResult[MarketplaceRemoveResult](ctx, a.client, "session.plugins.marketplaces.remove", req)
@@ -72401,9 +71427,7 @@ func (a *PluginsMarketplacesAPI) Remove(ctx context.Context, params *PluginsMark
 func (a *PluginsMarketplacesAPI) Search(ctx context.Context, params *PluginMarketplaceSearchRequest) (*PluginMarketplaceSearchResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ForceRefresh != nil {
-			req["forceRefresh"] = *params.ForceRefresh
-		}
+		putOptional(req, "forceRefresh", params.ForceRefresh)
 		req["query"] = params.Query
 	}
 	return requestRPCResult[PluginMarketplaceSearchResult](ctx, a.client, "session.plugins.marketplaces.search", req)
@@ -72464,9 +71488,7 @@ func (a *ProviderAPI) Add(ctx context.Context, params *ProviderAddRequest) (*Pro
 func (a *ProviderAPI) GetEndpoint(ctx context.Context, params *SessionProviderGetEndpointRequest) (*ProviderEndpoint, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ModelID != nil {
-			req["modelId"] = *params.ModelID
-		}
+		putOptional(req, "modelId", params.ModelID)
 	}
 	return requestRPCResult[ProviderEndpoint](ctx, a.client, "session.provider.getEndpoint", req)
 }
@@ -72628,9 +71650,7 @@ type ProvidersModelsAPI sessionAPI
 func (a *ProvidersModelsAPI) Diagnose(ctx context.Context, params *SessionProvidersModelsDiagnoseRequest) (*SessionProvidersModelsDiagnoseResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ProviderID != nil {
-			req["providerId"] = *params.ProviderID
-		}
+		putOptional(req, "providerId", params.ProviderID)
 		req["selectionId"] = params.SelectionID
 	}
 	return requestRPCResult[SessionProvidersModelsDiagnoseResult](ctx, a.client, "session.providers.models.diagnose", req)
@@ -72858,9 +71878,7 @@ func (a *QueueAPI) SetDrainPaused(ctx context.Context, params *QueueSetDrainPaus
 func (a *QueueAPI) UpdateText(ctx context.Context, params *QueueUpdateTextRequest) (*QueueUpdateTextResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DisplayPrompt != nil {
-			req["displayPrompt"] = *params.DisplayPrompt
-		}
+		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["id"] = params.ID
 		req["prompt"] = params.Prompt
 	}
@@ -72948,9 +71966,7 @@ func (a *RemoteAPI) Disable(ctx context.Context) (*SessionRemoteDisableResult, e
 func (a *RemoteAPI) Enable(ctx context.Context, params *RemoteEnableRequest) (*RemoteEnableResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Mode != nil {
-			req["mode"] = *params.Mode
-		}
+		putOptional(req, "mode", params.Mode)
 	}
 	return requestRPCResult[RemoteEnableResult](ctx, a.client, "session.remote.enable", req)
 }
@@ -72970,9 +71986,7 @@ func (a *RemoteAPI) Enable(ctx context.Context, params *RemoteEnableRequest) (*R
 func (a *RemoteAPI) GetFrontendUrl(ctx context.Context, params *RemoteGetFrontendURLRequest) (*RemoteGetFrontendURLResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AttachID != nil {
-			req["attachId"] = *params.AttachID
-		}
+		putOptional(req, "attachId", params.AttachID)
 	}
 	return requestRPCResult[RemoteGetFrontendURLResult](ctx, a.client, "session.remote.getFrontendUrl", req)
 }
@@ -73013,9 +72027,7 @@ type SandboxAPI sessionAPI
 func (a *SandboxAPI) DisableForSession(ctx context.Context, params *SandboxDisableForSessionRequest) (*SandboxDisableForSessionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 	}
 	return requestRPCResult[SandboxDisableForSessionResult](ctx, a.client, "session.sandbox.disableForSession", req)
@@ -73068,12 +72080,8 @@ func (a *SandboxAPI) GetEnforcementStatus(ctx context.Context) (*SandboxEnforcem
 func (a *SandboxAPI) GetRemoteMcpEgress(ctx context.Context, params *SessionSandboxGetRemoteMCPEgressRequest) (*SessionSandboxGetRemoteMCPEgressResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.SecretConfigDir != nil {
-			req["secretConfigDir"] = *params.SecretConfigDir
-		}
-		if params.URL != nil {
-			req["url"] = *params.URL
-		}
+		putOptional(req, "secretConfigDir", params.SecretConfigDir)
+		putOptional(req, "url", params.URL)
 	}
 	return requestRPCResult[SessionSandboxGetRemoteMCPEgressResult](ctx, a.client, "session.sandbox.getRemoteMcpEgress", req)
 }
@@ -73106,9 +72114,7 @@ func (a *SandboxAPI) GetState(ctx context.Context) (*SessionSandboxGetStateResul
 func (a *SandboxAPI) GrantPathForRequest(ctx context.Context, params *SandboxGrantPathForRequestRequest) (*SandboxGrantPathForRequestResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 	}
 	return requestRPCResult[SandboxGrantPathForRequestResult](ctx, a.client, "session.sandbox.grantPathForRequest", req)
@@ -73135,9 +72141,7 @@ func (a *SandboxAPI) GrantPathForRequest(ctx context.Context, params *SandboxGra
 func (a *SandboxAPI) GrantPathWithoutRerunForRequest(ctx context.Context, params *SandboxGrantPathForRequestRequest) (*SandboxGrantPathForRequestResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 	}
 	return requestRPCResult[SandboxGrantPathForRequestResult](ctx, a.client, "session.sandbox.grantPathWithoutRerunForRequest", req)
@@ -73156,9 +72160,7 @@ func (a *SandboxAPI) ResetSessionChoices(ctx context.Context, params *SessionSan
 	if params != nil {
 		req["config"] = params.Config
 		req["configSource"] = params.ConfigSource
-		if params.ExpectedChoice != nil {
-			req["expectedChoice"] = *params.ExpectedChoice
-		}
+		putOptional(req, "expectedChoice", params.ExpectedChoice)
 	}
 	return requestRPCResult[SessionSandboxResetSessionChoicesResult](ctx, a.client, "session.sandbox.resetSessionChoices", req)
 }
@@ -73230,12 +72232,8 @@ func (a *ShellAPI) Exec(ctx context.Context, params *ShellExecRequest) (*ShellEx
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["command"] = params.Command
-		if params.Cwd != nil {
-			req["cwd"] = *params.Cwd
-		}
-		if params.Timeout != nil {
-			req["timeout"] = *params.Timeout
-		}
+		putOptional(req, "cwd", params.Cwd)
+		putOptional(req, "timeout", params.Timeout)
 	}
 	return requestRPCResult[ShellExecResult](ctx, a.client, "session.shell.exec", req)
 }
@@ -73273,9 +72271,7 @@ func (a *ShellAPI) Kill(ctx context.Context, params *ShellKillRequest) (*ShellKi
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["processId"] = params.ProcessID
-		if params.Signal != nil {
-			req["signal"] = *params.Signal
-		}
+		putOptional(req, "signal", params.Signal)
 	}
 	return requestRPCResult[ShellKillResult](ctx, a.client, "session.shell.kill", req)
 }
@@ -73468,13 +72464,9 @@ func (a *TasksAPI) PromoteToBackground(ctx context.Context, params *TasksPromote
 func (a *TasksAPI) ReadOutput(ctx context.Context, params *TasksReadOutputRequest) (*TasksReadOutputResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cursor != nil {
-			req["cursor"] = *params.Cursor
-		}
+		putOptional(req, "cursor", params.Cursor)
 		req["id"] = params.ID
-		if params.WaitMs != nil {
-			req["waitMs"] = *params.WaitMs
-		}
+		putOptional(req, "waitMs", params.WaitMs)
 	}
 	return requestRPCResult[TasksReadOutputResult](ctx, a.client, "session.tasks.readOutput", req)
 }
@@ -73504,12 +72496,8 @@ func (a *TasksAPI) Register(ctx context.Context, params *TasksRegisterRequest) (
 		req["cancellable"] = params.Cancellable
 		req["clientTaskId"] = params.ClientTaskID
 		req["description"] = params.Description
-		if params.DisplayName != nil {
-			req["displayName"] = *params.DisplayName
-		}
-		if params.ExpectedSequence != nil {
-			req["expectedSequence"] = *params.ExpectedSequence
-		}
+		putOptional(req, "displayName", params.DisplayName)
+		putOptional(req, "expectedSequence", params.ExpectedSequence)
 		req["type"] = params.Type
 	}
 	return requestRPCResult[TasksRegisterResult](ctx, a.client, "session.tasks.register", req)
@@ -73543,9 +72531,7 @@ func (a *TasksAPI) Remove(ctx context.Context, params *TasksRemoveRequest) (*Tas
 func (a *TasksAPI) SendMessage(ctx context.Context, params *TasksSendMessageRequest) (*TasksSendMessageResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.FromAgentID != nil {
-			req["fromAgentId"] = *params.FromAgentID
-		}
+		putOptional(req, "fromAgentId", params.FromAgentID)
 		req["id"] = params.ID
 		req["message"] = params.Message
 	}
@@ -73564,12 +72550,8 @@ func (a *TasksAPI) StartAgent(ctx context.Context, params *TasksStartAgentReques
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["agentType"] = params.AgentType
-		if params.Description != nil {
-			req["description"] = *params.Description
-		}
-		if params.Model != nil {
-			req["model"] = *params.Model
-		}
+		putOptional(req, "description", params.Description)
+		putOptional(req, "model", params.Model)
 		req["name"] = params.Name
 		req["prompt"] = params.Prompt
 	}
@@ -73663,19 +72645,9 @@ func (a *ToolsAPI) Execute(ctx context.Context, params *ToolsExecuteRequest) (To
 	if params != nil {
 		req["arguments"] = params.Arguments
 		req["name"] = params.Name
-		if params.ToolCallID != nil {
-			req["toolCallId"] = *params.ToolCallID
-		}
+		putOptional(req, "toolCallId", params.ToolCallID)
 	}
-	raw, err := a.client.Request(ctx, "session.tools.execute", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalToolResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.tools.execute", req, unmarshalToolResult)
 }
 
 // GetBuiltinDescriptors returns the Rust-owned built-in tool descriptors used to construct
@@ -73690,27 +72662,15 @@ func (a *ToolsAPI) Execute(ctx context.Context, params *ToolsExecuteRequest) (To
 func (a *ToolsAPI) GetBuiltinDescriptors(ctx context.Context, params *ToolsGetBuiltinDescriptorsRequest) (*ToolsGetBuiltinDescriptorsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.BackgroundTaskNotificationsEnabled != nil {
-			req["backgroundTaskNotificationsEnabled"] = *params.BackgroundTaskNotificationsEnabled
-		}
-		if params.IncludeAuthor != nil {
-			req["includeAuthor"] = *params.IncludeAuthor
-		}
-		if params.ReduceUserIntervention != nil {
-			req["reduceUserIntervention"] = *params.ReduceUserIntervention
-		}
+		putOptional(req, "backgroundTaskNotificationsEnabled", params.BackgroundTaskNotificationsEnabled)
+		putOptional(req, "includeAuthor", params.IncludeAuthor)
+		putOptional(req, "reduceUserIntervention", params.ReduceUserIntervention)
 		if params.ShellConfig != nil {
 			req["shellConfig"] = withEmptyRequiredListsToolsShellDescriptorConfig(*params.ShellConfig)
 		}
-		if params.ShellSupportsPowerShell7Syntax != nil {
-			req["shellSupportsPowerShell7Syntax"] = *params.ShellSupportsPowerShell7Syntax
-		}
-		if params.ShellTimeoutMs != nil {
-			req["shellTimeoutMs"] = *params.ShellTimeoutMs
-		}
-		if params.SkillEmbeddingEnabled != nil {
-			req["skillEmbeddingEnabled"] = *params.SkillEmbeddingEnabled
-		}
+		putOptional(req, "shellSupportsPowerShell7Syntax", params.ShellSupportsPowerShell7Syntax)
+		putOptional(req, "shellTimeoutMs", params.ShellTimeoutMs)
+		putOptional(req, "skillEmbeddingEnabled", params.SkillEmbeddingEnabled)
 	}
 	return requestRPCResult[ToolsGetBuiltinDescriptorsResult](ctx, a.client, "session.tools.getBuiltinDescriptors", req)
 }
@@ -73754,9 +72714,7 @@ func (a *ToolsAPI) GetSubagentSettings(ctx context.Context) (*ToolsGetSubagentSe
 func (a *ToolsAPI) HandlePendingToolCall(ctx context.Context, params *HandlePendingToolCallRequest) (*HandlePendingToolCallResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Error != nil {
-			req["error"] = *params.Error
-		}
+		putOptional(req, "error", params.Error)
 		req["requestId"] = params.RequestID
 		if params.Result != nil {
 			req["result"] = params.Result
@@ -73885,13 +72843,9 @@ func (a *UIAPI) Elicitation(ctx context.Context, params *UIElicitationRequest) (
 		if params.Meta != nil {
 			req["_meta"] = params.Meta
 		}
-		if params.Mode != nil {
-			req["mode"] = *params.Mode
-		}
+		putOptional(req, "mode", params.Mode)
 		req["requestedSchema"] = withEmptyRequiredListsUIElicitationSchema(params.RequestedSchema)
-		if params.Task != nil {
-			req["task"] = *params.Task
-		}
+		putOptional(req, "task", params.Task)
 	}
 	return requestRPCResult[UIElicitationResponse](ctx, a.client, "session.ui.elicitation", req)
 }
@@ -73949,9 +72903,7 @@ func (a *UIAPI) HandlePendingAutoModeSwitch(ctx context.Context, params *UIHandl
 func (a *UIAPI) HandlePendingElicitation(ctx context.Context, params *UIHandlePendingElicitationRequest) (*UIElicitationResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
 	}
@@ -73970,9 +72922,7 @@ func (a *UIAPI) HandlePendingElicitation(ctx context.Context, params *UIHandlePe
 func (a *UIAPI) HandlePendingExitPlanMode(ctx context.Context, params *UIHandlePendingExitPlanModeRequest) (*UIHandlePendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
@@ -73991,9 +72941,7 @@ func (a *UIAPI) HandlePendingExitPlanMode(ctx context.Context, params *UIHandleP
 func (a *UIAPI) HandlePendingFusionFeedback(ctx context.Context, params *SessionUIHandlePendingFusionFeedbackRequest) (*SessionUIHandlePendingFusionFeedbackResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Detail != nil {
-			req["detail"] = *params.Detail
-		}
+		putOptional(req, "detail", params.Detail)
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
@@ -74013,9 +72961,7 @@ func (a *UIAPI) HandlePendingSampling(ctx context.Context, params *UIHandlePendi
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["requestId"] = params.RequestID
-		if params.Response != nil {
-			req["response"] = *params.Response
-		}
+		putOptional(req, "response", params.Response)
 	}
 	return requestRPCResult[UIHandlePendingResult](ctx, a.client, "session.ui.handlePendingSampling", req)
 }
@@ -74049,9 +72995,7 @@ func (a *UIAPI) HandlePendingSessionLimitsExhausted(ctx context.Context, params 
 func (a *UIAPI) HandlePendingUserInput(ctx context.Context, params *UIHandlePendingUserInputRequest) (*UIHandlePendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
@@ -74069,9 +73013,7 @@ func (a *UIAPI) HandlePendingUserInput(ctx context.Context, params *UIHandlePend
 func (a *UIAPI) HandlePendingUserInputWithImages(ctx context.Context, params *UIHandlePendingUserInputWithImagesRequest) (*UIHandlePendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
@@ -74095,9 +73037,7 @@ func (a *UIAPI) HandlePendingUserInputWithImages(ctx context.Context, params *UI
 func (a *UIAPI) RegisterDirectAutoModeSwitchHandler(ctx context.Context, params *SessionUIRegisterDirectAutoModeSwitchHandlerRequest) (*UIRegisterDirectAutoModeSwitchHandlerResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AutoModeRecovery != nil {
-			req["autoModeRecovery"] = *params.AutoModeRecovery
-		}
+		putOptional(req, "autoModeRecovery", params.AutoModeRecovery)
 	}
 	return requestRPCResult[UIRegisterDirectAutoModeSwitchHandlerResult](ctx, a.client, "session.ui.registerDirectAutoModeSwitchHandler", req)
 }
@@ -74271,18 +73211,10 @@ func (a *WorkflowAPI) GetRunDetail(ctx context.Context, params *WorkflowGetRunRe
 func (a *WorkflowAPI) GetRunProgress(ctx context.Context, params *WorkflowGetRunProgressRequest) (*WorkflowProgressPage, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AfterSeq != nil {
-			req["afterSeq"] = *params.AfterSeq
-		}
-		if params.BeforeSeq != nil {
-			req["beforeSeq"] = *params.BeforeSeq
-		}
-		if params.Limit != nil {
-			req["limit"] = *params.Limit
-		}
-		if params.PhaseID != nil {
-			req["phaseId"] = *params.PhaseID
-		}
+		putOptional(req, "afterSeq", params.AfterSeq)
+		putOptional(req, "beforeSeq", params.BeforeSeq)
+		putOptional(req, "limit", params.Limit)
+		putOptional(req, "phaseId", params.PhaseID)
 		req["runId"] = params.RunID
 	}
 	return requestRPCResult[WorkflowProgressPage](ctx, a.client, "session.workflow.getRunProgress", req)
@@ -74299,15 +73231,9 @@ func (a *WorkflowAPI) GetRunProgress(ctx context.Context, params *WorkflowGetRun
 func (a *WorkflowAPI) ListRuns(ctx context.Context, params *WorkflowListRunsRequest) (*WorkflowListRunsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AfterSeq != nil {
-			req["afterSeq"] = *params.AfterSeq
-		}
-		if params.BeforeSeq != nil {
-			req["beforeSeq"] = *params.BeforeSeq
-		}
-		if params.Limit != nil {
-			req["limit"] = *params.Limit
-		}
+		putOptional(req, "afterSeq", params.AfterSeq)
+		putOptional(req, "beforeSeq", params.BeforeSeq)
+		putOptional(req, "limit", params.Limit)
 	}
 	return requestRPCResult[WorkflowListRunsResult](ctx, a.client, "session.workflow.listRuns", req)
 }
@@ -74359,15 +73285,9 @@ func (a *WorkflowAPI) Pause(ctx context.Context, params *WorkflowPauseRequest) (
 func (a *WorkflowAPI) Resume(ctx context.Context, params *WorkflowResumeRequest) (*WorkflowResumeResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Limits != nil {
-			req["limits"] = *params.Limits
-		}
-		if params.LogPhaseNames != nil {
-			req["logPhaseNames"] = *params.LogPhaseNames
-		}
-		if params.NotifyOnComplete != nil {
-			req["notifyOnComplete"] = *params.NotifyOnComplete
-		}
+		putOptional(req, "limits", params.Limits)
+		putOptional(req, "logPhaseNames", params.LogPhaseNames)
+		putOptional(req, "notifyOnComplete", params.NotifyOnComplete)
 		req["runId"] = params.RunID
 	}
 	return requestRPCResult[WorkflowResumeResult](ctx, a.client, "session.workflow.resume", req)
@@ -74385,9 +73305,7 @@ func (a *WorkflowAPI) Run(ctx context.Context, params *WorkflowRunRequest) (*Wor
 	if params != nil {
 		req["args"] = params.Args
 		req["name"] = params.Name
-		if params.Options != nil {
-			req["options"] = *params.Options
-		}
+		putOptional(req, "options", params.Options)
 	}
 	return requestRPCResult[WorkflowRunResult](ctx, a.client, "session.workflow.run", req)
 }
@@ -74474,9 +73392,7 @@ func (a *WorkspacesAPI) CreateDirectory(ctx context.Context, params *WorkspacesC
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["path"] = params.Path
-		if params.Recursive != nil {
-			req["recursive"] = *params.Recursive
-		}
+		putOptional(req, "recursive", params.Recursive)
 	}
 	return requestRPCResult[SessionWorkspacesCreateDirectoryResult](ctx, a.client, "session.workspaces.createDirectory", req)
 }
@@ -74518,12 +73434,8 @@ func (a *WorkspacesAPI) DeleteAutopilotObjective(ctx context.Context) (*Workspac
 func (a *WorkspacesAPI) Diff(ctx context.Context, params *WorkspacesDiffRequest) (*WorkspaceDiffResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.IgnoreWhitespace != nil {
-			req["ignoreWhitespace"] = *params.IgnoreWhitespace
-		}
-		if params.IncludeContents != nil {
-			req["includeContents"] = *params.IncludeContents
-		}
+		putOptional(req, "ignoreWhitespace", params.IgnoreWhitespace)
+		putOptional(req, "includeContents", params.IncludeContents)
 		req["mode"] = params.Mode
 	}
 	return requestRPCResult[WorkspaceDiffResult](ctx, a.client, "session.workspaces.diff", req)
@@ -74630,13 +73542,9 @@ func (a *WorkspacesAPI) ReadFile(ctx context.Context, params *WorkspacesReadFile
 func (a *WorkspacesAPI) RemovePath(ctx context.Context, params *WorkspacesRemovePathRequest) (*SessionWorkspacesRemovePathResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Force != nil {
-			req["force"] = *params.Force
-		}
+		putOptional(req, "force", params.Force)
 		req["path"] = params.Path
-		if params.Recursive != nil {
-			req["recursive"] = *params.Recursive
-		}
+		putOptional(req, "recursive", params.Recursive)
 	}
 	return requestRPCResult[SessionWorkspacesRemovePathResult](ctx, a.client, "session.workspaces.removePath", req)
 }
@@ -74719,9 +73627,7 @@ func (a *WorkspacesAPI) UpdateMetadata(ctx context.Context, params *WorkspacesUp
 		if params.Context != nil {
 			req["context"] = params.Context
 		}
-		if params.Name != nil {
-			req["name"] = *params.Name
-		}
+		putOptional(req, "name", params.Name)
 	}
 	return requestRPCResult[WorkspacesGetWorkspaceResult](ctx, a.client, "session.workspaces.updateMetadata", req)
 }
@@ -74814,9 +73720,7 @@ type SessionRPC struct {
 func (a *SessionRPC) Abort(ctx context.Context, params *AbortRequest) (*AbortResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.Reason != nil {
-			req["reason"] = *params.Reason
-		}
+		putOptional(req, "reason", params.Reason)
 	}
 	return requestRPCResult[AbortResult](ctx, a.common.client, "session.abort", req)
 }
@@ -74853,9 +73757,7 @@ func (a *SessionRPC) CancelAllBackgroundAgents(ctx context.Context) (*SessionCan
 func (a *SessionRPC) Escalate(ctx context.Context, params *EscalateRequest) (*EscalateResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.UserMessage != nil {
-			req["userMessage"] = *params.UserMessage
-		}
+		putOptional(req, "userMessage", params.UserMessage)
 	}
 	return requestRPCResult[EscalateResult](ctx, a.common.client, "session.escalate", req)
 }
@@ -74875,9 +73777,7 @@ func (a *SessionRPC) Escalate(ctx context.Context, params *EscalateRequest) (*Es
 func (a *SessionRPC) InterruptMainTurn(ctx context.Context, params *InterruptMainTurnRequest) (*InterruptMainTurnResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.FlushQueued != nil {
-			req["flushQueued"] = *params.FlushQueued
-		}
+		putOptional(req, "flushQueued", params.FlushQueued)
 	}
 	return requestRPCResult[InterruptMainTurnResult](ctx, a.common.client, "session.interruptMainTurn", req)
 }
@@ -74894,22 +73794,12 @@ func (a *SessionRPC) InterruptMainTurn(ctx context.Context, params *InterruptMai
 func (a *SessionRPC) Log(ctx context.Context, params *LogRequest) (*LogResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.Ephemeral != nil {
-			req["ephemeral"] = *params.Ephemeral
-		}
-		if params.Level != nil {
-			req["level"] = *params.Level
-		}
+		putOptional(req, "ephemeral", params.Ephemeral)
+		putOptional(req, "level", params.Level)
 		req["message"] = params.Message
-		if params.Tip != nil {
-			req["tip"] = *params.Tip
-		}
-		if params.Type != nil {
-			req["type"] = *params.Type
-		}
-		if params.URL != nil {
-			req["url"] = *params.URL
-		}
+		putOptional(req, "tip", params.Tip)
+		putOptional(req, "type", params.Type)
+		putOptional(req, "url", params.URL)
 	}
 	return requestRPCResult[LogResult](ctx, a.common.client, "session.log", req)
 }
@@ -74925,58 +73815,28 @@ func (a *SessionRPC) Log(ctx context.Context, params *LogRequest) (*LogResult, e
 func (a *SessionRPC) Send(ctx context.Context, params *SendRequest) (*SendResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.AgentAuthored != nil {
-			req["agentAuthored"] = *params.AgentAuthored
-		}
-		if params.AgentMode != nil {
-			req["agentMode"] = *params.AgentMode
-		}
+		putOptional(req, "agentAuthored", params.AgentAuthored)
+		putOptional(req, "agentMode", params.AgentMode)
 		if params.Attachments != nil {
 			req["attachments"] = params.Attachments
 		}
-		if params.Billable != nil {
-			req["billable"] = *params.Billable
-		}
-		if params.ClientTurnID != nil {
-			req["clientTurnId"] = *params.ClientTurnID
-		}
-		if params.DisplayPrompt != nil {
-			req["displayPrompt"] = *params.DisplayPrompt
-		}
-		if params.MaxToolTurns != nil {
-			req["maxToolTurns"] = *params.MaxToolTurns
-		}
-		if params.Mode != nil {
-			req["mode"] = *params.Mode
-		}
-		if params.Prepend != nil {
-			req["prepend"] = *params.Prepend
-		}
+		putOptional(req, "billable", params.Billable)
+		putOptional(req, "clientTurnId", params.ClientTurnID)
+		putOptional(req, "displayPrompt", params.DisplayPrompt)
+		putOptional(req, "maxToolTurns", params.MaxToolTurns)
+		putOptional(req, "mode", params.Mode)
+		putOptional(req, "prepend", params.Prepend)
 		req["prompt"] = params.Prompt
 		if params.RequestHeaders != nil {
 			req["requestHeaders"] = params.RequestHeaders
 		}
-		if params.RequiredTool != nil {
-			req["requiredTool"] = *params.RequiredTool
-		}
-		if params.ResponseFormat != nil {
-			req["responseFormat"] = *params.ResponseFormat
-		}
-		if params.SendAdmissionID != nil {
-			req["sendAdmissionId"] = *params.SendAdmissionID
-		}
-		if params.Source != nil {
-			req["source"] = *params.Source
-		}
-		if params.Traceparent != nil {
-			req["traceparent"] = *params.Traceparent
-		}
-		if params.Tracestate != nil {
-			req["tracestate"] = *params.Tracestate
-		}
-		if params.Wait != nil {
-			req["wait"] = *params.Wait
-		}
+		putOptional(req, "requiredTool", params.RequiredTool)
+		putOptional(req, "responseFormat", params.ResponseFormat)
+		putOptional(req, "sendAdmissionId", params.SendAdmissionID)
+		putOptional(req, "source", params.Source)
+		putOptional(req, "traceparent", params.Traceparent)
+		putOptional(req, "tracestate", params.Tracestate)
+		putOptional(req, "wait", params.Wait)
 	}
 	return requestRPCResult[SendResult](ctx, a.common.client, "session.send", req)
 }
@@ -75001,41 +73861,23 @@ func (a *SessionRPC) Send(ctx context.Context, params *SendRequest) (*SendResult
 func (a *SessionRPC) SendMessages(ctx context.Context, params *SendMessagesRequest) (*SendMessagesResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.AgentMode != nil {
-			req["agentMode"] = *params.AgentMode
-		}
-		if params.ClientTurnID != nil {
-			req["clientTurnId"] = *params.ClientTurnID
-		}
-		if params.MaxToolTurns != nil {
-			req["maxToolTurns"] = *params.MaxToolTurns
-		}
+		putOptional(req, "agentMode", params.AgentMode)
+		putOptional(req, "clientTurnId", params.ClientTurnID)
+		putOptional(req, "maxToolTurns", params.MaxToolTurns)
 		if params.Messages == nil {
 			req["messages"] = []SendMessageItem{}
 		} else {
 			req["messages"] = params.Messages
 		}
-		if params.Mode != nil {
-			req["mode"] = *params.Mode
-		}
-		if params.Prepend != nil {
-			req["prepend"] = *params.Prepend
-		}
+		putOptional(req, "mode", params.Mode)
+		putOptional(req, "prepend", params.Prepend)
 		if params.RequestHeaders != nil {
 			req["requestHeaders"] = params.RequestHeaders
 		}
-		if params.ResponseFormat != nil {
-			req["responseFormat"] = *params.ResponseFormat
-		}
-		if params.Traceparent != nil {
-			req["traceparent"] = *params.Traceparent
-		}
-		if params.Tracestate != nil {
-			req["tracestate"] = *params.Tracestate
-		}
-		if params.Wait != nil {
-			req["wait"] = *params.Wait
-		}
+		putOptional(req, "responseFormat", params.ResponseFormat)
+		putOptional(req, "traceparent", params.Traceparent)
+		putOptional(req, "tracestate", params.Tracestate)
+		putOptional(req, "wait", params.Wait)
 	}
 	return requestRPCResult[SendMessagesResult](ctx, a.common.client, "session.sendMessages", req)
 }
@@ -75053,15 +73895,9 @@ func (a *SessionRPC) SendMessages(ctx context.Context, params *SendMessagesReque
 func (a *SessionRPC) Shutdown(ctx context.Context, params *ShutdownRequest) (*SessionShutdownResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.DetachSessionEndHooks != nil {
-			req["detachSessionEndHooks"] = *params.DetachSessionEndHooks
-		}
-		if params.Reason != nil {
-			req["reason"] = *params.Reason
-		}
-		if params.Type != nil {
-			req["type"] = *params.Type
-		}
+		putOptional(req, "detachSessionEndHooks", params.DetachSessionEndHooks)
+		putOptional(req, "reason", params.Reason)
+		putOptional(req, "type", params.Type)
 	}
 	return requestRPCResult[SessionShutdownResult](ctx, a.common.client, "session.shutdown", req)
 }
@@ -75077,9 +73913,7 @@ func (a *SessionRPC) Shutdown(ctx context.Context, params *ShutdownRequest) (*Se
 func (a *SessionRPC) Suspend(ctx context.Context, params *SessionSuspendRequest) (*SessionSuspendResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.PreservePendingPermissions != nil {
-			req["preservePendingPermissions"] = *params.PreservePendingPermissions
-		}
+		putOptional(req, "preservePendingPermissions", params.PreservePendingPermissions)
 	}
 	return requestRPCResult[SessionSuspendResult](ctx, a.common.client, "session.suspend", req)
 }
@@ -75223,15 +74057,7 @@ func (a *InternalAgentAPI) getMetadataGenerationResult(ctx context.Context, para
 	if params != nil {
 		req["generationId"] = params.GenerationID
 	}
-	raw, err := a.client.Request(ctx, "session.agent.getMetadataGenerationResult", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAgentMetadataGenerationResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.agent.getMetadataGenerationResult", req, unmarshalAgentMetadataGenerationResult)
 }
 
 // startMetadataGeneration accepts one custom-agent metadata attempt using an ephemeral
@@ -75363,9 +74189,7 @@ type InternalCanvasSourceAPI internalSessionAPI
 func (a *InternalCanvasSourceAPI) Close(ctx context.Context, params *CanvasSourceCloseRequest) (*SessionCanvasSourceCloseResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AttachID != nil {
-			req["attachId"] = *params.AttachID
-		}
+		putOptional(req, "attachId", params.AttachID)
 		req["instanceId"] = params.InstanceID
 	}
 	return requestRPCResult[SessionCanvasSourceCloseResult](ctx, a.client, "session.canvasSource.close", req)
@@ -75498,15 +74322,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Abandon(ctx context.Contex
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
-	raw, err := a.client.Request(ctx, "session.connectors.gitHubCliAuthorization.abandon", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *SessionAuthState
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*SessionAuthState](ctx, a.client, "session.connectors.gitHubCliAuthorization.abandon", req)
 }
 
 // Apply applies the verified GitHub CLI credential to the session. The flow ends when this
@@ -75648,15 +74464,9 @@ type InternalDiagnosticsLifecycleAPI internalSessionAPI
 func (a *InternalDiagnosticsLifecycleAPI) Read(ctx context.Context, params *LifecycleDiagnosticsReadRequest) (*LifecycleDiagnosticsReadResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Cursor != nil {
-			req["cursor"] = *params.Cursor
-		}
-		if params.Max != nil {
-			req["max"] = *params.Max
-		}
-		if params.WaitMs != nil {
-			req["waitMs"] = *params.WaitMs
-		}
+		putOptional(req, "cursor", params.Cursor)
+		putOptional(req, "max", params.Max)
+		putOptional(req, "waitMs", params.WaitMs)
 	}
 	return requestRPCResult[LifecycleDiagnosticsReadResult](ctx, a.client, "session.diagnostics.lifecycle.read", req)
 }
@@ -75683,9 +74493,7 @@ type InternalEventLogAPI internalSessionAPI
 func (a *InternalEventLogAPI) Publish(ctx context.Context, params *SessionEventLogPublishRequest) (*SessionEventLogPublishResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AgentID != nil {
-			req["agentId"] = *params.AgentID
-		}
+		putOptional(req, "agentId", params.AgentID)
 		req["dataJson"] = params.DataJSON
 		req["ephemeral"] = params.Ephemeral
 		req["eventId"] = params.EventID
@@ -75745,27 +74553,19 @@ func (a *InternalExtensionsAPI) Configure(ctx context.Context, params *Extension
 			req["disabledIds"] = params.DisabledIDs
 		}
 		req["disabledIdsFromSettings"] = params.DisabledIDsFromSettings
-		if params.ExposeManagementTools != nil {
-			req["exposeManagementTools"] = *params.ExposeManagementTools
-		}
+		putOptional(req, "exposeManagementTools", params.ExposeManagementTools)
 		req["homeDirectory"] = params.HomeDirectory
 		if params.IncludeSources != nil {
 			req["includeSources"] = params.IncludeSources
 		}
-		if params.InitialStartupToken != nil {
-			req["initialStartupToken"] = *params.InitialStartupToken
-		}
+		putOptional(req, "initialStartupToken", params.InitialStartupToken)
 		req["launchProcesses"] = params.LaunchProcesses
 		req["managementToolsEnabled"] = params.ManagementToolsEnabled
 		req["projectRoot"] = params.ProjectRoot
 		req["retainProcessesIfUnchanged"] = params.RetainProcessesIfUnchanged
 		req["sdkPath"] = params.SDKPath
-		if params.SessionStatePath != nil {
-			req["sessionStatePath"] = *params.SessionStatePath
-		}
-		if params.SettingsPath != nil {
-			req["settingsPath"] = *params.SettingsPath
-		}
+		putOptional(req, "sessionStatePath", params.SessionStatePath)
+		putOptional(req, "settingsPath", params.SettingsPath)
 		req["workingDirectory"] = params.WorkingDirectory
 	}
 	return requestRPCResult[SessionExtensionsConfigureResult](ctx, a.client, "session.extensions.configure", req)
@@ -75792,15 +74592,11 @@ func (a *InternalExtensionsAPI) ConfigureHost(ctx context.Context, params *Sessi
 			req["disabledIds"] = params.DisabledIDs
 		}
 		req["hostServerId"] = params.HostServerID
-		if params.HostValidationToken != nil {
-			req["hostValidationToken"] = *params.HostValidationToken
-		}
+		putOptional(req, "hostValidationToken", params.HostValidationToken)
 		if params.IncludeSources != nil {
 			req["includeSources"] = params.IncludeSources
 		}
-		if params.InitialStartupToken != nil {
-			req["initialStartupToken"] = *params.InitialStartupToken
-		}
+		putOptional(req, "initialStartupToken", params.InitialStartupToken)
 		req["launcherProgram"] = params.LauncherProgram
 		req["launchProcesses"] = params.LaunchProcesses
 		req["managementToolsEnabled"] = params.ManagementToolsEnabled
@@ -75930,15 +74726,7 @@ type InternalGitHubAuthAPI internalSessionAPI
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) ApplyCurrentState(ctx context.Context) (*SessionAuthState, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.applyCurrentState", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *SessionAuthState
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*SessionAuthState](ctx, a.client, "session.gitHubAuth.applyCurrentState", req)
 }
 
 // ApplySelection applies one account, resolved by the source session's credential manager,
@@ -75996,15 +74784,7 @@ func (a *InternalGitHubAuthAPI) GetAllAuthAvailable(ctx context.Context) (*Sessi
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) GetCurrentAuthInfo(ctx context.Context) (*AuthIdentity, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.getCurrentAuthInfo", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *AuthIdentity
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*AuthIdentity](ctx, a.client, "session.gitHubAuth.getCurrentAuthInfo", req)
 }
 
 // Login logs in a GitHub user through the internal session host.
@@ -76022,20 +74802,10 @@ func (a *InternalGitHubAuthAPI) Login(ctx context.Context, params *SessionAuthLo
 	if params != nil {
 		req["host"] = params.Host
 		req["login"] = params.Login
-		if params.Persist != nil {
-			req["persist"] = *params.Persist
-		}
+		putOptional(req, "persist", params.Persist)
 		req["token"] = params.Token
 	}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.login", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalAuthInfo(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.gitHubAuth.login", req, unmarshalAuthInfo)
 }
 
 // LogoutUser logs out a specific GitHub authentication.
@@ -76080,25 +74850,11 @@ func (a *InternalGitHubAuthAPI) LogoutUser(ctx context.Context, params *SessionA
 func (a *InternalGitHubAuthAPI) RefreshCopilotUser(ctx context.Context, params *SessionGitHubAuthRefreshCopilotUserRequest) (SessionGitHubAuthRefreshCopilotUserResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Apply != nil {
-			req["apply"] = *params.Apply
-		}
-		if params.Host != nil {
-			req["host"] = *params.Host
-		}
-		if params.UserAgent != nil {
-			req["userAgent"] = *params.UserAgent
-		}
+		putOptional(req, "apply", params.Apply)
+		putOptional(req, "host", params.Host)
+		putOptional(req, "userAgent", params.UserAgent)
 	}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.refreshCopilotUser", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSessionGitHubAuthRefreshCopilotUserResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.gitHubAuth.refreshCopilotUser", req, unmarshalSessionGitHubAuthRefreshCopilotUserResult)
 }
 
 // ResolveCurrentAuthInfo resolves authentication through the session's existing credential
@@ -76114,15 +74870,7 @@ func (a *InternalGitHubAuthAPI) RefreshCopilotUser(ctx context.Context, params *
 // external callers should not use it.
 func (a *InternalGitHubAuthAPI) ResolveCurrentAuthInfo(ctx context.Context) (*AuthIdentity, error) {
 	req := map[string]any{"sessionId": a.sessionID}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.resolveCurrentAuthInfo", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *AuthIdentity
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*AuthIdentity](ctx, a.client, "session.gitHubAuth.resolveCurrentAuthInfo", req)
 }
 
 // ResolveCurrentState resolves the session's existing credential manager and frozen
@@ -76143,19 +74891,9 @@ func (a *InternalGitHubAuthAPI) ResolveCurrentAuthInfo(ctx context.Context) (*Au
 func (a *InternalGitHubAuthAPI) ResolveCurrentState(ctx context.Context, params *SessionGitHubAuthResolveCurrentStateRequest) (*SessionAuthState, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.TimeoutMs != nil {
-			req["timeoutMs"] = *params.TimeoutMs
-		}
+		putOptional(req, "timeoutMs", params.TimeoutMs)
 	}
-	raw, err := a.client.Request(ctx, "session.gitHubAuth.resolveCurrentState", req)
-	if err != nil {
-		return nil, err
-	}
-	var result *SessionAuthState
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestNullableRPCResult[*SessionAuthState](ctx, a.client, "session.gitHubAuth.resolveCurrentState", req)
 }
 
 // SwitchToAuth switches the session to another available authentication.
@@ -76169,9 +74907,7 @@ func (a *InternalGitHubAuthAPI) SwitchToAuth(ctx context.Context, params *Sessio
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["authInfo"] = params.AuthInfo
-		if params.Token != nil {
-			req["token"] = *params.Token
-		}
+		putOptional(req, "token", params.Token)
 	}
 	return requestRPCResult[SessionGitHubAuthSwitchToAuthResult](ctx, a.client, "session.gitHubAuth.switchToAuth", req)
 }
@@ -76286,15 +75022,9 @@ func (a *InternalHostAPI) GetCallbackFileSinks(ctx context.Context) (*SessionHos
 func (a *InternalHostAPI) UpdateControls(ctx context.Context, params *SessionHostUpdateControlsRequest) (*SessionHostUpdateControlsResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ExitPlanModeCallbackEnabled != nil {
-			req["exitPlanModeCallbackEnabled"] = *params.ExitPlanModeCallbackEnabled
-		}
-		if params.ManagedPolicyQueueDrainPaused != nil {
-			req["managedPolicyQueueDrainPaused"] = *params.ManagedPolicyQueueDrainPaused
-		}
-		if params.ShellAuthenticationPromptsShown != nil {
-			req["shellAuthenticationPromptsShown"] = *params.ShellAuthenticationPromptsShown
-		}
+		putOptional(req, "exitPlanModeCallbackEnabled", params.ExitPlanModeCallbackEnabled)
+		putOptional(req, "managedPolicyQueueDrainPaused", params.ManagedPolicyQueueDrainPaused)
+		putOptional(req, "shellAuthenticationPromptsShown", params.ShellAuthenticationPromptsShown)
 	}
 	return requestRPCResult[SessionHostUpdateControlsResult](ctx, a.client, "session.host.updateControls", req)
 }
@@ -76363,9 +75093,7 @@ func (a *InternalMCPAPI) ConfigureGitHub(ctx context.Context, params *MCPConfigu
 func (a *InternalMCPAPI) GetConfigState(ctx context.Context, params *MCPGetConfigStateRequest) (*MCPConfigState, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AwaitReload != nil {
-			req["awaitReload"] = *params.AwaitReload
-		}
+		putOptional(req, "awaitReload", params.AwaitReload)
 	}
 	return requestRPCResult[MCPConfigState](ctx, a.client, "session.mcp.getConfigState", req)
 }
@@ -76391,9 +75119,7 @@ func (a *InternalMCPAPI) InspectConfiguration(ctx context.Context, params *Sessi
 		if params.ExplicitPlugins != nil {
 			req["explicitPlugins"] = params.ExplicitPlugins
 		}
-		if params.IncludeSessionSources != nil {
-			req["includeSessionSources"] = *params.IncludeSessionSources
-		}
+		putOptional(req, "includeSessionSources", params.IncludeSessionSources)
 		req["workingDirectory"] = params.WorkingDirectory
 	}
 	return requestRPCResult[MCPConfigMergeSourcesResult](ctx, a.client, "session.mcp.inspectConfiguration", req)
@@ -76472,9 +75198,7 @@ func (a *InternalMCPAPI) ReloadWithConfig(ctx context.Context, params *MCPReload
 func (a *InternalMCPAPI) SetConnectedIdeInfo(ctx context.Context, params *SessionMCPSetConnectedIdeInfoParams) (*SessionMCPSetConnectedIdeInfoResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Ide != nil {
-			req["ide"] = *params.Ide
-		}
+		putOptional(req, "ide", params.Ide)
 	}
 	return requestRPCResult[SessionMCPSetConnectedIdeInfoResult](ctx, a.client, "session.mcp.setConnectedIdeInfo", req)
 }
@@ -76563,77 +75287,33 @@ type InternalMCPOauthAPI internalSessionAPI
 func (a *InternalMCPOauthAPI) Authenticate(ctx context.Context, params *SessionMCPOauthAuthenticateRequest) (*SessionMCPOauthAuthenticateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AuthorizationTimeoutMs != nil {
-			req["authorizationTimeoutMs"] = *params.AuthorizationTimeoutMs
-		}
-		if params.Browserless != nil {
-			req["browserless"] = *params.Browserless
-		}
-		if params.CallbackSuccessMessage != nil {
-			req["callbackSuccessMessage"] = *params.CallbackSuccessMessage
-		}
-		if params.ClientIDMetadataURL != nil {
-			req["clientIdMetadataUrl"] = *params.ClientIDMetadataURL
-		}
-		if params.ClientName != nil {
-			req["clientName"] = *params.ClientName
-		}
-		if params.ConfiguredScope != nil {
-			req["configuredScope"] = *params.ConfiguredScope
-		}
-		if params.DeviceCodeOfferTimeoutMs != nil {
-			req["deviceCodeOfferTimeoutMs"] = *params.DeviceCodeOfferTimeoutMs
-		}
-		if params.DeviceCodePollIntervalMs != nil {
-			req["deviceCodePollIntervalMs"] = *params.DeviceCodePollIntervalMs
-		}
+		putOptional(req, "authorizationTimeoutMs", params.AuthorizationTimeoutMs)
+		putOptional(req, "browserless", params.Browserless)
+		putOptional(req, "callbackSuccessMessage", params.CallbackSuccessMessage)
+		putOptional(req, "clientIdMetadataUrl", params.ClientIDMetadataURL)
+		putOptional(req, "clientName", params.ClientName)
+		putOptional(req, "configuredScope", params.ConfiguredScope)
+		putOptional(req, "deviceCodeOfferTimeoutMs", params.DeviceCodeOfferTimeoutMs)
+		putOptional(req, "deviceCodePollIntervalMs", params.DeviceCodePollIntervalMs)
 		req["flowId"] = params.FlowID
-		if params.ForceDeviceCode != nil {
-			req["forceDeviceCode"] = *params.ForceDeviceCode
-		}
-		if params.ForceReauth != nil {
-			req["forceReauth"] = *params.ForceReauth
-		}
-		if params.IncludeExistingTokenScopes != nil {
-			req["includeExistingTokenScopes"] = *params.IncludeExistingTokenScopes
-		}
-		if params.PreservePendingFlowReplacementFlags != nil {
-			req["preservePendingFlowReplacementFlags"] = *params.PreservePendingFlowReplacementFlags
-		}
-		if params.RedirectPath != nil {
-			req["redirectPath"] = *params.RedirectPath
-		}
-		if params.RedirectPort != nil {
-			req["redirectPort"] = *params.RedirectPort
-		}
-		if params.ResourceMetadata != nil {
-			req["resourceMetadata"] = *params.ResourceMetadata
-		}
-		if params.SandboxProxy != nil {
-			req["sandboxProxy"] = *params.SandboxProxy
-		}
-		if params.ServerName != nil {
-			req["serverName"] = *params.ServerName
-		}
+		putOptional(req, "forceDeviceCode", params.ForceDeviceCode)
+		putOptional(req, "forceReauth", params.ForceReauth)
+		putOptional(req, "includeExistingTokenScopes", params.IncludeExistingTokenScopes)
+		putOptional(req, "preservePendingFlowReplacementFlags", params.PreservePendingFlowReplacementFlags)
+		putOptional(req, "redirectPath", params.RedirectPath)
+		putOptional(req, "redirectPort", params.RedirectPort)
+		putOptional(req, "resourceMetadata", params.ResourceMetadata)
+		putOptional(req, "sandboxProxy", params.SandboxProxy)
+		putOptional(req, "serverName", params.ServerName)
 		req["serverUrl"] = params.ServerURL
-		if params.Sessionless != nil {
-			req["sessionless"] = *params.Sessionless
-		}
-		if params.SkipBrowserOpen != nil {
-			req["skipBrowserOpen"] = *params.SkipBrowserOpen
-		}
-		if params.SkipCachedAccessToken != nil {
-			req["skipCachedAccessToken"] = *params.SkipCachedAccessToken
-		}
-		if params.StaticClientConfig != nil {
-			req["staticClientConfig"] = *params.StaticClientConfig
-		}
+		putOptional(req, "sessionless", params.Sessionless)
+		putOptional(req, "skipBrowserOpen", params.SkipBrowserOpen)
+		putOptional(req, "skipCachedAccessToken", params.SkipCachedAccessToken)
+		putOptional(req, "staticClientConfig", params.StaticClientConfig)
 		if params.Store != nil {
 			req["store"] = params.Store
 		}
-		if params.WwwAuthenticateParams != nil {
-			req["wwwAuthenticateParams"] = *params.WwwAuthenticateParams
-		}
+		putOptional(req, "wwwAuthenticateParams", params.WwwAuthenticateParams)
 	}
 	return requestRPCResult[SessionMCPOauthAuthenticateResult](ctx, a.client, "session.mcp.oauth.authenticate", req)
 }
@@ -76682,12 +75362,8 @@ func (a *InternalMCPOauthAPI) DisposeStore(ctx context.Context, params *SessionM
 func (a *InternalMCPOauthAPI) HasValidTokens(ctx context.Context, params *SessionMCPOauthHasValidTokensRequest) (*SessionMCPOauthHasValidTokensResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Sessionless != nil {
-			req["sessionless"] = *params.Sessionless
-		}
-		if params.StaticClientConfig != nil {
-			req["staticClientConfig"] = *params.StaticClientConfig
-		}
+		putOptional(req, "sessionless", params.Sessionless)
+		putOptional(req, "staticClientConfig", params.StaticClientConfig)
 		if params.Store != nil {
 			req["store"] = params.Store
 		}
@@ -76725,9 +75401,7 @@ func (a *InternalMCPOauthAPI) SaveStaticClientSecret(ctx context.Context, params
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["secret"] = params.Secret
-		if params.Sessionless != nil {
-			req["sessionless"] = *params.Sessionless
-		}
+		putOptional(req, "sessionless", params.Sessionless)
 		if params.Store != nil {
 			req["store"] = params.Store
 		}
@@ -76749,16 +75423,10 @@ func (a *InternalMCPOauthAPI) SaveStaticClientSecret(ctx context.Context, params
 func (a *InternalMCPOauthAPI) StoreKey(ctx context.Context, params *SessionMCPOauthStoreKeyRequest) (*SessionMCPOauthStoreKeyResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ClientID != nil {
-			req["clientId"] = *params.ClientID
-		}
-		if params.ClientIDMetadataURL != nil {
-			req["clientIdMetadataUrl"] = *params.ClientIDMetadataURL
-		}
+		putOptional(req, "clientId", params.ClientID)
+		putOptional(req, "clientIdMetadataUrl", params.ClientIDMetadataURL)
 		req["serverUrl"] = params.ServerURL
-		if params.Sessionless != nil {
-			req["sessionless"] = *params.Sessionless
-		}
+		putOptional(req, "sessionless", params.Sessionless)
 		if params.Store != nil {
 			req["store"] = params.Store
 		}
@@ -76782,23 +75450,11 @@ func (a *InternalMCPOauthAPI) TestConnection(ctx context.Context, params *Sessio
 		if params.Headers != nil {
 			req["headers"] = params.Headers
 		}
-		if params.SandboxProxy != nil {
-			req["sandboxProxy"] = *params.SandboxProxy
-		}
-		if params.Type != nil {
-			req["type"] = *params.Type
-		}
+		putOptional(req, "sandboxProxy", params.SandboxProxy)
+		putOptional(req, "type", params.Type)
 		req["url"] = params.URL
 	}
-	raw, err := a.client.Request(ctx, "session.mcp.oauth.testConnection", req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := unmarshalSessionMCPOauthTestConnectionResult(raw)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return requestRPCUnion(ctx, a.client, "session.mcp.oauth.testConnection", req, unmarshalSessionMCPOauthTestConnectionResult)
 }
 
 // TryRefreshTokens attempts silent MCP token refresh without opening a browser.
@@ -76813,12 +75469,8 @@ func (a *InternalMCPOauthAPI) TestConnection(ctx context.Context, params *Sessio
 func (a *InternalMCPOauthAPI) TryRefreshTokens(ctx context.Context, params *SessionMCPOauthTryRefreshTokensRequest) (*SessionMCPOauthTryRefreshTokensResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Sessionless != nil {
-			req["sessionless"] = *params.Sessionless
-		}
-		if params.StaticClientConfig != nil {
-			req["staticClientConfig"] = *params.StaticClientConfig
-		}
+		putOptional(req, "sessionless", params.Sessionless)
+		putOptional(req, "staticClientConfig", params.StaticClientConfig)
 		if params.Store != nil {
 			req["store"] = params.Store
 		}
@@ -76875,9 +75527,7 @@ func (a *InternalMemoryPressureAPI) FinishCompaction(ctx context.Context, params
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["attempt"] = params.Attempt
-		if params.FailureKind != nil {
-			req["failureKind"] = *params.FailureKind
-		}
+		putOptional(req, "failureKind", params.FailureKind)
 		req["outcome"] = params.Outcome
 	}
 	return requestRPCResult[SessionMemoryPressureFinishCompactionResult](ctx, a.client, "session.memoryPressure.finishCompaction", req)
@@ -76897,9 +75547,7 @@ func (a *InternalMemoryPressureAPI) ReportRelief(ctx context.Context, params *Se
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["outcome"] = params.Outcome
-		if params.ReleasedCount != nil {
-			req["releasedCount"] = *params.ReleasedCount
-		}
+		putOptional(req, "releasedCount", params.ReleasedCount)
 	}
 	return requestRPCResult[SessionMemoryPressureReportReliefResult](ctx, a.client, "session.memoryPressure.reportRelief", req)
 }
@@ -76979,57 +75627,23 @@ func (a *InternalModelAPI) ApplyRequestedSessionLimits(ctx context.Context, para
 func (a *InternalModelAPI) ApplyStartupOverlay(ctx context.Context, params *ModelApplyStartupOverlayRequest) (*ModelSwitchToResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AutoTier != nil {
-			req["autoTier"] = *params.AutoTier
-		}
-		if params.CLIModel != nil {
-			req["cliModel"] = *params.CLIModel
-		}
-		if params.DeferredResume != nil {
-			req["deferredResume"] = *params.DeferredResume
-		}
-		if params.DeviceManagedModel != nil {
-			req["deviceManagedModel"] = *params.DeviceManagedModel
-		}
-		if params.ManagedContextTier != nil {
-			req["managedContextTier"] = *params.ManagedContextTier
-		}
-		if params.ManagedReasoningEffort != nil {
-			req["managedReasoningEffort"] = *params.ManagedReasoningEffort
-		}
-		if params.ModelDefaultMode != nil {
-			req["modelDefaultMode"] = *params.ModelDefaultMode
-		}
-		if params.PolicyHelperModel != nil {
-			req["policyHelperModel"] = *params.PolicyHelperModel
-		}
-		if params.RepoAutoTier != nil {
-			req["repoAutoTier"] = *params.RepoAutoTier
-		}
-		if params.RepoContextTier != nil {
-			req["repoContextTier"] = *params.RepoContextTier
-		}
-		if params.RepoModel != nil {
-			req["repoModel"] = *params.RepoModel
-		}
-		if params.RepoModelProviderID != nil {
-			req["repoModelProviderId"] = *params.RepoModelProviderID
-		}
-		if params.RepoReasoningEffort != nil {
-			req["repoReasoningEffort"] = *params.RepoReasoningEffort
-		}
-		if params.SavedModel != nil {
-			req["savedModel"] = *params.SavedModel
-		}
-		if params.SavedModelProviderID != nil {
-			req["savedModelProviderId"] = *params.SavedModelProviderID
-		}
-		if params.ServerManagedModel != nil {
-			req["serverManagedModel"] = *params.ServerManagedModel
-		}
-		if params.StartupModelPolicyPending != nil {
-			req["startupModelPolicyPending"] = *params.StartupModelPolicyPending
-		}
+		putOptional(req, "autoTier", params.AutoTier)
+		putOptional(req, "cliModel", params.CLIModel)
+		putOptional(req, "deferredResume", params.DeferredResume)
+		putOptional(req, "deviceManagedModel", params.DeviceManagedModel)
+		putOptional(req, "managedContextTier", params.ManagedContextTier)
+		putOptional(req, "managedReasoningEffort", params.ManagedReasoningEffort)
+		putOptional(req, "modelDefaultMode", params.ModelDefaultMode)
+		putOptional(req, "policyHelperModel", params.PolicyHelperModel)
+		putOptional(req, "repoAutoTier", params.RepoAutoTier)
+		putOptional(req, "repoContextTier", params.RepoContextTier)
+		putOptional(req, "repoModel", params.RepoModel)
+		putOptional(req, "repoModelProviderId", params.RepoModelProviderID)
+		putOptional(req, "repoReasoningEffort", params.RepoReasoningEffort)
+		putOptional(req, "savedModel", params.SavedModel)
+		putOptional(req, "savedModelProviderId", params.SavedModelProviderID)
+		putOptional(req, "serverManagedModel", params.ServerManagedModel)
+		putOptional(req, "startupModelPolicyPending", params.StartupModelPolicyPending)
 	}
 	return requestRPCResult[ModelSwitchToResult](ctx, a.client, "session.model.applyStartupOverlay", req)
 }
@@ -77062,22 +75676,12 @@ func (a *InternalModelAPI) ClaimStartupDeprecationWarnings(ctx context.Context) 
 func (a *InternalModelAPI) ClearStartupSeed(ctx context.Context, params *SessionModelClearStartupSeedRequest) (*SessionModelClearStartupSeedResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ConfigProviderID != nil {
-			req["configProviderId"] = *params.ConfigProviderID
-		}
+		putOptional(req, "configProviderId", params.ConfigProviderID)
 		req["expectedModel"] = params.ExpectedModel
-		if params.ExpectedProviderID != nil {
-			req["expectedProviderId"] = *params.ExpectedProviderID
-		}
-		if params.GptDefaultModelEnabled != nil {
-			req["gptDefaultModelEnabled"] = *params.GptDefaultModelEnabled
-		}
-		if params.IsStaff != nil {
-			req["isStaff"] = *params.IsStaff
-		}
-		if params.SessionModelOverride != nil {
-			req["sessionModelOverride"] = *params.SessionModelOverride
-		}
+		putOptional(req, "expectedProviderId", params.ExpectedProviderID)
+		putOptional(req, "gptDefaultModelEnabled", params.GptDefaultModelEnabled)
+		putOptional(req, "isStaff", params.IsStaff)
+		putOptional(req, "sessionModelOverride", params.SessionModelOverride)
 	}
 	return requestRPCResult[SessionModelClearStartupSeedResult](ctx, a.client, "session.model.clearStartupSeed", req)
 }
@@ -77103,9 +75707,7 @@ func (a *InternalModelAPI) ClearStartupSeed(ctx context.Context, params *Session
 func (a *InternalModelAPI) DescribeClientCatalog(ctx context.Context, params *SessionModelDescribeClientCatalogRequest) (*SessionModelDescribeClientCatalogResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.SkipCache != nil {
-			req["skipCache"] = *params.SkipCache
-		}
+		putOptional(req, "skipCache", params.SkipCache)
 	}
 	return requestRPCResult[SessionModelDescribeClientCatalogResult](ctx, a.client, "session.model.describeClientCatalog", req)
 }
@@ -77126,9 +75728,7 @@ func (a *InternalModelAPI) DescribeClientCatalog(ctx context.Context, params *Se
 func (a *InternalModelAPI) DescribeLoadError(ctx context.Context, params *SessionModelDescribeLoadErrorRequest) (*SessionModelDescribeLoadErrorResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.WireErrorJSON != nil {
-			req["wireErrorJson"] = *params.WireErrorJSON
-		}
+		putOptional(req, "wireErrorJson", params.WireErrorJSON)
 	}
 	return requestRPCResult[SessionModelDescribeLoadErrorResult](ctx, a.client, "session.model.describeLoadError", req)
 }
@@ -77167,9 +75767,7 @@ func (a *InternalModelAPI) GenerateBranchSlug(ctx context.Context, params *Sessi
 		req["changeSummary"] = params.ChangeSummary
 		req["conversation"] = params.Conversation
 		req["fallbackPrefix"] = params.FallbackPrefix
-		if params.TaskPrompt != nil {
-			req["taskPrompt"] = *params.TaskPrompt
-		}
+		putOptional(req, "taskPrompt", params.TaskPrompt)
 	}
 	return requestRPCResult[SessionModelGenerateBranchSlugResult](ctx, a.client, "session.model.generateBranchSlug", req)
 }
@@ -77207,9 +75805,7 @@ func (a *InternalModelAPI) GetComplementaryCritic(ctx context.Context) (*Session
 func (a *InternalModelAPI) GetCurrent(ctx context.Context, params *SessionModelGetCurrentRequest) (*CurrentModel, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ApplyManagedDefaults != nil {
-			req["applyManagedDefaults"] = *params.ApplyManagedDefaults
-		}
+		putOptional(req, "applyManagedDefaults", params.ApplyManagedDefaults)
 	}
 	return requestRPCResult[CurrentModel](ctx, a.client, "session.model.getCurrent", req)
 }
@@ -77227,13 +75823,9 @@ func (a *InternalModelAPI) GetCurrent(ctx context.Context, params *SessionModelG
 func (a *InternalModelAPI) GetProviderReasoningDefault(ctx context.Context, params *ModelGetProviderReasoningDefaultRequest) (*ModelGetProviderReasoningDefaultResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AgentModel != nil {
-			req["agentModel"] = *params.AgentModel
-		}
+		putOptional(req, "agentModel", params.AgentModel)
 		req["altProvidersEnabled"] = params.AltProvidersEnabled
-		if params.ModelFamily != nil {
-			req["modelFamily"] = *params.ModelFamily
-		}
+		putOptional(req, "modelFamily", params.ModelFamily)
 		req["providerConfigured"] = params.ProviderConfigured
 	}
 	return requestRPCResult[ModelGetProviderReasoningDefaultResult](ctx, a.client, "session.model.getProviderReasoningDefault", req)
@@ -77278,9 +75870,7 @@ func (a *InternalModelAPI) GetSelectionPolicy(ctx context.Context, params *Sessi
 func (a *InternalModelAPI) GetStatus(ctx context.Context, params *SessionModelGetStatusRequest) (*SessionModelGetStatusResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.StreamerMode != nil {
-			req["streamerMode"] = *params.StreamerMode
-		}
+		putOptional(req, "streamerMode", params.StreamerMode)
 	}
 	return requestRPCResult[SessionModelGetStatusResult](ctx, a.client, "session.model.getStatus", req)
 }
@@ -77304,9 +75894,7 @@ func (a *InternalModelAPI) GetStatus(ctx context.Context, params *SessionModelGe
 func (a *InternalModelAPI) InitializeReasoningSummaries(ctx context.Context, params *ModelInitializeReasoningSummariesRequest) (*ModelInitializeReasoningSummariesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.PersistedShowReasoning != nil {
-			req["persistedShowReasoning"] = *params.PersistedShowReasoning
-		}
+		putOptional(req, "persistedShowReasoning", params.PersistedShowReasoning)
 		req["settingsContext"] = params.SettingsContext
 	}
 	return requestRPCResult[ModelInitializeReasoningSummariesResult](ctx, a.client, "session.model.initializeReasoningSummaries", req)
@@ -77328,27 +75916,13 @@ func (a *InternalModelAPI) InitializeReasoningSummaries(ctx context.Context, par
 func (a *InternalModelAPI) InitializeSelection(ctx context.Context, params *SessionModelInitializeSelectionRequest) (*SessionModelInitializeSelectionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.CLIContextTier != nil {
-			req["cliContextTier"] = *params.CLIContextTier
-		}
-		if params.CLIModel != nil {
-			req["cliModel"] = *params.CLIModel
-		}
-		if params.CLIReasoningEffort != nil {
-			req["cliReasoningEffort"] = *params.CLIReasoningEffort
-		}
-		if params.FallbackContextTier != nil {
-			req["fallbackContextTier"] = *params.FallbackContextTier
-		}
-		if params.FallbackReasoningEffort != nil {
-			req["fallbackReasoningEffort"] = *params.FallbackReasoningEffort
-		}
-		if params.StateStaff != nil {
-			req["stateStaff"] = *params.StateStaff
-		}
-		if params.StreamerMode != nil {
-			req["streamerMode"] = *params.StreamerMode
-		}
+		putOptional(req, "cliContextTier", params.CLIContextTier)
+		putOptional(req, "cliModel", params.CLIModel)
+		putOptional(req, "cliReasoningEffort", params.CLIReasoningEffort)
+		putOptional(req, "fallbackContextTier", params.FallbackContextTier)
+		putOptional(req, "fallbackReasoningEffort", params.FallbackReasoningEffort)
+		putOptional(req, "stateStaff", params.StateStaff)
+		putOptional(req, "streamerMode", params.StreamerMode)
 	}
 	return requestRPCResult[SessionModelInitializeSelectionResult](ctx, a.client, "session.model.initializeSelection", req)
 }
@@ -77381,9 +75955,7 @@ func (a *InternalModelAPI) IsAutoAvailableForPicker(ctx context.Context) (*Sessi
 func (a *InternalModelAPI) RefinePrompt(ctx context.Context, params *SessionModelRefinePromptRequest) (*SessionModelRefinePromptResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AttachID != nil {
-			req["attachId"] = *params.AttachID
-		}
+		putOptional(req, "attachId", params.AttachID)
 		req["text"] = params.Text
 	}
 	return requestRPCResult[SessionModelRefinePromptResult](ctx, a.client, "session.model.refinePrompt", req)
@@ -77406,17 +75978,11 @@ func (a *InternalModelAPI) RefinePrompt(ctx context.Context, params *SessionMode
 func (a *InternalModelAPI) ResolveDefault(ctx context.Context, params *SessionModelResolveDefaultRequest) (*SessionModelResolveDefaultResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AttachID != nil {
-			req["attachId"] = *params.AttachID
-		}
+		putOptional(req, "attachId", params.AttachID)
 		req["autoAvailable"] = params.AutoAvailable
-		if params.CLIModel != nil {
-			req["cliModel"] = *params.CLIModel
-		}
+		putOptional(req, "cliModel", params.CLIModel)
 		req["gptDefaultEnabled"] = params.GptDefaultEnabled
-		if params.IsStaff != nil {
-			req["isStaff"] = *params.IsStaff
-		}
+		putOptional(req, "isStaff", params.IsStaff)
 		if params.Models == nil {
 			req["models"] = []ModelDefaultResolutionCatalogEntry{}
 		} else {
@@ -77441,30 +76007,20 @@ func (a *InternalModelAPI) ResolveSelection(ctx context.Context, params *Session
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["autoAvailable"] = params.AutoAvailable
-		if params.CLIModel != nil {
-			req["cliModel"] = *params.CLIModel
-		}
+		putOptional(req, "cliModel", params.CLIModel)
 		req["current"] = params.Current
 		req["environment"] = params.Environment
 		req["gptDefaultEnabled"] = params.GptDefaultEnabled
-		if params.IsStaff != nil {
-			req["isStaff"] = *params.IsStaff
-		}
-		if params.ManagedModelDefaultMode != nil {
-			req["managedModelDefaultMode"] = *params.ManagedModelDefaultMode
-		}
+		putOptional(req, "isStaff", params.IsStaff)
+		putOptional(req, "managedModelDefaultMode", params.ManagedModelDefaultMode)
 		if params.Models != nil {
 			req["models"] = params.Models
 		}
-		if params.ProviderContextID != nil {
-			req["providerContextId"] = *params.ProviderContextID
-		}
+		putOptional(req, "providerContextId", params.ProviderContextID)
 		if params.ProviderDiscoveredModelIDs != nil {
 			req["providerDiscoveredModelIds"] = params.ProviderDiscoveredModelIDs
 		}
-		if params.SessionModelOverride != nil {
-			req["sessionModelOverride"] = *params.SessionModelOverride
-		}
+		putOptional(req, "sessionModelOverride", params.SessionModelOverride)
 		req["settings"] = params.Settings
 	}
 	return requestRPCResult[SessionModelResolveSelectionResult](ctx, a.client, "session.model.resolveSelection", req)
@@ -77559,12 +76115,8 @@ func (a *InternalModelListWatchAPI) Open(ctx context.Context) (*SessionModelList
 func (a *InternalModelListWatchAPI) Refresh(ctx context.Context, params *SessionModelListWatchRefreshRequest) (*SessionModelListWatchRefreshResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ExpectedSelectionID != nil {
-			req["expectedSelectionId"] = *params.ExpectedSelectionID
-		}
-		if params.PreserveExistingOnFailure != nil {
-			req["preserveExistingOnFailure"] = *params.PreserveExistingOnFailure
-		}
+		putOptional(req, "expectedSelectionId", params.ExpectedSelectionID)
+		putOptional(req, "preserveExistingOnFailure", params.PreserveExistingOnFailure)
 		req["skipCache"] = params.SkipCache
 		req["watchId"] = params.WatchID
 	}
@@ -77603,12 +76155,8 @@ func (a *InternalModelListWatchAPI) StartCopilotFreeActivation(ctx context.Conte
 func (a *InternalModelListWatchAPI) UpdateContext(ctx context.Context, params *SessionModelListWatchUpdateContextRequest) (*SessionModelListWatchUpdateContextResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.CLIModel != nil {
-			req["cliModel"] = *params.CLIModel
-		}
-		if params.ProviderContextID != nil {
-			req["providerContextId"] = *params.ProviderContextID
-		}
+		putOptional(req, "cliModel", params.CLIModel)
+		putOptional(req, "providerContextId", params.ProviderContextID)
 		req["watchId"] = params.WatchID
 	}
 	return requestRPCResult[SessionModelListWatchUpdateContextResult](ctx, a.client, "session.model.listWatch.updateContext", req)
@@ -77635,9 +76183,7 @@ type InternalNameAPI internalSessionAPI
 func (a *InternalNameAPI) Generate(ctx context.Context, params *SessionNameGenerateRequest) (*SessionNameGenerateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Manual != nil {
-			req["manual"] = *params.Manual
-		}
+		putOptional(req, "manual", params.Manual)
 		req["userMessage"] = params.UserMessage
 	}
 	return requestRPCResult[SessionNameGenerateResult](ctx, a.client, "session.name.generate", req)
@@ -77680,13 +76226,9 @@ func (a *InternalPermissionsAPI) EvaluateManagedDenial(ctx context.Context, para
 func (a *InternalPermissionsAPI) RecordPreServiceDecision(ctx context.Context, params *SessionPermissionsRecordPreServiceDecisionRequest) (*SessionPermissionsRecordPreServiceDecisionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AgentMode != nil {
-			req["agentMode"] = *params.AgentMode
-		}
+		putOptional(req, "agentMode", params.AgentMode)
 		req["decidedBy"] = params.DecidedBy
-		if params.PermissionMode != nil {
-			req["permissionMode"] = *params.PermissionMode
-		}
+		putOptional(req, "permissionMode", params.PermissionMode)
 		req["request"] = params.Request
 		req["result"] = params.Result
 	}
@@ -77784,9 +76326,7 @@ type InternalPersistenceAPI internalSessionAPI
 func (a *InternalPersistenceAPI) Flush(ctx context.Context, params *SessionPersistenceFlushRequest) (*SessionPersistenceFlushResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Force != nil {
-			req["force"] = *params.Force
-		}
+		putOptional(req, "force", params.Force)
 	}
 	return requestRPCResult[SessionPersistenceFlushResult](ctx, a.client, "session.persistence.flush", req)
 }
@@ -77858,12 +76398,8 @@ func (a *InternalPrAutoAPI) Start(ctx context.Context, params *PrAutoStartReques
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["goal"] = params.Goal
-		if params.Host != nil {
-			req["host"] = *params.Host
-		}
-		if params.Instructions != nil {
-			req["instructions"] = *params.Instructions
-		}
+		putOptional(req, "host", params.Host)
+		putOptional(req, "instructions", params.Instructions)
 		req["number"] = params.Number
 		req["owner"] = params.Owner
 		req["repo"] = params.Repo
@@ -77898,9 +76434,7 @@ func (a *InternalPrAutoAPI) Status(ctx context.Context) (*PrAutoStatusResult, er
 func (a *InternalPrAutoAPI) Stop(ctx context.Context, params *PrAutoStopRequest) (*PrAutoStopResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.ExpectedGoal != nil {
-			req["expectedGoal"] = *params.ExpectedGoal
-		}
+		putOptional(req, "expectedGoal", params.ExpectedGoal)
 	}
 	return requestRPCResult[PrAutoStopResult](ctx, a.client, "session.prAuto.stop", req)
 }
@@ -78063,29 +76597,17 @@ type InternalRemoteAPI internalSessionAPI
 func (a *InternalRemoteAPI) AttachMissionControl(ctx context.Context, params *RemoteAttachMissionControlRequest) (*RemoteAttachMissionControlResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AuthContextID != nil {
-			req["authContextId"] = *params.AuthContextID
-		}
+		putOptional(req, "authContextId", params.AuthContextID)
 		req["authInfo"] = params.AuthInfo
-		if params.BaseURL != nil {
-			req["baseUrl"] = *params.BaseURL
-		}
-		if params.FrontendBaseURL != nil {
-			req["frontendBaseUrl"] = *params.FrontendBaseURL
-		}
+		putOptional(req, "baseUrl", params.BaseURL)
+		putOptional(req, "frontendBaseUrl", params.FrontendBaseURL)
 		req["integrationId"] = params.IntegrationID
 		req["observedEventsJson"] = params.ObservedEventsJSON
-		if params.PollIntervalMs != nil {
-			req["pollIntervalMs"] = *params.PollIntervalMs
-		}
+		putOptional(req, "pollIntervalMs", params.PollIntervalMs)
 		req["publicSessionId"] = params.PublicSessionID
 		req["remoteSteerable"] = params.RemoteSteerable
-		if params.RepositoryName != nil {
-			req["repositoryName"] = *params.RepositoryName
-		}
-		if params.RepositoryOwner != nil {
-			req["repositoryOwner"] = *params.RepositoryOwner
-		}
+		putOptional(req, "repositoryName", params.RepositoryName)
+		putOptional(req, "repositoryOwner", params.RepositoryOwner)
 		req["rpcEnabled"] = params.RPCEnabled
 		req["taskId"] = params.TaskID
 	}
@@ -78104,12 +76626,8 @@ func (a *InternalRemoteAPI) AttachMissionControl(ctx context.Context, params *Re
 func (a *InternalRemoteAPI) PublishState(ctx context.Context, params *SessionRemotePublishStateRequest) (*SessionRemotePublishStateResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DraftText != nil {
-			req["draftText"] = *params.DraftText
-		}
-		if params.ViewJSON != nil {
-			req["viewJson"] = *params.ViewJSON
-		}
+		putOptional(req, "draftText", params.DraftText)
+		putOptional(req, "viewJson", params.ViewJSON)
 	}
 	return requestRPCResult[SessionRemotePublishStateResult](ctx, a.client, "session.remote.publishState", req)
 }
@@ -78128,9 +76646,7 @@ func (a *InternalRemoteAPI) PublishState(ctx context.Context, params *SessionRem
 func (a *InternalRemoteAPI) ReadProjection(ctx context.Context, params *SessionRemoteReadProjectionRequest) (*SessionRemoteReadProjectionResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.AfterRevision != nil {
-			req["afterRevision"] = *params.AfterRevision
-		}
+		putOptional(req, "afterRevision", params.AfterRevision)
 	}
 	return requestRPCResult[SessionRemoteReadProjectionResult](ctx, a.client, "session.remote.readProjection", req)
 }
@@ -78192,9 +76708,7 @@ func (a *InternalRemoteAPI) SendWithAdmission(ctx context.Context, params *Sessi
 func (a *InternalRemoteAPI) WaitForStart(ctx context.Context, params *RemoteWaitForStartRequest) (*RemoteWaitForStartResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.TimeoutMs != nil {
-			req["timeoutMs"] = *params.TimeoutMs
-		}
+		putOptional(req, "timeoutMs", params.TimeoutMs)
 	}
 	return requestRPCResult[RemoteWaitForStartResult](ctx, a.client, "session.remote.waitForStart", req)
 }
@@ -78283,14 +76797,10 @@ type InternalScheduleAPI internalSessionAPI
 func (a *InternalScheduleAPI) Add(ctx context.Context, params *ScheduleAddRequest) (*ScheduleAddResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DisplayPrompt != nil {
-			req["displayPrompt"] = *params.DisplayPrompt
-		}
+		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["interval"] = params.Interval
 		req["prompt"] = params.Prompt
-		if params.Recurring != nil {
-			req["recurring"] = *params.Recurring
-		}
+		putOptional(req, "recurring", params.Recurring)
 	}
 	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.add", req)
 }
@@ -78308,13 +76818,9 @@ func (a *InternalScheduleAPI) AddAt(ctx context.Context, params *ScheduleAddAtRe
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["at"] = params.At
-		if params.DisplayPrompt != nil {
-			req["displayPrompt"] = *params.DisplayPrompt
-		}
+		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["prompt"] = params.Prompt
-		if params.Recurring != nil {
-			req["recurring"] = *params.Recurring
-		}
+		putOptional(req, "recurring", params.Recurring)
 	}
 	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.addAt", req)
 }
@@ -78332,16 +76838,10 @@ func (a *InternalScheduleAPI) AddCron(ctx context.Context, params *ScheduleAddCr
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["cron"] = params.Cron
-		if params.DisplayPrompt != nil {
-			req["displayPrompt"] = *params.DisplayPrompt
-		}
+		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["prompt"] = params.Prompt
-		if params.Recurring != nil {
-			req["recurring"] = *params.Recurring
-		}
-		if params.Tz != nil {
-			req["tz"] = *params.Tz
-		}
+		putOptional(req, "recurring", params.Recurring)
+		putOptional(req, "tz", params.Tz)
 	}
 	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.addCron", req)
 }
@@ -78358,9 +76858,7 @@ func (a *InternalScheduleAPI) AddCron(ctx context.Context, params *ScheduleAddCr
 func (a *InternalScheduleAPI) AddSelfPaced(ctx context.Context, params *ScheduleAddSelfPacedRequest) (*ScheduleAddResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DisplayPrompt != nil {
-			req["displayPrompt"] = *params.DisplayPrompt
-		}
+		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["prompt"] = params.Prompt
 	}
 	return requestRPCResult[ScheduleAddResult](ctx, a.client, "session.schedule.addSelfPaced", req)
@@ -78426,9 +76924,7 @@ func (a *InternalSettingsAPI) EvaluatePredicate(ctx context.Context, params *Ses
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
 		req["name"] = params.Name
-		if params.ToolName != nil {
-			req["toolName"] = *params.ToolName
-		}
+		putOptional(req, "toolName", params.ToolName)
 	}
 	return requestRPCResult[SessionSettingsEvaluatePredicateResult](ctx, a.client, "session.settings.evaluatePredicate", req)
 }
@@ -78500,9 +76996,7 @@ type InternalSkillsResourcesAPI internalSessionAPI
 func (a *InternalSkillsResourcesAPI) Install(ctx context.Context, params *SessionSkillResourceInstallRequest) (*SkillResourceInstallResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Project != nil {
-			req["project"] = *params.Project
-		}
+		putOptional(req, "project", params.Project)
 		req["source"] = params.Source
 	}
 	return requestRPCResult[SkillResourceInstallResult](ctx, a.client, "session.skills.resources.install", req)
@@ -78591,9 +77085,7 @@ type InternalUIAPI internalSessionAPI
 func (a *InternalUIAPI) HandleHumanAskUser(ctx context.Context, params *UIHandlePendingElicitationRequest) (*UIElicitationResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
 	}
@@ -78614,9 +77106,7 @@ func (a *InternalUIAPI) HandleHumanAskUser(ctx context.Context, params *UIHandle
 func (a *InternalUIAPI) HandleHumanExitPlanMode(ctx context.Context, params *UIHandlePendingExitPlanModeRequest) (*UIHandlePendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
@@ -78636,9 +77126,7 @@ func (a *InternalUIAPI) HandleHumanExitPlanMode(ctx context.Context, params *UIH
 func (a *InternalUIAPI) HandleHumanUserInput(ctx context.Context, params *UIHandlePendingUserInputRequest) (*UIHandlePendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
@@ -78658,9 +77146,7 @@ func (a *InternalUIAPI) HandleHumanUserInput(ctx context.Context, params *UIHand
 func (a *InternalUIAPI) HandleHumanUserInputWithImages(ctx context.Context, params *UIHandlePendingUserInputWithImagesRequest) (*UIHandlePendingResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.DecisionContext != nil {
-			req["decisionContext"] = *params.DecisionContext
-		}
+		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
 	}
@@ -78681,9 +77167,7 @@ type InternalUsageAPI internalSessionAPI
 func (a *InternalUsageAPI) SetCodeChanges(ctx context.Context, params *SessionUsageSetCodeChangesRequest) (*SessionUsageSetCodeChangesResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.FilesCount != nil {
-			req["filesCount"] = *params.FilesCount
-		}
+		putOptional(req, "filesCount", params.FilesCount)
 		req["linesAdded"] = params.LinesAdded
 		req["linesRemoved"] = params.LinesRemoved
 	}
@@ -78724,13 +77208,9 @@ func (a *InternalWorkflowAPI) PauseAtCheckpoint(ctx context.Context, params *Wor
 func (a *InternalWorkflowAPI) ResumeFromTool(ctx context.Context, params *WorkflowToolResumeRequest) (*WorkflowResumeResult, error) {
 	req := map[string]any{"sessionId": a.sessionID}
 	if params != nil {
-		if params.Limits != nil {
-			req["limits"] = *params.Limits
-		}
+		putOptional(req, "limits", params.Limits)
 		req["runId"] = params.RunID
-		if params.ToolCallID != nil {
-			req["toolCallId"] = *params.ToolCallID
-		}
+		putOptional(req, "toolCallId", params.ToolCallID)
 	}
 	return requestRPCResult[WorkflowResumeResult](ctx, a.client, "session.workflow.resumeFromTool", req)
 }
@@ -78749,12 +77229,8 @@ func (a *InternalWorkflowAPI) RunFromTool(ctx context.Context, params *WorkflowT
 	if params != nil {
 		req["args"] = params.Args
 		req["name"] = params.Name
-		if params.Options != nil {
-			req["options"] = *params.Options
-		}
-		if params.ToolCallID != nil {
-			req["toolCallId"] = *params.ToolCallID
-		}
+		putOptional(req, "options", params.Options)
+		putOptional(req, "toolCallId", params.ToolCallID)
 	}
 	return requestRPCResult[WorkflowRunResult](ctx, a.client, "session.workflow.runFromTool", req)
 }
@@ -78864,58 +77340,28 @@ func (a *InternalSessionRPC) RetainView(ctx context.Context) (*SessionRetainView
 func (a *InternalSessionRPC) SendAndWait(ctx context.Context, params *SendRequest) (*SendAndWaitResult, error) {
 	req := map[string]any{"sessionId": a.common.sessionID}
 	if params != nil {
-		if params.AgentAuthored != nil {
-			req["agentAuthored"] = *params.AgentAuthored
-		}
-		if params.AgentMode != nil {
-			req["agentMode"] = *params.AgentMode
-		}
+		putOptional(req, "agentAuthored", params.AgentAuthored)
+		putOptional(req, "agentMode", params.AgentMode)
 		if params.Attachments != nil {
 			req["attachments"] = params.Attachments
 		}
-		if params.Billable != nil {
-			req["billable"] = *params.Billable
-		}
-		if params.ClientTurnID != nil {
-			req["clientTurnId"] = *params.ClientTurnID
-		}
-		if params.DisplayPrompt != nil {
-			req["displayPrompt"] = *params.DisplayPrompt
-		}
-		if params.MaxToolTurns != nil {
-			req["maxToolTurns"] = *params.MaxToolTurns
-		}
-		if params.Mode != nil {
-			req["mode"] = *params.Mode
-		}
-		if params.Prepend != nil {
-			req["prepend"] = *params.Prepend
-		}
+		putOptional(req, "billable", params.Billable)
+		putOptional(req, "clientTurnId", params.ClientTurnID)
+		putOptional(req, "displayPrompt", params.DisplayPrompt)
+		putOptional(req, "maxToolTurns", params.MaxToolTurns)
+		putOptional(req, "mode", params.Mode)
+		putOptional(req, "prepend", params.Prepend)
 		req["prompt"] = params.Prompt
 		if params.RequestHeaders != nil {
 			req["requestHeaders"] = params.RequestHeaders
 		}
-		if params.RequiredTool != nil {
-			req["requiredTool"] = *params.RequiredTool
-		}
-		if params.ResponseFormat != nil {
-			req["responseFormat"] = *params.ResponseFormat
-		}
-		if params.SendAdmissionID != nil {
-			req["sendAdmissionId"] = *params.SendAdmissionID
-		}
-		if params.Source != nil {
-			req["source"] = *params.Source
-		}
-		if params.Traceparent != nil {
-			req["traceparent"] = *params.Traceparent
-		}
-		if params.Tracestate != nil {
-			req["tracestate"] = *params.Tracestate
-		}
-		if params.Wait != nil {
-			req["wait"] = *params.Wait
-		}
+		putOptional(req, "requiredTool", params.RequiredTool)
+		putOptional(req, "responseFormat", params.ResponseFormat)
+		putOptional(req, "sendAdmissionId", params.SendAdmissionID)
+		putOptional(req, "source", params.Source)
+		putOptional(req, "traceparent", params.Traceparent)
+		putOptional(req, "tracestate", params.Tracestate)
+		putOptional(req, "wait", params.Wait)
 	}
 	return requestRPCResult[SendAndWaitResult](ctx, a.common.client, "session.sendAndWait", req)
 }
@@ -79669,6 +78115,38 @@ func withEmptyRequiredListsInMap[K comparable, V any](values map[K]V, convert fu
 	return converted
 }
 
+func clientHandler[P any](handle func(*P) (json.RawMessage, *jsonrpc2.Error)) jsonrpc2.RequestHandler {
+	return func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
+		var request P
+		if err := json.Unmarshal(params, &request); err != nil {
+			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
+		}
+		return handle(&request)
+	}
+}
+
+func clientHandlerError(err error) *jsonrpc2.Error {
+	if err == nil {
+		return nil
+	}
+	var rpcErr *jsonrpc2.Error
+	if errors.As(err, &rpcErr) {
+		return rpcErr
+	}
+	return &jsonrpc2.Error{Code: -32603, Message: err.Error()}
+}
+
+func clientResponse(result any, err error) (json.RawMessage, *jsonrpc2.Error) {
+	if err != nil {
+		return nil, clientHandlerError(err)
+	}
+	raw, err := json.Marshal(result)
+	if err != nil {
+		return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
+	}
+	return raw, nil
+}
+
 // Experimental: CanvasHandler contains experimental APIs that may change or be removed.
 type CanvasHandler interface {
 	// Closes a canvas instance on the provider.
@@ -79907,236 +78385,95 @@ type ClientSessionAPIHandlers struct {
 	Workflow      WorkflowHandler
 }
 
-func clientSessionHandlerError(err error) *jsonrpc2.Error {
-	if err == nil {
-		return nil
-	}
-	var rpcErr *jsonrpc2.Error
-	if errors.As(err, &rpcErr) {
-		return rpcErr
-	}
-	return &jsonrpc2.Error{Code: -32603, Message: err.Error()}
-}
-
 // RegisterClientSessionAPIHandlers registers handlers for server-to-client session API
 // calls.
 func RegisterClientSessionAPIHandlers(client *jsonrpc2.Client, getHandlers func(sessionID string) *ClientSessionAPIHandlers) {
-	client.SetRequestHandler("canvas.close", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request CanvasProviderCloseRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+	client.SetRequestHandler("canvas.close", clientHandler(func(request *CanvasProviderCloseRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.Canvas == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No canvas handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.Canvas.Close(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("canvas.action.invoke", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request CanvasProviderInvokeActionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Canvas.Close(request))
+	}))
+	client.SetRequestHandler("canvas.action.invoke", clientHandler(func(request *CanvasProviderInvokeActionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.Canvas == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No canvas handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.Canvas.Invoke(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("canvas.open", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request CanvasProviderOpenRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Canvas.Invoke(request))
+	}))
+	client.SetRequestHandler("canvas.open", clientHandler(func(request *CanvasProviderOpenRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.Canvas == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No canvas handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.Canvas.Open(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("providerToken.getToken", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request ProviderTokenAcquireRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Canvas.Open(request))
+	}))
+	client.SetRequestHandler("providerToken.getToken", clientHandler(func(request *ProviderTokenAcquireRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.ProviderToken == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No providerToken handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.ProviderToken.GetToken(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.appendFile", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSAppendFileRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.ProviderToken.GetToken(request))
+	}))
+	client.SetRequestHandler("sessionFs.appendFile", clientHandler(func(request *SessionFSAppendFileRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.AppendFile(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.exists", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSExistsRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.AppendFile(request))
+	}))
+	client.SetRequestHandler("sessionFs.exists", clientHandler(func(request *SessionFSExistsRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.Exists(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.mkdir", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSMkdirRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.Exists(request))
+	}))
+	client.SetRequestHandler("sessionFs.mkdir", clientHandler(func(request *SessionFSMkdirRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.Mkdir(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.readdir", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSReaddirRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.Mkdir(request))
+	}))
+	client.SetRequestHandler("sessionFs.readdir", clientHandler(func(request *SessionFSReaddirRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.Readdir(&request)
+		result, err := handlers.SessionFS.Readdir(request)
 		if err != nil {
-			return nil, clientSessionHandlerError(err)
+			return nil, clientHandlerError(err)
 		}
-		result = withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSReaddirResult)
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.readdirWithTypes", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSReaddirWithTypesRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSReaddirResult), nil)
+	}))
+	client.SetRequestHandler("sessionFs.readdirWithTypes", clientHandler(func(request *SessionFSReaddirWithTypesRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.ReaddirWithTypes(&request)
+		result, err := handlers.SessionFS.ReaddirWithTypes(request)
 		if err != nil {
-			return nil, clientSessionHandlerError(err)
+			return nil, clientHandlerError(err)
 		}
-		result = withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSReaddirWithTypesResult)
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.readFile", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSReadFileRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSReaddirWithTypesResult), nil)
+	}))
+	client.SetRequestHandler("sessionFs.readFile", clientHandler(func(request *SessionFSReadFileRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.ReadFile(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.readFileBytes", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSReadFileBytesRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.ReadFile(request))
+	}))
+	client.SetRequestHandler("sessionFs.readFileBytes", clientHandler(func(request *SessionFSReadFileBytesRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.ReadFileBytes(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.readFileRange", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSReadFileRangeRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.ReadFileBytes(request))
+	}))
+	client.SetRequestHandler("sessionFs.readFileRange", clientHandler(func(request *SessionFSReadFileRangeRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
@@ -80147,227 +78484,93 @@ func RegisterClientSessionAPIHandlers(client *jsonrpc2.Client, getHandlers func(
 		if !ok {
 			return nil, &jsonrpc2.Error{Code: -32601, Message: "Optional client handler sessionFs.readFileRange is not implemented"}
 		}
-		result, err := handler.ReadFileRange(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.rename", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSRenameRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.ReadFileRange(request))
+	}))
+	client.SetRequestHandler("sessionFs.rename", clientHandler(func(request *SessionFSRenameRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.Rename(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.rm", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSRmRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.Rename(request))
+	}))
+	client.SetRequestHandler("sessionFs.rm", clientHandler(func(request *SessionFSRmRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.Rm(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.sqliteExists", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSSqliteExistsRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.Rm(request))
+	}))
+	client.SetRequestHandler("sessionFs.sqliteExists", clientHandler(func(request *SessionFSSqliteExistsRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.SqliteExists(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.sqliteQuery", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSSqliteQueryRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.SqliteExists(request))
+	}))
+	client.SetRequestHandler("sessionFs.sqliteQuery", clientHandler(func(request *SessionFSSqliteQueryRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.SqliteQuery(&request)
+		result, err := handlers.SessionFS.SqliteQuery(request)
 		if err != nil {
-			return nil, clientSessionHandlerError(err)
+			return nil, clientHandlerError(err)
 		}
-		result = withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSSqliteQueryResult)
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.sqliteTransaction", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSSqliteTransactionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSSqliteQueryResult), nil)
+	}))
+	client.SetRequestHandler("sessionFs.sqliteTransaction", clientHandler(func(request *SessionFSSqliteTransactionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.SqliteTransaction(&request)
+		result, err := handlers.SessionFS.SqliteTransaction(request)
 		if err != nil {
-			return nil, clientSessionHandlerError(err)
+			return nil, clientHandlerError(err)
 		}
-		result = withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSSqliteTransactionResult)
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.stat", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSStatRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(withEmptyRequiredListsInPointer(result, withEmptyRequiredListsSessionFSSqliteTransactionResult), nil)
+	}))
+	client.SetRequestHandler("sessionFs.stat", clientHandler(func(request *SessionFSStatRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.Stat(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.writeFile", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSWriteFileRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.Stat(request))
+	}))
+	client.SetRequestHandler("sessionFs.writeFile", clientHandler(func(request *SessionFSWriteFileRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.WriteFile(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionFs.writeFileBytes", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionFSWriteFileBytesRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.WriteFile(request))
+	}))
+	client.SetRequestHandler("sessionFs.writeFileBytes", clientHandler(func(request *SessionFSWriteFileBytesRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.SessionFS == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No sessionFs handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.SessionFS.WriteFileBytes(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("tasks.cancel", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request ClientTaskCancelRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.SessionFS.WriteFileBytes(request))
+	}))
+	client.SetRequestHandler("tasks.cancel", clientHandler(func(request *ClientTaskCancelRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.Tasks == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No tasks handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.Tasks.Cancel(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("workflow.abort", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request WorkflowAbortRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Tasks.Cancel(request))
+	}))
+	client.SetRequestHandler("workflow.abort", clientHandler(func(request *WorkflowAbortRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.Workflow == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No workflow handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.Workflow.Abort(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("workflow.execute", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request WorkflowExecuteRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Workflow.Abort(request))
+	}))
+	client.SetRequestHandler("workflow.execute", clientHandler(func(request *WorkflowExecuteRequest) (json.RawMessage, *jsonrpc2.Error) {
 		handlers := getHandlers(request.SessionID)
 		if handlers == nil || handlers.Workflow == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("No workflow handler registered for session: %s", request.SessionID)}
 		}
-		result, err := handlers.Workflow.Execute(&request)
-		if err != nil {
-			return nil, clientSessionHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
+		return clientResponse(handlers.Workflow.Execute(request))
+	}))
 }
 
 // Experimental: AcpHandler contains experimental APIs that may change or be removed.
@@ -80831,657 +79034,245 @@ type ClientGlobalAPIHandlers struct {
 	UIThread                UIThreadHandler
 }
 
-func clientGlobalHandlerError(err error) *jsonrpc2.Error {
-	if err == nil {
-		return nil
-	}
-	var rpcErr *jsonrpc2.Error
-	if errors.As(err, &rpcErr) {
-		return rpcErr
-	}
-	return &jsonrpc2.Error{Code: -32603, Message: err.Error()}
-}
-
 // RegisterClientGlobalAPIHandlers registers handlers for server-to-client client-global API
 // calls.
 func RegisterClientGlobalAPIHandlers(client *jsonrpc2.Client, handlers *ClientGlobalAPIHandlers) {
-	client.SetRequestHandler("acp.telemetry", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request AcpTelemetryRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+	client.SetRequestHandler("acp.telemetry", clientHandler(func(request *AcpTelemetryRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Acp == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No acp client-global handler registered"}
 		}
-		result, err := handlers.Acp.Telemetry(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("embedder.agentRegistrySpawn", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request AgentRegistrySpawnRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Acp.Telemetry(request))
+	}))
+	client.SetRequestHandler("embedder.agentRegistrySpawn", clientHandler(func(request *AgentRegistrySpawnRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Embedder == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No embedder client-global handler registered"}
 		}
-		result, err := handlers.Embedder.AgentRegistrySpawn(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("embedder.finalizeShutdown", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request EmbedderLifecycleRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Embedder.AgentRegistrySpawn(request))
+	}))
+	client.SetRequestHandler("embedder.finalizeShutdown", clientHandler(func(request *EmbedderLifecycleRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Embedder == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No embedder client-global handler registered"}
 		}
-		result, err := handlers.Embedder.FinalizeShutdown(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("embedder.managedIdle", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request EmbedderLifecycleRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Embedder.FinalizeShutdown(request))
+	}))
+	client.SetRequestHandler("embedder.managedIdle", clientHandler(func(request *EmbedderLifecycleRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Embedder == nil {
 			return nil, nil
 		}
-		if err := handlers.Embedder.ManagedIdle(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("embedder.mcpClient", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request MCPIdeClientCallback
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handlers.Embedder.ManagedIdle(request))
+	}))
+	client.SetRequestHandler("embedder.mcpClient", clientHandler(func(request *MCPIdeClientCallback) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Embedder == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No embedder client-global handler registered"}
 		}
-		result, err := handlers.Embedder.McpClient(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("embedder.prepareShutdown", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request EmbedderLifecycleRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Embedder.McpClient(request))
+	}))
+	client.SetRequestHandler("embedder.prepareShutdown", clientHandler(func(request *EmbedderLifecycleRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Embedder == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No embedder client-global handler registered"}
 		}
-		result, err := handlers.Embedder.PrepareShutdown(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("embedder.sendAdmission", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionSendAdmissionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Embedder.PrepareShutdown(request))
+	}))
+	client.SetRequestHandler("embedder.sendAdmission", clientHandler(func(request *SessionSendAdmissionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Embedder == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No embedder client-global handler registered"}
 		}
-		result, err := handlers.Embedder.SendAdmission(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("embedder.setForeground", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request EmbedderForegroundRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Embedder.SendAdmission(request))
+	}))
+	client.SetRequestHandler("embedder.setForeground", clientHandler(func(request *EmbedderForegroundRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Embedder == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No embedder client-global handler registered"}
 		}
-		result, err := handlers.Embedder.SetForeground(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("entraToken.getToken", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request EntraTokenGetTokenRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Embedder.SetForeground(request))
+	}))
+	client.SetRequestHandler("entraToken.getToken", clientHandler(func(request *EntraTokenGetTokenRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.EntraToken == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No entraToken client-global handler registered"}
 		}
-		result, err := handlers.EntraToken.GetToken(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("extensionLaunchProvider.resolve", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request ExtensionLaunchProviderResolveRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.EntraToken.GetToken(request))
+	}))
+	client.SetRequestHandler("extensionLaunchProvider.resolve", clientHandler(func(request *ExtensionLaunchProviderResolveRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.ExtensionLaunchProvider == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No extensionLaunchProvider client-global handler registered"}
 		}
-		result, err := handlers.ExtensionLaunchProvider.Resolve(&request)
+		result, err := handlers.ExtensionLaunchProvider.Resolve(request)
 		if err != nil {
-			return nil, clientGlobalHandlerError(err)
+			return nil, clientHandlerError(err)
 		}
-		result = withEmptyRequiredListsInPointer(result, withEmptyRequiredListsExtensionLaunchProviderResolveResult)
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("gitHubTelemetry.event", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request GitHubTelemetryNotification
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(withEmptyRequiredListsInPointer(result, withEmptyRequiredListsExtensionLaunchProviderResolveResult), nil)
+	}))
+	client.SetRequestHandler("gitHubTelemetry.event", clientHandler(func(request *GitHubTelemetryNotification) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.GitHubTelemetry == nil {
 			return nil, nil
 		}
-		if err := handlers.GitHubTelemetry.Event(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("gitHubToken.getToken", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request GitHubTokenAcquireRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handlers.GitHubTelemetry.Event(request))
+	}))
+	client.SetRequestHandler("gitHubToken.getToken", clientHandler(func(request *GitHubTokenAcquireRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.GitHubToken == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No gitHubToken client-global handler registered"}
 		}
-		result, err := handlers.GitHubToken.GetToken(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("hooks.invoke", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HookInvokeRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.GitHubToken.GetToken(request))
+	}))
+	client.SetRequestHandler("hooks.invoke", clientHandler(func(request *HookInvokeRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Hooks == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No hooks client-global handler registered"}
 		}
-		result, err := handlers.Hooks.Invoke(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("host.authenticationCancelled", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostAuthenticationCancelledNotification
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Hooks.Invoke(request))
+	}))
+	client.SetRequestHandler("host.authenticationCancelled", clientHandler(func(request *HostAuthenticationCancelledNotification) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, nil
 		}
-		if err := handlers.Host.AuthenticationCancelled(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("host.exited", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostExitedNotification
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handlers.Host.AuthenticationCancelled(request))
+	}))
+	client.SetRequestHandler("host.exited", clientHandler(func(request *HostExitedNotification) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, nil
 		}
-		if err := handlers.Host.Exited(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("host.materializeSession", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostSessionCreateCallback
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handlers.Host.Exited(request))
+	}))
+	client.SetRequestHandler("host.materializeSession", clientHandler(func(request *HostSessionCreateCallback) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No host client-global handler registered"}
 		}
-		result, err := handlers.Host.MaterializeSession(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("host.registerSession", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostRegisterSessionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Host.MaterializeSession(request))
+	}))
+	client.SetRequestHandler("host.registerSession", clientHandler(func(request *HostRegisterSessionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No host client-global handler registered"}
 		}
-		result, err := handlers.Host.RegisterSession(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("host.sessionReleased", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostSessionReleasedNotification
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Host.RegisterSession(request))
+	}))
+	client.SetRequestHandler("host.sessionReleased", clientHandler(func(request *HostSessionReleasedNotification) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, nil
 		}
-		if err := handlers.Host.SessionReleased(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("host.shutdown", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostEmptyResult
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handlers.Host.SessionReleased(request))
+	}))
+	client.SetRequestHandler("host.shutdown", clientHandler(func(request *HostEmptyResult) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No host client-global handler registered"}
 		}
-		result, err := handlers.Host.Shutdown(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("host.unregisterSession", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostUnregisterSessionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Host.Shutdown(request))
+	}))
+	client.SetRequestHandler("host.unregisterSession", clientHandler(func(request *HostUnregisterSessionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No host client-global handler registered"}
 		}
-		result, err := handlers.Host.UnregisterSession(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("host.validateAuthentication", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostValidateAuthenticationRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Host.UnregisterSession(request))
+	}))
+	client.SetRequestHandler("host.validateAuthentication", clientHandler(func(request *HostValidateAuthenticationRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Host == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No host client-global handler registered"}
 		}
-		result, err := handlers.Host.ValidateAuthentication(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("installations.confirm", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request InstallationConfirmationRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Host.ValidateAuthentication(request))
+	}))
+	client.SetRequestHandler("installations.confirm", clientHandler(func(request *InstallationConfirmationRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Installations == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No installations client-global handler registered"}
 		}
-		result, err := handlers.Installations.Confirm(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("llmInference.httpRequestChunk", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request LlmInferenceHTTPRequestChunkRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Installations.Confirm(request))
+	}))
+	client.SetRequestHandler("llmInference.httpRequestChunk", clientHandler(func(request *LlmInferenceHTTPRequestChunkRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.LlmInference == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No llmInference client-global handler registered"}
 		}
-		result, err := handlers.LlmInference.HttpRequestChunk(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("llmInference.httpRequestStart", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request LlmInferenceHTTPRequestStartRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.LlmInference.HttpRequestChunk(request))
+	}))
+	client.SetRequestHandler("llmInference.httpRequestStart", clientHandler(func(request *LlmInferenceHTTPRequestStartRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.LlmInference == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No llmInference client-global handler registered"}
 		}
-		result, err := handlers.LlmInference.HttpRequestStart(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("mcp.oauth.authorizationUrl", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request MCPOauthAuthorizationURLCallback
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.LlmInference.HttpRequestStart(request))
+	}))
+	client.SetRequestHandler("mcp.oauth.authorizationUrl", clientHandler(func(request *MCPOauthAuthorizationURLCallback) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.MCP == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No mcp client-global handler registered"}
 		}
-		result, err := handlers.MCP.AuthorizationUrl(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("mcp.oauth.flowStatus", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request MCPOauthFlowStatusCallback
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.MCP.AuthorizationUrl(request))
+	}))
+	client.SetRequestHandler("mcp.oauth.flowStatus", clientHandler(func(request *MCPOauthFlowStatusCallback) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.MCP == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No mcp client-global handler registered"}
 		}
-		result, err := handlers.MCP.FlowStatus(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("network.authenticateBasic", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request NetworkAuthenticateBasicRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.MCP.FlowStatus(request))
+	}))
+	client.SetRequestHandler("network.authenticateBasic", clientHandler(func(request *NetworkAuthenticateBasicRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Network == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No network client-global handler registered"}
 		}
-		result, err := handlers.Network.AuthenticateBasic(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("network.authenticateNegotiate", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request NetworkAuthenticateNegotiateRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Network.AuthenticateBasic(request))
+	}))
+	client.SetRequestHandler("network.authenticateNegotiate", clientHandler(func(request *NetworkAuthenticateNegotiateRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Network == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No network client-global handler registered"}
 		}
-		result, err := handlers.Network.AuthenticateNegotiate(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("network.resolveProxy", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request NetworkResolveProxyRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Network.AuthenticateNegotiate(request))
+	}))
+	client.SetRequestHandler("network.resolveProxy", clientHandler(func(request *NetworkResolveProxyRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.Network == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No network client-global handler registered"}
 		}
-		result, err := handlers.Network.ResolveProxy(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("remoteHosts.sessionChanged", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request RemoteHostSessionChanged
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handlers.Network.ResolveProxy(request))
+	}))
+	client.SetRequestHandler("remoteHosts.sessionChanged", clientHandler(func(request *RemoteHostSessionChanged) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.RemoteHosts == nil {
 			return nil, nil
 		}
-		if err := handlers.RemoteHosts.SessionChanged(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("remoteHosts.stateChanged", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request RemoteHostStateChanged
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handlers.RemoteHosts.SessionChanged(request))
+	}))
+	client.SetRequestHandler("remoteHosts.stateChanged", clientHandler(func(request *RemoteHostStateChanged) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.RemoteHosts == nil {
 			return nil, nil
 		}
-		if err := handlers.RemoteHosts.StateChanged(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("uiThread.run", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request UIThreadRunRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handlers.RemoteHosts.StateChanged(request))
+	}))
+	client.SetRequestHandler("uiThread.run", clientHandler(func(request *UIThreadRunRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handlers == nil || handlers.UIThread == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No uiThread client-global handler registered"}
 		}
-		result, err := handlers.UIThread.Run(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
+		return clientResponse(handlers.UIThread.Run(request))
+	}))
 }
 
 // RegisterRuntimeHostHandler registers handlers for server-to-client client-global API
 // calls.
 func RegisterRuntimeHostHandler(client *jsonrpc2.Client, handler RuntimeHostHandler) {
-	client.SetRequestHandler("runtimeHost.agentRegistryPrepareSpawn", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostAgentRegistrySpawnRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+	client.SetRequestHandler("runtimeHost.agentRegistryPrepareSpawn", clientHandler(func(request *HostAgentRegistrySpawnRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.AgentRegistryPrepareSpawn(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.agentRegistrySpawn", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostAgentRegistrySpawnRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.AgentRegistryPrepareSpawn(request))
+	}))
+	client.SetRequestHandler("runtimeHost.agentRegistrySpawn", clientHandler(func(request *HostAgentRegistrySpawnRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.AgentRegistrySpawn(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.foregroundSessionChange", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostForegroundSessionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.AgentRegistrySpawn(request))
+	}))
+	client.SetRequestHandler("runtimeHost.foregroundSessionChange", clientHandler(func(request *HostForegroundSessionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.ForegroundSessionChange(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
+		return clientResponse(handler.ForegroundSessionChange(request))
+	}))
 }
 
 // RegisterSessionHandoffHandler registers handlers for server-to-client client-global API
 // calls.
 func RegisterSessionHandoffHandler(client *jsonrpc2.Client, handler SessionHandoffHandler) {
-	client.SetRequestHandler("sessionHandoff.confirm", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionHandoffConfirmationRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+	client.SetRequestHandler("sessionHandoff.confirm", clientHandler(func(request *SessionHandoffConfirmationRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No sessionHandoff client-global handler registered"}
 		}
-		result, err := handler.Confirm(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("sessionHandoff.progress", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request SessionHandoffProgressNotification
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.Confirm(request))
+	}))
+	client.SetRequestHandler("sessionHandoff.progress", clientHandler(func(request *SessionHandoffProgressNotification) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, nil
 		}
-		if err := handler.Progress(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
+		return nil, clientHandlerError(handler.Progress(request))
+	}))
 }
 
 // Experimental: InternalAccountHandler contains experimental APIs that may change or be
@@ -81606,19 +79397,12 @@ type InternalRuntimeHostHandler interface {
 // Internal: RegisterInternalAccountHandler is an internal SDK API and is not part of the
 // public surface.
 func RegisterInternalAccountHandler(client *jsonrpc2.Client, handler InternalAccountHandler) {
-	client.SetRequestHandler("account.authChanged", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request AccountAuthChangedNotification
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+	client.SetRequestHandler("account.authChanged", clientHandler(func(request *AccountAuthChangedNotification) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, nil
 		}
-		if err := handler.AuthChanged(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
+		return nil, clientHandlerError(handler.AuthChanged(request))
+	}))
 }
 
 // RegisterInternalRuntimeHostHandler registers handlers for server-to-client client-global
@@ -81626,179 +79410,64 @@ func RegisterInternalAccountHandler(client *jsonrpc2.Client, handler InternalAcc
 // Internal: RegisterInternalRuntimeHostHandler is an internal SDK API and is not part of
 // the public surface.
 func RegisterInternalRuntimeHostHandler(client *jsonrpc2.Client, handler InternalRuntimeHostHandler) {
-	client.SetRequestHandler("runtimeHost.drainSessionTelemetry", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostRetainSessionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+	client.SetRequestHandler("runtimeHost.drainSessionTelemetry", clientHandler(func(request *HostRetainSessionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.DrainSessionTelemetry(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.extensionHostStateChanged", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostRetainSessionRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.DrainSessionTelemetry(request))
+	}))
+	client.SetRequestHandler("runtimeHost.extensionHostStateChanged", clientHandler(func(request *HostRetainSessionRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, nil
 		}
-		if err := handler.ExtensionHostStateChanged(&request); err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		return nil, nil
-	})
-	client.SetRequestHandler("runtimeHost.mcpOauthAuthorizationUrl", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostMCPOauthAuthorizationURLRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return nil, clientHandlerError(handler.ExtensionHostStateChanged(request))
+	}))
+	client.SetRequestHandler("runtimeHost.mcpOauthAuthorizationUrl", clientHandler(func(request *HostMCPOauthAuthorizationURLRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.McpOauthAuthorizationUrl(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.mcpOauthFlowStatus", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostMCPOauthFlowStatusRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.McpOauthAuthorizationUrl(request))
+	}))
+	client.SetRequestHandler("runtimeHost.mcpOauthFlowStatus", clientHandler(func(request *HostMCPOauthFlowStatusRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.McpOauthFlowStatus(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.mcpOauthStoreRead", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostMCPOauthStoreRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.McpOauthFlowStatus(request))
+	}))
+	client.SetRequestHandler("runtimeHost.mcpOauthStoreRead", clientHandler(func(request *HostMCPOauthStoreRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.McpOauthStoreRead(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.mcpOauthStoreWrite", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostMCPOauthStoreRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.McpOauthStoreRead(request))
+	}))
+	client.SetRequestHandler("runtimeHost.mcpOauthStoreWrite", clientHandler(func(request *HostMCPOauthStoreRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.McpOauthStoreWrite(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.memorySnapshot", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostMemorySnapshotRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.McpOauthStoreWrite(request))
+	}))
+	client.SetRequestHandler("runtimeHost.memorySnapshot", clientHandler(func(request *HostMemorySnapshotRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.MemorySnapshot(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.prepareShutdown", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostEmptyResult
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.MemorySnapshot(request))
+	}))
+	client.SetRequestHandler("runtimeHost.prepareShutdown", clientHandler(func(request *HostEmptyResult) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.PrepareShutdown(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.sessionCleanup", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostSessionCleanupRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.PrepareShutdown(request))
+	}))
+	client.SetRequestHandler("runtimeHost.sessionCleanup", clientHandler(func(request *HostSessionCleanupRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.SessionCleanup(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
-	client.SetRequestHandler("runtimeHost.sessionClosed", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		var request HostSessionClosedRequest
-		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, &jsonrpc2.Error{Code: -32602, Message: fmt.Sprintf("Invalid params: %v", err)}
-		}
+		return clientResponse(handler.SessionCleanup(request))
+	}))
+	client.SetRequestHandler("runtimeHost.sessionClosed", clientHandler(func(request *HostSessionClosedRequest) (json.RawMessage, *jsonrpc2.Error) {
 		if handler == nil {
 			return nil, &jsonrpc2.Error{Code: -32603, Message: "No runtimeHost client-global handler registered"}
 		}
-		result, err := handler.SessionClosed(&request)
-		if err != nil {
-			return nil, clientGlobalHandlerError(err)
-		}
-		raw, err := json.Marshal(result)
-		if err != nil {
-			return nil, &jsonrpc2.Error{Code: -32603, Message: fmt.Sprintf("Failed to marshal response: %v", err)}
-		}
-		return raw, nil
-	})
+		return clientResponse(handler.SessionClosed(request))
+	}))
 }

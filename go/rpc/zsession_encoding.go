@@ -40,1072 +40,370 @@ func (e *SessionEvent) UnmarshalJSON(data []byte) error {
 	e.ParentID = raw.ParentID
 	e.Timestamp = raw.Timestamp
 
+	var payload SessionEventData
 	switch raw.Type {
 	case SessionEventTypeAbort:
-		var d AbortData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AbortData)
 	case SessionEventTypeAgentInterrupted:
-		var d AgentInterruptedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AgentInterruptedData)
 	case SessionEventTypeAssistantFusionPhaseActivity:
-		var d AssistantFusionPhaseActivityData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantFusionPhaseActivityData)
 	case SessionEventTypeAssistantFusionPhaseCompleted:
-		var d AssistantFusionPhaseCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantFusionPhaseCompletedData)
 	case SessionEventTypeAssistantFusionPhaseFailed:
-		var d AssistantFusionPhaseFailedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantFusionPhaseFailedData)
 	case SessionEventTypeAssistantFusionPhaseStarted:
-		var d AssistantFusionPhaseStartedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantFusionPhaseStartedData)
 	case SessionEventTypeAssistantIdle:
-		var d AssistantIdleData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantIdleData)
 	case SessionEventTypeAssistantIntent:
-		var d AssistantIntentData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantIntentData)
 	case SessionEventTypeAssistantMessage:
-		var d AssistantMessageData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantMessageData)
 	case SessionEventTypeAssistantMessageDelta:
-		var d AssistantMessageDeltaData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantMessageDeltaData)
 	case SessionEventTypeAssistantMessageStart:
-		var d AssistantMessageStartData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantMessageStartData)
 	case SessionEventTypeAssistantReasoning:
-		var d AssistantReasoningData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantReasoningData)
 	case SessionEventTypeAssistantReasoningDelta:
-		var d AssistantReasoningDeltaData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantReasoningDeltaData)
 	case SessionEventTypeAssistantServerToolProgress:
-		var d AssistantServerToolProgressData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantServerToolProgressData)
 	case SessionEventTypeAssistantServiceTierWait:
-		var d AssistantServiceTierWaitData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantServiceTierWaitData)
 	case SessionEventTypeAssistantStreamingDelta:
-		var d AssistantStreamingDeltaData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantStreamingDeltaData)
 	case SessionEventTypeAssistantToolCallDelta:
-		var d AssistantToolCallDeltaData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantToolCallDeltaData)
 	case SessionEventTypeAssistantTurnEnd:
-		var d AssistantTurnEndData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantTurnEndData)
 	case SessionEventTypeAssistantTurnRetry:
-		var d AssistantTurnRetryData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantTurnRetryData)
 	case SessionEventTypeAssistantTurnStart:
-		var d AssistantTurnStartData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantTurnStartData)
 	case SessionEventTypeAssistantUsage:
-		var d AssistantUsageData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AssistantUsageData)
 	case SessionEventTypeAutoModeRecoveryConsentCompleted:
-		var d AutoModeRecoveryConsentCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AutoModeRecoveryConsentCompletedData)
 	case SessionEventTypeAutoModeRecoveryConsentRequested:
-		var d AutoModeRecoveryConsentRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AutoModeRecoveryConsentRequestedData)
 	case SessionEventTypeAutoModeRecoveryOutcome:
-		var d AutoModeRecoveryOutcomeData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AutoModeRecoveryOutcomeData)
 	case SessionEventTypeAutoModeSwitchCompleted:
-		var d AutoModeSwitchCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AutoModeSwitchCompletedData)
 	case SessionEventTypeAutoModeSwitchRequested:
-		var d AutoModeSwitchRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(AutoModeSwitchRequestedData)
 	case SessionEventTypeCapabilitiesChanged:
-		var d CapabilitiesChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(CapabilitiesChangedData)
 	case SessionEventTypeCommandCompleted:
-		var d CommandCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(CommandCompletedData)
 	case SessionEventTypeCommandExecute:
-		var d CommandExecuteData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(CommandExecuteData)
 	case SessionEventTypeCommandQueued:
-		var d CommandQueuedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(CommandQueuedData)
 	case SessionEventTypeCommandsChanged:
-		var d CommandsChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(CommandsChangedData)
 	case SessionEventTypeElicitationCompleted:
-		var d ElicitationCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ElicitationCompletedData)
 	case SessionEventTypeElicitationRequested:
-		var d ElicitationRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ElicitationRequestedData)
 	case SessionEventTypeExitPlanModeCompleted:
-		var d ExitPlanModeCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ExitPlanModeCompletedData)
 	case SessionEventTypeExitPlanModeRequested:
-		var d ExitPlanModeRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ExitPlanModeRequestedData)
 	case SessionEventTypeExternalToolCompleted:
-		var d ExternalToolCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ExternalToolCompletedData)
 	case SessionEventTypeExternalToolRequested:
-		var d ExternalToolRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ExternalToolRequestedData)
 	case SessionEventTypeHookEnd:
-		var d HookEndData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(HookEndData)
 	case SessionEventTypeHookProgress:
-		var d HookProgressData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(HookProgressData)
 	case SessionEventTypeHookStart:
-		var d HookStartData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(HookStartData)
 	case SessionEventTypeHumanResponseRecorded:
-		var d HumanResponseRecordedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(HumanResponseRecordedData)
 	case SessionEventTypeIdeAddFileReference:
-		var d IdeAddFileReferenceData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(IdeAddFileReferenceData)
 	case SessionEventTypeIdeConnectionChanged:
-		var d IdeConnectionChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(IdeConnectionChangedData)
 	case SessionEventTypeIdeElicitationComplete:
-		var d IdeElicitationCompleteData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(IdeElicitationCompleteData)
 	case SessionEventTypeIdeSelectionChanged:
-		var d IdeSelectionChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(IdeSelectionChangedData)
 	case SessionEventTypeInstructionUpdate:
-		var d InstructionUpdateData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(InstructionUpdateData)
 	case SessionEventTypeMCPAppToolCallComplete:
-		var d MCPAppToolCallCompleteData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPAppToolCallCompleteData)
 	case SessionEventTypeMCPHeadersRefreshCompleted:
-		var d MCPHeadersRefreshCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPHeadersRefreshCompletedData)
 	case SessionEventTypeMCPHeadersRefreshRequired:
-		var d MCPHeadersRefreshRequiredData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPHeadersRefreshRequiredData)
 	case SessionEventTypeMCPOauthCompleted:
-		var d MCPOauthCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPOauthCompletedData)
 	case SessionEventTypeMCPOauthRecoveryCompleted:
-		var d MCPOauthRecoveryCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPOauthRecoveryCompletedData)
 	case SessionEventTypeMCPOauthRequired:
-		var d MCPOauthRequiredData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPOauthRequiredData)
 	case SessionEventTypeMCPPromptsListChanged:
-		var d MCPPromptsListChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPPromptsListChangedData)
 	case SessionEventTypeMCPResourcesListChanged:
-		var d MCPResourcesListChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPResourcesListChangedData)
 	case SessionEventTypeMCPToolsListChanged:
-		var d MCPToolsListChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(MCPToolsListChangedData)
 	case SessionEventTypeModelCallFailure:
-		var d ModelCallFailureData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ModelCallFailureData)
 	case SessionEventTypeModelCallFinalResult:
-		var d ModelCallFinalResultData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ModelCallFinalResultData)
 	case SessionEventTypeModelCallFinished:
-		var d ModelCallFinishedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ModelCallFinishedData)
 	case SessionEventTypeModelCallStart:
-		var d ModelCallStartData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ModelCallStartData)
 	case SessionEventTypeNextActionPredictionChanged:
-		var d NextActionPredictionChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(NextActionPredictionChangedData)
 	case SessionEventTypePendingMessagesModified:
-		var d PendingMessagesModifiedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PendingMessagesModifiedData)
 	case SessionEventTypePermissionAssentDetected:
-		var d PermissionAssentDetectedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionAssentDetectedData)
 	case SessionEventTypePermissionCarriedForward:
-		var d PermissionCarriedForwardData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionCarriedForwardData)
 	case SessionEventTypePermissionCompleted:
-		var d PermissionCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionCompletedData)
 	case SessionEventTypePermissionContextualAuthorization:
-		var d PermissionContextualAuthorizationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionContextualAuthorizationData)
 	case SessionEventTypePermissionMessageAuthorization:
-		var d PermissionMessageAuthorizationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionMessageAuthorizationData)
 	case SessionEventTypePermissionMessageAuthorizationDegraded:
-		var d PermissionMessageAuthorizationDegradedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionMessageAuthorizationDegradedData)
 	case SessionEventTypePermissionMessageAuthorizationRead:
-		var d PermissionMessageAuthorizationReadData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionMessageAuthorizationReadData)
 	case SessionEventTypePermissionRequested:
-		var d PermissionRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PermissionRequestedData)
 	case SessionEventTypePromptCacheBreak:
-		var d PromptCacheBreakData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(PromptCacheBreakData)
 	case SessionEventTypeSamplingCompleted:
-		var d SamplingCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SamplingCompletedData)
 	case SessionEventTypeSamplingRequested:
-		var d SamplingRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SamplingRequestedData)
 	case SessionEventTypeSandboxDecision:
-		var d SandboxDecisionData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SandboxDecisionData)
 	case SessionEventTypeSessionAutoModeResolved:
-		var d SessionAutoModeResolvedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionAutoModeResolvedData)
 	case SessionEventTypeSessionAutopilotObjectiveChanged:
-		var d SessionAutopilotObjectiveChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionAutopilotObjectiveChangedData)
 	case SessionEventTypeSessionAutopilotStopped:
-		var d SessionAutopilotStoppedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionAutopilotStoppedData)
 	case SessionEventTypeSessionAutoTierRecommendation:
-		var d SessionAutoTierRecommendationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionAutoTierRecommendationData)
 	case SessionEventTypeSessionAutoTierSwitchFailed:
-		var d SessionAutoTierSwitchFailedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionAutoTierSwitchFailedData)
 	case SessionEventTypeSessionBackgroundTasksChanged:
-		var d SessionBackgroundTasksChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionBackgroundTasksChangedData)
 	case SessionEventTypeSessionBinaryAsset:
-		var d SessionBinaryAssetData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionBinaryAssetData)
 	case SessionEventTypeSessionCanvasClosed:
-		var d SessionCanvasClosedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCanvasClosedData)
 	case SessionEventTypeSessionCanvasOpened:
-		var d SessionCanvasOpenedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCanvasOpenedData)
 	case SessionEventTypeSessionCanvasRecorded:
-		var d SessionCanvasRecordedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCanvasRecordedData)
 	case SessionEventTypeSessionCanvasRegistryChanged:
-		var d SessionCanvasRegistryChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCanvasRegistryChangedData)
 	case SessionEventTypeSessionCanvasRemoved:
-		var d SessionCanvasRemovedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCanvasRemovedData)
 	case SessionEventTypeSessionCanvasUnavailable:
-		var d SessionCanvasUnavailableData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCanvasUnavailableData)
 	case SessionEventTypeSessionCompactionComplete:
-		var d SessionCompactionCompleteData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCompactionCompleteData)
 	case SessionEventTypeSessionCompactionStart:
-		var d SessionCompactionStartData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCompactionStartData)
 	case SessionEventTypeSessionCompactionSummarized:
-		var d SessionCompactionSummarizedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCompactionSummarizedData)
 	case SessionEventTypeSessionCompletionReceipt:
-		var d SessionCompletionReceiptData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCompletionReceiptData)
 	case SessionEventTypeSessionContextChanged:
-		var d SessionContextChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionContextChangedData)
 	case SessionEventTypeSessionContextCleared:
-		var d SessionContextClearedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionContextClearedData)
 	case SessionEventTypeSessionCustomAgentsUpdated:
-		var d SessionCustomAgentsUpdatedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCustomAgentsUpdatedData)
 	case SessionEventTypeSessionCustomNotification:
-		var d SessionCustomNotificationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionCustomNotificationData)
 	case SessionEventTypeSessionError:
-		var d SessionErrorData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionErrorData)
 	case SessionEventTypeSessionEscalated:
-		var d SessionEscalatedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionEscalatedData)
 	case SessionEventTypeSessionEscalationReset:
-		var d SessionEscalationResetData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionEscalationResetData)
 	case SessionEventTypeSessionExtensionsAttachmentsPushed:
-		var d SessionExtensionsAttachmentsPushedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionExtensionsAttachmentsPushedData)
 	case SessionEventTypeSessionExtensionsLoaded:
-		var d SessionExtensionsLoadedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionExtensionsLoadedData)
 	case SessionEventTypeSessionFeedbackNudge:
-		var d SessionFeedbackNudgeData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFeedbackNudgeData)
 	case SessionEventTypeSessionFusionCompleted:
-		var d SessionFusionCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFusionCompletedData)
 	case SessionEventTypeSessionFusionFeedbackCompleted:
-		var d SessionFusionFeedbackCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFusionFeedbackCompletedData)
 	case SessionEventTypeSessionFusionFeedbackDetailSubmitted:
-		var d SessionFusionFeedbackDetailSubmittedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFusionFeedbackDetailSubmittedData)
 	case SessionEventTypeSessionFusionFeedbackRequested:
-		var d SessionFusionFeedbackRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFusionFeedbackRequestedData)
 	case SessionEventTypeSessionFusionResolved:
-		var d SessionFusionResolvedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFusionResolvedData)
 	case SessionEventTypeSessionFusionRouteFailed:
-		var d SessionFusionRouteFailedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFusionRouteFailedData)
 	case SessionEventTypeSessionFusionRouteStarted:
-		var d SessionFusionRouteStartedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionFusionRouteStartedData)
 	case SessionEventTypeSessionHandoff:
-		var d SessionHandoffData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionHandoffData)
 	case SessionEventTypeSessionIdle:
-		var d SessionIdleData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionIdleData)
 	case SessionEventTypeSessionIndexedSearch:
-		var d SessionIndexedSearchData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionIndexedSearchData)
 	case SessionEventTypeSessionInfo:
-		var d SessionInfoData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionInfoData)
 	case SessionEventTypeSessionJournalLink:
-		var d SessionJournalLinkData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionJournalLinkData)
 	case SessionEventTypeSessionLimitsExhaustedCompleted:
-		var d SessionLimitsExhaustedCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionLimitsExhaustedCompletedData)
 	case SessionEventTypeSessionLimitsExhaustedRequested:
-		var d SessionLimitsExhaustedRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionLimitsExhaustedRequestedData)
 	case SessionEventTypeSessionManagedPluginProgress:
-		var d SessionManagedPluginProgressData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionManagedPluginProgressData)
 	case SessionEventTypeSessionManagedSettingsEnforced:
-		var d SessionManagedSettingsEnforcedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionManagedSettingsEnforcedData)
 	case SessionEventTypeSessionManagedSettingsResolved:
-		var d SessionManagedSettingsResolvedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionManagedSettingsResolvedData)
 	case SessionEventTypeSessionMCPServerNeedsReconnect:
-		var d SessionMCPServerNeedsReconnectData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionMCPServerNeedsReconnectData)
 	case SessionEventTypeSessionMCPServerRemoved:
-		var d SessionMCPServerRemovedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionMCPServerRemovedData)
 	case SessionEventTypeSessionMCPServersLoaded:
-		var d SessionMCPServersLoadedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionMCPServersLoadedData)
 	case SessionEventTypeSessionMCPServerStatusChanged:
-		var d SessionMCPServerStatusChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionMCPServerStatusChangedData)
 	case SessionEventTypeSessionMCPServerToolsLoaded:
-		var d SessionMCPServerToolsLoadedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionMCPServerToolsLoadedData)
 	case SessionEventTypeSessionModeChanged:
-		var d SessionModeChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionModeChangedData)
 	case SessionEventTypeSessionModelChange:
-		var d SessionModelChangeData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionModelChangeData)
 	case SessionEventTypeSessionModelDeselected:
-		var d SessionModelDeselectedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionModelDeselectedData)
 	case SessionEventTypeSessionModeNoticeDelivered:
-		var d SessionModeNoticeDeliveredData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionModeNoticeDeliveredData)
 	case SessionEventTypeSessionPermissionRecovery:
-		var d SessionPermissionRecoveryData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionPermissionRecoveryData)
 	case SessionEventTypeSessionPermissionsChanged:
-		var d SessionPermissionsChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionPermissionsChangedData)
 	case SessionEventTypeSessionPlanChanged:
-		var d SessionPlanChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionPlanChangedData)
 	case SessionEventTypeSessionQuotaObservation:
-		var d SessionQuotaObservationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionQuotaObservationData)
 	case SessionEventTypeSessionRemoteSteerableChanged:
-		var d SessionRemoteSteerableChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionRemoteSteerableChangedData)
 	case SessionEventTypeSessionResume:
-		var d SessionResumeData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionResumeData)
 	case SessionEventTypeSessionSandboxStateChanged:
-		var d SessionSandboxStateChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionSandboxStateChangedData)
 	case SessionEventTypeSessionScheduleCancelled:
-		var d SessionScheduleCancelledData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionScheduleCancelledData)
 	case SessionEventTypeSessionScheduleCreated:
-		var d SessionScheduleCreatedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionScheduleCreatedData)
 	case SessionEventTypeSessionScheduleRearmed:
-		var d SessionScheduleRearmedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionScheduleRearmedData)
 	case SessionEventTypeSessionSensitivityLabelObservation:
-		var d SessionSensitivityLabelObservationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionSensitivityLabelObservationData)
 	case SessionEventTypeSessionServiceTierChanged:
-		var d SessionServiceTierChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionServiceTierChangedData)
 	case SessionEventTypeSessionSessionLimitsChanged:
-		var d SessionSessionLimitsChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionSessionLimitsChangedData)
 	case SessionEventTypeSessionShutdown:
-		var d SessionShutdownData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionShutdownData)
 	case SessionEventTypeSessionSkillsLoaded:
-		var d SessionSkillsLoadedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionSkillsLoadedData)
 	case SessionEventTypeSessionSnapshotRewind:
-		var d SessionSnapshotRewindData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionSnapshotRewindData)
 	case SessionEventTypeSessionStart:
-		var d SessionStartData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionStartData)
 	case SessionEventTypeSessionTaskComplete:
-		var d SessionTaskCompleteData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionTaskCompleteData)
 	case SessionEventTypeSessionTitleChanged:
-		var d SessionTitleChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionTitleChangedData)
 	case SessionEventTypeSessionTodosChanged:
-		var d SessionTodosChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionTodosChangedData)
 	case SessionEventTypeSessionToolsUpdated:
-		var d SessionToolsUpdatedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionToolsUpdatedData)
 	case SessionEventTypeSessionTruncation:
-		var d SessionTruncationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionTruncationData)
 	case SessionEventTypeSessionUsageCheckpoint:
-		var d SessionUsageCheckpointData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionUsageCheckpointData)
 	case SessionEventTypeSessionUsageInfo:
-		var d SessionUsageInfoData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionUsageInfoData)
 	case SessionEventTypeSessionWarning:
-		var d SessionWarningData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionWarningData)
 	case SessionEventTypeSessionWorkspaceFileChanged:
-		var d SessionWorkspaceFileChangedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SessionWorkspaceFileChangedData)
 	case SessionEventTypeSkillContextDelivered:
-		var d SkillContextDeliveredData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SkillContextDeliveredData)
 	case SessionEventTypeSkillContextDeliveredRef:
-		var d SkillContextDeliveredRefData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SkillContextDeliveredRefData)
 	case SessionEventTypeSkillInvoked:
-		var d SkillInvokedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SkillInvokedData)
 	case SessionEventTypeSkillInvokedRef:
-		var d SkillInvokedRefData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SkillInvokedRefData)
 	case SessionEventTypeSubagentCompleted:
-		var d SubagentCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SubagentCompletedData)
 	case SessionEventTypeSubagentConfigured:
-		var d SubagentConfiguredData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SubagentConfiguredData)
 	case SessionEventTypeSubagentDeselected:
-		var d SubagentDeselectedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SubagentDeselectedData)
 	case SessionEventTypeSubagentFailed:
-		var d SubagentFailedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SubagentFailedData)
 	case SessionEventTypeSubagentSelected:
-		var d SubagentSelectedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SubagentSelectedData)
 	case SessionEventTypeSubagentStarted:
-		var d SubagentStartedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SubagentStartedData)
 	case SessionEventTypeSystemMessage:
-		var d SystemMessageData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SystemMessageData)
 	case SessionEventTypeSystemNotification:
-		var d SystemNotificationData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(SystemNotificationData)
 	case SessionEventTypeToolExecutionComplete:
-		var d ToolExecutionCompleteData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ToolExecutionCompleteData)
 	case SessionEventTypeToolExecutionProgress:
-		var d ToolExecutionProgressData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ToolExecutionProgressData)
 	case SessionEventTypeToolExecutionStart:
-		var d ToolExecutionStartData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ToolExecutionStartData)
 	case SessionEventTypeToolSearchActivated:
-		var d ToolSearchActivatedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ToolSearchActivatedData)
 	case SessionEventTypeToolShellOutput:
-		var d ToolShellOutputData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ToolShellOutputData)
 	case SessionEventTypeToolUserRequested:
-		var d ToolUserRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(ToolUserRequestedData)
 	case SessionEventTypeUIEphemeralQuery:
-		var d UIEphemeralQueryData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(UIEphemeralQueryData)
 	case SessionEventTypeUserInputCompleted:
-		var d UserInputCompletedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(UserInputCompletedData)
 	case SessionEventTypeUserInputRequested:
-		var d UserInputRequestedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(UserInputRequestedData)
 	case SessionEventTypeUserMessage:
-		var d UserMessageData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(UserMessageData)
 	case SessionEventTypeWorkflowRunSettled:
-		var d WorkflowRunSettledData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(WorkflowRunSettledData)
 	case SessionEventTypeWorkflowRunStarted:
-		var d WorkflowRunStartedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(WorkflowRunStartedData)
 	case SessionEventTypeWorkflowRunUpdated:
-		var d WorkflowRunUpdatedData
-		if err := json.Unmarshal(raw.Data, &d); err != nil {
-			return err
-		}
-		e.Data = &d
+		payload = new(WorkflowRunUpdatedData)
 	default:
 		e.Data = &RawSessionEventData{EventType: raw.Type, Raw: raw.Data}
+		return nil
 	}
+	if err := json.Unmarshal(raw.Data, payload); err != nil {
+		return err
+	}
+	e.Data = payload
 	return nil
 }
 
@@ -1244,15 +542,15 @@ func unmarshalCitationLocation(data []byte) (CitationLocation, error) {
 	}
 }
 
-func (r RawCitationLocation) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
+func marshalRawSessionUnion[T any](raw json.RawMessage, key string, discriminator T) ([]byte, error) {
+	if raw != nil {
+		return raw, nil
 	}
-	return json.Marshal(struct {
-		Type CitationLocationType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return json.Marshal(map[string]any{key: discriminator})
+}
+
+func (r RawCitationLocation) MarshalJSON() ([]byte, error) {
+	return marshalRawSessionUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r CitationLocationBlock) MarshalJSON() ([]byte, error) {
@@ -1419,14 +717,7 @@ func unmarshalPersistedBinaryResult(data []byte) (PersistedBinaryResult, error) 
 }
 
 func (r RawPersistedBinaryResult) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type PersistedBinaryResultType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r BinaryAssetReference) MarshalJSON() ([]byte, error) {
@@ -1493,14 +784,7 @@ func unmarshalToolExecutionCompleteContent(data []byte) (ToolExecutionCompleteCo
 }
 
 func (r RawToolExecutionCompleteContent) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type ToolExecutionCompleteContentType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r ToolExecutionCompleteContentAudio) MarshalJSON() ([]byte, error) {
@@ -1724,14 +1008,7 @@ func unmarshalSystemNotification(data []byte) (SystemNotification, error) {
 }
 
 func (r RawSystemNotification) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type SystemNotificationType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r SystemNotificationAgentCompleted) MarshalJSON() ([]byte, error) {
@@ -1834,14 +1111,7 @@ func unmarshalSystemNotificationWorkflowPauseInfo(data []byte) (SystemNotificati
 }
 
 func (r RawSystemNotificationWorkflowPauseInfo) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type SystemNotificationWorkflowPauseInfoType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r SystemNotificationWorkflowPauseInfoCheckpoint) MarshalJSON() ([]byte, error) {
@@ -1970,14 +1240,7 @@ func unmarshalAssistedApprovalAssessment(data []byte) (AssistedApprovalAssessmen
 }
 
 func (r RawAssistedApprovalAssessment) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Status AssistedApprovalAssessmentStatus `json:"status"`
-	}{
-		Status: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "status", r.Discriminator)
 }
 
 func (r AssistedApprovalAssessmentCompleted) MarshalJSON() ([]byte, error) {
@@ -2173,14 +1436,7 @@ func marshalPermissionRequestWithOriginalFields(original, previous, current json
 }
 
 func (r RawPermissionRequest) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PermissionRequestKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PermissionRequestCustomTool) MarshalJSON() ([]byte, error) {
@@ -2360,14 +1616,7 @@ func unmarshalPermissionPromptRequest(data []byte) (PermissionPromptRequest, err
 }
 
 func (r RawPermissionPromptRequest) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PermissionPromptRequestKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PermissionPromptRequestCommands) MarshalJSON() ([]byte, error) {
@@ -2610,14 +1859,7 @@ func unmarshalPermissionResult(data []byte) (PermissionResult, error) {
 }
 
 func (r RawPermissionResult) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PermissionResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PermissionApproved) MarshalJSON() ([]byte, error) {
@@ -2825,14 +2067,7 @@ func unmarshalHumanResponseRecordedResponse(data []byte) (HumanResponseRecordedR
 }
 
 func (r RawHumanResponseRecordedResponse) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		ResponseKind HumanResponseRecordedResponseResponseKind `json:"responseKind"`
-	}{
-		ResponseKind: r.Discriminator,
-	})
+	return marshalRawSessionUnion(r.Raw, "responseKind", r.Discriminator)
 }
 
 func (r HumanResponseRecordedResponseAskUser) MarshalJSON() ([]byte, error) {

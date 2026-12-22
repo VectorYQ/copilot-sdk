@@ -53,15 +53,15 @@ func unmarshalAccountAuthenticateBeginRequest(data []byte) (AccountAuthenticateB
 	}
 }
 
-func (r RawAccountAuthenticateBeginRequestData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
+func marshalRawRpcUnion[T any](raw json.RawMessage, key string, discriminator T) ([]byte, error) {
+	if raw != nil {
+		return raw, nil
 	}
-	return json.Marshal(struct {
-		Kind AccountAuthenticateBeginRequestKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return json.Marshal(map[string]any{key: discriminator})
+}
+
+func (r RawAccountAuthenticateBeginRequestData) MarshalJSON() ([]byte, error) {
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AccountAuthenticateBeginRequestEntra) MarshalJSON() ([]byte, error) {
@@ -148,14 +148,7 @@ func unmarshalAccountAuthenticateStep(data []byte) (AccountAuthenticateStep, err
 }
 
 func (r RawAccountAuthenticateStepData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AccountAuthenticateStepKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AccountAuthenticateStepCompleted) MarshalJSON() ([]byte, error) {
@@ -254,14 +247,7 @@ func unmarshalAccountLoginProcessRequest(data []byte) (AccountLoginProcessReques
 }
 
 func (r RawAccountLoginProcessRequestData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Operation AccountLoginProcessRequestOperation `json:"operation"`
-	}{
-		Operation: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "operation", r.Discriminator)
 }
 
 func (r AccountLoginProcessRequestCancelFlow) MarshalJSON() ([]byte, error) {
@@ -418,14 +404,7 @@ func unmarshalAccountLoginProcessResult(data []byte) (AccountLoginProcessResult,
 }
 
 func (r RawAccountLoginProcessResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AccountLoginProcessResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AccountLoginProcessResultDeviceCode) MarshalJSON() ([]byte, error) {
@@ -528,14 +507,7 @@ func unmarshalAgentMetadataGenerationResult(data []byte) (agentMetadataGeneratio
 }
 
 func (r rawAgentMetadataGenerationResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind agentMetadataGenerationResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r agentMetadataGenerationResultError) MarshalJSON() ([]byte, error) {
@@ -587,14 +559,7 @@ func unmarshalAgentRegistrySpawnResult(data []byte) (AgentRegistrySpawnResult, e
 }
 
 func (r RawAgentRegistrySpawnResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AgentRegistrySpawnResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AgentRegistrySpawnError) MarshalJSON() ([]byte, error) {
@@ -664,14 +629,7 @@ func unmarshalAgentsCreateFileResult(data []byte) (AgentsCreateFileResult, error
 }
 
 func (r RawAgentsCreateFileResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AgentsCreateFileResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AgentsCreateFileResultError) MarshalJSON() ([]byte, error) {
@@ -719,14 +677,7 @@ func unmarshalAgentsParseMarkdownResult(data []byte) (AgentsParseMarkdownResult,
 }
 
 func (r RawAgentsParseMarkdownResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AgentsParseMarkdownResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AgentsParseMarkdownResultError) MarshalJSON() ([]byte, error) {
@@ -781,14 +732,7 @@ func unmarshalAhpConnectionTransport(data []byte) (AhpConnectionTransport, error
 }
 
 func (r RawAhpConnectionTransportData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AhpConnectionTransportKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AhpConnectionTransportDirect) MarshalJSON() ([]byte, error) {
@@ -860,14 +804,7 @@ func unmarshalAhpConnectionEvent(data []byte) (AhpConnectionEvent, error) {
 }
 
 func (r RawAhpConnectionEventData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AhpConnectionEventKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AhpConnectionEventProjected) MarshalJSON() ([]byte, error) {
@@ -957,14 +894,7 @@ func unmarshalAhpSessionLeasePhase(data []byte) (AhpSessionLeasePhase, error) {
 }
 
 func (r RawAhpSessionLeasePhaseData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Operation AhpSessionLeasePhaseOperation `json:"operation"`
-	}{
-		Operation: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "operation", r.Discriminator)
 }
 
 func (r AhpSessionLeasePhaseRelease) MarshalJSON() ([]byte, error) {
@@ -1030,14 +960,7 @@ func unmarshalProtocolMarkerSectionOverride(data []byte) (ProtocolMarkerSectionO
 }
 
 func (r RawProtocolMarkerSectionOverrideData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Action ProtocolMarkerSectionOverrideAction `json:"action"`
-	}{
-		Action: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "action", r.Discriminator)
 }
 
 func (r ProtocolMarkerSectionOverridePreserve) MarshalJSON() ([]byte, error) {
@@ -1217,14 +1140,7 @@ func unmarshalAttachment(data []byte) (Attachment, error) {
 }
 
 func (r RawAttachmentData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type AttachmentType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r AttachmentBlob) MarshalJSON() ([]byte, error) {
@@ -1440,14 +1356,7 @@ func unmarshalAuthInfo(data []byte) (AuthInfo, error) {
 }
 
 func (r RawAuthInfoData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type AuthInfoType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r AccountAuthInfo) MarshalJSON() ([]byte, error) {
@@ -1582,14 +1491,7 @@ func unmarshalAuthLoginStep(data []byte) (AuthLoginStep, error) {
 }
 
 func (r RawAuthLoginStepData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind AuthLoginStepKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r AuthLoginStepAwaiting) MarshalJSON() ([]byte, error) {
@@ -1712,14 +1614,7 @@ func unmarshalGrantEffect(data []byte) (GrantEffect, error) {
 }
 
 func (r RawGrantEffectData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind GrantEffectKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r GrantEffectAllow) MarshalJSON() ([]byte, error) {
@@ -1773,14 +1668,7 @@ func unmarshalGrantMatcher(data []byte) (GrantMatcher, error) {
 }
 
 func (r RawGrantMatcherData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind GrantMatcherKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r GrantMatcherBoundTarget) MarshalJSON() ([]byte, error) {
@@ -1852,14 +1740,7 @@ func unmarshalExactArgValue(data []byte) (ExactArgValue, error) {
 }
 
 func (r RawExactArgValueData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind ExactArgValueKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r ExactArgValueBool) MarshalJSON() ([]byte, error) {
@@ -2037,14 +1918,7 @@ func unmarshalCafeMetricsResolveAdmissionRequest(data []byte) (CafeMetricsResolv
 }
 
 func (r RawCafeMetricsResolveAdmissionRequestData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CafeMetricsResolveAdmissionRequestKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CafeMetricsResolveAdmissionRequestFailed) MarshalJSON() ([]byte, error) {
@@ -2096,14 +1970,7 @@ func unmarshalCafeMetricsResolveAdmissionResult(data []byte) (CafeMetricsResolve
 }
 
 func (r RawCafeMetricsResolveAdmissionResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CafeMetricsResolveAdmissionResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CafeMetricsResolveAdmissionResultAlreadyResolved) MarshalJSON() ([]byte, error) {
@@ -2175,14 +2042,7 @@ func unmarshalCatalogAgentPluginInstallSource(data []byte) (CatalogAgentPluginIn
 }
 
 func (r RawCatalogAgentPluginInstallSourceData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogAgentPluginInstallSourceKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CatalogAgentPluginMarketplaceSource) MarshalJSON() ([]byte, error) {
@@ -2280,14 +2140,7 @@ func unmarshalCatalogCandidate(data []byte) (CatalogCandidate, error) {
 }
 
 func (r RawCatalogCandidateData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogCandidateKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func matchesCatalogTrustSnapshotAbsent(data []byte) bool {
@@ -2505,14 +2358,7 @@ func unmarshalCatalogTrustSnapshot(data []byte) (CatalogTrustSnapshot, error) {
 }
 
 func (r RawCatalogTrustSnapshotData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		SchemaVersion CatalogTrustSnapshotSchemaVersion `json:"schemaVersion"`
-	}{
-		SchemaVersion: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "schemaVersion", r.Discriminator)
 }
 
 func (r CatalogTrustSnapshotAbsent) MarshalJSON() ([]byte, error) {
@@ -2678,14 +2524,7 @@ func unmarshalCatalogCandidateSource(data []byte) (CatalogCandidateSource, error
 }
 
 func (r RawCatalogCandidateSourceData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogCandidateSourceKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CatalogCandidateSourceEmbedded) MarshalJSON() ([]byte, error) {
@@ -2857,14 +2696,7 @@ func unmarshalCatalogFeedEntry(data []byte) (CatalogFeedEntry, error) {
 }
 
 func (r RawCatalogFeedEntryData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Status CatalogFeedEntryStatus `json:"status"`
-	}{
-		Status: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "status", r.Discriminator)
 }
 
 func (r *CatalogFeedAvailableEntry) UnmarshalJSON(data []byte) error {
@@ -2947,14 +2779,7 @@ func unmarshalCatalogReferenceInstallationOutcome(data []byte) (CatalogReference
 }
 
 func (r RawCatalogReferenceInstallationOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogReferenceInstallationOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func unmarshalMCPPlanTransportChoice(data []byte) (MCPPlanTransportChoice, error) {
@@ -2984,14 +2809,7 @@ func unmarshalMCPPlanTransportChoice(data []byte) (MCPPlanTransportChoice, error
 }
 
 func (r RawMCPPlanTransportChoiceData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Transport MCPPlanTransportChoiceTransport `json:"transport"`
-	}{
-		Transport: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "transport", r.Discriminator)
 }
 
 func unmarshalMCPPlanRequiredValue(data []byte) (MCPPlanRequiredValue, error) {
@@ -3017,14 +2835,7 @@ func unmarshalMCPPlanRequiredValue(data []byte) (MCPPlanRequiredValue, error) {
 }
 
 func (r RawMCPPlanRequiredValueData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPPlanRequiredValueKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPPlanRequiredValueEnum) MarshalJSON() ([]byte, error) {
@@ -3197,14 +3008,7 @@ func unmarshalMCPServerCardReference(data []byte) (MCPServerCardReference, error
 }
 
 func (r RawMCPServerCardReferenceData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPServerCardReferenceKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPServerCardEmbedded) MarshalJSON() ([]byte, error) {
@@ -3339,14 +3143,7 @@ func unmarshalSkillInstallationReview(data []byte) (SkillInstallationReview, err
 }
 
 func (r RawSkillInstallationReviewData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Action SkillInstallationReviewAction `json:"action"`
-	}{
-		Action: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "action", r.Discriminator)
 }
 
 func (r SkillInstallationReviewInstall) MarshalJSON() ([]byte, error) {
@@ -3433,14 +3230,7 @@ func unmarshalCatalogReferenceInstallationResult(data []byte) (CatalogReferenceI
 }
 
 func (r RawCatalogReferenceInstallationResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogReferenceInstallationResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CatalogInvalidRequestError) MarshalJSON() ([]byte, error) {
@@ -3552,14 +3342,7 @@ func unmarshalCatalogResourceGeneratedFeedResult(data []byte) (CatalogResourceGe
 }
 
 func (r RawCatalogResourceGeneratedFeedResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogResourceGeneratedFeedResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CatalogAuthenticationRequiredError) MarshalJSON() ([]byte, error) {
@@ -3692,14 +3475,7 @@ func unmarshalCatalogResourceSavedFeedResult(data []byte) (CatalogResourceSavedF
 }
 
 func (r RawCatalogResourceSavedFeedResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogResourceSavedFeedResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r *CatalogGetSavedFeedSucceeded) UnmarshalJSON(data []byte) error {
@@ -3781,14 +3557,7 @@ func unmarshalCatalogSearchResult(data []byte) (CatalogSearchResult, error) {
 }
 
 func (r RawCatalogSearchResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogSearchResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CatalogContractViolationError) MarshalJSON() ([]byte, error) {
@@ -3896,14 +3665,7 @@ func unmarshalCatalogSelectionResult(data []byte) (CatalogSelectionResult, error
 }
 
 func (r RawCatalogSelectionResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind CatalogSelectionResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CatalogSelectionCancelled) MarshalJSON() ([]byte, error) {
@@ -4094,14 +3856,7 @@ func unmarshalConnectorEndpoints(data []byte) (ConnectorEndpoints, error) {
 }
 
 func (r RawConnectorEndpointsData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind ConnectorEndpointsKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r ConnectorEndpointsRegional) MarshalJSON() ([]byte, error) {
@@ -4187,14 +3942,7 @@ func unmarshalConnectorConnectResult(data []byte) (ConnectorConnectResult, error
 }
 
 func (r RawConnectorConnectResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind ConnectorConnectResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r ConnectorConnectResultConnected) MarshalJSON() ([]byte, error) {
@@ -4302,14 +4050,7 @@ func unmarshalDebugCollectLogsDestination(data []byte) (DebugCollectLogsDestinat
 }
 
 func (r RawDebugCollectLogsDestinationData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind DebugCollectLogsDestinationKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r DebugCollectLogsDestinationArchive) MarshalJSON() ([]byte, error) {
@@ -4383,14 +4124,7 @@ func unmarshalDecisionAnswer(data []byte) (DecisionAnswer, error) {
 }
 
 func (r RawDecisionAnswerData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind DecisionAnswerKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r DecisionAnswerBoolean) MarshalJSON() ([]byte, error) {
@@ -4460,14 +4194,7 @@ func unmarshalDecisionContext(data []byte) (DecisionContext, error) {
 }
 
 func (r RawDecisionContextData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind DecisionContextKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r DecisionContextJSON) MarshalJSON() ([]byte, error) {
@@ -4517,14 +4244,7 @@ func unmarshalDecisionQuestion(data []byte) (DecisionQuestion, error) {
 }
 
 func (r RawDecisionQuestionData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind DecisionQuestionKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r DecisionQuestionBoolean) MarshalJSON() ([]byte, error) {
@@ -5128,14 +4848,7 @@ func unmarshalEmbedderAgentRegistrySpawnResult(data []byte) (EmbedderAgentRegist
 }
 
 func (r RawEmbedderAgentRegistrySpawnResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind EmbedderAgentRegistrySpawnResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r EmbedderAgentRegistrySpawnResultMessage) MarshalJSON() ([]byte, error) {
@@ -5269,14 +4982,7 @@ func unmarshalEntraTokenAcquireRequest(data []byte) (EntraTokenAcquireRequest, e
 }
 
 func (r RawEntraTokenAcquireRequestData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind EntraTokenAcquireRequestKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r EntraTokenAcquireRequestIdentity) MarshalJSON() ([]byte, error) {
@@ -5328,14 +5034,7 @@ func unmarshalEntraTokenAcquireResult(data []byte) (EntraTokenAcquireResult, err
 }
 
 func (r RawEntraTokenAcquireResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind EntraTokenAcquireResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r EntraTokenAcquireResultCancelled) MarshalJSON() ([]byte, error) {
@@ -5476,14 +5175,7 @@ func unmarshalExternalToolTextResultForLlmContent(data []byte) (ExternalToolText
 }
 
 func (r RawExternalToolTextResultForLlmContentData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type ExternalToolTextResultForLlmContentType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r ExternalToolTextResultForLlmContentAudio) MarshalJSON() ([]byte, error) {
@@ -5829,14 +5521,7 @@ func unmarshalFetchSendResult(data []byte) (FetchSendResult, error) {
 }
 
 func (r RawFetchSendResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		ResponseMode FetchResponseMode `json:"responseMode"`
-	}{
-		ResponseMode: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "responseMode", r.Discriminator)
 }
 
 func (r FetchSendResultFile) MarshalJSON() ([]byte, error) {
@@ -5926,14 +5611,7 @@ func unmarshalGitHubFetchResult(data []byte) (GitHubFetchResult, error) {
 }
 
 func (r RawGitHubFetchResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind GitHubFetchResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r GitHubFetchResultCircuitBreaker) MarshalJSON() ([]byte, error) {
@@ -6003,14 +5681,7 @@ func unmarshalGitHubReleaseSnapshotResult(data []byte) (GitHubReleaseSnapshotRes
 }
 
 func (r RawGitHubReleaseSnapshotResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Outcome GitHubReleaseSnapshotResultOutcome `json:"outcome"`
-	}{
-		Outcome: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "outcome", r.Discriminator)
 }
 
 func (r GitHubReleaseSnapshotResultFailed) MarshalJSON() ([]byte, error) {
@@ -6058,14 +5729,7 @@ func unmarshalGitHubTokenAcquireResult(data []byte) (GitHubTokenAcquireResult, e
 }
 
 func (r RawGitHubTokenAcquireResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind GitHubTokenAcquireResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r GitHubTokenAcquireResultCancelled) MarshalJSON() ([]byte, error) {
@@ -6191,14 +5855,7 @@ func unmarshalHistoryImportConversationEvent(data []byte) (HistoryImportConversa
 }
 
 func (r RawHistoryImportConversationEventData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type HistoryImportConversationEventType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r HistoryImportConversationEventAssistantMessage) MarshalJSON() ([]byte, error) {
@@ -6289,14 +5946,7 @@ func unmarshalHostAgentRegistryPrepareSpawnResult(data []byte) (HostAgentRegistr
 }
 
 func (r RawHostAgentRegistryPrepareSpawnResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind HostAgentRegistryPrepareSpawnResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r HostAgentRegistrySpawnPrepared) MarshalJSON() ([]byte, error) {
@@ -6335,14 +5985,7 @@ func unmarshalHostAuthentication(data []byte) (HostAuthentication, error) {
 }
 
 func (r RawHostAuthenticationData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Mode HostAuthenticationMode `json:"mode"`
-	}{
-		Mode: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "mode", r.Discriminator)
 }
 
 func (r HostAuthenticationCustom) MarshalJSON() ([]byte, error) {
@@ -6459,14 +6102,7 @@ func unmarshalHostSessionAuthentication(data []byte) (HostSessionAuthentication,
 }
 
 func (r RawHostSessionAuthenticationData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Mode HostSessionAuthenticationMode `json:"mode"`
-	}{
-		Mode: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "mode", r.Discriminator)
 }
 
 func (r HostSessionAuthenticationCustom) MarshalJSON() ([]byte, error) {
@@ -6525,14 +6161,7 @@ func unmarshalHostSessionCleanupError(data []byte) (HostSessionCleanupError, err
 }
 
 func (r RawHostSessionCleanupErrorData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind HostSessionCleanupErrorKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r HostSessionCleanupErrorRendered) MarshalJSON() ([]byte, error) {
@@ -6696,14 +6325,7 @@ func unmarshalInstallationReview(data []byte) (InstallationReview, error) {
 }
 
 func (r RawInstallationReviewData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Resource InstallationReviewResource `json:"resource"`
-	}{
-		Resource: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "resource", r.Discriminator)
 }
 
 func unmarshalMCPInstallationReview(data []byte) (MCPInstallationReview, error) {
@@ -6729,14 +6351,7 @@ func unmarshalMCPInstallationReview(data []byte) (MCPInstallationReview, error) 
 }
 
 func (r RawMCPInstallationReviewData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Action MCPInstallationReviewAction `json:"action"`
-	}{
-		Action: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "action", r.Discriminator)
 }
 
 func (r *MCPInstallationReviewInstall) UnmarshalJSON(data []byte) error {
@@ -7066,14 +6681,7 @@ func unmarshalLocalModelDiskRequirement(data []byte) (LocalModelDiskRequirement,
 }
 
 func (r RawLocalModelDiskRequirementData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind LocalModelDiskRequirementKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r LocalModelDiskRequirementInsufficient) MarshalJSON() ([]byte, error) {
@@ -7136,14 +6744,7 @@ func unmarshalLocalModelGpuRequirement(data []byte) (LocalModelGpuRequirement, e
 }
 
 func (r RawLocalModelGpuRequirementData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind LocalModelGpuRequirementKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r LocalModelGpuRequirementInsufficient) MarshalJSON() ([]byte, error) {
@@ -7215,14 +6816,7 @@ func unmarshalLocalModelStatus(data []byte) (LocalModelStatus, error) {
 }
 
 func (r RawLocalModelStatusData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind LocalModelStatusKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r LocalModelStatusDownloaded) MarshalJSON() ([]byte, error) {
@@ -7327,14 +6921,7 @@ func unmarshalMCPAdditionalConfigSource(data []byte) (MCPAdditionalConfigSource,
 }
 
 func (r RawMCPAdditionalConfigSourceData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPAdditionalConfigSourceKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPAdditionalConfigSourceFile) MarshalJSON() ([]byte, error) {
@@ -7627,14 +7214,7 @@ func unmarshalMCPExternalClientRequest(data []byte) (MCPExternalClientRequest, e
 }
 
 func (r RawMCPExternalClientRequestData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Operation MCPExternalClientRequestOperation `json:"operation"`
-	}{
-		Operation: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "operation", r.Discriminator)
 }
 
 func (r MCPExternalClientRequestCompleteMemory) MarshalJSON() ([]byte, error) {
@@ -7812,14 +7392,7 @@ func unmarshalMCPHeadersHandlePendingHeadersRefreshRequest(data []byte) (MCPHead
 }
 
 func (r RawMCPHeadersHandlePendingHeadersRefreshRequestData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPHeadersHandlePendingHeadersRefreshRequestKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPHeadersHandlePendingHeadersRefreshRequestError) MarshalJSON() ([]byte, error) {
@@ -7906,14 +7479,7 @@ func unmarshalMCPIdeClientOperation(data []byte) (MCPIdeClientOperation, error) 
 }
 
 func (r RawMCPIdeClientOperationData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Action MCPIdeClientOperationAction `json:"action"`
-	}{
-		Action: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "action", r.Discriminator)
 }
 
 func (r MCPIdeClientOperationListChanged) MarshalJSON() ([]byte, error) {
@@ -8033,14 +7599,7 @@ func unmarshalMCPInstallationManagementOutcome(data []byte) (MCPInstallationMana
 }
 
 func (r RawMCPInstallationManagementOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPInstallationManagementOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPInstallationManagementOutcomeInstallPrepared) MarshalJSON() ([]byte, error) {
@@ -8096,14 +7655,7 @@ func unmarshalMCPInstallationOperationStatus(data []byte) (MCPInstallationOperat
 }
 
 func (r RawMCPInstallationOperationStatusData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Phase MCPInstallationOperationStatusPhase `json:"phase"`
-	}{
-		Phase: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "phase", r.Discriminator)
 }
 
 func (r MCPInstallationOperationStatusApplying) MarshalJSON() ([]byte, error) {
@@ -8161,14 +7713,7 @@ func unmarshalMCPInstallationOutcome(data []byte) (MCPInstallationOutcome, error
 }
 
 func (r RawMCPInstallationOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPInstallationOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPInstallationOutcomeCancelled) MarshalJSON() ([]byte, error) {
@@ -8412,14 +7957,7 @@ func unmarshalMCPInstallationManagementResult(data []byte) (MCPInstallationManag
 }
 
 func (r RawMCPInstallationManagementResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPInstallationManagementResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r *MCPInstallationManagementResultOutcome) UnmarshalJSON(data []byte) error {
@@ -8478,14 +8016,7 @@ func unmarshalMCPInstallationResult(data []byte) (MCPInstallationResult, error) 
 }
 
 func (r RawMCPInstallationResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPInstallationResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r *MCPInstallationResultOutcome) UnmarshalJSON(data []byte) error {
@@ -8553,14 +8084,7 @@ func unmarshalMCPOauthFlowStore(data []byte) (MCPOauthFlowStore, error) {
 }
 
 func (r RawMCPOauthFlowStoreData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPOauthFlowStoreKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPOauthFlowStoreCallback) MarshalJSON() ([]byte, error) {
@@ -8698,14 +8222,7 @@ func unmarshalMCPOauthPendingRequestResponse(data []byte) (MCPOauthPendingReques
 }
 
 func (r RawMCPOauthPendingRequestResponseData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPOauthPendingRequestResponseKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPOauthPendingRequestResponseCancelled) MarshalJSON() ([]byte, error) {
@@ -8788,14 +8305,7 @@ func unmarshalMCPOauthProbeResult(data []byte) (MCPOauthProbeResult, error) {
 }
 
 func (r RawMCPOauthProbeResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Status MCPOauthProbeResultStatus `json:"status"`
-	}{
-		Status: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "status", r.Discriminator)
 }
 
 func (r MCPOauthProbeResultAuthenticated) MarshalJSON() ([]byte, error) {
@@ -9155,14 +8665,7 @@ func unmarshalMCPOauthTestConnectionResult(data []byte) (MCPOauthTestConnectionR
 }
 
 func (r RawMCPOauthTestConnectionResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Status MCPOauthTestConnectionResultStatus `json:"status"`
-	}{
-		Status: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "status", r.Discriminator)
 }
 
 func (r MCPOauthTestConnectionResultConnected) MarshalJSON() ([]byte, error) {
@@ -9221,14 +8724,7 @@ func unmarshalMCPPlanInstallSource(data []byte) (MCPPlanInstallSource, error) {
 }
 
 func (r RawMCPPlanInstallSourceData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPPlanInstallSourceKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r MCPPlanInstallSourceCandidate) MarshalJSON() ([]byte, error) {
@@ -9340,14 +8836,7 @@ func unmarshalMCPPlanInstallResult(data []byte) (MCPPlanInstallResult, error) {
 }
 
 func (r RawMCPPlanInstallResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind MCPPlanInstallResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r CatalogHandleRejectedError) MarshalJSON() ([]byte, error) {
@@ -9927,14 +9416,7 @@ func unmarshalPermissionDecision(data []byte) (PermissionDecision, error) {
 }
 
 func (r RawPermissionDecisionData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PermissionDecisionKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PermissionDecisionApproved) MarshalJSON() ([]byte, error) {
@@ -9987,14 +9469,7 @@ func unmarshalUserToolSessionApproval(data []byte) (UserToolSessionApproval, err
 }
 
 func (r RawUserToolSessionApprovalData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind UserToolSessionApprovalKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r UserToolSessionApprovalCommands) MarshalJSON() ([]byte, error) {
@@ -10208,14 +9683,7 @@ func unmarshalPermissionDecisionApproveForLocationApproval(data []byte) (Permiss
 }
 
 func (r RawPermissionDecisionApproveForLocationApprovalData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PermissionDecisionApproveForLocationApprovalKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PermissionDecisionApproveForLocationApprovalCommands) MarshalJSON() ([]byte, error) {
@@ -10411,14 +9879,7 @@ func unmarshalPermissionDecisionApproveForSessionApproval(data []byte) (Permissi
 }
 
 func (r RawPermissionDecisionApproveForSessionApprovalData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PermissionDecisionApproveForSessionApprovalKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PermissionDecisionApproveForSessionApprovalCommands) MarshalJSON() ([]byte, error) {
@@ -10759,14 +10220,7 @@ func unmarshalPermissionsLocationsAddToolApprovalDetails(data []byte) (Permissio
 }
 
 func (r RawPermissionsLocationsAddToolApprovalDetailsData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PermissionsLocationsAddToolApprovalDetailsKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PermissionsLocationsAddToolApprovalDetailsCommands) MarshalJSON() ([]byte, error) {
@@ -10951,14 +10405,7 @@ func unmarshalPluginInstallationManagementOutcome(data []byte) (PluginInstallati
 }
 
 func (r RawPluginInstallationManagementOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PluginInstallationManagementOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PluginInstallationManagementOutcomeInstallPlanned) MarshalJSON() ([]byte, error) {
@@ -11010,14 +10457,7 @@ func unmarshalPluginInstallationManagementResult(data []byte) (PluginInstallatio
 }
 
 func (r RawPluginInstallationManagementResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PluginInstallationManagementResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r *PluginInstallationManagementResultOutcome) UnmarshalJSON(data []byte) error {
@@ -11078,14 +10518,7 @@ func unmarshalPluginInstallationOutcome(data []byte) (PluginInstallationOutcome,
 }
 
 func (r RawPluginInstallationOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PluginInstallationOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r PluginInstallationOutcomeCancelled) MarshalJSON() ([]byte, error) {
@@ -11159,14 +10592,7 @@ func unmarshalPluginInstallationResult(data []byte) (PluginInstallationResult, e
 }
 
 func (r RawPluginInstallationResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind PluginInstallationResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r *PluginInstallationResultOutcome) UnmarshalJSON(data []byte) error {
@@ -11257,14 +10683,7 @@ func unmarshalPushAttachment(data []byte) (PushAttachment, error) {
 }
 
 func (r RawPushAttachmentData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type PushAttachmentType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r ExtensionContextPushInput) MarshalJSON() ([]byte, error) {
@@ -11533,14 +10952,7 @@ func unmarshalRemoteControlStatus(data []byte) (RemoteControlStatus, error) {
 }
 
 func (r RawRemoteControlStatusData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		State RemoteControlStatusState `json:"state"`
-	}{
-		State: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "state", r.Discriminator)
 }
 
 func (r RemoteControlStatusActive) MarshalJSON() ([]byte, error) {
@@ -11732,14 +11144,7 @@ func unmarshalRemoteHostCommand(data []byte) (RemoteHostCommand, error) {
 }
 
 func (r RawRemoteHostCommandData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type RemoteHostCommandType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r RemoteHostCommandAnnounceActiveClient) MarshalJSON() ([]byte, error) {
@@ -12161,14 +11566,7 @@ func unmarshalRemoteHostTransport(data []byte) (RemoteHostTransport, error) {
 }
 
 func (r RawRemoteHostTransportData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind RemoteHostTransportKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r RemoteHostTransportDirect) MarshalJSON() ([]byte, error) {
@@ -12246,14 +11644,7 @@ func unmarshalSandboxOwnedOperation(data []byte) (SandboxOwnedOperation, error) 
 }
 
 func (r RawSandboxOwnedOperationData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Method SandboxOwnedOperationMethod `json:"method"`
-	}{
-		Method: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "method", r.Discriminator)
 }
 
 func (r SandboxOwnedOperationDisableForSession) MarshalJSON() ([]byte, error) {
@@ -12334,14 +11725,7 @@ func unmarshalSandboxTransportOwner(data []byte) (SandboxTransportOwner, error) 
 }
 
 func (r RawSandboxTransportOwnerData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SandboxTransportOwnerKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r SandboxTransportOwnerAhp) MarshalJSON() ([]byte, error) {
@@ -12735,14 +12119,7 @@ func unmarshalSessionGitHubAuthRefreshCopilotUserResult(data []byte) (SessionGit
 }
 
 func (r RawSessionGitHubAuthRefreshCopilotUserResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Status SessionGitHubAuthRefreshCopilotUserResultStatus `json:"status"`
-	}{
-		Status: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "status", r.Discriminator)
 }
 
 func (r SessionGitHubAuthRefreshCopilotUserResultAuthenticationRequired) MarshalJSON() ([]byte, error) {
@@ -12874,14 +12251,7 @@ func unmarshalSessionLimitPredictionResult(data []byte) (SessionLimitPredictionR
 }
 
 func (r RawSessionLimitPredictionResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SessionLimitPredictionResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r SessionLimitPredictionResultAvailable) MarshalJSON() ([]byte, error) {
@@ -13208,14 +12578,7 @@ func unmarshalSessionMCPOauthTestConnectionResult(data []byte) (SessionMCPOauthT
 }
 
 func (r RawSessionMCPOauthTestConnectionResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Status SessionMCPOauthTestConnectionResultStatus `json:"status"`
-	}{
-		Status: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "status", r.Discriminator)
 }
 
 func (r SessionMCPOauthTestConnectionResultConnected) MarshalJSON() ([]byte, error) {
@@ -13396,14 +12759,7 @@ func unmarshalSessionOpenParams(data []byte) (SessionOpenParams, error) {
 }
 
 func (r RawSessionOpenParamsData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SessionOpenParamsKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r SessionsOpenAttach) MarshalJSON() ([]byte, error) {
@@ -13574,14 +12930,7 @@ func unmarshalSessionsClientMetadataEntry(data []byte) (SessionsClientMetadataEn
 }
 
 func (r RawSessionsClientMetadataEntryData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Status SessionsClientMetadataEntryStatus `json:"status"`
-	}{
-		Status: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "status", r.Discriminator)
 }
 
 func (r SessionsClientMetadataEntryCorrupt) MarshalJSON() ([]byte, error) {
@@ -13674,14 +13023,7 @@ func unmarshalSettableAuthInfo(data []byte) (SettableAuthInfo, error) {
 }
 
 func (r RawSettableAuthInfoData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type SettableAuthInfoType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r SettableTokenAuthInfo) MarshalJSON() ([]byte, error) {
@@ -13985,14 +13327,7 @@ func unmarshalSkillInstallationManagementOutcome(data []byte) (SkillInstallation
 }
 
 func (r RawSkillInstallationManagementOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SkillInstallationManagementOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r SkillInstallationManagementOutcomeEnabledChanged) MarshalJSON() ([]byte, error) {
@@ -14059,14 +13394,7 @@ func unmarshalSkillInstallationOperationStatus(data []byte) (SkillInstallationOp
 }
 
 func (r RawSkillInstallationOperationStatusData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Phase SkillInstallationOperationStatusPhase `json:"phase"`
-	}{
-		Phase: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "phase", r.Discriminator)
 }
 
 func (r SkillInstallationOperationStatusApplying) MarshalJSON() ([]byte, error) {
@@ -14124,14 +13452,7 @@ func unmarshalSkillInstallationOutcome(data []byte) (SkillInstallationOutcome, e
 }
 
 func (r RawSkillInstallationOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SkillInstallationOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r SkillInstallationOutcomeCancelled) MarshalJSON() ([]byte, error) {
@@ -14414,14 +13735,7 @@ func unmarshalSkillInstallationManagementResult(data []byte) (SkillInstallationM
 }
 
 func (r RawSkillInstallationManagementResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SkillInstallationManagementResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r *SkillInstallationManagementResultOutcome) UnmarshalJSON(data []byte) error {
@@ -14482,14 +13796,7 @@ func unmarshalSkillInstallationResult(data []byte) (SkillInstallationResult, err
 }
 
 func (r RawSkillInstallationResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SkillInstallationResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r *SkillInstallationResultOutcome) UnmarshalJSON(data []byte) error {
@@ -14579,14 +13886,7 @@ func unmarshalSkillsRemoveSourceOutcome(data []byte) (SkillsRemoveSourceOutcome,
 }
 
 func (r RawSkillsRemoveSourceOutcomeData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SkillsRemoveSourceOutcomeKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r SkillsRemoveSourceOutcomeNeedsInventory) MarshalJSON() ([]byte, error) {
@@ -14654,14 +13954,7 @@ func unmarshalSlashCommandInvocationResult(data []byte) (SlashCommandInvocationR
 }
 
 func (r RawSlashCommandInvocationResultData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind SlashCommandInvocationResultKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r SlashCommandAddTimelineEntryResult) MarshalJSON() ([]byte, error) {
@@ -14779,14 +14072,7 @@ func unmarshalTaskClientUpdate(data []byte) (TaskClientUpdate, error) {
 }
 
 func (r RawTaskClientUpdateData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Kind TaskClientUpdateKind `json:"kind"`
-	}{
-		Kind: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "kind", r.Discriminator)
 }
 
 func (r TaskClientUpdateCancelled) MarshalJSON() ([]byte, error) {
@@ -14858,14 +14144,7 @@ func unmarshalTaskInfo(data []byte) (TaskInfo, error) {
 }
 
 func (r RawTaskInfoData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type TaskInfoType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r TaskAgentInfo) MarshalJSON() ([]byte, error) {
@@ -14947,14 +14226,7 @@ func unmarshalTaskProgress(data []byte) (TaskProgress, error) {
 }
 
 func (r RawTaskProgressData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type TaskProgressType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r TaskAgentProgress) MarshalJSON() ([]byte, error) {
@@ -15222,14 +14494,7 @@ func unmarshalUIElicitationPrompt(data []byte) (UIElicitationPrompt, error) {
 }
 
 func (r RawUIElicitationPromptData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Mode UIElicitationPromptMode `json:"mode"`
-	}{
-		Mode: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "mode", r.Discriminator)
 }
 
 func matchesUIElicitationSchemaPropertyUIElicitationArrayAnyOfField(data []byte) bool {
@@ -15381,14 +14646,7 @@ func unmarshalUIElicitationSchemaProperty(data []byte) (UIElicitationSchemaPrope
 }
 
 func (r RawUIElicitationSchemaPropertyData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type UIElicitationSchemaPropertyType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r UIElicitationArrayAnyOfField) MarshalJSON() ([]byte, error) {
@@ -15843,14 +15101,7 @@ func unmarshalWorkflowRunFailure(data []byte) (WorkflowRunFailure, error) {
 }
 
 func (r RawWorkflowRunFailureData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type WorkflowRunFailureType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r WorkflowRunFailureWorkflowAccountingIncomplete) MarshalJSON() ([]byte, error) {
@@ -15931,14 +15182,7 @@ func unmarshalWorkflowPauseInfo(data []byte) (WorkflowPauseInfo, error) {
 }
 
 func (r RawWorkflowPauseInfoData) MarshalJSON() ([]byte, error) {
-	if r.Raw != nil {
-		return r.Raw, nil
-	}
-	return json.Marshal(struct {
-		Type WorkflowPauseInfoType `json:"type"`
-	}{
-		Type: r.Discriminator,
-	})
+	return marshalRawRpcUnion(r.Raw, "type", r.Discriminator)
 }
 
 func (r WorkflowPauseInfoCheckpoint) MarshalJSON() ([]byte, error) {
