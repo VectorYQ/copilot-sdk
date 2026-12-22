@@ -10,7 +10,6 @@ package com.microsoft.copilot.generated.rpc;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.annotation.processing.Generated;
 
 /**
  * Complete text used to generate one session diff. These are display contents, with the same text decoding as the patch, not a file-restore contract.

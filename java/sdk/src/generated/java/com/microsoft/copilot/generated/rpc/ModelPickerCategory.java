@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Model capability category for grouping in the model picker
  *

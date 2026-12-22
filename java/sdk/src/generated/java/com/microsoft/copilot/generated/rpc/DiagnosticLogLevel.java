@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Session-scoped diagnostic threshold. Capture is disabled by default and is never persisted with the session.
  *

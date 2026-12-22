@@ -10,7 +10,6 @@ package com.microsoft.copilot.generated;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.annotation.processing.Generated;
 
 /**
  * Session event "session.mode_changed". Agent mode change details including previous and new modes

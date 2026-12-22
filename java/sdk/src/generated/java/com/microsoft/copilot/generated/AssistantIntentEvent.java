@@ -10,7 +10,6 @@ package com.microsoft.copilot.generated;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.annotation.processing.Generated;
 
 /**
  * Session event "assistant.intent". Agent intent description for current activity or plan

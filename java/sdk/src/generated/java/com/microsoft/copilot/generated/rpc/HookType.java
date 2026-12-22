@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Hook event name. Discovery emits the file-configurable subset; SDK callbacks additionally support callback-only events.
  *

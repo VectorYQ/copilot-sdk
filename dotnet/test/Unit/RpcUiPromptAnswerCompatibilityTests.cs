@@ -29,11 +29,7 @@ public sealed partial class ClientSessionLifetimeTests
                 },
             }
             : throw new InvalidOperationException($"Unexpected request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port),
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
         var result = await session.Ui.ElicitAsync(new ElicitationParams
@@ -55,11 +51,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method.StartsWith("session.ui.handlePending", StringComparison.Ordinal)
             ? new Dictionary<string, object?> { ["success"] = true }
             : throw new InvalidOperationException($"Unexpected prompt answer request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
         using var cancellation = new CancellationTokenSource();

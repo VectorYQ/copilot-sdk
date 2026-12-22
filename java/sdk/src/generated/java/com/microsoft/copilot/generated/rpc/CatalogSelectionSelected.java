@@ -10,7 +10,6 @@ package com.microsoft.copilot.generated.rpc;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.annotation.processing.Generated;
 
 /**
  * The chosen candidate was transferred into a fresh bounded single-use handle for a later explicit planning request.

@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * Server-recommended routing behavior for a later HydraFusion turn.

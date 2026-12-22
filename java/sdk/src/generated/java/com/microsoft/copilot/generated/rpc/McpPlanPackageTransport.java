@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Transport exposed by a locally launched package
  *

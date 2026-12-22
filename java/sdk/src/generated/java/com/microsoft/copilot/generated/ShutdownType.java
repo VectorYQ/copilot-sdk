@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Whether the session ended normally ("routine") or due to a crash/fatal error ("error")
  *

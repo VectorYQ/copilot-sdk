@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Where the agent definition was loaded from
  *

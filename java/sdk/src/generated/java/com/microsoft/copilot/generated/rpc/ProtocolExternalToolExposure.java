@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated.rpc;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * Controls how agents receive an external tool definition. This is a visibility policy, not an execution permission.

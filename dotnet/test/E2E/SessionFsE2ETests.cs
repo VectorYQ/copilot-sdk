@@ -92,10 +92,8 @@ public class SessionFsE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
             await File.WriteAllBytesAsync(storedPath, imageBytes);
             Assert.False(File.Exists(imagePath));
 
-            var msg = await session.SendAndWaitAsync(new MessageOptions
-            {
-                Prompt = "Use the view tool to view /sdk-provider-image.png, then reply with exactly SDK_PROVIDER_IMAGE_DONE.",
-            }, timeout: Timeout.InfiniteTimeSpan);
+            var msg = await session.SendAndWaitAsync(
+                "Use the view tool to view /sdk-provider-image.png, then reply with exactly SDK_PROVIDER_IMAGE_DONE.", timeout: Timeout.InfiniteTimeSpan);
             Assert.Contains("SDK_PROVIDER_IMAGE_DONE", msg?.Data.Content ?? string.Empty);
             Assert.Equal(imagePath, provider?.LastBinaryReadPath);
             var events = await session.GetEventsAsync();

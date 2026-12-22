@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Connection status: connected, failed, needs-auth, pending, disabled, stopped, or not_configured
  *

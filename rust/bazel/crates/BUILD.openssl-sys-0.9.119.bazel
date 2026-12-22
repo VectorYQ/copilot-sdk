@@ -65,7 +65,7 @@ rust_library(
     version = "0.9.119",
     deps = [
         ":build_script_main",
-        "@sdk_vendor__libc-0.2.191//:libc",
+        "@sdk_vendor__libc-0.2.192//:libc",
     ] + select({
         "@rules_rust//rust/platform:aarch64-unknown-linux-gnu": [
             "@copilot_agent_runtime//bazel:system_openssl_link",  # aarch64-unknown-linux-gnu

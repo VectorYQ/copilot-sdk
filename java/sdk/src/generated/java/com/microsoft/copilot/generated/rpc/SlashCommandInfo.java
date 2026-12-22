@@ -11,7 +11,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * Slash-command metadata with name, aliases, description, kind, input hint, execution allowance, and schedulability.

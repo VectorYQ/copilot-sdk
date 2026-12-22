@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * Entries in the requested directory paired with file/directory type information, or a filesystem error if the read failed.

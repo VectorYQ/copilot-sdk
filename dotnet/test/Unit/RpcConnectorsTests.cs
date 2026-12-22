@@ -17,11 +17,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = CreateConnectorRpcResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 
@@ -83,11 +79,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = CreateConnectorRpcResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 
@@ -140,11 +132,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = CreateConnectorRpcResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 
@@ -187,11 +175,7 @@ public sealed partial class ClientSessionLifetimeTests
             "session.connectors.getAccount" => authType is null ? null : CreateConnectorSessionAccountResponse(authType),
             _ => CreateConnectorRpcResponse(request)
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 
@@ -254,11 +238,7 @@ public sealed partial class ClientSessionLifetimeTests
             "session.connectors.getAccount" => CreateConnectorSessionAccountResponse("token"),
             _ => CreateConnectorRpcResponse(request)
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 
@@ -325,11 +305,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "session.connectors.list"
             ? CreateConnectorCatalogResponse(11, "not_connected", includeMetadata)
             : CreateConnectorRpcResponse(request);
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 
@@ -372,11 +348,7 @@ public sealed partial class ClientSessionLifetimeTests
                 ["status"] = CreateConnectorStatusResponse(8)
             }
             : CreateConnectorRpcResponse(request);
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 

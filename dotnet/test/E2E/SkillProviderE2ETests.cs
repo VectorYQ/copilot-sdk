@@ -48,10 +48,8 @@ public class SkillProviderE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         Assert.True(string.IsNullOrEmpty(providerSkill.Path));
         Assert.Empty(provider.Reads);
 
-        var message = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the skill tool to load the file-notes skill and the provider-audit skill, then reply with both verification words.",
-        }, Timeout.InfiniteTimeSpan);
+        var message = await session.SendAndWaitAsync(
+            "Use the skill tool to load the file-notes skill and the provider-audit skill, then reply with both verification words.", Timeout.InfiniteTimeSpan);
 
         Assert.Equal(["provider-audit"], provider.Reads);
         Assert.NotNull(message);
@@ -80,10 +78,8 @@ public class SkillProviderE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         var first = await CreateSessionAsync(new CreateSessionOptions
         { Skills = new SessionSkillOptions { Provider = original } });
         var sessionId = first.SessionId;
-        var ready = await first.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Without using any tools or skills, reply with exactly REBIND_READY.",
-        }, Timeout.InfiniteTimeSpan);
+        var ready = await first.SendAndWaitAsync(
+            "Without using any tools or skills, reply with exactly REBIND_READY.", Timeout.InfiniteTimeSpan);
         Assert.NotNull(ready);
         Assert.Contains("REBIND_READY", ready!.Data.Content);
 
@@ -94,10 +90,8 @@ public class SkillProviderE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         await using var session = await ResumeSessionAsync(sessionId, new ResumeSessionOptions
         { Skills = new SessionSkillOptions { Provider = replacement } });
 
-        var message = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the skill tool to load the rebind-check skill, then reply with its verification word.",
-        }, Timeout.InfiniteTimeSpan);
+        var message = await session.SendAndWaitAsync(
+            "Use the skill tool to load the rebind-check skill, then reply with its verification word.", Timeout.InfiniteTimeSpan);
 
         Assert.Equal(["rebind-check"], replacement.Reads);
         Assert.Equal(originalCallsBeforeResume, original.Calls.Count);
@@ -125,10 +119,8 @@ public class SkillProviderE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         await using var session = await CreateSessionAsync(new CreateSessionOptions
         { Skills = new SessionSkillOptions { Provider = provider }, Events = new SessionEventOptions { OnEvent = events.Enqueue } });
 
-        var message = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the skill tool to load the broken-lookup skill. If loading fails, reply with exactly LOAD_FAILED.",
-        }, Timeout.InfiniteTimeSpan);
+        var message = await session.SendAndWaitAsync(
+            "Use the skill tool to load the broken-lookup skill. If loading fails, reply with exactly LOAD_FAILED.", Timeout.InfiniteTimeSpan);
 
         Assert.Contains("broken-lookup", provider.Reads);
         var failures = events
@@ -160,10 +152,8 @@ public class SkillProviderE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         await using var session = await CreateSessionAsync(new CreateSessionOptions
         { Skills = new SessionSkillOptions { Provider = provider }, Events = new SessionEventOptions { OnEvent = events.Enqueue } });
 
-        var message = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the skill tool to load the vanished-lookup skill. If loading fails, reply with exactly LOAD_FAILED.",
-        }, Timeout.InfiniteTimeSpan);
+        var message = await session.SendAndWaitAsync(
+            "Use the skill tool to load the vanished-lookup skill. If loading fails, reply with exactly LOAD_FAILED.", Timeout.InfiniteTimeSpan);
 
         Assert.Contains("vanished-lookup", provider.Reads);
         var failures = events

@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Summary of which managed-settings channels contributed to the effective session policy. Use the per-channel booleans for exact provenance.
  *

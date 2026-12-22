@@ -13,11 +13,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = _ => new Dictionary<string, object?> { ["skills"] = Array.Empty<object>() };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         Func<IList<string>?, IList<string>?, IList<string>?, bool?, CancellationToken, Task<ServerSkillList>> discover =
             client.Rpc.Skills.DiscoverAsync;
@@ -63,11 +59,7 @@ public sealed partial class ClientSessionLifetimeTests
         string[]? expected = kind == 0 ? null : kind == 1 ? Array.Empty<string>() : ["explore"];
 
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var created = await client.CreateSessionAsync(createClone);
         await using var resumed = await client.ResumeSessionAsync("resumed", resumeClone);
         foreach (var method in new[] { "session.create", "session.resume" })
@@ -95,11 +87,7 @@ public sealed partial class ClientSessionLifetimeTests
             ["sources"] = Array.Empty<object>(),
             ["paths"] = Array.Empty<object>()
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         IList<string> projects = ["project-root"];
         await client.StartAsync();
         await client.Rpc.Agents.DiscoverAsync(projectPaths: projects, excludeHostAgents: true, cancellationToken: CancellationToken.None);
@@ -147,11 +135,7 @@ public sealed partial class ClientSessionLifetimeTests
             ["hookDirectories"] = roots?.Select(root => root + "-hooks").ToList()
         };
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions
         { WorkingDirectory = "request-cwd", ConfigDirectory = "create-config", EnableConfigDiscovery = false, Hooks = new SessionHookOptions { EnableRepositoryHooks = false, EnableHostHooks = false, Directories = directories["hookDirectories"] }, Skills = new SessionSkillOptions { Directories = directories["skillDirectories"] }, Agents = new SessionAgentOptions { Directories = directories["agentDirectories"] }, Instructions = new CreateSessionInstructionOptions { Directories = directories["instructionDirectories"] } });
         await using var resumed = await client.ResumeSessionAsync("resumed", new ResumeSessionOptions

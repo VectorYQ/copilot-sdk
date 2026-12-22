@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Current status: running, dormant, disabled, failed, or starting
  *

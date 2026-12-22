@@ -290,6 +290,12 @@ def test_internal_logging_types_stay_outside_rpc_aggregate():
     [
         ("session_mcp_get_third_party_policy_result", "SessionMcpGetThirdPartyPolicyResult", False),
         ("extensions_begin_process_shutdown_result", "ExtensionsBeginProcessShutdownResult", 0),
+        ("models_host_auto_availability_result", "ModelsHostAutoAvailabilityResult", False),
+        (
+            "session_model_is_auto_available_for_picker_result",
+            "SessionModelIsAutoAvailableForPickerResult",
+            True,
+        ),
     ],
 )
 def test_rpc_optional_additions_serialization(monkeypatch, field, wire_name, value):
@@ -352,6 +358,54 @@ def test_extension_sources_preserve_existing_positional_arguments():
     assert ExtensionSources(None, None, False).to_dict() == {"user": False}
 
 
+def test_optional_scalars_preserve_falsy_values_and_private_wire_names():
+    request = generated_rpc.SendMessagesRequest(
+        [], client_turn_id="", max_tool_turns=0, prepend=False, _send_admission_id="admit"
+    )
+    wire = request.to_dict()
+    assert list(wire.items()) == [
+        ("messages", []),
+        ("clientTurnId", ""),
+        ("maxToolTurns", 0),
+        ("prepend", False),
+        ("sendAdmissionId", "admit"),
+    ]
+    assert generated_rpc.SendMessagesRequest.from_dict(wire) == request
+    assert generated_rpc.LspProbeExitStatus().to_dict() == {"code": None, "signal": None}
+    assert generated_events.SessionIdleData(aborted=False).to_dict()["aborted"] is False
+
+
+def test_omitted_scalars_skip_conversion_but_present_values_are_validated(monkeypatch):
+    encode = Mock(wraps=generated_rpc.from_str)
+    monkeypatch.setattr(generated_rpc, "from_str", encode)
+    assert AccountGetQuotaRequest().to_dict() == {}
+    encode.assert_not_called()
+    request = AccountGetQuotaRequest.from_dict({"selectionId": "account"})
+    assert request.to_dict() == {"selectionId": "account"}
+    monkeypatch.setattr(request, "selection_id", False)
+    with pytest.raises(AssertionError):
+        request.to_dict()
+
+
+def test_optional_event_durations_use_their_wire_units():
+    event = generated_events.AgentInterruptedData(
+        generated_events.AgentInterruptedActivity.MODEL_CALL, timedelta(seconds=1), 1
+    )
+    assert "outputTtftMs" not in event.to_dict()
+    event.output_ttft = timedelta(microseconds=1500)
+    assert event.to_dict()["outputTtftMs"] == 1.5
+    schedule = generated_events.SessionScheduleCreatedData(1, "prompt", interval=timedelta())
+    interval = schedule.to_dict()["intervalMs"]
+    assert type(interval) is int and interval == 0
+
+
+def test_skill_command_identity_preserves_wire_order():
+    skill = generated_rpc.Skill(
+        "description", True, "test", generated_rpc.SkillSource.SDK, True, path="", is_command=False
+    )
+    assert list(skill.to_dict().items())[-2:] == [("isCommand", False), ("path", "")]
+
+
 def test_ui_snapshot_preserves_existing_positional_arguments():
     snapshot = UISnapshot(
         False,
@@ -381,6 +435,37 @@ def test_ui_snapshot_preserves_existing_positional_arguments():
     assert snapshot.metadata is None
     assert snapshot.to_dict()["primaryEventCounts"] == {"assistant.message": 2}
     assert snapshot.to_dict()["workingDirectoryRevision"] == 7
+    timestamp = datetime(2026, 1, 1, tzinfo=UTC)
+    snapshot.metadata = SessionMetadataSnapshot(
+        False, MetadataSnapshotCurrentMode.INTERACTIVE, False, timestamp, "id", timestamp, "/work"
+    )
+    snapshot.plugin_activation_policy = generated_rpc.UIPluginActivationPolicy(
+        [], False, generated_rpc.UIPluginTrustContext("workspace")
+    )
+    snapshot.plugin_activation_snapshot = generated_rpc.UIPluginActivationSnapshot(
+        generated_rpc.UIPluginActivationContext("/work", "/work", "/settings", True, "user"),
+        "fingerprint",
+        [],
+        [],
+        [],
+    )
+    assert list(snapshot.to_dict()) == [
+        "agentTurnActive",
+        "initializingServiceCount",
+        "pendingElicitationRequests",
+        "pendingExitPlanModeRequests",
+        "pendingUserInputRequests",
+        "processing",
+        "serviceTasks",
+        "sidekickBackgroundTasks",
+        "startupPrompts",
+        "supportsMcpApps",
+        "metadata",
+        "pluginActivationPolicy",
+        "pluginActivationSnapshot",
+        "primaryEventCounts",
+        "workingDirectoryRevision",
+    ]
 
 
 def test_utility_model_fields_preserve_existing_positional_arguments():
@@ -1456,6 +1541,20 @@ def test_autopilot_objective_state_preserves_existing_positional_parameters():
     extended_wire = {**wire, "createdAt": "2026-11-14T17:00:00Z", "resumeCount": 2}
     assert extended.to_dict() == extended_wire
     assert AutopilotObjectiveState.from_dict(extended_wire) == extended
+    extended.completion_summary = ""
+    extended.credit_limit = generated_rpc.AutopilotObjectiveCreditLimit(0, "0", credits=0.0)
+    assert list(extended.to_dict()) == [
+        "creditCountNanoAiu",
+        "id",
+        "objective",
+        "status",
+        "turnCount",
+        "completionSummary",
+        "createdAt",
+        "creditLimit",
+        "pauseReason",
+        "resumeCount",
+    ]
 
 
 def test_sandbox_config_round_trips_allow_bypass_and_omits_when_absent():

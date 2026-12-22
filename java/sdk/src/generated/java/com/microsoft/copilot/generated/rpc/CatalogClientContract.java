@@ -11,7 +11,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * The protocol version and capability set a caller requires, supplied on every catalog request so negotiation cannot be skipped by omission.

@@ -20195,22 +20195,12 @@ pub enum AcpTelemetryAction {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AcpTelemetryAction {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AcpTelemetryAction",
-            &["prepare", "apply", "commit", "rollback", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Prepare,
-            1 => Self::Apply,
-            2 => Self::Commit,
-            3 => Self::Rollback,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AcpTelemetryAction,
+    "prepare" => Prepare,
+    "apply" => Apply,
+    "commit" => Commit,
+    "rollback" => Rollback,
 }
 
 /// Which tier this directory belongs to
@@ -20234,20 +20224,10 @@ pub enum AgentDiscoveryPathScope {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentDiscoveryPathScope {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentDiscoveryPathScope",
-            &["user", "project", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::User,
-            1 => Self::Project,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentDiscoveryPathScope,
+    "user" => User,
+    "project" => Project,
 }
 
 /// The owner directory for an authored agent.
@@ -20271,20 +20251,10 @@ pub enum AgentFileLocation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentFileLocation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentFileLocation",
-            &["project", "user", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Project,
-            1 => Self::User,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentFileLocation,
+    "project" => Project,
+    "user" => User,
 }
 
 /// Agent metadata generation outcome.
@@ -20294,17 +20264,7 @@ pub(crate) enum AgentMetadataGenerationResultSuccessKind {
     #[default]
     Success,
 }
-impl<'de> Deserialize<'de> for AgentMetadataGenerationResultSuccessKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentMetadataGenerationResultSuccessKind",
-            &["success"],
-            None,
-        )?;
-        Ok(Self::Success)
-    }
-}
+crate::enum_serde::wire_tag!(AgentMetadataGenerationResultSuccessKind, "success");
 
 /// Agent metadata generation outcome.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -20313,17 +20273,7 @@ pub(crate) enum AgentMetadataGenerationResultErrorKind {
     #[default]
     Error,
 }
-impl<'de> Deserialize<'de> for AgentMetadataGenerationResultErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentMetadataGenerationResultErrorKind",
-            &["error"],
-            None,
-        )?;
-        Ok(Self::Error)
-    }
-}
+crate::enum_serde::wire_tag!(AgentMetadataGenerationResultErrorKind, "error");
 
 /// The validated metadata or the existing model-generation error.
 ///
@@ -20370,30 +20320,13 @@ pub enum AgentRegistryLiveTargetEntryAttentionKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistryLiveTargetEntryAttentionKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistryLiveTargetEntryAttentionKind",
-            &[
-                "error",
-                "permission",
-                "exit_plan",
-                "elicitation",
-                "user_input",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Error,
-            1 => Self::Permission,
-            2 => Self::ExitPlan,
-            3 => Self::Elicitation,
-            4 => Self::UserInput,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistryLiveTargetEntryAttentionKind,
+    "error" => Error,
+    "permission" => Permission,
+    "exit_plan" => ExitPlan,
+    "elicitation" => Elicitation,
+    "user_input" => UserInput,
 }
 
 /// Process kind tag for the registry entry
@@ -20417,20 +20350,10 @@ pub enum AgentRegistryLiveTargetEntryKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistryLiveTargetEntryKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistryLiveTargetEntryKind",
-            &["ui-server", "managed-server", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::UiServer,
-            1 => Self::ManagedServer,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistryLiveTargetEntryKind,
+    "ui-server" => UiServer,
+    "managed-server" => ManagedServer,
 }
 
 /// How the most recent turn ended (clean vs aborted). Lets the renderer distinguish done from done_cancelled.
@@ -20454,20 +20377,10 @@ pub enum AgentRegistryLiveTargetEntryLastTerminalEvent {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistryLiveTargetEntryLastTerminalEvent {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistryLiveTargetEntryLastTerminalEvent",
-            &["turn_end", "abort", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::TurnEnd,
-            1 => Self::Abort,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistryLiveTargetEntryLastTerminalEvent,
+    "turn_end" => TurnEnd,
+    "abort" => Abort,
 }
 
 /// Coarse lifecycle status of the foreground session
@@ -20497,22 +20410,12 @@ pub enum AgentRegistryLiveTargetEntryStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistryLiveTargetEntryStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistryLiveTargetEntryStatus",
-            &["working", "waiting", "done", "attention", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Working,
-            1 => Self::Waiting,
-            2 => Self::Done,
-            3 => Self::Attention,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistryLiveTargetEntryStatus,
+    "working" => Working,
+    "waiting" => Waiting,
+    "done" => Done,
+    "attention" => Attention,
 }
 
 /// Categorized reason no canonical process log could be opened
@@ -20539,21 +20442,11 @@ pub enum AgentRegistryLogCaptureOpenErrorReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistryLogCaptureOpenErrorReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistryLogCaptureOpenErrorReason",
-            &["permission", "disk_full", "other", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Permission,
-            1 => Self::DiskFull,
-            2 => Self::Other,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistryLogCaptureOpenErrorReason,
+    "permission" => Permission,
+    "disk_full" => DiskFull,
+    "other" => Other,
 }
 
 /// Discriminator: child_process.spawn itself failed
@@ -20563,17 +20456,7 @@ pub enum AgentRegistrySpawnErrorKind {
     #[default]
     SpawnError,
 }
-impl<'de> Deserialize<'de> for AgentRegistrySpawnErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistrySpawnErrorKind",
-            &["spawn-error"],
-            None,
-        )?;
-        Ok(Self::SpawnError)
-    }
-}
+crate::enum_serde::wire_tag!(AgentRegistrySpawnErrorKind, "spawn-error");
 
 /// Permission posture for the new session. 'yolo' requires the controller-local session to currently be in allow-all mode.
 ///
@@ -20596,20 +20479,10 @@ pub enum AgentRegistrySpawnPermissionMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistrySpawnPermissionMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistrySpawnPermissionMode",
-            &["default", "yolo", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Default,
-            1 => Self::Yolo,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistrySpawnPermissionMode,
+    "default" => Default,
+    "yolo" => Yolo,
 }
 
 /// Discriminator: spawn succeeded but child never registered
@@ -20619,17 +20492,7 @@ pub enum AgentRegistrySpawnRegistryTimeoutKind {
     #[default]
     RegistryTimeout,
 }
-impl<'de> Deserialize<'de> for AgentRegistrySpawnRegistryTimeoutKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistrySpawnRegistryTimeoutKind",
-            &["registry-timeout"],
-            None,
-        )?;
-        Ok(Self::RegistryTimeout)
-    }
-}
+crate::enum_serde::wire_tag!(AgentRegistrySpawnRegistryTimeoutKind, "registry-timeout");
 
 /// Discriminator: managed-server child spawned successfully
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -20638,17 +20501,7 @@ pub enum AgentRegistrySpawnSpawnedKind {
     #[default]
     Spawned,
 }
-impl<'de> Deserialize<'de> for AgentRegistrySpawnSpawnedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistrySpawnSpawnedKind",
-            &["spawned"],
-            None,
-        )?;
-        Ok(Self::Spawned)
-    }
-}
+crate::enum_serde::wire_tag!(AgentRegistrySpawnSpawnedKind, "spawned");
 
 /// Which parameter field was invalid. Omitted when the rejection is not field-specific.
 ///
@@ -20680,30 +20533,13 @@ pub enum AgentRegistrySpawnValidationErrorField {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistrySpawnValidationErrorField {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistrySpawnValidationErrorField",
-            &[
-                "cwd",
-                "name",
-                "agentName",
-                "model",
-                "permissionMode",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Cwd,
-            1 => Self::Name,
-            2 => Self::AgentName,
-            3 => Self::Model,
-            4 => Self::PermissionMode,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistrySpawnValidationErrorField,
+    "cwd" => Cwd,
+    "name" => Name,
+    "agentName" => AgentName,
+    "model" => Model,
+    "permissionMode" => PermissionMode,
 }
 
 /// Discriminator: synchronous pre-validation rejected the request
@@ -20713,17 +20549,7 @@ pub enum AgentRegistrySpawnValidationErrorKind {
     #[default]
     ValidationError,
 }
-impl<'de> Deserialize<'de> for AgentRegistrySpawnValidationErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistrySpawnValidationErrorKind",
-            &["validation-error"],
-            None,
-        )?;
-        Ok(Self::ValidationError)
-    }
-}
+crate::enum_serde::wire_tag!(AgentRegistrySpawnValidationErrorKind, "validation-error");
 
 /// Categorized reason for the rejection. Low-cardinality enum so telemetry can aggregate by reason without leaking raw paths or agent/model names.
 ///
@@ -20758,32 +20584,14 @@ pub enum AgentRegistrySpawnValidationErrorReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentRegistrySpawnValidationErrorReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentRegistrySpawnValidationErrorReason",
-            &[
-                "cwd-not-found",
-                "cwd-not-directory",
-                "invalid-name",
-                "unknown-agent",
-                "unknown-model",
-                "yolo-not-allowed",
-                "Unknown",
-            ],
-            Some(6),
-        )?;
-        Ok(match index {
-            0 => Self::CwdNotFound,
-            1 => Self::CwdNotDirectory,
-            2 => Self::InvalidName,
-            3 => Self::UnknownAgent,
-            4 => Self::UnknownModel,
-            5 => Self::YoloNotAllowed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentRegistrySpawnValidationErrorReason,
+    "cwd-not-found" => CwdNotFound,
+    "cwd-not-directory" => CwdNotDirectory,
+    "invalid-name" => InvalidName,
+    "unknown-agent" => UnknownAgent,
+    "unknown-model" => UnknownModel,
+    "yolo-not-allowed" => YoloNotAllowed,
 }
 
 /// Outcome of an agentRegistry.spawn call.
@@ -20839,34 +20647,15 @@ pub enum AgentToolCategoryId {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AgentToolCategoryId {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentToolCategoryId",
-            &[
-                "shell",
-                "read",
-                "edit",
-                "subagents",
-                "skills",
-                "web",
-                "ask-user",
-                "Unknown",
-            ],
-            Some(7),
-        )?;
-        Ok(match index {
-            0 => Self::Shell,
-            1 => Self::Read,
-            2 => Self::Edit,
-            3 => Self::Subagents,
-            4 => Self::Skills,
-            5 => Self::Web,
-            6 => Self::AskUser,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AgentToolCategoryId,
+    "shell" => Shell,
+    "read" => Read,
+    "edit" => Edit,
+    "subagents" => Subagents,
+    "skills" => Skills,
+    "web" => Web,
+    "ask-user" => AskUser,
 }
 
 /// Agent file creation outcome.
@@ -20876,17 +20665,7 @@ pub enum AgentsCreateFileResultSuccessKind {
     #[default]
     Success,
 }
-impl<'de> Deserialize<'de> for AgentsCreateFileResultSuccessKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentsCreateFileResultSuccessKind",
-            &["success"],
-            None,
-        )?;
-        Ok(Self::Success)
-    }
-}
+crate::enum_serde::wire_tag!(AgentsCreateFileResultSuccessKind, "success");
 
 /// Agent file creation outcome.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -20895,17 +20674,7 @@ pub enum AgentsCreateFileResultErrorKind {
     #[default]
     Error,
 }
-impl<'de> Deserialize<'de> for AgentsCreateFileResultErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentsCreateFileResultErrorKind",
-            &["error"],
-            None,
-        )?;
-        Ok(Self::Error)
-    }
-}
+crate::enum_serde::wire_tag!(AgentsCreateFileResultErrorKind, "error");
 
 /// The outcome of agent file creation.
 ///
@@ -20929,17 +20698,7 @@ pub(crate) enum AgentsParseMarkdownResultSuccessKind {
     #[default]
     Success,
 }
-impl<'de> Deserialize<'de> for AgentsParseMarkdownResultSuccessKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentsParseMarkdownResultSuccessKind",
-            &["success"],
-            None,
-        )?;
-        Ok(Self::Success)
-    }
-}
+crate::enum_serde::wire_tag!(AgentsParseMarkdownResultSuccessKind, "success");
 
 /// Agent Markdown validation outcome.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -20948,17 +20707,7 @@ pub(crate) enum AgentsParseMarkdownResultErrorKind {
     #[default]
     Error,
 }
-impl<'de> Deserialize<'de> for AgentsParseMarkdownResultErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AgentsParseMarkdownResultErrorKind",
-            &["error"],
-            None,
-        )?;
-        Ok(Self::Error)
-    }
-}
+crate::enum_serde::wire_tag!(AgentsParseMarkdownResultErrorKind, "error");
 
 /// The parser outcome, including warnings or an accumulated validation error.
 ///
@@ -20993,19 +20742,9 @@ pub enum SpawnAgentNameValidationReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SpawnAgentNameValidationReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SpawnAgentNameValidationReason",
-            &["unknown-agent", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::UnknownAgent,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SpawnAgentNameValidationReason,
+    "unknown-agent" => UnknownAgent,
 }
 
 /// Reason a working directory cannot be used for spawn.
@@ -21029,20 +20768,10 @@ pub enum SpawnCwdValidationReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SpawnCwdValidationReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SpawnCwdValidationReason",
-            &["cwd-not-found", "cwd-not-directory", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::CwdNotFound,
-            1 => Self::CwdNotDirectory,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SpawnCwdValidationReason,
+    "cwd-not-found" => CwdNotFound,
+    "cwd-not-directory" => CwdNotDirectory,
 }
 
 /// Outgoing AHP transport discriminator.
@@ -21052,17 +20781,7 @@ pub enum AhpConnectionTransportDirectKind {
     #[default]
     Direct,
 }
-impl<'de> Deserialize<'de> for AhpConnectionTransportDirectKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AhpConnectionTransportDirectKind",
-            &["direct"],
-            None,
-        )?;
-        Ok(Self::Direct)
-    }
-}
+crate::enum_serde::wire_tag!(AhpConnectionTransportDirectKind, "direct");
 
 /// Outgoing AHP transport discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21071,17 +20790,7 @@ pub enum AhpConnectionTransportMissionControlKind {
     #[default]
     MissionControl,
 }
-impl<'de> Deserialize<'de> for AhpConnectionTransportMissionControlKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AhpConnectionTransportMissionControlKind",
-            &["missionControl"],
-            None,
-        )?;
-        Ok(Self::MissionControl)
-    }
-}
+crate::enum_serde::wire_tag!(AhpConnectionTransportMissionControlKind, "missionControl");
 
 /// Transport selected for an outgoing connection.
 ///
@@ -21105,17 +20814,7 @@ pub enum AhpConnectionEventStateKind {
     #[default]
     State,
 }
-impl<'de> Deserialize<'de> for AhpConnectionEventStateKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AhpConnectionEventStateKind",
-            &["state"],
-            None,
-        )?;
-        Ok(Self::State)
-    }
-}
+crate::enum_serde::wire_tag!(AhpConnectionEventStateKind, "state");
 
 /// Outgoing AHP event discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21124,17 +20823,7 @@ pub enum AhpConnectionEventProjectedKind {
     #[default]
     Projected,
 }
-impl<'de> Deserialize<'de> for AhpConnectionEventProjectedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AhpConnectionEventProjectedKind",
-            &["projected"],
-            None,
-        )?;
-        Ok(Self::Projected)
-    }
-}
+crate::enum_serde::wire_tag!(AhpConnectionEventProjectedKind, "projected");
 
 /// An event from the runtime-owned protocol engine.
 ///
@@ -21158,17 +20847,7 @@ pub enum AttachmentBlobType {
     #[default]
     Blob,
 }
-impl<'de> Deserialize<'de> for AttachmentBlobType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentBlobType",
-            &["blob"],
-            None,
-        )?;
-        Ok(Self::Blob)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentBlobType, "blob");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21177,17 +20856,7 @@ pub enum AttachmentDirectoryType {
     #[default]
     Directory,
 }
-impl<'de> Deserialize<'de> for AttachmentDirectoryType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentDirectoryType",
-            &["directory"],
-            None,
-        )?;
-        Ok(Self::Directory)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentDirectoryType, "directory");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21196,17 +20865,7 @@ pub enum AttachmentExtensionContextType {
     #[default]
     ExtensionContext,
 }
-impl<'de> Deserialize<'de> for AttachmentExtensionContextType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentExtensionContextType",
-            &["extension_context"],
-            None,
-        )?;
-        Ok(Self::ExtensionContext)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentExtensionContextType, "extension_context");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21215,17 +20874,7 @@ pub enum AttachmentFileType {
     #[default]
     File,
 }
-impl<'de> Deserialize<'de> for AttachmentFileType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentFileType",
-            &["file"],
-            None,
-        )?;
-        Ok(Self::File)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentFileType, "file");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21234,17 +20883,7 @@ pub enum AttachmentGitHubActionsJobType {
     #[default]
     GitHubActionsJob,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubActionsJobType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubActionsJobType",
-            &["github_actions_job"],
-            None,
-        )?;
-        Ok(Self::GitHubActionsJob)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubActionsJobType, "github_actions_job");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21253,17 +20892,7 @@ pub enum AttachmentGitHubCommitType {
     #[default]
     GitHubCommit,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubCommitType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubCommitType",
-            &["github_commit"],
-            None,
-        )?;
-        Ok(Self::GitHubCommit)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubCommitType, "github_commit");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21272,17 +20901,7 @@ pub enum AttachmentGitHubFileType {
     #[default]
     GitHubFile,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubFileType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubFileType",
-            &["github_file"],
-            None,
-        )?;
-        Ok(Self::GitHubFile)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubFileType, "github_file");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21291,17 +20910,7 @@ pub enum AttachmentGitHubFileDiffType {
     #[default]
     GitHubFileDiff,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubFileDiffType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubFileDiffType",
-            &["github_file_diff"],
-            None,
-        )?;
-        Ok(Self::GitHubFileDiff)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubFileDiffType, "github_file_diff");
 
 /// Type of GitHub reference
 ///
@@ -21327,21 +20936,11 @@ pub enum AttachmentGitHubReferenceType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubReferenceType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubReferenceType",
-            &["issue", "pr", "discussion", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Issue,
-            1 => Self::Pr,
-            2 => Self::Discussion,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AttachmentGitHubReferenceType,
+    "issue" => Issue,
+    "pr" => Pr,
+    "discussion" => Discussion,
 }
 
 /// Attachment type discriminator
@@ -21351,17 +20950,7 @@ pub enum AttachmentGitHubReleaseType {
     #[default]
     GitHubRelease,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubReleaseType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubReleaseType",
-            &["github_release"],
-            None,
-        )?;
-        Ok(Self::GitHubRelease)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubReleaseType, "github_release");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21370,17 +20959,7 @@ pub enum AttachmentGitHubRepositoryType {
     #[default]
     GitHubRepository,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubRepositoryType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubRepositoryType",
-            &["github_repository"],
-            None,
-        )?;
-        Ok(Self::GitHubRepository)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubRepositoryType, "github_repository");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21389,17 +20968,7 @@ pub enum AttachmentGitHubSnippetType {
     #[default]
     GitHubSnippet,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubSnippetType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubSnippetType",
-            &["github_snippet"],
-            None,
-        )?;
-        Ok(Self::GitHubSnippet)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubSnippetType, "github_snippet");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21408,17 +20977,7 @@ pub enum AttachmentGitHubTreeComparisonType {
     #[default]
     GitHubTreeComparison,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubTreeComparisonType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubTreeComparisonType",
-            &["github_tree_comparison"],
-            None,
-        )?;
-        Ok(Self::GitHubTreeComparison)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubTreeComparisonType, "github_tree_comparison");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21427,17 +20986,7 @@ pub enum AttachmentGitHubUrlType {
     #[default]
     GitHubUrl,
 }
-impl<'de> Deserialize<'de> for AttachmentGitHubUrlType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentGitHubUrlType",
-            &["github_url"],
-            None,
-        )?;
-        Ok(Self::GitHubUrl)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentGitHubUrlType, "github_url");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21446,17 +20995,7 @@ pub enum AttachmentSelectionType {
     #[default]
     Selection,
 }
-impl<'de> Deserialize<'de> for AttachmentSelectionType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentSelectionType",
-            &["selection"],
-            None,
-        )?;
-        Ok(Self::Selection)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentSelectionType, "selection");
 
 /// Attachment type discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21465,17 +21004,7 @@ pub enum AttachmentSessionReferenceType {
     #[default]
     SessionReference,
 }
-impl<'de> Deserialize<'de> for AttachmentSessionReferenceType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AttachmentSessionReferenceType",
-            &["session_reference"],
-            None,
-        )?;
-        Ok(Self::SessionReference)
-    }
-}
+crate::enum_serde::wire_tag!(AttachmentSessionReferenceType, "session_reference");
 
 /// How catalog discovery handles a recent sign-in failure.
 ///
@@ -21498,20 +21027,10 @@ pub enum AzureMlCatalogRetryMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AzureMlCatalogRetryMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AzureMlCatalogRetryMode",
-            &["background", "explicit", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Background,
-            1 => Self::Explicit,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AzureMlCatalogRetryMode,
+    "background" => Background,
+    "explicit" => Explicit,
 }
 
 /// Registry that owns an Azure ML model version.
@@ -21535,20 +21054,10 @@ pub enum AzureMlRegistry {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AzureMlRegistry {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AzureMlRegistry",
-            &["azureml", "azureml-dev", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Azureml,
-            1 => Self::AzuremlDev,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AzureMlRegistry,
+    "azureml" => Azureml,
+    "azureml-dev" => AzuremlDev,
 }
 
 /// Result category of a managed provider configuration change.
@@ -21575,21 +21084,11 @@ pub enum AzureMlRegistrationKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AzureMlRegistrationKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AzureMlRegistrationKind",
-            &["written", "skipped", "failed", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Written,
-            1 => Self::Skipped,
-            2 => Self::Failed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AzureMlRegistrationKind,
+    "written" => Written,
+    "skipped" => Skipped,
+    "failed" => Failed,
 }
 
 /// A managed registration change that leaves unrelated provider rows unchanged.
@@ -21616,21 +21115,11 @@ pub enum AzureMlRegistrationOperation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AzureMlRegistrationOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AzureMlRegistrationOperation",
-            &["upsert", "remove", "restore", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Upsert,
-            1 => Self::Remove,
-            2 => Self::Restore,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AzureMlRegistrationOperation,
+    "upsert" => Upsert,
+    "remove" => Remove,
+    "restore" => Restore,
 }
 
 /// Embedded package identity.
@@ -21654,20 +21143,10 @@ pub(crate) enum CafeMetricsEmbeddedPackageIdentity {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CafeMetricsEmbeddedPackageIdentity {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsEmbeddedPackageIdentity",
-            &["dev", "release", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Dev,
-            1 => Self::Release,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CafeMetricsEmbeddedPackageIdentity,
+    "dev" => Dev,
+    "release" => Release,
 }
 
 /// Initial requested CLI launch intent, not the eventual selection.
@@ -21703,26 +21182,14 @@ pub(crate) enum CafeMetricsLaunchScenario {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CafeMetricsLaunchScenario {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsLaunchScenario",
-            &[
-                "fresh", "resume", "picker", "remote", "restart", "unknown", "Unknown",
-            ],
-            Some(6),
-        )?;
-        Ok(match index {
-            0 => Self::Fresh,
-            1 => Self::Resume,
-            2 => Self::Picker,
-            3 => Self::Remote,
-            4 => Self::Restart,
-            5 => Self::UnknownValue,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CafeMetricsLaunchScenario,
+    "fresh" => Fresh,
+    "resume" => Resume,
+    "picker" => Picker,
+    "remote" => Remote,
+    "restart" => Restart,
+    "unknown" => UnknownValue,
 }
 
 /// Terminal resume outcome.
@@ -21752,22 +21219,12 @@ pub(crate) enum CafeMetricsResumeOutcome {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResumeOutcome {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResumeOutcome",
-            &["success", "recovered", "failed", "not_found", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Success,
-            1 => Self::Recovered,
-            2 => Self::Failed,
-            3 => Self::NotFound,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CafeMetricsResumeOutcome,
+    "success" => Success,
+    "recovered" => Recovered,
+    "failed" => Failed,
+    "not_found" => NotFound,
 }
 
 /// Bounded resume reason, without error text.
@@ -21812,38 +21269,17 @@ pub(crate) enum CafeMetricsResumeReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResumeReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResumeReason",
-            &[
-                "none",
-                "log_recovered",
-                "log_corrupt",
-                "legacy_format",
-                "recovery_io",
-                "hydration",
-                "construction",
-                "queue",
-                "not_found",
-                "Unknown",
-            ],
-            Some(9),
-        )?;
-        Ok(match index {
-            0 => Self::None,
-            1 => Self::LogRecovered,
-            2 => Self::LogCorrupt,
-            3 => Self::LegacyFormat,
-            4 => Self::RecoveryIo,
-            5 => Self::Hydration,
-            6 => Self::Construction,
-            7 => Self::Queue,
-            8 => Self::NotFound,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CafeMetricsResumeReason,
+    "none" => None,
+    "log_recovered" => LogRecovered,
+    "log_corrupt" => LogCorrupt,
+    "legacy_format" => LegacyFormat,
+    "recovery_io" => RecoveryIo,
+    "hydration" => Hydration,
+    "construction" => Construction,
+    "queue" => Queue,
+    "not_found" => NotFound,
 }
 
 /// Last resume phase.
@@ -21873,28 +21309,12 @@ pub(crate) enum CafeMetricsResumeStage {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResumeStage {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResumeStage",
-            &[
-                "event_log",
-                "construction",
-                "queue_restore",
-                "complete",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::EventLog,
-            1 => Self::Construction,
-            2 => Self::QueueRestore,
-            3 => Self::Complete,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CafeMetricsResumeStage,
+    "event_log" => EventLog,
+    "construction" => Construction,
+    "queue_restore" => QueueRestore,
+    "complete" => Complete,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -21903,17 +21323,7 @@ pub enum CafeMetricsResolveAdmissionRequestSuccessKind {
     #[default]
     Success,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResolveAdmissionRequestSuccessKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResolveAdmissionRequestSuccessKind",
-            &["success"],
-            None,
-        )?;
-        Ok(Self::Success)
-    }
-}
+crate::enum_serde::wire_tag!(CafeMetricsResolveAdmissionRequestSuccessKind, "success");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum CafeMetricsResolveAdmissionRequestFailedKind {
@@ -21921,17 +21331,7 @@ pub enum CafeMetricsResolveAdmissionRequestFailedKind {
     #[default]
     Failed,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResolveAdmissionRequestFailedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResolveAdmissionRequestFailedKind",
-            &["failed"],
-            None,
-        )?;
-        Ok(Self::Failed)
-    }
-}
+crate::enum_serde::wire_tag!(CafeMetricsResolveAdmissionRequestFailedKind, "failed");
 
 /// Immutable release lookup result.
 ///
@@ -21954,17 +21354,7 @@ pub enum CafeMetricsResolveAdmissionResultAppliedKind {
     #[default]
     Applied,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResolveAdmissionResultAppliedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResolveAdmissionResultAppliedKind",
-            &["applied"],
-            None,
-        )?;
-        Ok(Self::Applied)
-    }
-}
+crate::enum_serde::wire_tag!(CafeMetricsResolveAdmissionResultAppliedKind, "applied");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum CafeMetricsResolveAdmissionResultNotStartedKind {
@@ -21972,17 +21362,10 @@ pub enum CafeMetricsResolveAdmissionResultNotStartedKind {
     #[default]
     NotStarted,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResolveAdmissionResultNotStartedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResolveAdmissionResultNotStartedKind",
-            &["not-started"],
-            None,
-        )?;
-        Ok(Self::NotStarted)
-    }
-}
+crate::enum_serde::wire_tag!(
+    CafeMetricsResolveAdmissionResultNotStartedKind,
+    "not-started"
+);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum CafeMetricsResolveAdmissionResultAlreadyResolvedKind {
@@ -21990,17 +21373,10 @@ pub enum CafeMetricsResolveAdmissionResultAlreadyResolvedKind {
     #[default]
     AlreadyResolved,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResolveAdmissionResultAlreadyResolvedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResolveAdmissionResultAlreadyResolvedKind",
-            &["already-resolved"],
-            None,
-        )?;
-        Ok(Self::AlreadyResolved)
-    }
-}
+crate::enum_serde::wire_tag!(
+    CafeMetricsResolveAdmissionResultAlreadyResolvedKind,
+    "already-resolved"
+);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum CafeMetricsResolveAdmissionResultShutdownKind {
@@ -22008,17 +21384,7 @@ pub enum CafeMetricsResolveAdmissionResultShutdownKind {
     #[default]
     Shutdown,
 }
-impl<'de> Deserialize<'de> for CafeMetricsResolveAdmissionResultShutdownKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsResolveAdmissionResultShutdownKind",
-            &["shutdown"],
-            None,
-        )?;
-        Ok(Self::Shutdown)
-    }
-}
+crate::enum_serde::wire_tag!(CafeMetricsResolveAdmissionResultShutdownKind, "shutdown");
 
 /// Admission result.
 ///
@@ -22061,26 +21427,11 @@ pub(crate) enum CafeMetricsStartRefusal {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CafeMetricsStartRefusal {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CafeMetricsStartRefusal",
-            &[
-                "offline",
-                "unsupportedPlatform",
-                "alreadyStarted",
-                "Unknown",
-            ],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Offline,
-            1 => Self::UnsupportedPlatform,
-            2 => Self::AlreadyStarted,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CafeMetricsStartRefusal,
+    "offline" => Offline,
+    "unsupportedPlatform" => UnsupportedPlatform,
+    "alreadyStarted" => AlreadyStarted,
 }
 
 /// Explicit Agent Plugin compatibility declared by exact catalog tags. Clients must not infer these values from display text or other metadata.
@@ -22107,21 +21458,11 @@ pub enum CatalogAgentPluginCompatibilityTag {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginCompatibilityTag {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginCompatibilityTag",
-            &["canvas", "canvas-only", "github-copilot", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Canvas,
-            1 => Self::CanvasOnly,
-            2 => Self::GitHubCopilot,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginCompatibilityTag,
+    "canvas" => Canvas,
+    "canvas-only" => CanvasOnly,
+    "github-copilot" => GitHubCopilot,
 }
 
 /// Typed installability state for an Agent Plugin candidate
@@ -22151,28 +21492,12 @@ pub enum CatalogAgentPluginInstallability {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginInstallability {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginInstallability",
-            &[
-                "installable",
-                "install-data-unavailable",
-                "feature-disabled",
-                "not-installable-kind",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Installable,
-            1 => Self::InstallDataUnavailable,
-            2 => Self::FeatureDisabled,
-            3 => Self::NotInstallableKind,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginInstallability,
+    "installable" => Installable,
+    "install-data-unavailable" => InstallDataUnavailable,
+    "feature-disabled" => FeatureDisabled,
+    "not-installable-kind" => NotInstallableKind,
 }
 
 /// A kind of component an Agent Plugin contributes
@@ -22214,36 +21539,16 @@ pub enum CatalogAgentPluginComponent {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginComponent {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginComponent",
-            &[
-                "agent",
-                "command",
-                "skill",
-                "hook",
-                "mcp-server",
-                "lsp-server",
-                "extension",
-                "canvas",
-                "Unknown",
-            ],
-            Some(8),
-        )?;
-        Ok(match index {
-            0 => Self::Agent,
-            1 => Self::Command,
-            2 => Self::Skill,
-            3 => Self::Hook,
-            4 => Self::McpServer,
-            5 => Self::LspServer,
-            6 => Self::Extension,
-            7 => Self::Canvas,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginComponent,
+    "agent" => Agent,
+    "command" => Command,
+    "skill" => Skill,
+    "hook" => Hook,
+    "mcp-server" => McpServer,
+    "lsp-server" => LspServer,
+    "extension" => Extension,
+    "canvas" => Canvas,
 }
 
 /// Discriminator for a materialisation install source
@@ -22264,19 +21569,9 @@ pub enum CatalogAgentPluginMaterializationSourceKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginMaterializationSourceKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginMaterializationSourceKind",
-            &["materialization", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Materialization,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginMaterializationSourceKind,
+    "materialization" => Materialization,
 }
 
 /// Discriminator for a marketplace install source
@@ -22297,19 +21592,9 @@ pub enum CatalogAgentPluginMarketplaceSourceKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginMarketplaceSourceKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginMarketplaceSourceKind",
-            &["marketplace", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Marketplace,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginMarketplaceSourceKind,
+    "marketplace" => Marketplace,
 }
 
 /// Discriminator for a repository install source
@@ -22330,19 +21615,9 @@ pub enum CatalogAgentPluginRepositorySourceKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginRepositorySourceKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginRepositorySourceKind",
-            &["repository", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Repository,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginRepositorySourceKind,
+    "repository" => Repository,
 }
 
 /// One place an Agent Plugin can install from: Agent Finder's materialisation, a marketplace, or a GitHub repository. Each variant carries only its own fields.
@@ -22379,19 +21654,9 @@ pub enum CatalogAgentPluginCandidateKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginCandidateKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginCandidateKind",
-            &["plugin", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Plugin,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginCandidateKind,
+    "plugin" => Plugin,
 }
 
 /// Media type naming the plugin format of an Agent Plugin candidate. Values other than `application/vnd.github.copilot-plugin` appear only when the caller requires the agent-plugin-formats capability.
@@ -22418,26 +21683,11 @@ pub enum CatalogAgentPluginMediaType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAgentPluginMediaType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAgentPluginMediaType",
-            &[
-                "application/vnd.github.copilot-plugin",
-                "application/vnd.anthropic.claude-plugin+json",
-                "application/agent-plugin+json",
-                "Unknown",
-            ],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::ApplicationVndGitHubCopilotPlugin,
-            1 => Self::ApplicationVndAnthropicClaudePluginJson,
-            2 => Self::ApplicationAgentPluginJson,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAgentPluginMediaType,
+    "application/vnd.github.copilot-plugin" => ApplicationVndGitHubCopilotPlugin,
+    "application/vnd.anthropic.claude-plugin+json" => ApplicationVndAnthropicClaudePluginJson,
+    "application/agent-plugin+json" => ApplicationAgentPluginJson,
 }
 
 /// Typed installability state for an AI skill candidate
@@ -22470,30 +21720,13 @@ pub enum CatalogAiSkillInstallability {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAiSkillInstallability {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAiSkillInstallability",
-            &[
-                "installable",
-                "feature-disabled",
-                "materialisation-unavailable",
-                "policy-forbids",
-                "not-installable-kind",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Installable,
-            1 => Self::FeatureDisabled,
-            2 => Self::MaterialisationUnavailable,
-            3 => Self::PolicyForbids,
-            4 => Self::NotInstallableKind,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAiSkillInstallability,
+    "installable" => Installable,
+    "feature-disabled" => FeatureDisabled,
+    "materialisation-unavailable" => MaterialisationUnavailable,
+    "policy-forbids" => PolicyForbids,
+    "not-installable-kind" => NotInstallableKind,
 }
 
 /// Discriminator for an AI skill candidate
@@ -22514,19 +21747,9 @@ pub enum CatalogAiSkillCandidateKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAiSkillCandidateKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAiSkillCandidateKind",
-            &["ai-skill", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::AiSkill,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAiSkillCandidateKind,
+    "ai-skill" => AiSkill,
 }
 
 /// Canonical AI skill media type
@@ -22547,19 +21770,9 @@ pub enum CatalogAiSkillMediaType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogAiSkillMediaType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogAiSkillMediaType",
-            &["application/ai-skill", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::ApplicationAiSkill,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogAiSkillMediaType,
+    "application/ai-skill" => ApplicationAiSkill,
 }
 
 /// Discriminator: the card is URL-backed, and carries no embedded data
@@ -22569,17 +21782,7 @@ pub enum CatalogCandidateSourceUrlKind {
     #[default]
     Url,
 }
-impl<'de> Deserialize<'de> for CatalogCandidateSourceUrlKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogCandidateSourceUrlKind",
-            &["url"],
-            None,
-        )?;
-        Ok(Self::Url)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogCandidateSourceUrlKind, "url");
 
 /// Discriminator: the card is embedded, and carries no URL
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -22588,17 +21791,7 @@ pub enum CatalogCandidateSourceEmbeddedKind {
     #[default]
     Embedded,
 }
-impl<'de> Deserialize<'de> for CatalogCandidateSourceEmbeddedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogCandidateSourceEmbeddedKind",
-            &["embedded"],
-            None,
-        )?;
-        Ok(Self::Embedded)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogCandidateSourceEmbeddedKind, "embedded");
 
 /// Where a candidate's card came from. Exactly one of a URL or embedded data: the union has no variant carrying both, and no variant carrying neither, so the rule holds structurally rather than by validation.
 ///
@@ -22636,20 +21829,10 @@ pub enum CatalogMcpServerInstallability {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogMcpServerInstallability {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogMcpServerInstallability",
-            &["installable", "not-installable-policy", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Installable,
-            1 => Self::NotInstallablePolicy,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogMcpServerInstallability,
+    "installable" => Installable,
+    "not-installable-policy" => NotInstallablePolicy,
 }
 
 /// Discriminator for an MCP server candidate
@@ -22670,19 +21853,9 @@ pub enum CatalogMcpServerCandidateKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogMcpServerCandidateKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogMcpServerCandidateKind",
-            &["mcp-server", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::McpServer,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogMcpServerCandidateKind,
+    "mcp-server" => McpServer,
 }
 
 /// One inert catalog result, represented as an MCP server, discovery-only AI skill, or opt-in Agent Plugin variant so kind, media type, provenance, and available operations cannot contradict each other.
@@ -22725,21 +21898,11 @@ pub enum CatalogCandidateKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogCandidateKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogCandidateKind",
-            &["mcp-server", "ai-skill", "plugin", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::McpServer,
-            1 => Self::AiSkill,
-            2 => Self::Plugin,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogCandidateKind,
+    "mcp-server" => McpServer,
+    "ai-skill" => AiSkill,
+    "plugin" => Plugin,
 }
 
 /// Discriminator for an available feed entry
@@ -22760,19 +21923,9 @@ pub enum CatalogFeedAvailableStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogFeedAvailableStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogFeedAvailableStatus",
-            &["available", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Available,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogFeedAvailableStatus,
+    "available" => Available,
 }
 
 /// Discriminator for a feed entry filtered by trust tier
@@ -22793,19 +21946,9 @@ pub enum CatalogFeedFilteredStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogFeedFilteredStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogFeedFilteredStatus",
-            &["filtered", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Filtered,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogFeedFilteredStatus,
+    "filtered" => Filtered,
 }
 
 /// Why a feed entry cannot be presented
@@ -22832,26 +21975,11 @@ pub enum CatalogFeedUnavailableReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogFeedUnavailableReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogFeedUnavailableReason",
-            &[
-                "not-found",
-                "unsupported-kind",
-                "invalid-resource",
-                "Unknown",
-            ],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::NotFound,
-            1 => Self::UnsupportedKind,
-            2 => Self::InvalidResource,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogFeedUnavailableReason,
+    "not-found" => NotFound,
+    "unsupported-kind" => UnsupportedKind,
+    "invalid-resource" => InvalidResource,
 }
 
 /// Discriminator for an unavailable feed entry
@@ -22872,19 +22000,9 @@ pub enum CatalogFeedUnavailableStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogFeedUnavailableStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogFeedUnavailableStatus",
-            &["unavailable", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Unavailable,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogFeedUnavailableStatus,
+    "unavailable" => Unavailable,
 }
 
 /// Service-computed trust tier currently emitted by Agent Finder. It is independent of search score, popularity, and client-side ranking.
@@ -22906,20 +22024,10 @@ pub enum CatalogTrustTier {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustTier {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustTier",
-            &["T1", "T2", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::T1,
-            1 => Self::T2,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustTier,
+    "T1" => T1,
+    "T2" => T2,
 }
 
 /// One feed entry, in its feed position. Only available entries carry a candidate.
@@ -22945,17 +22053,7 @@ pub enum CatalogGetGeneratedFeedSucceededKind {
     #[default]
     Succeeded,
 }
-impl<'de> Deserialize<'de> for CatalogGetGeneratedFeedSucceededKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogGetGeneratedFeedSucceededKind",
-            &["succeeded"],
-            None,
-        )?;
-        Ok(Self::Succeeded)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogGetGeneratedFeedSucceededKind, "succeeded");
 
 /// Discriminator: the feed was retrieved
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -22964,17 +22062,7 @@ pub enum CatalogGetSavedFeedSucceededKind {
     #[default]
     Succeeded,
 }
-impl<'de> Deserialize<'de> for CatalogGetSavedFeedSucceededKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogGetSavedFeedSucceededKind",
-            &["succeeded"],
-            None,
-        )?;
-        Ok(Self::Succeeded)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogGetSavedFeedSucceededKind, "succeeded");
 
 /// Bounded refusal categories for planning from a materialisation reference.
 ///
@@ -23069,72 +22157,34 @@ pub enum CatalogReferenceInstallationFailureReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogReferenceInstallationFailureReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogReferenceInstallationFailureReason",
-            &[
-                "feature-disabled",
-                "invalid-request",
-                "operation-limit",
-                "busy",
-                "confirmation-unavailable",
-                "policy-context-unavailable",
-                "policy-blocked",
-                "invalid-reference",
-                "descriptor-unavailable",
-                "descriptor-not-found",
-                "descriptor-withdrawn",
-                "descriptor-invalid",
-                "digest-mismatch",
-                "unsupported-resource",
-                "entrypoint-unavailable",
-                "source-rate-limited",
-                "no-credential",
-                "credential-rejected",
-                "invalid-skill",
-                "invalid-plugin",
-                "invalid-mcp-server",
-                "unsupported-choice",
-                "planning-unavailable",
-                "review-too-large",
-                "already-installed",
-                "write-failed",
-                "Unknown",
-            ],
-            Some(26),
-        )?;
-        Ok(match index {
-            0 => Self::FeatureDisabled,
-            1 => Self::InvalidRequest,
-            2 => Self::OperationLimit,
-            3 => Self::Busy,
-            4 => Self::ConfirmationUnavailable,
-            5 => Self::PolicyContextUnavailable,
-            6 => Self::PolicyBlocked,
-            7 => Self::InvalidReference,
-            8 => Self::DescriptorUnavailable,
-            9 => Self::DescriptorNotFound,
-            10 => Self::DescriptorWithdrawn,
-            11 => Self::DescriptorInvalid,
-            12 => Self::DigestMismatch,
-            13 => Self::UnsupportedResource,
-            14 => Self::EntrypointUnavailable,
-            15 => Self::SourceRateLimited,
-            16 => Self::NoCredential,
-            17 => Self::CredentialRejected,
-            18 => Self::InvalidSkill,
-            19 => Self::InvalidPlugin,
-            20 => Self::InvalidMcpServer,
-            21 => Self::UnsupportedChoice,
-            22 => Self::PlanningUnavailable,
-            23 => Self::ReviewTooLarge,
-            24 => Self::AlreadyInstalled,
-            25 => Self::WriteFailed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogReferenceInstallationFailureReason,
+    "feature-disabled" => FeatureDisabled,
+    "invalid-request" => InvalidRequest,
+    "operation-limit" => OperationLimit,
+    "busy" => Busy,
+    "confirmation-unavailable" => ConfirmationUnavailable,
+    "policy-context-unavailable" => PolicyContextUnavailable,
+    "policy-blocked" => PolicyBlocked,
+    "invalid-reference" => InvalidReference,
+    "descriptor-unavailable" => DescriptorUnavailable,
+    "descriptor-not-found" => DescriptorNotFound,
+    "descriptor-withdrawn" => DescriptorWithdrawn,
+    "descriptor-invalid" => DescriptorInvalid,
+    "digest-mismatch" => DigestMismatch,
+    "unsupported-resource" => UnsupportedResource,
+    "entrypoint-unavailable" => EntrypointUnavailable,
+    "source-rate-limited" => SourceRateLimited,
+    "no-credential" => NoCredential,
+    "credential-rejected" => CredentialRejected,
+    "invalid-skill" => InvalidSkill,
+    "invalid-plugin" => InvalidPlugin,
+    "invalid-mcp-server" => InvalidMcpServer,
+    "unsupported-choice" => UnsupportedChoice,
+    "planning-unavailable" => PlanningUnavailable,
+    "review-too-large" => ReviewTooLarge,
+    "already-installed" => AlreadyInstalled,
+    "write-failed" => WriteFailed,
 }
 
 /// Reference planning outcome discriminator naming the planned kind.
@@ -23144,17 +22194,10 @@ pub enum CatalogReferenceInstallationOutcomeSkillInstallPlannedKind {
     #[default]
     SkillInstallPlanned,
 }
-impl<'de> Deserialize<'de> for CatalogReferenceInstallationOutcomeSkillInstallPlannedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogReferenceInstallationOutcomeSkillInstallPlannedKind",
-            &["skill-install-planned"],
-            None,
-        )?;
-        Ok(Self::SkillInstallPlanned)
-    }
-}
+crate::enum_serde::wire_tag!(
+    CatalogReferenceInstallationOutcomeSkillInstallPlannedKind,
+    "skill-install-planned"
+);
 
 /// Reference planning outcome discriminator naming the planned kind.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23163,17 +22206,10 @@ pub enum CatalogReferenceInstallationOutcomePluginInstallPlannedKind {
     #[default]
     PluginInstallPlanned,
 }
-impl<'de> Deserialize<'de> for CatalogReferenceInstallationOutcomePluginInstallPlannedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogReferenceInstallationOutcomePluginInstallPlannedKind",
-            &["plugin-install-planned"],
-            None,
-        )?;
-        Ok(Self::PluginInstallPlanned)
-    }
-}
+crate::enum_serde::wire_tag!(
+    CatalogReferenceInstallationOutcomePluginInstallPlannedKind,
+    "plugin-install-planned"
+);
 
 /// Reference planning outcome discriminator naming the planned kind.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23182,17 +22218,10 @@ pub enum CatalogReferenceInstallationOutcomeMcpInstallPlannedKind {
     #[default]
     McpInstallPlanned,
 }
-impl<'de> Deserialize<'de> for CatalogReferenceInstallationOutcomeMcpInstallPlannedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogReferenceInstallationOutcomeMcpInstallPlannedKind",
-            &["mcp-install-planned"],
-            None,
-        )?;
-        Ok(Self::McpInstallPlanned)
-    }
-}
+crate::enum_serde::wire_tag!(
+    CatalogReferenceInstallationOutcomeMcpInstallPlannedKind,
+    "mcp-install-planned"
+);
 
 /// Reference planning outcome discriminator naming the planned kind.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23201,17 +22230,7 @@ pub enum CatalogReferenceInstallationOutcomeRefusedKind {
     #[default]
     Refused,
 }
-impl<'de> Deserialize<'de> for CatalogReferenceInstallationOutcomeRefusedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogReferenceInstallationOutcomeRefusedKind",
-            &["refused"],
-            None,
-        )?;
-        Ok(Self::Refused)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogReferenceInstallationOutcomeRefusedKind, "refused");
 
 /// Planning outcome for a materialisation reference. A plan names its kind, so the caller applies it with that kind's apply method.
 ///
@@ -23237,17 +22256,7 @@ pub enum CatalogReferenceInstallationResultOutcomeKind {
     #[default]
     Outcome,
 }
-impl<'de> Deserialize<'de> for CatalogReferenceInstallationResultOutcomeKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogReferenceInstallationResultOutcomeKind",
-            &["outcome"],
-            None,
-        )?;
-        Ok(Self::Outcome)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogReferenceInstallationResultOutcomeKind, "outcome");
 
 /// Planning result for a materialisation reference with the honoured contract, or a typed refusal.
 ///
@@ -23287,20 +22296,10 @@ pub(crate) enum CatalogReleasableHandleKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogReleasableHandleKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogReleasableHandleKind",
-            &["candidate", "plan", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Candidate,
-            1 => Self::Plan,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogReleasableHandleKind,
+    "candidate" => Candidate,
+    "plan" => Plan,
 }
 
 /// Outcome of catalog.getGeneratedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
@@ -23354,17 +22353,7 @@ pub enum CatalogSearchSucceededKind {
     #[default]
     Succeeded,
 }
-impl<'de> Deserialize<'de> for CatalogSearchSucceededKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSearchSucceededKind",
-            &["succeeded"],
-            None,
-        )?;
-        Ok(Self::Succeeded)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSearchSucceededKind, "succeeded");
 
 /// Discriminator: an unsupported candidate kind was requested
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23373,17 +22362,7 @@ pub enum CatalogUnsupportedKindErrorKind {
     #[default]
     UnsupportedKind,
 }
-impl<'de> Deserialize<'de> for CatalogUnsupportedKindErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogUnsupportedKindErrorKind",
-            &["unsupported-kind"],
-            None,
-        )?;
-        Ok(Self::UnsupportedKind)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogUnsupportedKindErrorKind, "unsupported-kind");
 
 /// Outcome of catalog.search or catalog.recommend: either bounded inert candidates, or one typed refusal. Never a partial success.
 ///
@@ -23416,17 +22395,7 @@ pub enum CatalogSelectionCancelledKind {
     #[default]
     Cancelled,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionCancelledKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionCancelledKind",
-            &["cancelled"],
-            None,
-        )?;
-        Ok(Self::Cancelled)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionCancelledKind, "cancelled");
 
 /// Terminal outcome declared for a retained catalog selection group
 ///
@@ -23455,22 +22424,12 @@ pub enum CatalogSelectionDecision {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionDecision {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionDecision",
-            &["selected", "declined", "cancelled", "timed-out", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Selected,
-            1 => Self::Declined,
-            2 => Self::Cancelled,
-            3 => Self::TimedOut,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogSelectionDecision,
+    "selected" => Selected,
+    "declined" => Declined,
+    "cancelled" => Cancelled,
+    "timed-out" => TimedOut,
 }
 
 /// Discriminator: the candidates were declined
@@ -23480,17 +22439,7 @@ pub enum CatalogSelectionDeclinedKind {
     #[default]
     Declined,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionDeclinedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionDeclinedKind",
-            &["declined"],
-            None,
-        )?;
-        Ok(Self::Declined)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionDeclinedKind, "declined");
 
 /// Discriminator for this typed selection rejection
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23499,17 +22448,7 @@ pub enum CatalogSelectionForeignKind {
     #[default]
     Foreign,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionForeignKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionForeignKind",
-            &["foreign"],
-            None,
-        )?;
-        Ok(Self::Foreign)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionForeignKind, "foreign");
 
 /// Discriminator for this typed selection rejection
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23518,17 +22457,7 @@ pub enum CatalogSelectionInvalidKind {
     #[default]
     Invalid,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionInvalidKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionInvalidKind",
-            &["invalid"],
-            None,
-        )?;
-        Ok(Self::Invalid)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionInvalidKind, "invalid");
 
 /// Discriminator for this typed selection rejection
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23537,17 +22466,7 @@ pub enum CatalogSelectionReplayedKind {
     #[default]
     Replayed,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionReplayedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionReplayedKind",
-            &["replayed"],
-            None,
-        )?;
-        Ok(Self::Replayed)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionReplayedKind, "replayed");
 
 /// Discriminator: one candidate was selected
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23556,17 +22475,7 @@ pub enum CatalogSelectionSelectedKind {
     #[default]
     Selected,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionSelectedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionSelectedKind",
-            &["selected"],
-            None,
-        )?;
-        Ok(Self::Selected)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionSelectedKind, "selected");
 
 /// Discriminator: the host's live interaction timed out
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23575,17 +22484,7 @@ pub enum CatalogSelectionTimedOutKind {
     #[default]
     TimedOut,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionTimedOutKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionTimedOutKind",
-            &["timed-out"],
-            None,
-        )?;
-        Ok(Self::TimedOut)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionTimedOutKind, "timed-out");
 
 /// Discriminator for this typed selection rejection
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23594,17 +22493,7 @@ pub enum CatalogSelectionStaleKind {
     #[default]
     Stale,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionStaleKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionStaleKind",
-            &["stale"],
-            None,
-        )?;
-        Ok(Self::Stale)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionStaleKind, "stale");
 
 /// Discriminator for this typed selection rejection
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -23613,17 +22502,7 @@ pub enum CatalogSelectionWrongKindKind {
     #[default]
     WrongKind,
 }
-impl<'de> Deserialize<'de> for CatalogSelectionWrongKindKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogSelectionWrongKindKind",
-            &["wrong-kind"],
-            None,
-        )?;
-        Ok(Self::WrongKind)
-    }
-}
+crate::enum_serde::wire_tag!(CatalogSelectionWrongKindKind, "wrong-kind");
 
 /// Typed outcome of catalog.select. Only the selected host result carries a fresh candidate handle; the model-facing projection removes both that handle and searchId.
 ///
@@ -23677,22 +22556,12 @@ pub enum CatalogTrustEligibility {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustEligibility {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustEligibility",
-            &["default", "expanded", "hidden", "unknown", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Default,
-            1 => Self::Expanded,
-            2 => Self::Hidden,
-            3 => Self::UnknownValue,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustEligibility,
+    "default" => Default,
+    "expanded" => Expanded,
+    "hidden" => Hidden,
+    "unknown" => UnknownValue,
 }
 
 /// Bounded authority that supplied a catalogue trust observation
@@ -23713,19 +22582,9 @@ pub enum CatalogTrustSource {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSource",
-            &["agent-finder", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::AgentFinder,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSource,
+    "agent-finder" => AgentFinder,
 }
 
 /// Schema version of the catalogue trust snapshot envelope
@@ -23746,19 +22605,9 @@ pub enum CatalogTrustSnapshotSchemaVersion {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotSchemaVersion {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotSchemaVersion",
-            &["v1", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::V1,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotSchemaVersion,
+    "v1" => V1,
 }
 
 /// The authority omitted trust metadata.
@@ -23779,19 +22628,9 @@ pub enum CatalogTrustSnapshotAbsentStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotAbsentStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotAbsentStatus",
-            &["absent", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Absent,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotAbsentStatus,
+    "absent" => Absent,
 }
 
 /// A recognised T1 or T2 service tier was observed.
@@ -23812,19 +22651,9 @@ pub enum CatalogTrustSnapshotCurrentStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotCurrentStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotCurrentStatus",
-            &["current", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Current,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotCurrentStatus,
+    "current" => Current,
 }
 
 /// The authority explicitly reported a downgraded assessment.
@@ -23845,19 +22674,9 @@ pub enum CatalogTrustSnapshotDowngradedStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotDowngradedStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotDowngradedStatus",
-            &["downgraded", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Downgraded,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotDowngradedStatus,
+    "downgraded" => Downgraded,
 }
 
 /// The trust field was empty, unbounded, or had the wrong JSON type.
@@ -23878,19 +22697,9 @@ pub enum CatalogTrustSnapshotMalformedStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotMalformedStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotMalformedStatus",
-            &["malformed", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Malformed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotMalformedStatus,
+    "malformed" => Malformed,
 }
 
 /// The authority explicitly revoked its assessment.
@@ -23911,19 +22720,9 @@ pub enum CatalogTrustSnapshotRevokedStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotRevokedStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotRevokedStatus",
-            &["revoked", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Revoked,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotRevokedStatus,
+    "revoked" => Revoked,
 }
 
 /// The authority explicitly marked its assessment stale.
@@ -23944,19 +22743,9 @@ pub enum CatalogTrustSnapshotStaleStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotStaleStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotStaleStatus",
-            &["stale", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Stale,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotStaleStatus,
+    "stale" => Stale,
 }
 
 /// The authority supplied a bounded trust value this runtime does not understand.
@@ -23977,19 +22766,9 @@ pub enum CatalogTrustSnapshotUnsupportedStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CatalogTrustSnapshotUnsupportedStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CatalogTrustSnapshotUnsupportedStatus",
-            &["unsupported", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Unsupported,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CatalogTrustSnapshotUnsupportedStatus,
+    "unsupported" => Unsupported,
 }
 
 /// Whether a pending slash-command invocation effect was applied or cancelled by the host.
@@ -24013,20 +22792,10 @@ pub enum CommandsInvocationEffectOutcome {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CommandsInvocationEffectOutcome {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CommandsInvocationEffectOutcome",
-            &["applied", "cancelled", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Applied,
-            1 => Self::Cancelled,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CommandsInvocationEffectOutcome,
+    "applied" => Applied,
+    "cancelled" => Cancelled,
 }
 
 ///
@@ -24045,19 +22814,9 @@ pub enum CommandsInvocationOrigin {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CommandsInvocationOrigin {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CommandsInvocationOrigin",
-            &["settings", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Settings,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CommandsInvocationOrigin,
+    "settings" => Settings,
 }
 
 /// Runtime state a host waits for while it executes a queued command.
@@ -24078,19 +22837,9 @@ pub enum QueuedCommandWaitRequirement {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for QueuedCommandWaitRequirement {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "QueuedCommandWaitRequirement",
-            &["managed-policy-published", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::ManagedPolicyPublished,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    QueuedCommandWaitRequirement,
+    "managed-policy-published" => ManagedPolicyPublished,
 }
 
 /// The service is connected and the session MCP graph was reconciled.
@@ -24100,17 +22849,7 @@ pub enum ConnectorConnectResultConnectedKind {
     #[default]
     Connected,
 }
-impl<'de> Deserialize<'de> for ConnectorConnectResultConnectedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ConnectorConnectResultConnectedKind",
-            &["connected"],
-            None,
-        )?;
-        Ok(Self::Connected)
-    }
-}
+crate::enum_serde::wire_tag!(ConnectorConnectResultConnectedKind, "connected");
 
 /// Host-owned consent is required before bounded continuation can complete.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24119,17 +22858,10 @@ pub enum ConnectorConnectResultConsentRequiredKind {
     #[default]
     ConsentRequired,
 }
-impl<'de> Deserialize<'de> for ConnectorConnectResultConsentRequiredKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ConnectorConnectResultConsentRequiredKind",
-            &["consent_required"],
-            None,
-        )?;
-        Ok(Self::ConsentRequired)
-    }
-}
+crate::enum_serde::wire_tag!(
+    ConnectorConnectResultConsentRequiredKind,
+    "consent_required"
+);
 
 /// The service is still completing the connection without a consent URL.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24138,17 +22870,7 @@ pub enum ConnectorConnectResultPendingKind {
     #[default]
     Pending,
 }
-impl<'de> Deserialize<'de> for ConnectorConnectResultPendingKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ConnectorConnectResultPendingKind",
-            &["pending"],
-            None,
-        )?;
-        Ok(Self::Pending)
-    }
-}
+crate::enum_serde::wire_tag!(ConnectorConnectResultPendingKind, "pending");
 
 /// Typed result of initiating or continuing a Connector connection.
 ///
@@ -24190,21 +22912,11 @@ pub enum ConnectorDiscoveryAvailability {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ConnectorDiscoveryAvailability {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ConnectorDiscoveryAvailability",
-            &["enabled", "disabled", "unavailable", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Enabled,
-            1 => Self::Disabled,
-            2 => Self::Unavailable,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ConnectorDiscoveryAvailability,
+    "enabled" => Enabled,
+    "disabled" => Disabled,
+    "unavailable" => Unavailable,
 }
 
 /// Closed set of public task kinds a connection can negotiate.
@@ -24231,21 +22943,11 @@ pub enum TaskKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for TaskKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "TaskKind",
-            &["agent", "shell", "client", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Agent,
-            1 => Self::Shell,
-            2 => Self::Client,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    TaskKind,
+    "agent" => Agent,
+    "shell" => Shell,
+    "client" => Client,
 }
 
 /// Controls how MCP tool result content is filtered: none leaves content unchanged, markdown sanitizes HTML while preserving Markdown-friendly output, and hidden_characters removes characters that can hide directives.
@@ -24272,21 +22974,11 @@ pub enum ContentFilterMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ContentFilterMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ContentFilterMode",
-            &["none", "markdown", "hidden_characters", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::None,
-            1 => Self::Markdown,
-            2 => Self::HiddenCharacters,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ContentFilterMode,
+    "none" => None,
+    "markdown" => Markdown,
+    "hidden_characters" => HiddenCharacters,
 }
 
 /// Stable credential-context failure categories, independent of the credential provider.
@@ -24316,28 +23008,12 @@ pub enum CredentialContextErrorCode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for CredentialContextErrorCode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "CredentialContextErrorCode",
-            &[
-                "credential_unavailable",
-                "credential_revoked",
-                "credential_denied",
-                "credential_resolution_failed",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::CredentialUnavailable,
-            1 => Self::CredentialRevoked,
-            2 => Self::CredentialDenied,
-            3 => Self::CredentialResolutionFailed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    CredentialContextErrorCode,
+    "credential_unavailable" => CredentialUnavailable,
+    "credential_revoked" => CredentialRevoked,
+    "credential_denied" => CredentialDenied,
+    "credential_resolution_failed" => CredentialResolutionFailed,
 }
 
 /// Result of reloading a customization component.
@@ -24465,17 +23141,7 @@ pub enum DebugCollectLogsDestinationArchiveKind {
     #[default]
     Archive,
 }
-impl<'de> Deserialize<'de> for DebugCollectLogsDestinationArchiveKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DebugCollectLogsDestinationArchiveKind",
-            &["archive"],
-            None,
-        )?;
-        Ok(Self::Archive)
-    }
-}
+crate::enum_serde::wire_tag!(DebugCollectLogsDestinationArchiveKind, "archive");
 
 /// Destination variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24484,17 +23150,7 @@ pub enum DebugCollectLogsDestinationDirectoryKind {
     #[default]
     Directory,
 }
-impl<'de> Deserialize<'de> for DebugCollectLogsDestinationDirectoryKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DebugCollectLogsDestinationDirectoryKind",
-            &["directory"],
-            None,
-        )?;
-        Ok(Self::Directory)
-    }
-}
+crate::enum_serde::wire_tag!(DebugCollectLogsDestinationDirectoryKind, "directory");
 
 /// Destination for the session debug bundle.
 ///
@@ -24532,20 +23188,10 @@ pub enum DebugCollectLogsEntryKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for DebugCollectLogsEntryKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DebugCollectLogsEntryKind",
-            &["file", "directory", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::File,
-            1 => Self::Directory,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    DebugCollectLogsEntryKind,
+    "file" => File,
+    "directory" => Directory,
 }
 
 /// How a collected debug entry should be redacted before being staged.
@@ -24572,21 +23218,11 @@ pub enum DebugCollectLogsRedaction {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for DebugCollectLogsRedaction {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DebugCollectLogsRedaction",
-            &["plain-text", "events-jsonl", "none", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::PlainText,
-            1 => Self::EventsJsonl,
-            2 => Self::None,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    DebugCollectLogsRedaction,
+    "plain-text" => PlainText,
+    "events-jsonl" => EventsJsonl,
+    "none" => None,
 }
 
 /// Answered question kind discriminator.
@@ -24596,17 +23232,7 @@ pub enum DecisionAnswerBooleanKind {
     #[default]
     Boolean,
 }
-impl<'de> Deserialize<'de> for DecisionAnswerBooleanKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionAnswerBooleanKind",
-            &["boolean"],
-            None,
-        )?;
-        Ok(Self::Boolean)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionAnswerBooleanKind, "boolean");
 
 /// Answered question kind discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24615,17 +23241,7 @@ pub enum DecisionAnswerChoiceKind {
     #[default]
     Choice,
 }
-impl<'de> Deserialize<'de> for DecisionAnswerChoiceKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionAnswerChoiceKind",
-            &["choice"],
-            None,
-        )?;
-        Ok(Self::Choice)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionAnswerChoiceKind, "choice");
 
 /// Answered question kind discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24634,17 +23250,7 @@ pub enum DecisionAnswerScoreKind {
     #[default]
     Score,
 }
-impl<'de> Deserialize<'de> for DecisionAnswerScoreKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionAnswerScoreKind",
-            &["score"],
-            None,
-        )?;
-        Ok(Self::Score)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionAnswerScoreKind, "score");
 
 /// Answered question kind discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24653,17 +23259,7 @@ pub enum DecisionAnswerRefusedKind {
     #[default]
     Refused,
 }
-impl<'de> Deserialize<'de> for DecisionAnswerRefusedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionAnswerRefusedKind",
-            &["refused"],
-            None,
-        )?;
-        Ok(Self::Refused)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionAnswerRefusedKind, "refused");
 
 /// The answer to one question. Probabilities are normalized the same way for every backend.
 ///
@@ -24689,17 +23285,7 @@ pub enum DecisionContextTextKind {
     #[default]
     Text,
 }
-impl<'de> Deserialize<'de> for DecisionContextTextKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionContextTextKind",
-            &["text"],
-            None,
-        )?;
-        Ok(Self::Text)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionContextTextKind, "text");
 
 /// Context format discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24708,17 +23294,7 @@ pub enum DecisionContextJsonKind {
     #[default]
     Json,
 }
-impl<'de> Deserialize<'de> for DecisionContextJsonKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionContextJsonKind",
-            &["json"],
-            None,
-        )?;
-        Ok(Self::Json)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionContextJsonKind, "json");
 
 /// Context shared by every question in a request.
 ///
@@ -24821,17 +23397,7 @@ pub enum DecisionQuestionBooleanKind {
     #[default]
     Boolean,
 }
-impl<'de> Deserialize<'de> for DecisionQuestionBooleanKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionQuestionBooleanKind",
-            &["boolean"],
-            None,
-        )?;
-        Ok(Self::Boolean)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionQuestionBooleanKind, "boolean");
 
 /// Question kind discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24840,17 +23406,7 @@ pub enum DecisionQuestionChoiceKind {
     #[default]
     Choice,
 }
-impl<'de> Deserialize<'de> for DecisionQuestionChoiceKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionQuestionChoiceKind",
-            &["choice"],
-            None,
-        )?;
-        Ok(Self::Choice)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionQuestionChoiceKind, "choice");
 
 /// Question kind discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -24859,17 +23415,7 @@ pub enum DecisionQuestionScoreKind {
     #[default]
     Score,
 }
-impl<'de> Deserialize<'de> for DecisionQuestionScoreKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DecisionQuestionScoreKind",
-            &["score"],
-            None,
-        )?;
-        Ok(Self::Score)
-    }
-}
+crate::enum_serde::wire_tag!(DecisionQuestionScoreKind, "score");
 
 /// One question for the decision model to answer about the context.
 ///
@@ -24947,50 +23493,23 @@ pub enum HookType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HookType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HookType",
-            &[
-                "preToolUse",
-                "preMcpToolCall",
-                "postToolUse",
-                "postToolUseFailure",
-                "userPromptSubmitted",
-                "userPromptTransformed",
-                "sessionStart",
-                "sessionEnd",
-                "errorOccurred",
-                "agentStop",
-                "subagentStart",
-                "subagentStop",
-                "preCompact",
-                "permissionRequest",
-                "notification",
-                "Unknown",
-            ],
-            Some(15),
-        )?;
-        Ok(match index {
-            0 => Self::PreToolUse,
-            1 => Self::PreMcpToolCall,
-            2 => Self::PostToolUse,
-            3 => Self::PostToolUseFailure,
-            4 => Self::UserPromptSubmitted,
-            5 => Self::UserPromptTransformed,
-            6 => Self::SessionStart,
-            7 => Self::SessionEnd,
-            8 => Self::ErrorOccurred,
-            9 => Self::AgentStop,
-            10 => Self::SubagentStart,
-            11 => Self::SubagentStop,
-            12 => Self::PreCompact,
-            13 => Self::PermissionRequest,
-            14 => Self::Notification,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HookType,
+    "preToolUse" => PreToolUse,
+    "preMcpToolCall" => PreMcpToolCall,
+    "postToolUse" => PostToolUse,
+    "postToolUseFailure" => PostToolUseFailure,
+    "userPromptSubmitted" => UserPromptSubmitted,
+    "userPromptTransformed" => UserPromptTransformed,
+    "sessionStart" => SessionStart,
+    "sessionEnd" => SessionEnd,
+    "errorOccurred" => ErrorOccurred,
+    "agentStop" => AgentStop,
+    "subagentStart" => SubagentStart,
+    "subagentStop" => SubagentStop,
+    "preCompact" => PreCompact,
+    "permissionRequest" => PermissionRequest,
+    "notification" => Notification,
 }
 
 /// Configuration tier that contributed a discovered hook action.
@@ -25020,22 +23539,12 @@ pub enum HookOrigin {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HookOrigin {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HookOrigin",
-            &["user", "repository", "plugin", "policy", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::User,
-            1 => Self::Repository,
-            2 => Self::Plugin,
-            3 => Self::Policy,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HookOrigin,
+    "user" => User,
+    "repository" => Repository,
+    "plugin" => Plugin,
+    "policy" => Policy,
 }
 
 /// Controller delegate result or error classification.
@@ -25045,17 +23554,7 @@ pub enum EmbedderAgentRegistrySpawnResultResultKind {
     #[default]
     Result,
 }
-impl<'de> Deserialize<'de> for EmbedderAgentRegistrySpawnResultResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EmbedderAgentRegistrySpawnResultResultKind",
-            &["result"],
-            None,
-        )?;
-        Ok(Self::Result)
-    }
-}
+crate::enum_serde::wire_tag!(EmbedderAgentRegistrySpawnResultResultKind, "result");
 
 /// Controller delegate result or error classification.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25064,17 +23563,7 @@ pub enum EmbedderAgentRegistrySpawnResultResponseKind {
     #[default]
     Response,
 }
-impl<'de> Deserialize<'de> for EmbedderAgentRegistrySpawnResultResponseKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EmbedderAgentRegistrySpawnResultResponseKind",
-            &["response"],
-            None,
-        )?;
-        Ok(Self::Response)
-    }
-}
+crate::enum_serde::wire_tag!(EmbedderAgentRegistrySpawnResultResponseKind, "response");
 
 /// Controller delegate result or error classification.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25083,17 +23572,7 @@ pub enum EmbedderAgentRegistrySpawnResultMessageKind {
     #[default]
     Message,
 }
-impl<'de> Deserialize<'de> for EmbedderAgentRegistrySpawnResultMessageKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EmbedderAgentRegistrySpawnResultMessageKind",
-            &["message"],
-            None,
-        )?;
-        Ok(Self::Message)
-    }
-}
+crate::enum_serde::wire_tag!(EmbedderAgentRegistrySpawnResultMessageKind, "message");
 
 /// Controller delegate result or error classification.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25102,17 +23581,7 @@ pub enum EmbedderAgentRegistrySpawnResultUnexpectedKind {
     #[default]
     Unexpected,
 }
-impl<'de> Deserialize<'de> for EmbedderAgentRegistrySpawnResultUnexpectedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EmbedderAgentRegistrySpawnResultUnexpectedKind",
-            &["unexpected"],
-            None,
-        )?;
-        Ok(Self::Unexpected)
-    }
-}
+crate::enum_serde::wire_tag!(EmbedderAgentRegistrySpawnResultUnexpectedKind, "unexpected");
 
 /// Reply from the original controller's process-launch delegate.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -25148,21 +23617,11 @@ pub enum EntraTokenAcquireReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for EntraTokenAcquireReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EntraTokenAcquireReason",
-            &["signIn", "renewal", "forceInteractive", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::SignIn,
-            1 => Self::Renewal,
-            2 => Self::ForceInteractive,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    EntraTokenAcquireReason,
+    "signIn" => SignIn,
+    "renewal" => Renewal,
+    "forceInteractive" => ForceInteractive,
 }
 
 /// Entra identity or resource-token acquisition discriminator.
@@ -25172,17 +23631,7 @@ pub enum EntraTokenAcquireRequestIdentityKind {
     #[default]
     Identity,
 }
-impl<'de> Deserialize<'de> for EntraTokenAcquireRequestIdentityKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EntraTokenAcquireRequestIdentityKind",
-            &["identity"],
-            None,
-        )?;
-        Ok(Self::Identity)
-    }
-}
+crate::enum_serde::wire_tag!(EntraTokenAcquireRequestIdentityKind, "identity");
 
 /// Entra identity or resource-token acquisition discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25191,17 +23640,7 @@ pub enum EntraTokenAcquireRequestTokenKind {
     #[default]
     Token,
 }
-impl<'de> Deserialize<'de> for EntraTokenAcquireRequestTokenKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EntraTokenAcquireRequestTokenKind",
-            &["token"],
-            None,
-        )?;
-        Ok(Self::Token)
-    }
-}
+crate::enum_serde::wire_tag!(EntraTokenAcquireRequestTokenKind, "token");
 
 /// Requests a host-selected Entra identity or a resource token for that exact identity. Host account ids are opaque and distinct from runtime account-selection ids.
 ///
@@ -25225,17 +23664,7 @@ pub enum EntraTokenAcquireResultIdentityKind {
     #[default]
     Identity,
 }
-impl<'de> Deserialize<'de> for EntraTokenAcquireResultIdentityKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EntraTokenAcquireResultIdentityKind",
-            &["identity"],
-            None,
-        )?;
-        Ok(Self::Identity)
-    }
-}
+crate::enum_serde::wire_tag!(EntraTokenAcquireResultIdentityKind, "identity");
 
 /// Entra acquisition response variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25244,17 +23673,7 @@ pub enum EntraTokenAcquireResultTokenKind {
     #[default]
     Token,
 }
-impl<'de> Deserialize<'de> for EntraTokenAcquireResultTokenKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EntraTokenAcquireResultTokenKind",
-            &["token"],
-            None,
-        )?;
-        Ok(Self::Token)
-    }
-}
+crate::enum_serde::wire_tag!(EntraTokenAcquireResultTokenKind, "token");
 
 /// Entra acquisition response variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25263,17 +23682,7 @@ pub enum EntraTokenAcquireResultUnavailableKind {
     #[default]
     Unavailable,
 }
-impl<'de> Deserialize<'de> for EntraTokenAcquireResultUnavailableKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EntraTokenAcquireResultUnavailableKind",
-            &["unavailable"],
-            None,
-        )?;
-        Ok(Self::Unavailable)
-    }
-}
+crate::enum_serde::wire_tag!(EntraTokenAcquireResultUnavailableKind, "unavailable");
 
 /// Entra acquisition response variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25282,17 +23691,7 @@ pub enum EntraTokenAcquireResultCancelledKind {
     #[default]
     Cancelled,
 }
-impl<'de> Deserialize<'de> for EntraTokenAcquireResultCancelledKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EntraTokenAcquireResultCancelledKind",
-            &["cancelled"],
-            None,
-        )?;
-        Ok(Self::Cancelled)
-    }
-}
+crate::enum_serde::wire_tag!(EntraTokenAcquireResultCancelledKind, "cancelled");
 
 /// Host response to Entra acquisition. Unavailable, cancellation and errors are terminal: the runtime must not substitute another account or sign-in transport.
 ///
@@ -25341,30 +23740,13 @@ pub enum EnvironmentKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for EnvironmentKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EnvironmentKind",
-            &[
-                "user-local",
-                "user-codespace",
-                "managed-actions",
-                "managed-sandbox",
-                "managed-cca",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::UserLocal,
-            1 => Self::UserCodespace,
-            2 => Self::ManagedActions,
-            3 => Self::ManagedSandbox,
-            4 => Self::ManagedCca,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    EnvironmentKind,
+    "user-local" => UserLocal,
+    "user-codespace" => UserCodespace,
+    "managed-actions" => ManagedActions,
+    "managed-sandbox" => ManagedSandbox,
+    "managed-cca" => ManagedCca,
 }
 
 /// Agent-scope filter: 'primary' returns only main-agent events plus events whose type starts with 'subagent.' (matching the typed-subscription default behavior); 'all' returns events from all agents (matching wildcard-subscription behavior). Default is 'all' to preserve wildcard semantics for catch-up callers.
@@ -25388,20 +23770,10 @@ pub enum EventsAgentScope {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for EventsAgentScope {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EventsAgentScope",
-            &["primary", "all", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Primary,
-            1 => Self::All,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    EventsAgentScope,
+    "primary" => Primary,
+    "all" => All,
 }
 
 /// Original linked history or the self-contained active replay head.
@@ -25425,20 +23797,10 @@ pub enum EventsReadView {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for EventsReadView {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "EventsReadView",
-            &["history", "replay", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::History,
-            1 => Self::Replay,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    EventsReadView,
+    "history" => History,
+    "replay" => Replay,
 }
 
 /// Content block type discriminator
@@ -25448,17 +23810,7 @@ pub enum ExternalToolTextResultForLlmContentAudioType {
     #[default]
     Audio,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentAudioType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentAudioType",
-            &["audio"],
-            None,
-        )?;
-        Ok(Self::Audio)
-    }
-}
+crate::enum_serde::wire_tag!(ExternalToolTextResultForLlmContentAudioType, "audio");
 
 /// Content block type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25467,17 +23819,7 @@ pub enum ExternalToolTextResultForLlmContentImageType {
     #[default]
     Image,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentImageType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentImageType",
-            &["image"],
-            None,
-        )?;
-        Ok(Self::Image)
-    }
-}
+crate::enum_serde::wire_tag!(ExternalToolTextResultForLlmContentImageType, "image");
 
 /// Content block type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25486,17 +23828,7 @@ pub enum ExternalToolTextResultForLlmContentResourceType {
     #[default]
     Resource,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentResourceType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentResourceType",
-            &["resource"],
-            None,
-        )?;
-        Ok(Self::Resource)
-    }
-}
+crate::enum_serde::wire_tag!(ExternalToolTextResultForLlmContentResourceType, "resource");
 
 /// Theme variant this icon is intended for
 ///
@@ -25519,20 +23851,10 @@ pub enum ExternalToolTextResultForLlmContentResourceLinkIconTheme {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentResourceLinkIconTheme {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentResourceLinkIconTheme",
-            &["light", "dark", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Light,
-            1 => Self::Dark,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ExternalToolTextResultForLlmContentResourceLinkIconTheme,
+    "light" => Light,
+    "dark" => Dark,
 }
 
 /// Content block type discriminator
@@ -25542,17 +23864,10 @@ pub enum ExternalToolTextResultForLlmContentResourceLinkType {
     #[default]
     ResourceLink,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentResourceLinkType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentResourceLinkType",
-            &["resource_link"],
-            None,
-        )?;
-        Ok(Self::ResourceLink)
-    }
-}
+crate::enum_serde::wire_tag!(
+    ExternalToolTextResultForLlmContentResourceLinkType,
+    "resource_link"
+);
 
 /// Content block type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25561,17 +23876,10 @@ pub enum ExternalToolTextResultForLlmContentShellExitType {
     #[default]
     ShellExit,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentShellExitType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentShellExitType",
-            &["shell_exit"],
-            None,
-        )?;
-        Ok(Self::ShellExit)
-    }
-}
+crate::enum_serde::wire_tag!(
+    ExternalToolTextResultForLlmContentShellExitType,
+    "shell_exit"
+);
 
 /// Content block type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25580,17 +23888,7 @@ pub enum ExternalToolTextResultForLlmContentTerminalType {
     #[default]
     Terminal,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentTerminalType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentTerminalType",
-            &["terminal"],
-            None,
-        )?;
-        Ok(Self::Terminal)
-    }
-}
+crate::enum_serde::wire_tag!(ExternalToolTextResultForLlmContentTerminalType, "terminal");
 
 /// Content block type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -25599,17 +23897,7 @@ pub enum ExternalToolTextResultForLlmContentTextType {
     #[default]
     Text,
 }
-impl<'de> Deserialize<'de> for ExternalToolTextResultForLlmContentTextType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ExternalToolTextResultForLlmContentTextType",
-            &["text"],
-            None,
-        )?;
-        Ok(Self::Text)
-    }
-}
+crate::enum_serde::wire_tag!(ExternalToolTextResultForLlmContentTextType, "text");
 
 /// Final acceptance-only upload outcome.
 ///
@@ -25635,21 +23923,11 @@ pub(crate) enum FeedbackUploadStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FeedbackUploadStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FeedbackUploadStatus",
-            &["accepted", "failed", "canceled", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Accepted,
-            1 => Self::Failed,
-            2 => Self::Canceled,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FeedbackUploadStatus,
+    "accepted" => Accepted,
+    "failed" => Failed,
+    "canceled" => Canceled,
 }
 
 /// Current phase of the archive upload.
@@ -25694,38 +23972,17 @@ pub(crate) enum FeedbackUploadPhase {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FeedbackUploadPhase {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FeedbackUploadPhase",
-            &[
-                "created",
-                "packaging",
-                "creating_job",
-                "staging_blocks",
-                "completing_job",
-                "canceling",
-                "accepted",
-                "failed",
-                "canceled",
-                "Unknown",
-            ],
-            Some(9),
-        )?;
-        Ok(match index {
-            0 => Self::Created,
-            1 => Self::Packaging,
-            2 => Self::CreatingJob,
-            3 => Self::StagingBlocks,
-            4 => Self::CompletingJob,
-            5 => Self::Canceling,
-            6 => Self::Accepted,
-            7 => Self::Failed,
-            8 => Self::Canceled,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FeedbackUploadPhase,
+    "created" => Created,
+    "packaging" => Packaging,
+    "creating_job" => CreatingJob,
+    "staging_blocks" => StagingBlocks,
+    "completing_job" => CompletingJob,
+    "canceling" => Canceling,
+    "accepted" => Accepted,
+    "failed" => Failed,
+    "canceled" => Canceled,
 }
 
 /// Identifies a local filesystem failure, not a network failure or retry decision.
@@ -25745,19 +24002,9 @@ pub enum FetchFileErrorKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FetchFileErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FetchFileErrorKind",
-            &["fileSystem", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::FileSystem,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FetchFileErrorKind,
+    "fileSystem" => FileSystem,
 }
 
 /// The filesystem operation that failed while producing or cleaning up a response file.
@@ -25787,22 +24034,12 @@ pub enum FetchFileOperation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FetchFileOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FetchFileOperation",
-            &["create", "write", "flush", "remove", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Create,
-            1 => Self::Write,
-            2 => Self::Flush,
-            3 => Self::Remove,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FetchFileOperation,
+    "create" => Create,
+    "write" => Write,
+    "flush" => Flush,
+    "remove" => Remove,
 }
 
 /// HTTP redirect policy.
@@ -25832,22 +24069,12 @@ pub enum FetchRedirect {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FetchRedirect {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FetchRedirect",
-            &["follow", "sameOrigin", "manual", "error", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Follow,
-            1 => Self::SameOrigin,
-            2 => Self::Manual,
-            3 => Self::Error,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FetchRedirect,
+    "follow" => Follow,
+    "sameOrigin" => SameOrigin,
+    "manual" => Manual,
+    "error" => Error,
 }
 
 /// How fetch.send delivers the HTTP response.
@@ -25874,21 +24101,11 @@ pub enum FetchResponseMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FetchResponseMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FetchResponseMode",
-            &["stream", "text", "file", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Stream,
-            1 => Self::Text,
-            2 => Self::File,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FetchResponseMode,
+    "stream" => Stream,
+    "text" => Text,
+    "file" => File,
 }
 
 /// HTTP response metadata and the selected body representation. HTTP error statuses remain successful transport outcomes.
@@ -25949,38 +24166,17 @@ pub enum FetchTransportErrorKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FetchTransportErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FetchTransportErrorKind",
-            &[
-                "request",
-                "timeout",
-                "tunnel",
-                "proxy_authentication",
-                "request_configuration",
-                "response_body_limit",
-                "redirect",
-                "canceled",
-                "stream_closed",
-                "Unknown",
-            ],
-            Some(9),
-        )?;
-        Ok(match index {
-            0 => Self::Request,
-            1 => Self::Timeout,
-            2 => Self::Tunnel,
-            3 => Self::ProxyAuthentication,
-            4 => Self::RequestConfiguration,
-            5 => Self::ResponseBodyLimit,
-            6 => Self::Redirect,
-            7 => Self::Canceled,
-            8 => Self::StreamClosed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FetchTransportErrorKind,
+    "request" => Request,
+    "timeout" => Timeout,
+    "tunnel" => Tunnel,
+    "proxy_authentication" => ProxyAuthentication,
+    "request_configuration" => RequestConfiguration,
+    "response_body_limit" => ResponseBodyLimit,
+    "redirect" => Redirect,
+    "canceled" => Canceled,
+    "stream_closed" => StreamClosed,
 }
 
 /// What initiated this compaction request, recorded as the `trigger` on the persisted `session.compaction_start` / `session.compaction_complete` events. When absent, the compaction is persisted without trigger attribution (initiator unknown).
@@ -25997,20 +24193,10 @@ pub enum HistoryCompactRequestTrigger {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HistoryCompactRequestTrigger {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HistoryCompactRequestTrigger",
-            &["manual", "model_switch", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Manual,
-            1 => Self::ModelSwitch,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HistoryCompactRequestTrigger,
+    "manual" => Manual,
+    "model_switch" => ModelSwitch,
 }
 
 /// Scope of a rewind operation.
@@ -26034,20 +24220,10 @@ pub enum HistoryRewindMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HistoryRewindMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HistoryRewindMode",
-            &["conversation", "conversation-and-files", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Conversation,
-            1 => Self::ConversationAndFiles,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HistoryRewindMode,
+    "conversation" => Conversation,
+    "conversation-and-files" => ConversationAndFiles,
 }
 
 /// Discriminator for successful pure validation, not launch authorization.
@@ -26057,17 +24233,7 @@ pub enum HostAgentRegistrySpawnPreparedKind {
     #[default]
     Prepared,
 }
-impl<'de> Deserialize<'de> for HostAgentRegistrySpawnPreparedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostAgentRegistrySpawnPreparedKind",
-            &["prepared"],
-            None,
-        )?;
-        Ok(Self::Prepared)
-    }
-}
+crate::enum_serde::wire_tag!(HostAgentRegistrySpawnPreparedKind, "prepared");
 
 /// Pure preparation outcome before the runtime admits a launch commit.
 ///
@@ -26129,40 +24295,18 @@ pub enum HostCredentialLifecycleAction {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HostCredentialLifecycleAction {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostCredentialLifecycleAction",
-            &[
-                "begin",
-                "bind",
-                "adopt",
-                "restore",
-                "discard",
-                "accept",
-                "auth",
-                "session",
-                "release",
-                "restoreSession",
-                "Unknown",
-            ],
-            Some(10),
-        )?;
-        Ok(match index {
-            0 => Self::Begin,
-            1 => Self::Bind,
-            2 => Self::Adopt,
-            3 => Self::Restore,
-            4 => Self::Discard,
-            5 => Self::Accept,
-            6 => Self::Auth,
-            7 => Self::Session,
-            8 => Self::Release,
-            9 => Self::RestoreSession,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HostCredentialLifecycleAction,
+    "begin" => Begin,
+    "bind" => Bind,
+    "adopt" => Adopt,
+    "restore" => Restore,
+    "discard" => Discard,
+    "accept" => Accept,
+    "auth" => Auth,
+    "session" => Session,
+    "release" => Release,
+    "restoreSession" => RestoreSession,
 }
 
 /// The cached host error-reporting policy. Pending means startup policy has not resolved. This does not describe network delivery.
@@ -26189,21 +24333,11 @@ pub enum HostErrorReportingStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HostErrorReportingStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostErrorReportingStatus",
-            &["pending", "enabled", "disabled", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Pending,
-            1 => Self::Enabled,
-            2 => Self::Disabled,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HostErrorReportingStatus,
+    "pending" => Pending,
+    "enabled" => Enabled,
+    "disabled" => Disabled,
 }
 
 ///
@@ -26232,28 +24366,12 @@ pub enum HostExitReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HostExitReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostExitReason",
-            &[
-                "disposed",
-                "exited",
-                "ownerDisconnected",
-                "runtimeShutdown",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Disposed,
-            1 => Self::Exited,
-            2 => Self::OwnerDisconnected,
-            3 => Self::RuntimeShutdown,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HostExitReason,
+    "disposed" => Disposed,
+    "exited" => Exited,
+    "ownerDisconnected" => OwnerDisconnected,
+    "runtimeShutdown" => RuntimeShutdown,
 }
 
 /// Non-prompting host-policy decision. Defer preserves the runtime's existing judge and permission-handler path.
@@ -26277,20 +24395,10 @@ pub enum HostPolicyPreCheckDecision {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HostPolicyPreCheckDecision {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostPolicyPreCheckDecision",
-            &["approve", "defer", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Approve,
-            1 => Self::Defer,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HostPolicyPreCheckDecision,
+    "approve" => Approve,
+    "defer" => Defer,
 }
 
 /// Rendered cleanup error or a native error from failed rendering.
@@ -26300,17 +24408,7 @@ pub(crate) enum HostSessionCleanupErrorRenderedKind {
     #[default]
     Rendered,
 }
-impl<'de> Deserialize<'de> for HostSessionCleanupErrorRenderedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostSessionCleanupErrorRenderedKind",
-            &["rendered"],
-            None,
-        )?;
-        Ok(Self::Rendered)
-    }
-}
+crate::enum_serde::wire_tag!(HostSessionCleanupErrorRenderedKind, "rendered");
 
 /// Rendered cleanup error or a native error from failed rendering.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26319,17 +24417,10 @@ pub(crate) enum HostSessionCleanupErrorRenderingFailureKind {
     #[default]
     RenderingFailure,
 }
-impl<'de> Deserialize<'de> for HostSessionCleanupErrorRenderingFailureKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostSessionCleanupErrorRenderingFailureKind",
-            &["renderingFailure"],
-            None,
-        )?;
-        Ok(Self::RenderingFailure)
-    }
-}
+crate::enum_serde::wire_tag!(
+    HostSessionCleanupErrorRenderingFailureKind,
+    "renderingFailure"
+);
 
 /// A callback failed at the Node native boundary.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26338,17 +24429,7 @@ pub(crate) enum HostSessionCleanupRenderingFailureKind {
     #[default]
     Napi,
 }
-impl<'de> Deserialize<'de> for HostSessionCleanupRenderingFailureKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostSessionCleanupRenderingFailureKind",
-            &["napi"],
-            None,
-        )?;
-        Ok(Self::Napi)
-    }
-}
+crate::enum_serde::wire_tag!(HostSessionCleanupRenderingFailureKind, "napi");
 
 /// A rendered application shutdown error.
 ///
@@ -26386,20 +24467,10 @@ pub enum HostTransportKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HostTransportKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostTransportKind",
-            &["tcp", "stdio", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Tcp,
-            1 => Self::Stdio,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HostTransportKind,
+    "tcp" => Tcp,
+    "stdio" => Stdio,
 }
 
 /// Protocol served by a runtime-owned transport.
@@ -26423,20 +24494,10 @@ pub enum HostTransportProtocol {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for HostTransportProtocol {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "HostTransportProtocol",
-            &["json-rpc", "acp", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::JsonRpc,
-            1 => Self::Acp,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    HostTransportProtocol,
+    "json-rpc" => JsonRpc,
+    "acp" => Acp,
 }
 
 /// Constant value. Always "github".
@@ -26446,17 +24507,7 @@ pub enum InstalledPluginSourceGitHubSource {
     #[default]
     GitHub,
 }
-impl<'de> Deserialize<'de> for InstalledPluginSourceGitHubSource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "InstalledPluginSourceGitHubSource",
-            &["github"],
-            None,
-        )?;
-        Ok(Self::GitHub)
-    }
-}
+crate::enum_serde::wire_tag!(InstalledPluginSourceGitHubSource, "github");
 
 /// Constant value. Always "local".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26465,17 +24516,7 @@ pub enum InstalledPluginSourceLocalSource {
     #[default]
     Local,
 }
-impl<'de> Deserialize<'de> for InstalledPluginSourceLocalSource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "InstalledPluginSourceLocalSource",
-            &["local"],
-            None,
-        )?;
-        Ok(Self::Local)
-    }
-}
+crate::enum_serde::wire_tag!(InstalledPluginSourceLocalSource, "local");
 
 /// Constant value. Always "url".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26484,17 +24525,7 @@ pub enum InstalledPluginSourceUrlSource {
     #[default]
     Url,
 }
-impl<'de> Deserialize<'de> for InstalledPluginSourceUrlSource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "InstalledPluginSourceUrlSource",
-            &["url"],
-            None,
-        )?;
-        Ok(Self::Url)
-    }
-}
+crate::enum_serde::wire_tag!(InstalledPluginSourceUrlSource, "url");
 
 /// Whether the target is a single file or a directory of instruction files
 ///
@@ -26517,20 +24548,10 @@ pub enum InstructionDiscoveryPathKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for InstructionDiscoveryPathKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "InstructionDiscoveryPathKind",
-            &["file", "directory", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::File,
-            1 => Self::Directory,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    InstructionDiscoveryPathKind,
+    "file" => File,
+    "directory" => Directory,
 }
 
 /// Which tier this target belongs to
@@ -26560,28 +24581,12 @@ pub enum InstructionDiscoveryPathLocation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for InstructionDiscoveryPathLocation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "InstructionDiscoveryPathLocation",
-            &[
-                "user",
-                "repository",
-                "working-directory",
-                "plugin",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::User,
-            1 => Self::Repository,
-            2 => Self::WorkingDirectory,
-            3 => Self::Plugin,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    InstructionDiscoveryPathLocation,
+    "user" => User,
+    "repository" => Repository,
+    "working-directory" => WorkingDirectory,
+    "plugin" => Plugin,
 }
 
 /// Transport the runtime would otherwise use for this request. `http` (the default when absent) covers plain HTTP and SSE responses; `websocket` indicates a full-duplex message channel where each body chunk maps to one WebSocket message and the `binary` flag distinguishes text from binary frames. The SDK consumer uses this to decide whether to service the request with an HTTP client or a WebSocket client. It is the one piece of request metadata the consumer cannot reliably infer from the URL or headers alone.
@@ -26598,20 +24603,10 @@ pub enum LlmInferenceHttpRequestStartTransport {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LlmInferenceHttpRequestStartTransport {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LlmInferenceHttpRequestStartTransport",
-            &["http", "websocket", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Http,
-            1 => Self::Websocket,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    LlmInferenceHttpRequestStartTransport,
+    "http" => Http,
+    "websocket" => Websocket,
 }
 
 /// Local disk requirement evaluation.
@@ -26621,17 +24616,7 @@ pub enum LocalModelDiskRequirementUnknownKind {
     #[default]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LocalModelDiskRequirementUnknownKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelDiskRequirementUnknownKind",
-            &["unknown"],
-            None,
-        )?;
-        Ok(Self::Unknown)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelDiskRequirementUnknownKind, "unknown");
 
 /// Local disk requirement evaluation.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26640,17 +24625,7 @@ pub enum LocalModelDiskRequirementOkKind {
     #[default]
     Ok,
 }
-impl<'de> Deserialize<'de> for LocalModelDiskRequirementOkKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelDiskRequirementOkKind",
-            &["ok"],
-            None,
-        )?;
-        Ok(Self::Ok)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelDiskRequirementOkKind, "ok");
 
 /// Local disk requirement evaluation.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26659,17 +24634,7 @@ pub enum LocalModelDiskRequirementInsufficientKind {
     #[default]
     Insufficient,
 }
-impl<'de> Deserialize<'de> for LocalModelDiskRequirementInsufficientKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelDiskRequirementInsufficientKind",
-            &["insufficient"],
-            None,
-        )?;
-        Ok(Self::Insufficient)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelDiskRequirementInsufficientKind, "insufficient");
 
 /// Local disk requirement evaluation.
 ///
@@ -26694,17 +24659,7 @@ pub enum LocalModelGpuRequirementUnknownKind {
     #[default]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LocalModelGpuRequirementUnknownKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelGpuRequirementUnknownKind",
-            &["unknown"],
-            None,
-        )?;
-        Ok(Self::Unknown)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelGpuRequirementUnknownKind, "unknown");
 
 /// Graphics memory requirement evaluation.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26713,17 +24668,7 @@ pub enum LocalModelGpuRequirementUnspecifiedKind {
     #[default]
     Unspecified,
 }
-impl<'de> Deserialize<'de> for LocalModelGpuRequirementUnspecifiedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelGpuRequirementUnspecifiedKind",
-            &["unspecified"],
-            None,
-        )?;
-        Ok(Self::Unspecified)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelGpuRequirementUnspecifiedKind, "unspecified");
 
 /// Graphics memory requirement evaluation.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26732,17 +24677,7 @@ pub enum LocalModelGpuRequirementOkKind {
     #[default]
     Ok,
 }
-impl<'de> Deserialize<'de> for LocalModelGpuRequirementOkKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelGpuRequirementOkKind",
-            &["ok"],
-            None,
-        )?;
-        Ok(Self::Ok)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelGpuRequirementOkKind, "ok");
 
 /// Graphics memory requirement evaluation.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26751,17 +24686,7 @@ pub enum LocalModelGpuRequirementInsufficientKind {
     #[default]
     Insufficient,
 }
-impl<'de> Deserialize<'de> for LocalModelGpuRequirementInsufficientKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelGpuRequirementInsufficientKind",
-            &["insufficient"],
-            None,
-        )?;
-        Ok(Self::Insufficient)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelGpuRequirementInsufficientKind, "insufficient");
 
 /// Graphics memory requirement evaluation.
 ///
@@ -26787,17 +24712,7 @@ pub enum LocalModelStatusNotDownloadedKind {
     #[default]
     NotDownloaded,
 }
-impl<'de> Deserialize<'de> for LocalModelStatusNotDownloadedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelStatusNotDownloadedKind",
-            &["not-downloaded"],
-            None,
-        )?;
-        Ok(Self::NotDownloaded)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelStatusNotDownloadedKind, "not-downloaded");
 
 /// Effective local installation or transfer state.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26806,17 +24721,7 @@ pub enum LocalModelStatusDownloadedKind {
     #[default]
     Downloaded,
 }
-impl<'de> Deserialize<'de> for LocalModelStatusDownloadedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelStatusDownloadedKind",
-            &["downloaded"],
-            None,
-        )?;
-        Ok(Self::Downloaded)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelStatusDownloadedKind, "downloaded");
 
 /// Effective local installation or transfer state.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -26825,17 +24730,7 @@ pub enum LocalModelStatusDownloadingKind {
     #[default]
     Downloading,
 }
-impl<'de> Deserialize<'de> for LocalModelStatusDownloadingKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelStatusDownloadingKind",
-            &["downloading"],
-            None,
-        )?;
-        Ok(Self::Downloading)
-    }
-}
+crate::enum_serde::wire_tag!(LocalModelStatusDownloadingKind, "downloading");
 
 /// Effective file or download state.
 ///
@@ -26883,30 +24778,13 @@ pub enum LocalModelOperation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LocalModelOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelOperation",
-            &[
-                "installing",
-                "probing",
-                "downloading",
-                "registering",
-                "deleting",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Installing,
-            1 => Self::Probing,
-            2 => Self::Downloading,
-            3 => Self::Registering,
-            4 => Self::Deleting,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    LocalModelOperation,
+    "installing" => Installing,
+    "probing" => Probing,
+    "downloading" => Downloading,
+    "registering" => Registering,
+    "deleting" => Deleting,
 }
 
 /// Information, warning, or error.
@@ -26926,21 +24804,11 @@ pub enum LocalModelTimelineMessageType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LocalModelTimelineMessageType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelTimelineMessageType",
-            &["info", "warning", "error", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Info,
-            1 => Self::Warning,
-            2 => Self::Error,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    LocalModelTimelineMessageType,
+    "info" => Info,
+    "warning" => Warning,
+    "error" => Error,
 }
 
 /// Host notification or model-list refresh.
@@ -26957,20 +24825,10 @@ pub enum LocalModelsEventType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LocalModelsEventType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelsEventType",
-            &["notify", "refresh", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Notify,
-            1 => Self::Refresh,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    LocalModelsEventType,
+    "notify" => Notify,
+    "refresh" => Refresh,
 }
 
 /// Download, update, or repair intent.
@@ -26990,21 +24848,11 @@ pub enum LocalModelsSetupRequestIntent {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LocalModelsSetupRequestIntent {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LocalModelsSetupRequestIntent",
-            &["download", "update", "repair", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Download,
-            1 => Self::Update,
-            2 => Self::Repair,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    LocalModelsSetupRequestIntent,
+    "download" => Download,
+    "update" => Update,
+    "repair" => Repair,
 }
 
 /// Log severity level. Determines how the message is displayed in the timeline. Defaults to "info".
@@ -27031,21 +24879,11 @@ pub enum SessionLogLevel {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SessionLogLevel {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SessionLogLevel",
-            &["info", "warning", "error", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Info,
-            1 => Self::Warning,
-            2 => Self::Error,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SessionLogLevel,
+    "info" => Info,
+    "warning" => Warning,
+    "error" => Error,
 }
 
 /// Structured MCP elicitation mode.
@@ -27065,19 +24903,9 @@ pub enum McpElicitationFormMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for McpElicitationFormMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "McpElicitationFormMode",
-            &["form", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Form,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    McpElicitationFormMode,
+    "form" => Form,
 }
 
 /// Conflict handling for a semantic memory import.
@@ -27101,20 +24929,10 @@ pub enum SemanticMemoryConflictPolicy {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SemanticMemoryConflictPolicy {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SemanticMemoryConflictPolicy",
-            &["skip", "error", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Skip,
-            1 => Self::Error,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SemanticMemoryConflictPolicy,
+    "skip" => Skip,
+    "error" => Error,
 }
 
 /// Outcome for one validated semantic memory record.
@@ -27144,22 +24962,12 @@ pub enum SemanticMemoryImportItemStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SemanticMemoryImportItemStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SemanticMemoryImportItemStatus",
-            &["validated", "imported", "skipped", "failed", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Validated,
-            1 => Self::Imported,
-            2 => Self::Skipped,
-            3 => Self::Failed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SemanticMemoryImportItemStatus,
+    "validated" => Validated,
+    "imported" => Imported,
+    "skipped" => Skipped,
+    "failed" => Failed,
 }
 
 /// Selects which traffic a client's network callbacks serve.
@@ -27183,20 +24991,10 @@ pub enum NetworkScope {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for NetworkScope {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "NetworkScope",
-            &["connection", "runtime", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Connection,
-            1 => Self::Runtime,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    NetworkScope,
+    "connection" => Connection,
+    "runtime" => Runtime,
 }
 
 /// What the user did with a Next Action Prediction suggestion.
@@ -27226,22 +25024,12 @@ pub enum NextActionInteractionAction {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for NextActionInteractionAction {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "NextActionInteractionAction",
-            &["shown", "accepted", "dismissed", "applied", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Shown,
-            1 => Self::Accepted,
-            2 => Self::Dismissed,
-            3 => Self::Applied,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    NextActionInteractionAction,
+    "shown" => Shown,
+    "accepted" => Accepted,
+    "dismissed" => Dismissed,
+    "applied" => Applied,
 }
 
 ///
@@ -27260,19 +25048,9 @@ pub enum ProtocolAppendMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ProtocolAppendMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ProtocolAppendMode",
-            &["append", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Append,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ProtocolAppendMode,
+    "append" => Append,
 }
 
 ///
@@ -27291,19 +25069,9 @@ pub enum ProtocolCustomizeMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ProtocolCustomizeMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ProtocolCustomizeMode",
-            &["customize", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Customize,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ProtocolCustomizeMode,
+    "customize" => Customize,
 }
 
 ///
@@ -27322,19 +25090,9 @@ pub enum ProtocolReplaceMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ProtocolReplaceMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ProtocolReplaceMode",
-            &["replace", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Replace,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ProtocolReplaceMode,
+    "replace" => Replace,
 }
 
 ///
@@ -27363,22 +25121,12 @@ pub enum ProtocolStaticSectionAction {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ProtocolStaticSectionAction {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ProtocolStaticSectionAction",
-            &["replace", "remove", "append", "prepend", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Replace,
-            1 => Self::Remove,
-            2 => Self::Append,
-            3 => Self::Prepend,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ProtocolStaticSectionAction,
+    "replace" => Replace,
+    "remove" => Remove,
+    "append" => Append,
+    "prepend" => Prepend,
 }
 
 /// Attachment type discriminator
@@ -27388,17 +25136,7 @@ pub enum PushAttachmentBlobType {
     #[default]
     Blob,
 }
-impl<'de> Deserialize<'de> for PushAttachmentBlobType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentBlobType",
-            &["blob"],
-            None,
-        )?;
-        Ok(Self::Blob)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentBlobType, "blob");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27407,17 +25145,7 @@ pub enum PushAttachmentDirectoryType {
     #[default]
     Directory,
 }
-impl<'de> Deserialize<'de> for PushAttachmentDirectoryType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentDirectoryType",
-            &["directory"],
-            None,
-        )?;
-        Ok(Self::Directory)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentDirectoryType, "directory");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27426,17 +25154,7 @@ pub enum PushAttachmentFileType {
     #[default]
     File,
 }
-impl<'de> Deserialize<'de> for PushAttachmentFileType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentFileType",
-            &["file"],
-            None,
-        )?;
-        Ok(Self::File)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentFileType, "file");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27445,17 +25163,7 @@ pub enum PushAttachmentGitHubActionsJobType {
     #[default]
     GitHubActionsJob,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubActionsJobType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubActionsJobType",
-            &["github_actions_job"],
-            None,
-        )?;
-        Ok(Self::GitHubActionsJob)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubActionsJobType, "github_actions_job");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27464,17 +25172,7 @@ pub enum PushAttachmentGitHubCommitType {
     #[default]
     GitHubCommit,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubCommitType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubCommitType",
-            &["github_commit"],
-            None,
-        )?;
-        Ok(Self::GitHubCommit)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubCommitType, "github_commit");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27483,17 +25181,7 @@ pub enum PushAttachmentGitHubFileType {
     #[default]
     GitHubFile,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubFileType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubFileType",
-            &["github_file"],
-            None,
-        )?;
-        Ok(Self::GitHubFile)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubFileType, "github_file");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27502,17 +25190,7 @@ pub enum PushAttachmentGitHubFileDiffType {
     #[default]
     GitHubFileDiff,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubFileDiffType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubFileDiffType",
-            &["github_file_diff"],
-            None,
-        )?;
-        Ok(Self::GitHubFileDiff)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubFileDiffType, "github_file_diff");
 
 /// Type of GitHub reference
 ///
@@ -27538,21 +25216,11 @@ pub enum PushAttachmentGitHubReferenceType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubReferenceType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubReferenceType",
-            &["issue", "pr", "discussion", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Issue,
-            1 => Self::Pr,
-            2 => Self::Discussion,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    PushAttachmentGitHubReferenceType,
+    "issue" => Issue,
+    "pr" => Pr,
+    "discussion" => Discussion,
 }
 
 /// Attachment type discriminator
@@ -27562,17 +25230,7 @@ pub enum PushAttachmentGitHubReleaseType {
     #[default]
     GitHubRelease,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubReleaseType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubReleaseType",
-            &["github_release"],
-            None,
-        )?;
-        Ok(Self::GitHubRelease)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubReleaseType, "github_release");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27581,17 +25239,7 @@ pub enum PushAttachmentGitHubRepositoryType {
     #[default]
     GitHubRepository,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubRepositoryType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubRepositoryType",
-            &["github_repository"],
-            None,
-        )?;
-        Ok(Self::GitHubRepository)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubRepositoryType, "github_repository");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27600,17 +25248,7 @@ pub enum PushAttachmentGitHubSnippetType {
     #[default]
     GitHubSnippet,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubSnippetType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubSnippetType",
-            &["github_snippet"],
-            None,
-        )?;
-        Ok(Self::GitHubSnippet)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubSnippetType, "github_snippet");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27619,17 +25257,10 @@ pub enum PushAttachmentGitHubTreeComparisonType {
     #[default]
     GitHubTreeComparison,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubTreeComparisonType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubTreeComparisonType",
-            &["github_tree_comparison"],
-            None,
-        )?;
-        Ok(Self::GitHubTreeComparison)
-    }
-}
+crate::enum_serde::wire_tag!(
+    PushAttachmentGitHubTreeComparisonType,
+    "github_tree_comparison"
+);
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27638,17 +25269,7 @@ pub enum PushAttachmentGitHubUrlType {
     #[default]
     GitHubUrl,
 }
-impl<'de> Deserialize<'de> for PushAttachmentGitHubUrlType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentGitHubUrlType",
-            &["github_url"],
-            None,
-        )?;
-        Ok(Self::GitHubUrl)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentGitHubUrlType, "github_url");
 
 /// Attachment type discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27657,17 +25278,7 @@ pub enum PushAttachmentSelectionType {
     #[default]
     Selection,
 }
-impl<'de> Deserialize<'de> for PushAttachmentSelectionType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "PushAttachmentSelectionType",
-            &["selection"],
-            None,
-        )?;
-        Ok(Self::Selection)
-    }
-}
+crate::enum_serde::wire_tag!(PushAttachmentSelectionType, "selection");
 
 /// How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
 ///
@@ -27690,20 +25301,10 @@ pub enum SendMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SendMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SendMode",
-            &["enqueue", "immediate", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Enqueue,
-            1 => Self::Immediate,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SendMode,
+    "enqueue" => Enqueue,
+    "immediate" => Immediate,
 }
 
 /// Which repository settings file to edit.
@@ -27727,20 +25328,10 @@ pub(crate) enum RepoSettingsEditScope {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for RepoSettingsEditScope {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RepoSettingsEditScope",
-            &["repo", "local", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Repo,
-            1 => Self::Local,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    RepoSettingsEditScope,
+    "repo" => Repo,
+    "local" => Local,
 }
 
 /// Output format discriminator. Currently only json_schema is supported.
@@ -27750,17 +25341,7 @@ pub enum ResponseFormatType {
     #[default]
     JsonSchema,
 }
-impl<'de> Deserialize<'de> for ResponseFormatType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ResponseFormatType",
-            &["json_schema"],
-            None,
-        )?;
-        Ok(Self::JsonSchema)
-    }
-}
+crate::enum_serde::wire_tag!(ResponseFormatType, "json_schema");
 
 /// A session-scoped sandbox transition applied while handling a slash command
 ///
@@ -27783,20 +25364,10 @@ pub enum SandboxSessionChange {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxSessionChange {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxSessionChange",
-            &["disabled", "restored", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Disabled,
-            1 => Self::Restored,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxSessionChange,
+    "disabled" => Disabled,
+    "restored" => Restored,
 }
 
 /// Representation of content submitted to the runtime redaction filter.
@@ -27820,20 +25391,10 @@ pub enum SecretFilterFormat {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SecretFilterFormat {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SecretFilterFormat",
-            &["text", "json", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Text,
-            1 => Self::Json,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SecretFilterFormat,
+    "text" => Text,
+    "json" => Json,
 }
 
 /// How long a message in a `session.sendMessages` batch stays in the conversation.
@@ -27857,20 +25418,10 @@ pub enum SendMessageLifetime {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SendMessageLifetime {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SendMessageLifetime",
-            &["session", "turn", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Session,
-            1 => Self::Turn,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SendMessageLifetime,
+    "session" => Session,
+    "turn" => Turn,
 }
 
 /// Where a host instruction is placed relative to the conversation before its batch.
@@ -27894,20 +25445,10 @@ pub enum SendMessagePosition {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SendMessagePosition {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SendMessagePosition",
-            &["start", "end", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Start,
-            1 => Self::End,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SendMessagePosition,
+    "start" => Start,
+    "end" => End,
 }
 
 /// Model-facing role of a message in a `session.sendMessages` batch.
@@ -27934,21 +25475,11 @@ pub enum SendMessageRole {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SendMessageRole {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SendMessageRole",
-            &["user", "system", "developer", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::User,
-            1 => Self::System,
-            2 => Self::Developer,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SendMessageRole,
+    "user" => User,
+    "system" => System,
+    "developer" => Developer,
 }
 
 /// Output format discriminator. Currently only json_schema is supported.
@@ -27958,17 +25489,7 @@ pub enum SendMessagesRequestResponseFormatType {
     #[default]
     JsonSchema,
 }
-impl<'de> Deserialize<'de> for SendMessagesRequestResponseFormatType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SendMessagesRequestResponseFormatType",
-            &["json_schema"],
-            None,
-        )?;
-        Ok(Self::JsonSchema)
-    }
-}
+crate::enum_serde::wire_tag!(SendMessagesRequestResponseFormatType, "json_schema");
 
 /// Output format discriminator. Currently only json_schema is supported.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -27977,17 +25498,7 @@ pub enum SendRequestResponseFormatType {
     #[default]
     JsonSchema,
 }
-impl<'de> Deserialize<'de> for SendRequestResponseFormatType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SendRequestResponseFormatType",
-            &["json_schema"],
-            None,
-        )?;
-        Ok(Self::JsonSchema)
-    }
-}
+crate::enum_serde::wire_tag!(SendRequestResponseFormatType, "json_schema");
 
 /// Signal to send (default: SIGTERM)
 ///
@@ -28010,21 +25521,11 @@ pub enum ShellKillSignal {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ShellKillSignal {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ShellKillSignal",
-            &["SIGTERM", "SIGKILL", "SIGINT", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::SIGTERM,
-            1 => Self::SIGKILL,
-            2 => Self::SIGINT,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ShellKillSignal,
+    "SIGTERM" => SIGTERM,
+    "SIGKILL" => SIGKILL,
+    "SIGINT" => SIGINT,
 }
 
 /// Discriminator for an add-timeline-entry result.
@@ -28034,17 +25535,7 @@ pub enum SlashCommandAddTimelineEntryResultKind {
     #[default]
     AddTimelineEntry,
 }
-impl<'de> Deserialize<'de> for SlashCommandAddTimelineEntryResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandAddTimelineEntryResultKind",
-            &["add-timeline-entry"],
-            None,
-        )?;
-        Ok(Self::AddTimelineEntry)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandAddTimelineEntryResultKind, "add-timeline-entry");
 
 /// Agent prompt result discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28053,17 +25544,7 @@ pub enum SlashCommandAgentPromptResultKind {
     #[default]
     AgentPrompt,
 }
-impl<'de> Deserialize<'de> for SlashCommandAgentPromptResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandAgentPromptResultKind",
-            &["agent-prompt"],
-            None,
-        )?;
-        Ok(Self::AgentPrompt)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandAgentPromptResultKind, "agent-prompt");
 
 /// Completed result discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28072,17 +25553,7 @@ pub enum SlashCommandCompletedResultKind {
     #[default]
     Completed,
 }
-impl<'de> Deserialize<'de> for SlashCommandCompletedResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandCompletedResultKind",
-            &["completed"],
-            None,
-        )?;
-        Ok(Self::Completed)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandCompletedResultKind, "completed");
 
 /// Text result discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28091,17 +25562,7 @@ pub enum SlashCommandTextResultKind {
     #[default]
     Text,
 }
-impl<'de> Deserialize<'de> for SlashCommandTextResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandTextResultKind",
-            &["text"],
-            None,
-        )?;
-        Ok(Self::Text)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandTextResultKind, "text");
 
 /// Select subcommand result discriminator
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28110,17 +25571,7 @@ pub enum SlashCommandSelectSubcommandResultKind {
     #[default]
     SelectSubcommand,
 }
-impl<'de> Deserialize<'de> for SlashCommandSelectSubcommandResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandSelectSubcommandResultKind",
-            &["select-subcommand"],
-            None,
-        )?;
-        Ok(Self::SelectSubcommand)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandSelectSubcommandResultKind, "select-subcommand");
 
 /// Discriminator for a model-picker dialog.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28129,17 +25580,7 @@ pub enum SlashCommandModelPickerDialogKind {
     #[default]
     ModelPicker,
 }
-impl<'de> Deserialize<'de> for SlashCommandModelPickerDialogKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandModelPickerDialogKind",
-            &["model-picker"],
-            None,
-        )?;
-        Ok(Self::ModelPicker)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandModelPickerDialogKind, "model-picker");
 
 /// Discriminator for a show-dialog result.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28148,17 +25589,7 @@ pub enum SlashCommandShowDialogResultKind {
     #[default]
     ShowDialog,
 }
-impl<'de> Deserialize<'de> for SlashCommandShowDialogResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandShowDialogResultKind",
-            &["show-dialog"],
-            None,
-        )?;
-        Ok(Self::ShowDialog)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandShowDialogResultKind, "show-dialog");
 
 /// Discriminator for a set-model result.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28167,17 +25598,7 @@ pub enum SlashCommandSetModelResultKind {
     #[default]
     SetModel,
 }
-impl<'de> Deserialize<'de> for SlashCommandSetModelResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandSetModelResultKind",
-            &["set-model"],
-            None,
-        )?;
-        Ok(Self::SetModel)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandSetModelResultKind, "set-model");
 
 /// Discriminator for a set-plan-model result.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28186,17 +25607,7 @@ pub enum SlashCommandSetPlanModelResultKind {
     #[default]
     SetPlanModel,
 }
-impl<'de> Deserialize<'de> for SlashCommandSetPlanModelResultKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SlashCommandSetPlanModelResultKind",
-            &["set-plan-model"],
-            None,
-        )?;
-        Ok(Self::SetPlanModel)
-    }
-}
+crate::enum_serde::wire_tag!(SlashCommandSetPlanModelResultKind, "set-plan-model");
 
 /// Result of invoking the slash command (text output, prompt to send to the agent, completion, or subcommand selection).
 ///
@@ -28243,21 +25654,11 @@ pub enum UIAutoModeSwitchResponse {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for UIAutoModeSwitchResponse {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIAutoModeSwitchResponse",
-            &["yes", "yes_always", "no", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Yes,
-            1 => Self::YesAlways,
-            2 => Self::No,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    UIAutoModeSwitchResponse,
+    "yes" => Yes,
+    "yes_always" => YesAlways,
+    "no" => No,
 }
 
 /// Type discriminator. Always "array".
@@ -28267,17 +25668,7 @@ pub enum UIElicitationArrayAnyOfFieldType {
     #[default]
     Array,
 }
-impl<'de> Deserialize<'de> for UIElicitationArrayAnyOfFieldType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationArrayAnyOfFieldType",
-            &["array"],
-            None,
-        )?;
-        Ok(Self::Array)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationArrayAnyOfFieldType, "array");
 
 /// Type discriminator. Always "string".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28286,17 +25677,7 @@ pub enum UIElicitationArrayEnumFieldItemsType {
     #[default]
     String,
 }
-impl<'de> Deserialize<'de> for UIElicitationArrayEnumFieldItemsType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationArrayEnumFieldItemsType",
-            &["string"],
-            None,
-        )?;
-        Ok(Self::String)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationArrayEnumFieldItemsType, "string");
 
 /// Type discriminator. Always "array".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28305,17 +25686,7 @@ pub enum UIElicitationArrayEnumFieldType {
     #[default]
     Array,
 }
-impl<'de> Deserialize<'de> for UIElicitationArrayEnumFieldType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationArrayEnumFieldType",
-            &["array"],
-            None,
-        )?;
-        Ok(Self::Array)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationArrayEnumFieldType, "array");
 
 /// Schema type indicator (always 'object')
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28324,17 +25695,7 @@ pub enum UIElicitationSchemaType {
     #[default]
     Object,
 }
-impl<'de> Deserialize<'de> for UIElicitationSchemaType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationSchemaType",
-            &["object"],
-            None,
-        )?;
-        Ok(Self::Object)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationSchemaType, "object");
 
 /// Type discriminator. Always "boolean".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28343,17 +25704,7 @@ pub enum UIElicitationSchemaPropertyBooleanType {
     #[default]
     Boolean,
 }
-impl<'de> Deserialize<'de> for UIElicitationSchemaPropertyBooleanType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationSchemaPropertyBooleanType",
-            &["boolean"],
-            None,
-        )?;
-        Ok(Self::Boolean)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationSchemaPropertyBooleanType, "boolean");
 
 /// Numeric type accepted by the field.
 ///
@@ -28376,20 +25727,10 @@ pub enum UIElicitationSchemaPropertyNumberType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for UIElicitationSchemaPropertyNumberType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationSchemaPropertyNumberType",
-            &["number", "integer", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Number,
-            1 => Self::Integer,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    UIElicitationSchemaPropertyNumberType,
+    "number" => Number,
+    "integer" => Integer,
 }
 
 /// Optional format hint that constrains the accepted input.
@@ -28419,22 +25760,12 @@ pub enum UIElicitationSchemaPropertyStringFormat {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for UIElicitationSchemaPropertyStringFormat {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationSchemaPropertyStringFormat",
-            &["email", "uri", "date", "date-time", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Email,
-            1 => Self::Uri,
-            2 => Self::Date,
-            3 => Self::DateTime,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    UIElicitationSchemaPropertyStringFormat,
+    "email" => Email,
+    "uri" => Uri,
+    "date" => Date,
+    "date-time" => DateTime,
 }
 
 /// Type discriminator. Always "string".
@@ -28444,17 +25775,7 @@ pub enum UIElicitationSchemaPropertyStringType {
     #[default]
     String,
 }
-impl<'de> Deserialize<'de> for UIElicitationSchemaPropertyStringType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationSchemaPropertyStringType",
-            &["string"],
-            None,
-        )?;
-        Ok(Self::String)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationSchemaPropertyStringType, "string");
 
 /// Type discriminator. Always "string".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28463,17 +25784,7 @@ pub enum UIElicitationStringEnumFieldType {
     #[default]
     String,
 }
-impl<'de> Deserialize<'de> for UIElicitationStringEnumFieldType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationStringEnumFieldType",
-            &["string"],
-            None,
-        )?;
-        Ok(Self::String)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationStringEnumFieldType, "string");
 
 /// Type discriminator. Always "string".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28482,17 +25793,7 @@ pub enum UIElicitationStringOneOfFieldType {
     #[default]
     String,
 }
-impl<'de> Deserialize<'de> for UIElicitationStringOneOfFieldType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UIElicitationStringOneOfFieldType",
-            &["string"],
-            None,
-        )?;
-        Ok(Self::String)
-    }
-}
+crate::enum_serde::wire_tag!(UIElicitationStringOneOfFieldType, "string");
 
 /// User action selected for an exhausted session limit.
 ///
@@ -28521,20 +25822,10 @@ pub enum UISessionLimitsExhaustedResponseAction {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for UISessionLimitsExhaustedResponseAction {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UISessionLimitsExhaustedResponseAction",
-            &["add", "set", "unset", "cancel", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Add,
-            1 => Self::Set,
-            2 => Self::Unset,
-            3 => Self::Cancel,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    UISessionLimitsExhaustedResponseAction,
+    "add" => Add,
+    "set" => Set,
+    "unset" => Unset,
+    "cancel" => Cancel,
 }

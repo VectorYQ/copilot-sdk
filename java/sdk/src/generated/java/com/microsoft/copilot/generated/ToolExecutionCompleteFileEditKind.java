@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * Kind of file mutation committed by a built-in editing tool.

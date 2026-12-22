@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Map;
-import javax.annotation.processing.Generated;
 
 /**
  * An MCP prompt descriptor. Server-provided non-standard fields are exposed under `additionalProperties`.

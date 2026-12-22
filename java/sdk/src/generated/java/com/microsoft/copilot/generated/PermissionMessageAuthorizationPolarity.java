@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * Direction stored in a historical extractor claim. Current runtimes do not apply it.

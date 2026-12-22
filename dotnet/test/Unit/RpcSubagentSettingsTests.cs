@@ -35,11 +35,7 @@ public sealed partial class ClientSessionLifetimeTests
             "session.tools.updateSubagentSettings" => new Dictionary<string, object?>(),
             _ => throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'."),
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 

@@ -6131,17 +6131,7 @@ pub enum AccountAuthenticateBeginRequestGitHubKind {
     #[default]
     GitHub,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateBeginRequestGitHubKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateBeginRequestGitHubKind",
-            &["gitHub"],
-            None,
-        )?;
-        Ok(Self::GitHub)
-    }
-}
+crate::enum_serde::wire_tag!(AccountAuthenticateBeginRequestGitHubKind, "gitHub");
 
 /// How to authorize a GitHub account; defaults to web.
 ///
@@ -6164,20 +6154,10 @@ pub enum AuthenticateMethod {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AuthenticateMethod {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthenticateMethod",
-            &["web", "device-code", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Web,
-            1 => Self::DeviceCode,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AuthenticateMethod,
+    "web" => Web,
+    "device-code" => DeviceCode,
 }
 
 /// Account provider to authenticate.
@@ -6187,17 +6167,10 @@ pub enum AccountAuthenticateBeginRequestGitHubEnterpriseCloudKind {
     #[default]
     GitHubEnterpriseCloud,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateBeginRequestGitHubEnterpriseCloudKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateBeginRequestGitHubEnterpriseCloudKind",
-            &["gitHubEnterpriseCloud"],
-            None,
-        )?;
-        Ok(Self::GitHubEnterpriseCloud)
-    }
-}
+crate::enum_serde::wire_tag!(
+    AccountAuthenticateBeginRequestGitHubEnterpriseCloudKind,
+    "gitHubEnterpriseCloud"
+);
 
 /// When Microsoft authentication can interact with the user; defaults to silentThenInteractive.
 ///
@@ -6223,26 +6196,11 @@ pub enum AuthenticateInteraction {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AuthenticateInteraction {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthenticateInteraction",
-            &[
-                "silentOnly",
-                "silentThenInteractive",
-                "forceInteractive",
-                "Unknown",
-            ],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::SilentOnly,
-            1 => Self::SilentThenInteractive,
-            2 => Self::ForceInteractive,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AuthenticateInteraction,
+    "silentOnly" => SilentOnly,
+    "silentThenInteractive" => SilentThenInteractive,
+    "forceInteractive" => ForceInteractive,
 }
 
 /// Account provider to authenticate.
@@ -6252,17 +6210,7 @@ pub enum AccountAuthenticateBeginRequestEntraKind {
     #[default]
     Entra,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateBeginRequestEntraKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateBeginRequestEntraKind",
-            &["entra"],
-            None,
-        )?;
-        Ok(Self::Entra)
-    }
-}
+crate::enum_serde::wire_tag!(AccountAuthenticateBeginRequestEntraKind, "entra");
 
 /// Account provider to authenticate.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6271,17 +6219,7 @@ pub enum AccountAuthenticateBeginRequestEntraEmuKind {
     #[default]
     EntraEmu,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateBeginRequestEntraEmuKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateBeginRequestEntraEmuKind",
-            &["entraEmu"],
-            None,
-        )?;
-        Ok(Self::EntraEmu)
-    }
-}
+crate::enum_serde::wire_tag!(AccountAuthenticateBeginRequestEntraEmuKind, "entraEmu");
 
 /// Account provider to authenticate.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6290,17 +6228,10 @@ pub enum AccountAuthenticateBeginRequestMicrosoft365CopilotKind {
     #[default]
     Microsoft365Copilot,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateBeginRequestMicrosoft365CopilotKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateBeginRequestMicrosoft365CopilotKind",
-            &["microsoft365Copilot"],
-            None,
-        )?;
-        Ok(Self::Microsoft365Copilot)
-    }
-}
+crate::enum_serde::wire_tag!(
+    AccountAuthenticateBeginRequestMicrosoft365CopilotKind,
+    "microsoft365Copilot"
+);
 
 /// Provider and optional identity for a connection-owned authentication flow.
 ///
@@ -6356,34 +6287,15 @@ pub enum AccountAuthenticateFailure {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateFailure {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateFailure",
-            &[
-                "interaction-required",
-                "cancelled",
-                "storage-declined",
-                "tenant-denied",
-                "github-verification-unavailable",
-                "unavailable",
-                "other",
-                "Unknown",
-            ],
-            Some(7),
-        )?;
-        Ok(match index {
-            0 => Self::InteractionRequired,
-            1 => Self::Cancelled,
-            2 => Self::StorageDeclined,
-            3 => Self::TenantDenied,
-            4 => Self::GitHubVerificationUnavailable,
-            5 => Self::Unavailable,
-            6 => Self::Other,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AccountAuthenticateFailure,
+    "interaction-required" => InteractionRequired,
+    "cancelled" => Cancelled,
+    "storage-declined" => StorageDeclined,
+    "tenant-denied" => TenantDenied,
+    "github-verification-unavailable" => GitHubVerificationUnavailable,
+    "unavailable" => Unavailable,
+    "other" => Other,
 }
 
 /// Authentication step variant discriminator.
@@ -6393,17 +6305,7 @@ pub enum AccountAuthenticateStepOpenUrlKind {
     #[default]
     OpenUrl,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateStepOpenUrlKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateStepOpenUrlKind",
-            &["open-url"],
-            None,
-        )?;
-        Ok(Self::OpenUrl)
-    }
-}
+crate::enum_serde::wire_tag!(AccountAuthenticateStepOpenUrlKind, "open-url");
 
 /// Authentication step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6412,17 +6314,7 @@ pub enum AccountAuthenticateStepDeviceCodeKind {
     #[default]
     DeviceCode,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateStepDeviceCodeKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateStepDeviceCodeKind",
-            &["device-code"],
-            None,
-        )?;
-        Ok(Self::DeviceCode)
-    }
-}
+crate::enum_serde::wire_tag!(AccountAuthenticateStepDeviceCodeKind, "device-code");
 
 /// Authentication step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6431,17 +6323,10 @@ pub enum AccountAuthenticateStepPlaintextConsentRequiredKind {
     #[default]
     PlaintextConsentRequired,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateStepPlaintextConsentRequiredKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateStepPlaintextConsentRequiredKind",
-            &["plaintext-consent-required"],
-            None,
-        )?;
-        Ok(Self::PlaintextConsentRequired)
-    }
-}
+crate::enum_serde::wire_tag!(
+    AccountAuthenticateStepPlaintextConsentRequiredKind,
+    "plaintext-consent-required"
+);
 
 /// Authentication step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6450,17 +6335,7 @@ pub enum AccountAuthenticateStepCompletedKind {
     #[default]
     Completed,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateStepCompletedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateStepCompletedKind",
-            &["completed"],
-            None,
-        )?;
-        Ok(Self::Completed)
-    }
-}
+crate::enum_serde::wire_tag!(AccountAuthenticateStepCompletedKind, "completed");
 
 /// Authentication step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6469,17 +6344,7 @@ pub enum AccountAuthenticateStepFailedKind {
     #[default]
     Failed,
 }
-impl<'de> Deserialize<'de> for AccountAuthenticateStepFailedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountAuthenticateStepFailedKind",
-            &["failed"],
-            None,
-        )?;
-        Ok(Self::Failed)
-    }
-}
+crate::enum_serde::wire_tag!(AccountAuthenticateStepFailedKind, "failed");
 
 /// The next action or terminal result of a connection-owned authentication flow.
 ///
@@ -6505,17 +6370,7 @@ pub(crate) enum AccountLoginProcessRequestOpenOperation {
     #[default]
     Open,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestOpenOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestOpenOperation",
-            &["open"],
-            None,
-        )?;
-        Ok(Self::Open)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestOpenOperation, "open");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestTokenOperation {
@@ -6523,17 +6378,7 @@ pub(crate) enum AccountLoginProcessRequestTokenOperation {
     #[default]
     Token,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestTokenOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestTokenOperation",
-            &["token"],
-            None,
-        )?;
-        Ok(Self::Token)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestTokenOperation, "token");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestStartDeviceOperation {
@@ -6541,17 +6386,10 @@ pub(crate) enum AccountLoginProcessRequestStartDeviceOperation {
     #[default]
     StartDevice,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestStartDeviceOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestStartDeviceOperation",
-            &["startDevice"],
-            None,
-        )?;
-        Ok(Self::StartDevice)
-    }
-}
+crate::enum_serde::wire_tag!(
+    AccountLoginProcessRequestStartDeviceOperation,
+    "startDevice"
+);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestStartWebOperation {
@@ -6559,17 +6397,7 @@ pub(crate) enum AccountLoginProcessRequestStartWebOperation {
     #[default]
     StartWeb,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestStartWebOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestStartWebOperation",
-            &["startWeb"],
-            None,
-        )?;
-        Ok(Self::StartWeb)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestStartWebOperation, "startWeb");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestCompleteOperation {
@@ -6577,17 +6405,7 @@ pub(crate) enum AccountLoginProcessRequestCompleteOperation {
     #[default]
     Complete,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestCompleteOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestCompleteOperation",
-            &["complete"],
-            None,
-        )?;
-        Ok(Self::Complete)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestCompleteOperation, "complete");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestOpenBrowserOperation {
@@ -6595,17 +6413,10 @@ pub(crate) enum AccountLoginProcessRequestOpenBrowserOperation {
     #[default]
     OpenBrowser,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestOpenBrowserOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestOpenBrowserOperation",
-            &["openBrowser"],
-            None,
-        )?;
-        Ok(Self::OpenBrowser)
-    }
-}
+crate::enum_serde::wire_tag!(
+    AccountLoginProcessRequestOpenBrowserOperation,
+    "openBrowser"
+);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestCancelFlowOperation {
@@ -6613,17 +6424,7 @@ pub(crate) enum AccountLoginProcessRequestCancelFlowOperation {
     #[default]
     CancelFlow,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestCancelFlowOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestCancelFlowOperation",
-            &["cancelFlow"],
-            None,
-        )?;
-        Ok(Self::CancelFlow)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestCancelFlowOperation, "cancelFlow");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestContinueOperation {
@@ -6631,17 +6432,7 @@ pub(crate) enum AccountLoginProcessRequestContinueOperation {
     #[default]
     Continue,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestContinueOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestContinueOperation",
-            &["continue"],
-            None,
-        )?;
-        Ok(Self::Continue)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestContinueOperation, "continue");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestPolicyOperation {
@@ -6649,17 +6440,7 @@ pub(crate) enum AccountLoginProcessRequestPolicyOperation {
     #[default]
     Policy,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestPolicyOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestPolicyOperation",
-            &["policy"],
-            None,
-        )?;
-        Ok(Self::Policy)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestPolicyOperation, "policy");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestDiscardOperation {
@@ -6667,17 +6448,7 @@ pub(crate) enum AccountLoginProcessRequestDiscardOperation {
     #[default]
     Discard,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestDiscardOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestDiscardOperation",
-            &["discard"],
-            None,
-        )?;
-        Ok(Self::Discard)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestDiscardOperation, "discard");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessRequestCloseOperation {
@@ -6685,17 +6456,7 @@ pub(crate) enum AccountLoginProcessRequestCloseOperation {
     #[default]
     Close,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessRequestCloseOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessRequestCloseOperation",
-            &["close"],
-            None,
-        )?;
-        Ok(Self::Close)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessRequestCloseOperation, "close");
 
 /// A pre-session login action. Every action after open retains the same credential and persistence owner.
 ///
@@ -6727,17 +6488,7 @@ pub(crate) enum AccountLoginProcessResultOpenedKind {
     #[default]
     Opened,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessResultOpenedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessResultOpenedKind",
-            &["opened"],
-            None,
-        )?;
-        Ok(Self::Opened)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessResultOpenedKind, "opened");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessResultDeviceCodeKind {
@@ -6745,17 +6496,7 @@ pub(crate) enum AccountLoginProcessResultDeviceCodeKind {
     #[default]
     DeviceCode,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessResultDeviceCodeKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessResultDeviceCodeKind",
-            &["deviceCode"],
-            None,
-        )?;
-        Ok(Self::DeviceCode)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessResultDeviceCodeKind, "deviceCode");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessResultWebKind {
@@ -6763,17 +6504,7 @@ pub(crate) enum AccountLoginProcessResultWebKind {
     #[default]
     Web,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessResultWebKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessResultWebKind",
-            &["web"],
-            None,
-        )?;
-        Ok(Self::Web)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessResultWebKind, "web");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessResultPersistenceKind {
@@ -6781,17 +6512,7 @@ pub(crate) enum AccountLoginProcessResultPersistenceKind {
     #[default]
     Persistence,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessResultPersistenceKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessResultPersistenceKind",
-            &["persistence"],
-            None,
-        )?;
-        Ok(Self::Persistence)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessResultPersistenceKind, "persistence");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessResultPolicyKind {
@@ -6799,17 +6520,7 @@ pub(crate) enum AccountLoginProcessResultPolicyKind {
     #[default]
     Policy,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessResultPolicyKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessResultPolicyKind",
-            &["policy"],
-            None,
-        )?;
-        Ok(Self::Policy)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessResultPolicyKind, "policy");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessResultDiscardedKind {
@@ -6817,17 +6528,7 @@ pub(crate) enum AccountLoginProcessResultDiscardedKind {
     #[default]
     Discarded,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessResultDiscardedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessResultDiscardedKind",
-            &["discarded"],
-            None,
-        )?;
-        Ok(Self::Discarded)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessResultDiscardedKind, "discarded");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum AccountLoginProcessResultDoneKind {
@@ -6835,17 +6536,7 @@ pub(crate) enum AccountLoginProcessResultDoneKind {
     #[default]
     Done,
 }
-impl<'de> Deserialize<'de> for AccountLoginProcessResultDoneKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AccountLoginProcessResultDoneKind",
-            &["done"],
-            None,
-        )?;
-        Ok(Self::Done)
-    }
-}
+crate::enum_serde::wire_tag!(AccountLoginProcessResultDoneKind, "done");
 
 /// The result of one connection-owned pre-session login action.
 ///
@@ -6874,17 +6565,7 @@ pub enum AuthLoginStepOpenUrlKind {
     #[default]
     OpenUrl,
 }
-impl<'de> Deserialize<'de> for AuthLoginStepOpenUrlKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginStepOpenUrlKind",
-            &["open-url"],
-            None,
-        )?;
-        Ok(Self::OpenUrl)
-    }
-}
+crate::enum_serde::wire_tag!(AuthLoginStepOpenUrlKind, "open-url");
 
 /// Login flow step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6893,17 +6574,7 @@ pub enum AuthLoginStepInputRequiredKind {
     #[default]
     InputRequired,
 }
-impl<'de> Deserialize<'de> for AuthLoginStepInputRequiredKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginStepInputRequiredKind",
-            &["input-required"],
-            None,
-        )?;
-        Ok(Self::InputRequired)
-    }
-}
+crate::enum_serde::wire_tag!(AuthLoginStepInputRequiredKind, "input-required");
 
 /// Login flow step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6912,17 +6583,7 @@ pub enum AuthLoginStepAwaitingKind {
     #[default]
     Awaiting,
 }
-impl<'de> Deserialize<'de> for AuthLoginStepAwaitingKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginStepAwaitingKind",
-            &["awaiting"],
-            None,
-        )?;
-        Ok(Self::Awaiting)
-    }
-}
+crate::enum_serde::wire_tag!(AuthLoginStepAwaitingKind, "awaiting");
 
 /// Login flow step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6931,17 +6592,7 @@ pub enum AuthLoginStepNeedsInteractionKind {
     #[default]
     NeedsInteraction,
 }
-impl<'de> Deserialize<'de> for AuthLoginStepNeedsInteractionKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginStepNeedsInteractionKind",
-            &["needs-interaction"],
-            None,
-        )?;
-        Ok(Self::NeedsInteraction)
-    }
-}
+crate::enum_serde::wire_tag!(AuthLoginStepNeedsInteractionKind, "needs-interaction");
 
 /// Login flow step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -6950,17 +6601,7 @@ pub enum AuthLoginStepCompletedKind {
     #[default]
     Completed,
 }
-impl<'de> Deserialize<'de> for AuthLoginStepCompletedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginStepCompletedKind",
-            &["completed"],
-            None,
-        )?;
-        Ok(Self::Completed)
-    }
-}
+crate::enum_serde::wire_tag!(AuthLoginStepCompletedKind, "completed");
 
 /// Disposition of a login attempt, including pending user decisions.
 ///
@@ -6989,28 +6630,12 @@ pub enum AuthLoginResultStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for AuthLoginResultStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginResultStatus",
-            &[
-                "completed",
-                "needs-plaintext-consent",
-                "needs-account-selection",
-                "declined",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Completed,
-            1 => Self::NeedsPlaintextConsent,
-            2 => Self::NeedsAccountSelection,
-            3 => Self::Declined,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    AuthLoginResultStatus,
+    "completed" => Completed,
+    "needs-plaintext-consent" => NeedsPlaintextConsent,
+    "needs-account-selection" => NeedsAccountSelection,
+    "declined" => Declined,
 }
 
 /// Login flow step variant discriminator.
@@ -7020,17 +6645,7 @@ pub enum AuthLoginStepErrorKind {
     #[default]
     Error,
 }
-impl<'de> Deserialize<'de> for AuthLoginStepErrorKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginStepErrorKind",
-            &["error"],
-            None,
-        )?;
-        Ok(Self::Error)
-    }
-}
+crate::enum_serde::wire_tag!(AuthLoginStepErrorKind, "error");
 
 /// Login flow step variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -7039,17 +6654,7 @@ pub enum AuthLoginStepDeviceCodeKind {
     #[default]
     DeviceCode,
 }
-impl<'de> Deserialize<'de> for AuthLoginStepDeviceCodeKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "AuthLoginStepDeviceCodeKind",
-            &["device-code"],
-            None,
-        )?;
-        Ok(Self::DeviceCode)
-    }
-}
+crate::enum_serde::wire_tag!(AuthLoginStepDeviceCodeKind, "device-code");
 
 /// One step in an interactive login flow. The consumer acts on the step and calls advance to proceed. Browser-open is encoded as two distinct steps by design: `open-url` is CONSUMER-driven (the provider surfaces the authorize URL and the consumer opens it — github.com/GHEC web), while `needs-interaction` is PROVIDER-driven (the provider opens the browser or broker UI itself and does not surface a URL — Entra). A device-code flow surfaces its one-time code as `device-code`; the consumer shows the code, may open the verification URI, and calls advance, which resolves once the user has authorized the device.
 ///
@@ -7095,21 +6700,11 @@ pub enum LoginProviderKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for LoginProviderKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "LoginProviderKind",
-            &["gitHub", "gitHubEnterpriseCloud", "entra", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::GitHub,
-            1 => Self::GitHubEnterpriseCloud,
-            2 => Self::Entra,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    LoginProviderKind,
+    "gitHub" => GitHub,
+    "gitHubEnterpriseCloud" => GitHubEnterpriseCloud,
+    "entra" => Entra,
 }
 
 /// Why the runtime requests client-task cancellation.
@@ -7133,20 +6728,10 @@ pub enum ClientTaskCancelReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ClientTaskCancelReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ClientTaskCancelReason",
-            &["cancel_requested", "session_shutdown", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::CancelRequested,
-            1 => Self::SessionShutdown,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ClientTaskCancelReason,
+    "cancel_requested" => CancelRequested,
+    "session_shutdown" => SessionShutdown,
 }
 
 /// Diagnostic source identifying the typed details payload.
@@ -7156,17 +6741,7 @@ pub enum DiagnosticEntrySource {
     #[default]
     Mcp,
 }
-impl<'de> Deserialize<'de> for DiagnosticEntrySource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DiagnosticEntrySource",
-            &["mcp"],
-            None,
-        )?;
-        Ok(Self::Mcp)
-    }
-}
+crate::enum_serde::wire_tag!(DiagnosticEntrySource, "mcp");
 
 /// A supported diagnostic source.
 ///
@@ -7185,19 +6760,9 @@ pub enum DiagnosticSource {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for DiagnosticSource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DiagnosticSource",
-            &["mcp", "Unknown"],
-            Some(1),
-        )?;
-        Ok(match index {
-            0 => Self::Mcp,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    DiagnosticSource,
+    "mcp" => Mcp,
 }
 
 /// Diagnostic source identifying the typed details payload.
@@ -7207,17 +6772,7 @@ pub enum DiagnosticsReadResultEntriesItemSource {
     #[default]
     Mcp,
 }
-impl<'de> Deserialize<'de> for DiagnosticsReadResultEntriesItemSource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "DiagnosticsReadResultEntriesItemSource",
-            &["mcp"],
-            None,
-        )?;
-        Ok(Self::Mcp)
-    }
-}
+crate::enum_serde::wire_tag!(DiagnosticsReadResultEntriesItemSource, "mcp");
 
 /// Operation applied by the runtime logger, including its filtering and category formatting.
 ///
@@ -7258,36 +6813,16 @@ pub enum FileLogOperation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FileLogOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FileLogOperation",
-            &[
-                "log",
-                "debug",
-                "info",
-                "notice",
-                "warning",
-                "error",
-                "startGroup",
-                "endGroup",
-                "Unknown",
-            ],
-            Some(8),
-        )?;
-        Ok(match index {
-            0 => Self::Log,
-            1 => Self::Debug,
-            2 => Self::Info,
-            3 => Self::Notice,
-            4 => Self::Warning,
-            5 => Self::Error,
-            6 => Self::StartGroup,
-            7 => Self::EndGroup,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FileLogOperation,
+    "log" => Log,
+    "debug" => Debug,
+    "info" => Info,
+    "notice" => Notice,
+    "warning" => Warning,
+    "error" => Error,
+    "startGroup" => StartGroup,
+    "endGroup" => EndGroup,
 }
 
 /// The change made to a checkout file.
@@ -7317,22 +6852,12 @@ pub enum GitDiffChangeType {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitDiffChangeType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitDiffChangeType",
-            &["added", "modified", "deleted", "renamed", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Added,
-            1 => Self::Modified,
-            2 => Self::Deleted,
-            3 => Self::Renamed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitDiffChangeType,
+    "added" => Added,
+    "modified" => Modified,
+    "deleted" => Deleted,
+    "renamed" => Renamed,
 }
 
 /// Rolled-up state of one pull-request check. GitHub's own conclusions are collapsed to these three so a caller renders a check without enumerating every API conclusion.
@@ -7359,21 +6884,11 @@ pub(crate) enum GitHubPullRequestCheckStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubPullRequestCheckStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubPullRequestCheckStatus",
-            &["pass", "fail", "pending", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Pass,
-            1 => Self::Fail,
-            2 => Self::Pending,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubPullRequestCheckStatus,
+    "pass" => Pass,
+    "fail" => Fail,
+    "pending" => Pending,
 }
 
 /// Why a branch pull-request lookup reported what it did. The three unsuccessful outcomes are kept apart because each one asks the caller for something different.
@@ -7403,22 +6918,12 @@ pub(crate) enum GitHubBranchPullRequestLookupStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubBranchPullRequestLookupStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubBranchPullRequestLookupStatus",
-            &["found", "no-token", "no-pr", "lookup-failed", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Found,
-            1 => Self::NoToken,
-            2 => Self::NoPr,
-            3 => Self::LookupFailed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubBranchPullRequestLookupStatus,
+    "found" => Found,
+    "no-token" => NoToken,
+    "no-pr" => NoPr,
+    "lookup-failed" => LookupFailed,
 }
 
 /// The export purpose that selects existing account policy and error messages.
@@ -7448,22 +6953,12 @@ pub(crate) enum GitHubSecretGistUseCase {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubSecretGistUseCase {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubSecretGistUseCase",
-            &["session", "research", "debug", "export", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Session,
-            1 => Self::Research,
-            2 => Self::Debug,
-            3 => Self::Export,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubSecretGistUseCase,
+    "session" => Session,
+    "research" => Research,
+    "debug" => Debug,
+    "export" => Export,
 }
 
 /// A runtime-owned GitHub or Copilot operation.
@@ -7508,38 +7003,17 @@ pub(crate) enum GitHubFetchOperation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubFetchOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubFetchOperation",
-            &[
-                "repository-access",
-                "branch-exists",
-                "job-create",
-                "job-status",
-                "sessions-list",
-                "session-status",
-                "pull-requests-graphql",
-                "pull-request",
-                "pull-request-files",
-                "Unknown",
-            ],
-            Some(9),
-        )?;
-        Ok(match index {
-            0 => Self::RepositoryAccess,
-            1 => Self::BranchExists,
-            2 => Self::JobCreate,
-            3 => Self::JobStatus,
-            4 => Self::SessionsList,
-            5 => Self::SessionStatus,
-            6 => Self::PullRequestsGraphql,
-            7 => Self::PullRequest,
-            8 => Self::PullRequestFiles,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubFetchOperation,
+    "repository-access" => RepositoryAccess,
+    "branch-exists" => BranchExists,
+    "job-create" => JobCreate,
+    "job-status" => JobStatus,
+    "sessions-list" => SessionsList,
+    "session-status" => SessionStatus,
+    "pull-requests-graphql" => PullRequestsGraphql,
+    "pull-request" => PullRequest,
+    "pull-request-files" => PullRequestFiles,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -7548,17 +7022,7 @@ pub enum GitHubFetchResultResponseKind {
     #[default]
     Response,
 }
-impl<'de> Deserialize<'de> for GitHubFetchResultResponseKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubFetchResultResponseKind",
-            &["response"],
-            None,
-        )?;
-        Ok(Self::Response)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubFetchResultResponseKind, "response");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum GitHubFetchResultCircuitBreakerKind {
@@ -7566,17 +7030,7 @@ pub enum GitHubFetchResultCircuitBreakerKind {
     #[default]
     CircuitBreaker,
 }
-impl<'de> Deserialize<'de> for GitHubFetchResultCircuitBreakerKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubFetchResultCircuitBreakerKind",
-            &["circuit-breaker"],
-            None,
-        )?;
-        Ok(Self::CircuitBreaker)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubFetchResultCircuitBreakerKind, "circuit-breaker");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum GitHubFetchResultProxyResponseKind {
@@ -7584,17 +7038,7 @@ pub enum GitHubFetchResultProxyResponseKind {
     #[default]
     ProxyResponse,
 }
-impl<'de> Deserialize<'de> for GitHubFetchResultProxyResponseKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubFetchResultProxyResponseKind",
-            &["proxy-response"],
-            None,
-        )?;
-        Ok(Self::ProxyResponse)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubFetchResultProxyResponseKind, "proxy-response");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub enum GitHubFetchResultFailedKind {
@@ -7602,17 +7046,7 @@ pub enum GitHubFetchResultFailedKind {
     #[default]
     Failed,
 }
-impl<'de> Deserialize<'de> for GitHubFetchResultFailedKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubFetchResultFailedKind",
-            &["failed"],
-            None,
-        )?;
-        Ok(Self::Failed)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubFetchResultFailedKind, "failed");
 
 /// The HTTP response or a classified request failure.
 ///
@@ -7661,30 +7095,13 @@ pub(crate) enum GitHubReleaseDownloadKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubReleaseDownloadKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubReleaseDownloadKind",
-            &[
-                "downloaded",
-                "http-error",
-                "digest-mismatch",
-                "cancelled",
-                "failed",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Downloaded,
-            1 => Self::HttpError,
-            2 => Self::DigestMismatch,
-            3 => Self::Cancelled,
-            4 => Self::Failed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubReleaseDownloadKind,
+    "downloaded" => Downloaded,
+    "http-error" => HttpError,
+    "digest-mismatch" => DigestMismatch,
+    "cancelled" => Cancelled,
+    "failed" => Failed,
 }
 
 /// How a release lookup ended. A caller tells a conclusive absence from a transport error by this alone, without parsing `message`.
@@ -7717,30 +7134,13 @@ pub(crate) enum GitHubReleaseLookupKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubReleaseLookupKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubReleaseLookupKind",
-            &[
-                "found",
-                "not-found",
-                "no-release",
-                "rate-limited",
-                "failed",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Found,
-            1 => Self::NotFound,
-            2 => Self::NoRelease,
-            3 => Self::RateLimited,
-            4 => Self::Failed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubReleaseLookupKind,
+    "found" => Found,
+    "not-found" => NotFound,
+    "no-release" => NoRelease,
+    "rate-limited" => RateLimited,
+    "failed" => Failed,
 }
 
 /// Which release to look up. Enumerated rather than free text because the runtime accepts exactly these and rejects anything else.
@@ -7773,30 +7173,13 @@ pub(crate) enum GitHubReleaseQuery {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubReleaseQuery {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubReleaseQuery",
-            &[
-                "latest-stable",
-                "latest-prerelease",
-                "latest-app",
-                "tag",
-                "release-list",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::LatestStable,
-            1 => Self::LatestPrerelease,
-            2 => Self::LatestApp,
-            3 => Self::Tag,
-            4 => Self::ReleaseList,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubReleaseQuery,
+    "latest-stable" => LatestStable,
+    "latest-prerelease" => LatestPrerelease,
+    "latest-app" => LatestApp,
+    "tag" => Tag,
+    "release-list" => ReleaseList,
 }
 
 /// Whether the caller runs a development build or a release package.
@@ -7820,20 +7203,10 @@ pub(crate) enum GitHubReleasePackageIdentity {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubReleasePackageIdentity {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubReleasePackageIdentity",
-            &["dev", "release", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Dev,
-            1 => Self::Release,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubReleasePackageIdentity,
+    "dev" => Dev,
+    "release" => Release,
 }
 
 /// The release channel used for update selection.
@@ -7857,20 +7230,10 @@ pub(crate) enum GitHubReleaseUpdateChannel {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubReleaseUpdateChannel {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubReleaseUpdateChannel",
-            &["stable", "prerelease", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Stable,
-            1 => Self::Prerelease,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubReleaseUpdateChannel,
+    "stable" => Stable,
+    "prerelease" => Prerelease,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -7879,17 +7242,7 @@ pub(crate) enum GitHubReleaseSnapshotResultSuccessOutcome {
     #[default]
     Success,
 }
-impl<'de> Deserialize<'de> for GitHubReleaseSnapshotResultSuccessOutcome {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubReleaseSnapshotResultSuccessOutcome",
-            &["success"],
-            None,
-        )?;
-        Ok(Self::Success)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubReleaseSnapshotResultSuccessOutcome, "success");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub(crate) enum GitHubReleaseSnapshotResultFailedOutcome {
@@ -7897,17 +7250,7 @@ pub(crate) enum GitHubReleaseSnapshotResultFailedOutcome {
     #[default]
     Failed,
 }
-impl<'de> Deserialize<'de> for GitHubReleaseSnapshotResultFailedOutcome {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubReleaseSnapshotResultFailedOutcome",
-            &["failed"],
-            None,
-        )?;
-        Ok(Self::Failed)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubReleaseSnapshotResultFailedOutcome, "failed");
 
 /// The shared release result with its original lookup duration. Runtime worker faults remain RPC errors.
 ///
@@ -7938,20 +7281,10 @@ pub enum GitHubTokenAcquireReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for GitHubTokenAcquireReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubTokenAcquireReason",
-            &["initial", "refresh", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Initial,
-            1 => Self::Refresh,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    GitHubTokenAcquireReason,
+    "initial" => Initial,
+    "refresh" => Refresh,
 }
 
 /// GitHub credential response variant discriminator.
@@ -7961,17 +7294,7 @@ pub enum GitHubTokenAcquireResultTokenKind {
     #[default]
     Token,
 }
-impl<'de> Deserialize<'de> for GitHubTokenAcquireResultTokenKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubTokenAcquireResultTokenKind",
-            &["token"],
-            None,
-        )?;
-        Ok(Self::Token)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubTokenAcquireResultTokenKind, "token");
 
 /// GitHub credential response variant discriminator.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -7980,17 +7303,7 @@ pub enum GitHubTokenAcquireResultCancelledKind {
     #[default]
     Cancelled,
 }
-impl<'de> Deserialize<'de> for GitHubTokenAcquireResultCancelledKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "GitHubTokenAcquireResultCancelledKind",
-            &["cancelled"],
-            None,
-        )?;
-        Ok(Self::Cancelled)
-    }
-}
+crate::enum_serde::wire_tag!(GitHubTokenAcquireResultCancelledKind, "cancelled");
 
 /// SDK host response to a GitHub credential request.
 ///
@@ -8014,17 +7327,7 @@ pub enum RemoteControlStatusActiveState {
     #[default]
     Active,
 }
-impl<'de> Deserialize<'de> for RemoteControlStatusActiveState {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteControlStatusActiveState",
-            &["active"],
-            None,
-        )?;
-        Ok(Self::Active)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteControlStatusActiveState, "active");
 
 /// Remote control state tag: connecting.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8033,17 +7336,7 @@ pub enum RemoteControlStatusConnectingState {
     #[default]
     Connecting,
 }
-impl<'de> Deserialize<'de> for RemoteControlStatusConnectingState {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteControlStatusConnectingState",
-            &["connecting"],
-            None,
-        )?;
-        Ok(Self::Connecting)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteControlStatusConnectingState, "connecting");
 
 /// Remote control state tag: setup failed.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8052,17 +7345,7 @@ pub enum RemoteControlStatusErrorState {
     #[default]
     Error,
 }
-impl<'de> Deserialize<'de> for RemoteControlStatusErrorState {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteControlStatusErrorState",
-            &["error"],
-            None,
-        )?;
-        Ok(Self::Error)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteControlStatusErrorState, "error");
 
 /// Remote control state tag: not connected.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8071,17 +7354,7 @@ pub enum RemoteControlStatusOffState {
     #[default]
     Off,
 }
-impl<'de> Deserialize<'de> for RemoteControlStatusOffState {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteControlStatusOffState",
-            &["off"],
-            None,
-        )?;
-        Ok(Self::Off)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteControlStatusOffState, "off");
 
 /// Per-session remote mode. "off" disables remote, "export" exports session events to GitHub without enabling remote steering, "on" enables both export and remote steering.
 ///
@@ -8107,21 +7380,11 @@ pub enum RemoteSessionMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for RemoteSessionMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteSessionMode",
-            &["off", "export", "on", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Off,
-            1 => Self::Export,
-            2 => Self::On,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    RemoteSessionMode,
+    "off" => Off,
+    "export" => Export,
+    "on" => On,
 }
 
 /// Native operation executed by the owning remote connection.
@@ -8131,17 +7394,7 @@ pub enum RemoteHostCommandSelectSessionType {
     #[default]
     SelectSession,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSelectSessionType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSelectSessionType",
-            &["selectSession"],
-            None,
-        )?;
-        Ok(Self::SelectSession)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSelectSessionType, "selectSession");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8150,17 +7403,7 @@ pub enum RemoteHostCommandClientIdType {
     #[default]
     ClientId,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandClientIdType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandClientIdType",
-            &["clientId"],
-            None,
-        )?;
-        Ok(Self::ClientId)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandClientIdType, "clientId");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8169,17 +7412,10 @@ pub enum RemoteHostCommandPrepareAttachmentsType {
     #[default]
     PrepareAttachments,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandPrepareAttachmentsType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandPrepareAttachmentsType",
-            &["prepareAttachments"],
-            None,
-        )?;
-        Ok(Self::PrepareAttachments)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandPrepareAttachmentsType,
+    "prepareAttachments"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8188,17 +7424,7 @@ pub enum RemoteHostCommandStartTurnType {
     #[default]
     StartTurn,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandStartTurnType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandStartTurnType",
-            &["startTurn"],
-            None,
-        )?;
-        Ok(Self::StartTurn)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandStartTurnType, "startTurn");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8207,17 +7433,7 @@ pub enum RemoteHostCommandCancelTurnType {
     #[default]
     CancelTurn,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandCancelTurnType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandCancelTurnType",
-            &["cancelTurn"],
-            None,
-        )?;
-        Ok(Self::CancelTurn)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandCancelTurnType, "cancelTurn");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8226,17 +7442,7 @@ pub enum RemoteHostCommandConfirmToolCallType {
     #[default]
     ConfirmToolCall,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandConfirmToolCallType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandConfirmToolCallType",
-            &["confirmToolCall"],
-            None,
-        )?;
-        Ok(Self::ConfirmToolCall)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandConfirmToolCallType, "confirmToolCall");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8245,17 +7451,7 @@ pub enum RemoteHostCommandConfirmToolResultType {
     #[default]
     ConfirmToolResult,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandConfirmToolResultType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandConfirmToolResultType",
-            &["confirmToolResult"],
-            None,
-        )?;
-        Ok(Self::ConfirmToolResult)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandConfirmToolResultType, "confirmToolResult");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8264,17 +7460,7 @@ pub enum RemoteHostCommandCompleteToolCallType {
     #[default]
     CompleteToolCall,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandCompleteToolCallType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandCompleteToolCallType",
-            &["completeToolCall"],
-            None,
-        )?;
-        Ok(Self::CompleteToolCall)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandCompleteToolCallType, "completeToolCall");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8283,17 +7469,7 @@ pub enum RemoteHostCommandSetModeType {
     #[default]
     SetMode,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetModeType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetModeType",
-            &["setMode"],
-            None,
-        )?;
-        Ok(Self::SetMode)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSetModeType, "setMode");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8302,17 +7478,7 @@ pub enum RemoteHostCommandSetAllowedModelsType {
     #[default]
     SetAllowedModels,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetAllowedModelsType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetAllowedModelsType",
-            &["setAllowedModels"],
-            None,
-        )?;
-        Ok(Self::SetAllowedModels)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSetAllowedModelsType, "setAllowedModels");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8321,17 +7487,7 @@ pub enum RemoteHostCommandGetSessionModelsType {
     #[default]
     GetSessionModels,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandGetSessionModelsType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandGetSessionModelsType",
-            &["getSessionModels"],
-            None,
-        )?;
-        Ok(Self::GetSessionModels)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandGetSessionModelsType, "getSessionModels");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8340,17 +7496,7 @@ pub enum RemoteHostCommandSetApprovalModeType {
     #[default]
     SetApprovalMode,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetApprovalModeType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetApprovalModeType",
-            &["setApprovalMode"],
-            None,
-        )?;
-        Ok(Self::SetApprovalMode)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSetApprovalModeType, "setApprovalMode");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8359,17 +7505,10 @@ pub enum RemoteHostCommandSetSessionApproveAllType {
     #[default]
     SetSessionApproveAll,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetSessionApproveAllType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetSessionApproveAllType",
-            &["setSessionApproveAll"],
-            None,
-        )?;
-        Ok(Self::SetSessionApproveAll)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandSetSessionApproveAllType,
+    "setSessionApproveAll"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8378,17 +7517,10 @@ pub enum RemoteHostCommandCompleteExitPlanInputType {
     #[default]
     CompleteExitPlanInput,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandCompleteExitPlanInputType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandCompleteExitPlanInputType",
-            &["completeExitPlanInput"],
-            None,
-        )?;
-        Ok(Self::CompleteExitPlanInput)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandCompleteExitPlanInputType,
+    "completeExitPlanInput"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8397,17 +7529,7 @@ pub enum RemoteHostCommandCompleteUserInputType {
     #[default]
     CompleteUserInput,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandCompleteUserInputType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandCompleteUserInputType",
-            &["completeUserInput"],
-            None,
-        )?;
-        Ok(Self::CompleteUserInput)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandCompleteUserInputType, "completeUserInput");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8416,17 +7538,7 @@ pub enum RemoteHostCommandSetModelType {
     #[default]
     SetModel,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetModelType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetModelType",
-            &["setModel"],
-            None,
-        )?;
-        Ok(Self::SetModel)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSetModelType, "setModel");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8435,17 +7547,7 @@ pub enum RemoteHostCommandSetDraftTextType {
     #[default]
     SetDraftText,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetDraftTextType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetDraftTextType",
-            &["setDraftText"],
-            None,
-        )?;
-        Ok(Self::SetDraftText)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSetDraftTextType, "setDraftText");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8454,17 +7556,7 @@ pub enum RemoteHostCommandPublishViewStateType {
     #[default]
     PublishViewState,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandPublishViewStateType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandPublishViewStateType",
-            &["publishViewState"],
-            None,
-        )?;
-        Ok(Self::PublishViewState)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandPublishViewStateType, "publishViewState");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8473,17 +7565,7 @@ pub enum RemoteHostCommandSelectAgentType {
     #[default]
     SelectAgent,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSelectAgentType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSelectAgentType",
-            &["selectAgent"],
-            None,
-        )?;
-        Ok(Self::SelectAgent)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSelectAgentType, "selectAgent");
 
 /// AHP message queue selection.
 ///
@@ -8506,20 +7588,10 @@ pub enum RemoteHostPendingMessageKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for RemoteHostPendingMessageKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostPendingMessageKind",
-            &["steering", "queued", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Steering,
-            1 => Self::Queued,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    RemoteHostPendingMessageKind,
+    "steering" => Steering,
+    "queued" => Queued,
 }
 
 /// Native operation executed by the owning remote connection.
@@ -8529,17 +7601,7 @@ pub enum RemoteHostCommandSetPendingMessageType {
     #[default]
     SetPendingMessage,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetPendingMessageType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetPendingMessageType",
-            &["setPendingMessage"],
-            None,
-        )?;
-        Ok(Self::SetPendingMessage)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSetPendingMessageType, "setPendingMessage");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8548,17 +7610,10 @@ pub enum RemoteHostCommandRemovePendingMessageType {
     #[default]
     RemovePendingMessage,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandRemovePendingMessageType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandRemovePendingMessageType",
-            &["removePendingMessage"],
-            None,
-        )?;
-        Ok(Self::RemovePendingMessage)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandRemovePendingMessageType,
+    "removePendingMessage"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8567,17 +7622,7 @@ pub enum RemoteHostCommandSessionDiffType {
     #[default]
     SessionDiff,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSessionDiffType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSessionDiffType",
-            &["sessionDiff"],
-            None,
-        )?;
-        Ok(Self::SessionDiff)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSessionDiffType, "sessionDiff");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8586,17 +7631,10 @@ pub enum RemoteHostCommandAnnounceActiveClientType {
     #[default]
     AnnounceActiveClient,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandAnnounceActiveClientType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandAnnounceActiveClientType",
-            &["announceActiveClient"],
-            None,
-        )?;
-        Ok(Self::AnnounceActiveClient)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandAnnounceActiveClientType,
+    "announceActiveClient"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8605,17 +7643,10 @@ pub enum RemoteHostCommandRemoveActiveClientType {
     #[default]
     RemoveActiveClient,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandRemoveActiveClientType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandRemoveActiveClientType",
-            &["removeActiveClient"],
-            None,
-        )?;
-        Ok(Self::RemoveActiveClient)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandRemoveActiveClientType,
+    "removeActiveClient"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8624,17 +7655,7 @@ pub enum RemoteHostCommandSetTitleType {
     #[default]
     SetTitle,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandSetTitleType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandSetTitleType",
-            &["setTitle"],
-            None,
-        )?;
-        Ok(Self::SetTitle)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandSetTitleType, "setTitle");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8643,17 +7664,10 @@ pub enum RemoteHostCommandGetAutopilotObjectiveStateType {
     #[default]
     GetAutopilotObjectiveState,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandGetAutopilotObjectiveStateType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandGetAutopilotObjectiveStateType",
-            &["getAutopilotObjectiveState"],
-            None,
-        )?;
-        Ok(Self::GetAutopilotObjectiveState)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandGetAutopilotObjectiveStateType,
+    "getAutopilotObjectiveState"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8662,17 +7676,10 @@ pub enum RemoteHostCommandDisableSandboxForSessionType {
     #[default]
     DisableSandboxForSession,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandDisableSandboxForSessionType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandDisableSandboxForSessionType",
-            &["disableSandboxForSession"],
-            None,
-        )?;
-        Ok(Self::DisableSandboxForSession)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandDisableSandboxForSessionType,
+    "disableSandboxForSession"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8681,17 +7688,7 @@ pub enum RemoteHostCommandGetPlanType {
     #[default]
     GetPlan,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandGetPlanType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandGetPlanType",
-            &["getPlan"],
-            None,
-        )?;
-        Ok(Self::GetPlan)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandGetPlanType, "getPlan");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8700,17 +7697,7 @@ pub enum RemoteHostCommandListCheckpointsType {
     #[default]
     ListCheckpoints,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandListCheckpointsType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandListCheckpointsType",
-            &["listCheckpoints"],
-            None,
-        )?;
-        Ok(Self::ListCheckpoints)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandListCheckpointsType, "listCheckpoints");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8719,17 +7706,7 @@ pub enum RemoteHostCommandReadCheckpointType {
     #[default]
     ReadCheckpoint,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandReadCheckpointType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandReadCheckpointType",
-            &["readCheckpoint"],
-            None,
-        )?;
-        Ok(Self::ReadCheckpoint)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandReadCheckpointType, "readCheckpoint");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8738,17 +7715,10 @@ pub enum RemoteHostCommandListWorkspaceFilesType {
     #[default]
     ListWorkspaceFiles,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandListWorkspaceFilesType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandListWorkspaceFilesType",
-            &["listWorkspaceFiles"],
-            None,
-        )?;
-        Ok(Self::ListWorkspaceFiles)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandListWorkspaceFilesType,
+    "listWorkspaceFiles"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8757,17 +7727,7 @@ pub enum RemoteHostCommandCompletionsType {
     #[default]
     Completions,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandCompletionsType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandCompletionsType",
-            &["completions"],
-            None,
-        )?;
-        Ok(Self::Completions)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostCommandCompletionsType, "completions");
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8776,17 +7736,10 @@ pub enum RemoteHostCommandBindUserRequestedShellType {
     #[default]
     BindUserRequestedShell,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandBindUserRequestedShellType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandBindUserRequestedShellType",
-            &["bindUserRequestedShell"],
-            None,
-        )?;
-        Ok(Self::BindUserRequestedShell)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandBindUserRequestedShellType,
+    "bindUserRequestedShell"
+);
 
 /// Native operation executed by the owning remote connection.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8795,17 +7748,10 @@ pub enum RemoteHostCommandAuthorizeMcpResourceType {
     #[default]
     AuthorizeMcpResource,
 }
-impl<'de> Deserialize<'de> for RemoteHostCommandAuthorizeMcpResourceType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostCommandAuthorizeMcpResourceType",
-            &["authorizeMcpResource"],
-            None,
-        )?;
-        Ok(Self::AuthorizeMcpResource)
-    }
-}
+crate::enum_serde::wire_tag!(
+    RemoteHostCommandAuthorizeMcpResourceType,
+    "authorizeMcpResource"
+);
 
 /// A native relay operation, not an arbitrary remote JSON-RPC method.
 ///
@@ -8861,17 +7807,7 @@ pub enum RemoteHostTransportDirectKind {
     #[default]
     Direct,
 }
-impl<'de> Deserialize<'de> for RemoteHostTransportDirectKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostTransportDirectKind",
-            &["direct"],
-            None,
-        )?;
-        Ok(Self::Direct)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostTransportDirectKind, "direct");
 
 /// Outgoing AHP transport selected by the application.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -8880,17 +7816,7 @@ pub enum RemoteHostTransportMissionControlKind {
     #[default]
     MissionControl,
 }
-impl<'de> Deserialize<'de> for RemoteHostTransportMissionControlKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RemoteHostTransportMissionControlKind",
-            &["missionControl"],
-            None,
-        )?;
-        Ok(Self::MissionControl)
-    }
-}
+crate::enum_serde::wire_tag!(RemoteHostTransportMissionControlKind, "missionControl");
 
 /// Exactly one outgoing AHP transport.
 ///

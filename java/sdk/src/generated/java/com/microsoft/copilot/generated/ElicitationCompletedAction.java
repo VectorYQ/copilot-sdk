@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * The user action: "accept" (submitted form), "decline" (explicitly refused), or "cancel" (dismissed)
  *

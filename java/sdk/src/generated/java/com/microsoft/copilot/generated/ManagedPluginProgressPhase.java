@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * Current phase of organization-required plugin preparation.

@@ -238,10 +238,7 @@ public class SessionE2ETests(E2ETestFixture fixture, ITestOutputHelper output) :
         using var sessionIdleTask = TestHelper.ObserveEvent<SessionIdleEvent>(session);
 
         // Send a message that will take some time to process
-        await session.SendAsync(new MessageOptions
-        {
-            Prompt = "run the shell command 'sleep 100' (note this works on both bash and PowerShell)"
-        });
+        await session.SendAsync("run the shell command 'sleep 100' (note this works on both bash and PowerShell)");
 
         // Wait for tool execution to start
         await toolStartTask.Task;
@@ -385,10 +382,7 @@ public class SessionE2ETests(E2ETestFixture fixture, ITestOutputHelper output) :
 
         try
         {
-            var send = session.SendAsync(new MessageOptions
-            {
-                Prompt = "Use resume_external_tool with value 'beta', then reply with the result.",
-            });
+            var send = session.SendAsync("Use resume_external_tool with value 'beta', then reply with the result.");
             Assert.Equal("beta", await toolStarted.Task);
             await send;
             Assert.DoesNotContain("session.idle", events);
@@ -434,8 +428,7 @@ public class SessionE2ETests(E2ETestFixture fixture, ITestOutputHelper output) :
             events.Enqueue(evt.Type);
         });
 
-        var pending = session.SendAndWaitAsync(
-            new MessageOptions { Prompt = "What is 2+2?" }, Timeout.InfiniteTimeSpan);
+        var pending = session.SendAndWaitAsync("What is 2+2?", Timeout.InfiniteTimeSpan);
         try
         {
             await idleEntered.Task;
@@ -547,7 +540,7 @@ public class SessionE2ETests(E2ETestFixture fixture, ITestOutputHelper output) :
 
         // Start SendAndWaitAsync - don't await it yet
         var sendTask = session.SendAndWaitAsync(
-            new MessageOptions { Prompt = "run the shell command 'sleep 10' (note this works on both bash and PowerShell)" },
+            "run the shell command 'sleep 10' (note this works on both bash and PowerShell)",
             timeout: Timeout.InfiniteTimeSpan, cancellationToken: cts.Token);
 
         // Wait for the tool to begin executing before cancelling

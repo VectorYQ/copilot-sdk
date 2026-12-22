@@ -37,45 +37,27 @@ fn try_recv(receiver: &mut EventReceiver) -> Option<Option<Arc<SessionEvent>>> {
 }
 
 #[tokio::test]
-async fn a_burst_far_past_any_old_capacity_arrives_whole_and_in_order() {
-    let (tx, mut rx) = channel();
-    for index in 0..10_000 {
-        tx.send(&event(
-            &format!("event-{index}"),
-            "assistant.streaming_delta",
-        ))
-        .unwrap();
-    }
-    tx.send(&event("done", "session.idle")).unwrap();
-    for index in 0..10_000 {
-        assert_eq!(recv(&mut rx).await.unwrap().id, format!("event-{index}"));
-    }
-    let last = recv(&mut rx).await.unwrap();
-    assert_eq!(
-        (last.id.as_str(), last.event_type.as_str()),
-        ("done", "session.idle")
-    );
-}
-
-#[tokio::test]
 async fn subscribers_keep_separate_ordered_queues_without_blocking_each_other() {
-    let (tx, mut reader) = channel();
-    let mut stalled = tx.subscribe();
-    for index in 0..50 {
+    let burst = 10_000;
+    let (tx, mut stalled) = channel();
+    let mut reader = tx.subscribe();
+    for index in 0..burst {
         assert_eq!(
-            tx.send(&event(&format!("e{index}"), "assistant.message")),
+            tx.send(&event(&format!("e{index}"), "assistant.message_delta")),
             Ok(2)
         );
+        assert_eq!(recv(&mut reader).await.unwrap().id, format!("e{index}"));
+    }
+    assert_eq!(tx.send(&event("done", "session.idle")), Ok(2));
+    for index in 0..burst {
+        assert_eq!(recv(&mut stalled).await.unwrap().id, format!("e{index}"));
     }
     for receiver in [&mut reader, &mut stalled] {
-        for index in 0..50 {
-            assert_eq!(recv(receiver).await.unwrap().id, format!("e{index}"));
-        }
-    }
-    for index in 0..5_000 {
-        tx.send(&event(&format!("e{index}"), "assistant.message_delta"))
-            .unwrap();
-        assert_eq!(recv(&mut reader).await.unwrap().id, format!("e{index}"));
+        let last = recv(receiver).await.unwrap();
+        assert_eq!(
+            (last.id.as_str(), last.event_type.as_str()),
+            ("done", "session.idle")
+        );
     }
 }
 

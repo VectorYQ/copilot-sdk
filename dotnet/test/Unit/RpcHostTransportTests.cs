@@ -10,11 +10,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Extension_Observer_Only_Receives_Notifications_Queued_After_Subscription()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var delivered = new TaskCompletionSource<string[]>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -58,11 +54,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Extension_Observer_Can_Refresh_Without_Blocking_Responses()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         using var cancellation = new CancellationTokenSource();
         var delivered = new TaskCompletionSource<string[]>(TaskCreationOptions.RunContinuationsAsynchronously);
         var observed = new List<string>();
@@ -99,11 +91,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Extension_Observer_Awaits_Async_Duplicate_And_Isolates_Failure()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var returned = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -161,11 +149,7 @@ public sealed partial class ClientSessionLifetimeTests
             "host.transports.stop" => new Dictionary<string, object?>(),
             _ => throw new InvalidOperationException($"Unexpected request '{request.Method}'.")
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
         using var cancellation = new CancellationTokenSource();

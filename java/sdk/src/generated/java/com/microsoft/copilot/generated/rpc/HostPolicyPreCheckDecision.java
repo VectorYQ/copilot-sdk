@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Non-prompting host-policy decision. Defer preserves the runtime's existing judge and permission-handler path.
  *

@@ -38,10 +38,8 @@ public class ScenarioTestingPersistenceE2ETests(E2ETestFixture fixture, ITestOut
             Model = "claude-sonnet-5",
             Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
         });
-        var initial = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with exactly EMPTY_BATCH_CONTEXT_READY.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var initial = await session.SendAndWaitAsync(
+            "Reply with exactly EMPTY_BATCH_CONTEXT_READY.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Contains("EMPTY_BATCH_CONTEXT_READY", initial?.Data.Content ?? string.Empty, StringComparison.Ordinal);
 
         var retry = await session.Rpc.SendMessagesAsync([], wait: true);

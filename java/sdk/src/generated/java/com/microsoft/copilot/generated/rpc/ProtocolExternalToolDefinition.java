@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.Map;
-import javax.annotation.processing.Generated;
 
 /**
  * Serializable definition of a caller-implemented tool whose execution is handled over the SDK connection.

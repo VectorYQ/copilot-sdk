@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Binary asset type discriminator. Use "image" for images and "resource" otherwise.
  *

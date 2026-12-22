@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.generated.PolicyHelperDiagnostic;
 import com.microsoft.copilot.generated.PolicyHelperFailure;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * The managed policy layers an ingestion resolved, together with the per-layer outcome flags a host needs to decide how much to trust the result. The flags are reported rather than folded into the settings because a host must be able to distinguish an unmanaged device from a managed device whose policy could not be confirmed, and apply its fail-closed gates in the second case.

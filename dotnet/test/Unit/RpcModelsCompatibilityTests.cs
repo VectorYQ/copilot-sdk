@@ -17,11 +17,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "models.list"
             ? new Dictionary<string, object?> { ["models"] = Array.Empty<object>() }
             : throw new InvalidOperationException($"Unexpected models request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
         using var cancellation = new CancellationTokenSource();
@@ -55,11 +51,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "models.list"
             ? ModelCatalog()
             : throw new InvalidOperationException($"Unexpected models request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
 
         var decisionModels = await client.ListDecisionModelsAsync();
         var models = await client.ListModelsAsync();

@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated.rpc;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * State of the persistent certificate authority of the sandbox credential proxy.

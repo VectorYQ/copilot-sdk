@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Account availability of the runtime image model. Discovery errors are returned as errors, not converted to unavailable.
  *

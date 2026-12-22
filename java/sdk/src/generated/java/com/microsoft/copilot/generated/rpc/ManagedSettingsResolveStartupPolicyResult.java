@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.generated.PolicyHelperDiagnostic;
 import com.microsoft.copilot.generated.PolicyHelperFailure;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * The startup policy a resolution composed, the per-layer outcome flags a host needs to decide how much to trust it, and the enterprise sign-in verdict for the credential it ran against. The flags are reported rather than folded into the settings because a host must distinguish an unmanaged device from a managed device whose policy could not be confirmed, and apply its fail-closed gates in the second case.

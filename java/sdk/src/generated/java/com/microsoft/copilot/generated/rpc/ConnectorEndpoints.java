@@ -11,7 +11,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * Canonical upstream MCP HTTPS endpoints without userinfo, query, or fragment, normalized from catalog metadata. A one-entry region map remains regional. Informational only, never a connection routing setting.

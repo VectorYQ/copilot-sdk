@@ -10,7 +10,6 @@ package com.microsoft.copilot.generated.rpc;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.concurrent.CompletableFuture;
-import javax.annotation.processing.Generated;
 
 /**
  * API methods for the {@code tools} namespace.

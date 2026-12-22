@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Allowed values for the `McpAppsSetHostContextDetailsAvailableDisplayMode` enumeration.
  *

@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated.rpc;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * What the user did with a Next Action Prediction suggestion.

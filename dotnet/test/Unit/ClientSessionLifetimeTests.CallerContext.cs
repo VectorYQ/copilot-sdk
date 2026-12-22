@@ -19,7 +19,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Session_Event_Reader_Does_Not_Retain_Starting_Context(bool suppressFlow)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         var ambient = new AsyncLocal<object?>();
         var (session, capture) = await RunWithCallerContextAsync(
@@ -43,7 +43,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         var timeout = TimeSpan.FromSeconds(5);
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var resident = await client.CreateSessionAsync(new CreateSessionOptions
         {
             SessionId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
@@ -171,7 +171,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Connection_Read_Lifetime_Does_Not_Retain_Starting_Context(bool suppressFlow)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var ambient = new AsyncLocal<object?>();
         var capture = await StartWithCallerContextAsync(client, ambient, suppressFlow);
 

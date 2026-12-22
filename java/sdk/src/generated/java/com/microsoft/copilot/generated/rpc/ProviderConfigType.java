@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Provider type. Defaults to "openai" for generic OpenAI-compatible APIs.
  *

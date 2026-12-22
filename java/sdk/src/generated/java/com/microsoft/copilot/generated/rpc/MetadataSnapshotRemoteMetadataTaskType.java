@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Whether the remote task originated from Copilot Coding Agent (cca) or a CLI `--remote` invocation.
  *

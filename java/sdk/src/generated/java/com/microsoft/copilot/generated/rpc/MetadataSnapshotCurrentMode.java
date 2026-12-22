@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * The current agent mode for this session (e.g., 'interactive', 'plan', 'autopilot')
  *

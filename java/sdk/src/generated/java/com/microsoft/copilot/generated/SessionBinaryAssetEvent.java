@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.Map;
-import javax.annotation.processing.Generated;
 
 /**
  * Session event "session.binary_asset". Canonical bytes for a content-addressed binary asset shared by reference across events

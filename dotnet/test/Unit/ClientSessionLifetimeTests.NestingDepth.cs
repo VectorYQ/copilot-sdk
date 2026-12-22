@@ -17,7 +17,7 @@ public sealed partial class ClientSessionLifetimeTests
         var argumentsJson = string.Concat(Enumerable.Repeat("""{"n":""", levels)) + "42" + new string('}', levels);
         using var arguments = JsonDocument.Parse(argumentsJson, new JsonDocumentOptions { MaxDepth = levels });
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var delivered = new TaskCompletionSource<ToolExecutionStartEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = session.On<ToolExecutionStartEvent>(evt => delivered.TrySetResult(evt));
@@ -46,7 +46,7 @@ public sealed partial class ClientSessionLifetimeTests
         var argumentsJson = string.Concat(Enumerable.Repeat("""{"n":""", levels)) + "42" + new string('}', levels);
         using var arguments = JsonDocument.Parse(argumentsJson, new JsonDocumentOptions { MaxDepth = levels });
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         JsonElement? received = null;
         var hooks = new SessionHooks
         {

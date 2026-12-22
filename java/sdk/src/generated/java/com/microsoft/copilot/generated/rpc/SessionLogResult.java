@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.UUID;
-import javax.annotation.processing.Generated;
 
 /**
  * Identifier of the session event that was emitted for the log message.

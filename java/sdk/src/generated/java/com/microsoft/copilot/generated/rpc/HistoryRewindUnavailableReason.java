@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Reason a rewind read (rewind points, file-restore preview, or session diff) could not be answered from the session's file-change captures.
  *

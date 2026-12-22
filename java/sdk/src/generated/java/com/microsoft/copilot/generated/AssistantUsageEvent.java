@@ -14,7 +14,6 @@ import com.microsoft.copilot.CopilotExperimental;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
-import javax.annotation.processing.Generated;
 
 /**
  * Session event "assistant.usage". LLM API call usage metrics including tokens, costs, quotas, and billing information

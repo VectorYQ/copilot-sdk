@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import com.microsoft.copilot.generated.ManagedPermissionsContext;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * Managed policy context and ordered operations for pure, sessionless evaluation.

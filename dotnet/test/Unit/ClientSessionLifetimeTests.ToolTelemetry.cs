@@ -42,7 +42,7 @@ public sealed partial class ClientSessionLifetimeTests
     private static async Task<JsonElement> AnswerToolCallWithTelemetryAsync(IDictionary<string, object> telemetry)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Tools = new SessionToolOptions { Definitions = [new ToolResultFunction(new ToolResultObject { TextResultForLlm = "ok", ResultType = "success", ToolTelemetry = telemetry, })] } });
 

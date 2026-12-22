@@ -11,7 +11,6 @@ import com.microsoft.copilot.CopilotExperimental;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import javax.annotation.processing.Generated;
 
 /**
  * API methods for the {@code sessions} namespace.

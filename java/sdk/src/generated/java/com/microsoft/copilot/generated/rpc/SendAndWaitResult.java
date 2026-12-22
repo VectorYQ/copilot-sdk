@@ -11,7 +11,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.generated.SessionEvent;
-import javax.annotation.processing.Generated;
 
 /**
  * Internal request-correlated completion of one submitted message.

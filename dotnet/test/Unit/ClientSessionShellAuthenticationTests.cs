@@ -21,7 +21,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Create_And_Resume_Request_Prompts_Only_With_A_Handler()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         Func<ShellAuthenticationRequest, CancellationToken, Task<ShellAuthenticationResponse>> handler =
             (_, _) => Task.FromResult(ShellAuthenticationResponse.Cancel());
 
@@ -100,7 +100,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Request_Passes_The_Runtime_Fields()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var requests = new List<(ShellAuthenticationRequest Request, string SessionId)>();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -168,7 +168,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Duplicate_Request_Cancels_Without_Closing_The_Open_Prompt()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var calls = 0;
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -209,7 +209,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Cancels_A_Handler_That_Never_Finishes()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var never = new TaskCompletionSource<ShellAuthenticationResponse>();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -241,7 +241,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Malformed_Request_Cancels_Without_Asking()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var calls = 0;
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -273,7 +273,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Disposing_The_Session_Or_Losing_The_Connection_Cancels_Open_Prompts()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var tokens = new List<TaskCompletionSource<CancellationToken>>
         {
             new(TaskCreationOptions.RunContinuationsAsynchronously),
@@ -315,7 +315,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_A_Throwing_Cancellation_Callback_Does_Not_Break_Cancel_Or_Teardown()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var started = new ConcurrentDictionary<string, TaskCompletionSource>();
         TaskCompletionSource Started(string requestId) =>
             started.GetOrAdd(requestId, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
@@ -354,7 +354,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Request_Completion_Preserves_Queued_Cancellation_Callbacks()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var answer = new TaskCompletionSource<ShellAuthenticationResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -423,7 +423,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_Stop_Marks_Cancellation_Before_Queued_Work_Runs()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -474,7 +474,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ShellAuthentication_A_Blocking_Cancellation_Callback_Does_Not_Block_The_Reader_Or_Teardown()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var started = new ConcurrentDictionary<string, TaskCompletionSource>();
         var blocked = new ConcurrentDictionary<string, TaskCompletionSource>();
         var releases = new ConcurrentDictionary<string, ManualResetEventSlim>();

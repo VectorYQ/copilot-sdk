@@ -17,11 +17,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "skills.config.setSkillDisabled"
             ? new Dictionary<string, object?>()
             : throw new InvalidOperationException($"Unexpected skill preference request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
 

@@ -11,7 +11,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.Objects;
-import javax.annotation.processing.Generated;
 
 /**
  * A single top-level setting subtree to validate.

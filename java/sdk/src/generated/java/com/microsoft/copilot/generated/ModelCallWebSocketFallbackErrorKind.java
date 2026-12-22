@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Normalized cause of the WebSocket failure that triggered the HTTP fallback
  *

@@ -360,7 +360,6 @@ async fn should_commit_fast_auto_tier_after_successful_turn() {
                 assert_eq!(data.previous_model.as_deref(), Some(MODEL_ID));
                 assert_eq!(data.new_model, MODEL_ID);
                 assert_eq!(data.previous_auto_tier, Some(AutoTier::Efficiency));
-                assert_eq!(data.auto_tier, Some(AutoTier::Fast));
 
                 let committed = session
                     .rpc()

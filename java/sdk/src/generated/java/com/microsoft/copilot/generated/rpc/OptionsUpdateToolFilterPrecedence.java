@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Controls how availableTools (allowlist) and excludedTools (denylist) combine when both are set.
  *

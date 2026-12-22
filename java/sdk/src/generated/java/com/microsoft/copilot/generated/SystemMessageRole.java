@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Message role: "system" for system prompts, "developer" for developer-injected instructions
  *

@@ -32,11 +32,7 @@ public sealed partial class ClientSessionLifetimeTests
             Assert.Equal("sessions.findByPrefix", request.Method);
             return new Dictionary<string, object?> { ["sessionId"] = "abcdef12-abcd-4123-8123-123456789abc" };
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
         var find = client.Rpc.Sessions.FindByPrefixAsync;
@@ -69,11 +65,7 @@ public sealed partial class ClientSessionLifetimeTests
             }
             return result;
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         using var cancellation = new CancellationTokenSource();
         var register = session.Rpc.Ui.RegisterDirectAutoModeSwitchHandlerAsync;
@@ -115,11 +107,7 @@ public sealed partial class ClientSessionLifetimeTests
             }
             return result;
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
         var acknowledged = await session.Rpc.Ui.RegisterDirectAutoModeSwitchHandlerAsync(
@@ -181,11 +169,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.Capabilities = acknowledged is { } value ? AutoModeRecoveryCapabilities(value) : null;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =
             (_, _) => Task.FromResult(AutoModeSwitchResponse.No);
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => resume
@@ -230,11 +214,7 @@ public sealed partial class ClientSessionLifetimeTests
             peer.Client.Close();
         }
 
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.ResumeSessionAsync("after-peer-reset", new ResumeSessionOptions()).WaitAsync(timeout);
         Assert.Equal("after-peer-reset", session.SessionId);
     }
@@ -347,11 +327,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
         server.FailSessionDetach = true;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string sessionId = "failed-recovery-cleanup";
         Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =
             (_, _) => Task.FromResult(AutoModeSwitchResponse.No);
@@ -386,11 +362,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.FailSessionDetach = true;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         var session = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = "public-disposal" });
         await session.DisposeAsync();
         await using var replacement = await client.ResumeSessionAsync(session.SessionId, new ResumeSessionOptions());
@@ -401,11 +373,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Acknowledged_Prefix_Resume_Restores_Resident_After_Interest_Failure()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
         await using var previous = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = canonicalId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } });
@@ -443,11 +411,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
         server.FailSessionDetach = failDetach;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string sessionId = "abcdef12-abcd-4123-8123-123456789abc";
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -507,11 +471,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Prefix_Resident_Resume_Keeps_Accepted_Callback_Owner(bool acknowledged)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
         var previous = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = canonicalId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } });
@@ -587,11 +547,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Prefix_Cold_Resume_Detaches_Canonical_Id(bool cancelCaller, bool failDetach)
     {
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string prefix = "ABCDEF12-AB";
         const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
         server.ResumedSessionId = canonicalId;
@@ -706,11 +662,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Ambiguous_Prefix_Leaves_Resident_Callbacks_Routed()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string prefix = "ambiguous-session-";
         const string firstId = prefix + "a";
         const string secondId = prefix + "b";
@@ -767,11 +719,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Rejected_Prefix_Resume_Restores_Resident_Callback_Owner()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
         await using var previous = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = canonicalId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } });
@@ -819,11 +767,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Prefix_Admission_Checks_Every_Overlapping_Id_And_Callback_Reentry()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -880,11 +824,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Prefix_Initialization_Cannot_Overtake_Public_Delete()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var previous = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = "abcdef12-abcd-4123-8123-123456789abc" });
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -920,11 +860,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Prefix_Unsupported_Acknowledgment_Uses_Canonical_Ownership(bool resident)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
         if (resident)
         {
@@ -981,11 +917,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.FailSessionDetach = cleanupFailure;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         using var cancellation = new CancellationTokenSource();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1078,11 +1010,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.IgnoreDetach();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string sessionId = "pending-recovery-cleanup";
         var creation = Record.ExceptionAsync(() => client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = sessionId, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }));
@@ -1113,11 +1041,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.FailSessionResume = true;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string sessionId = "rejected-resume";
         var error = await Assert.ThrowsAsync<RemoteRpcException>(() => client.ResumeSessionAsync(sessionId, new ResumeSessionOptions
         { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }));
@@ -1132,11 +1056,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Unsupported_Cloud_Create_Preserves_Caller_Assigned_Id()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         const string sessionId = "caller-assigned-cloud";
         await Assert.ThrowsAsync<NotSupportedException>(() => client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = sessionId, Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }));
@@ -1260,11 +1180,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
         server.FailSessionDelete = failDelete;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         var deleteStarted = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseDelete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         server.BeforeResponseAsync = async (request, token) =>
@@ -1327,11 +1243,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task AutoModeRecovery_Cancellation_Before_Cleanup_Still_Sends_Detach(bool resume)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         using var cancellation = new CancellationTokenSource();
         using var releaseScheduler = new ManualResetEventSlim();
@@ -1449,11 +1361,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.Capabilities = enabled ? AutoModeRecoveryCapabilities(true) : null;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         AutoModeSwitchRequest? received = null;
         string? receivedSessionId = null;
         Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =

@@ -3076,7 +3076,7 @@ impl Client {
                 if notification.method == "runtimeHost.extensionHostStateChanged"
                     && let Some(params) = &notification.params
                 {
-                    match serde_json::from_value::<rpc::HostRetainSessionRequest>(params.clone()) {
+                    match rpc::HostRetainSessionRequest::deserialize(params) {
                         Ok(event) => extension_host_state_sink.publish(event.session_id),
                         Err(error) => {
                             warn!(%error, "failed to deserialize extension host state notification");
@@ -3086,9 +3086,7 @@ impl Client {
                 if notification.method == "account.authChanged"
                     && let Some(params) = &notification.params
                 {
-                    match serde_json::from_value::<rpc::AccountAuthChangedNotification>(
-                        params.clone(),
-                    ) {
+                    match rpc::AccountAuthChangedNotification::deserialize(params) {
                         Ok(event) => auth_changes_sink.publish(extension_host_state::AuthChange {
                             auth_info: event.auth_info,
                             selection_id: event.selection_id,

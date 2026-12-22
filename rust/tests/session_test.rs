@@ -2172,6 +2172,43 @@ async fn send_forwards_agent_authored_only_when_marked() {
 }
 
 #[tokio::test]
+async fn typed_send_preserves_session_and_extended_options() {
+    use copilot_sdk::rpc::SendOptions;
+    use serde_json::json;
+
+    let (session, mut server) = create_session_pair().await;
+    let rpc = session.rpc();
+    let send = async {
+        let mut request = SendRequest::default();
+        request.prompt = "first".into();
+        let legacy = rpc.send(request).await.unwrap();
+        assert_eq!(legacy.message_id, "one");
+        let extended = rpc
+            .send_with_options(SendOptions::new("second").max_tool_turns(3))
+            .await
+            .unwrap();
+        assert_eq!(extended.message_id, "two");
+    };
+    let respond = async {
+        for (id, params) in [
+            ("one", json!({"sessionId": session.id(), "prompt": "first"})),
+            (
+                "two",
+                json!({"sessionId": session.id(), "prompt": "second", "maxToolTurns": 3}),
+            ),
+        ] {
+            let request = server.read_request().await;
+            assert_eq!(request["method"], "session.send");
+            assert_eq!(request["params"], params);
+            server.respond(&request, json!({"messageId": id})).await;
+        }
+    };
+    timeout(TIMEOUT, async { tokio::join!(send, respond) })
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
 async fn typed_replay_read_preserves_checkpoint_metadata() {
     use copilot_sdk::rpc::{EventLogReadRequest, EventsReadView};
 

@@ -25,10 +25,8 @@ public class ScenarioTestingToolsE2ETests(E2ETestFixture fixture, ITestOutputHel
         await using var session = await CreateSessionAsync(new CreateSessionOptions
         { ClientName = "scenario-client", Tools = new SessionToolOptions { Definitions = [CopilotTool.DefineTool((Func<string, int, string>)LookupIssue, factoryOptions: new AIFunctionFactoryOptions { Name = "scenario_lookup_issue", Description = "Looks up an issue in the scenario client installation.", }), CopilotTool.DefineTool((Func<string, string>)ScenarioGrep, new CopilotToolOptions { OverridesBuiltInTool = true }, new AIFunctionFactoryOptions { Name = "grep", Description = "Searches the scenario-owned index.", }), CopilotTool.DefineTool((Func<string>)HiddenAdminTool, factoryOptions: new AIFunctionFactoryOptions { Name = "scenario_hidden_admin" }),], AvailableTools = new ToolSet().AddCustom("scenario_lookup_issue").AddCustom("grep"), ExcludedTools = new ToolSet().AddCustom("scenario_hidden_admin") } });
 
-        var response = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Call scenario_lookup_issue for owner octo and issue number 42. Reply with its result.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session.SendAndWaitAsync(
+            "Call scenario_lookup_issue for owner octo and issue number 42. Reply with its result.", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.Contains("SCENARIO_ISSUE_octo_42", response?.Data.Content ?? string.Empty, StringComparison.Ordinal);
         Assert.False(hiddenToolCalled);
@@ -73,10 +71,8 @@ public class ScenarioTestingToolsE2ETests(E2ETestFixture fixture, ITestOutputHel
         using var subscription = session.On<ToolExecutionCompleteEvent>(evt =>
             toolCompleted.TrySetResult(evt));
 
-        var response = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Call scenario_search_pull_requests with query is:open label:bug. Reply with its result.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session.SendAndWaitAsync(
+            "Call scenario_search_pull_requests with query is:open label:bug. Reply with its result.", timeout: Timeout.InfiniteTimeSpan);
         var completed = await toolCompleted.Task.WaitAsync(EventTimeout);
 
         Assert.NotNull(observedInvocation);

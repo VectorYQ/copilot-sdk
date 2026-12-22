@@ -18,11 +18,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = McpCompatibilityResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
         var config = new McpServerConfigLocal
@@ -74,11 +70,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = McpCompatibilityResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
         using var json = JsonDocument.Parse("""{ "path": "/tmp/x", "count": 3, "value": null }""");
@@ -126,11 +118,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = McpCompatibilityResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
         var cancellation = CancellationToken.None;
@@ -181,11 +169,7 @@ public sealed partial class ClientSessionLifetimeTests
         // This fixture checks SDK wire encoding, not runtime admission.
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = McpCompatibilityResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
         const string installationId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

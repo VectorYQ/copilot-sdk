@@ -29,15 +29,11 @@ public class CompactionE2ETests(E2ETestFixture fixture, ITestOutputHelper output
             session,
             evt => evt.Data.Success);
 
-        var firstResponse = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Tell me a story about a dragon. Be detailed."
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var firstResponse = await session.SendAndWaitAsync(
+            "Tell me a story about a dragon. Be detailed.", timeout: Timeout.InfiniteTimeSpan);
         var firstResponseElapsedMs = elapsed.ElapsedMilliseconds;
-        var secondResponse = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Continue the story with more details about the dragon's castle."
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var secondResponse = await session.SendAndWaitAsync(
+            "Continue the story with more details about the dragon's castle.", timeout: Timeout.InfiniteTimeSpan);
         var secondResponseElapsedMs = elapsed.ElapsedMilliseconds;
 
         SessionCompactionStartEvent startEvent;
@@ -96,15 +92,10 @@ public class CompactionE2ETests(E2ETestFixture fixture, ITestOutputHelper output
         Assert.Contains("<history>", completeEvent.Data.SummaryContent ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("<checkpoint_title>", completeEvent.Data.SummaryContent ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Now describe the dragon's treasure in great detail."
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync(
+            "Now describe the dragon's treasure in great detail.", timeout: Timeout.InfiniteTimeSpan);
 
-        var answer = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "What was the story about?"
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var answer = await session.SendAndWaitAsync("What was the story about?", timeout: Timeout.InfiniteTimeSpan);
 
         var content = answer?.Data.Content ?? string.Empty;
         Assert.Contains("Vessaryn", content, StringComparison.OrdinalIgnoreCase);

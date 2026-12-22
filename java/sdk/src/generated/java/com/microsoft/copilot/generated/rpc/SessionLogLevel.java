@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Log severity level. Determines how the message is displayed in the timeline. Defaults to "info".
  *

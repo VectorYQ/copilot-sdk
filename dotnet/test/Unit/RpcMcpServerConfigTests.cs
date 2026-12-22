@@ -27,11 +27,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = McpServerConfigResponse;
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
         var (config, expected) = McpServerConfigShape(shape);
@@ -63,11 +59,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Session_Config_Mcp_Servers_Send_The_Type_And_Only_The_Fields_The_Caller_Set()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {

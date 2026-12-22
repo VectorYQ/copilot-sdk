@@ -2805,38 +2805,17 @@ pub(crate) enum FeatureFlagAvailability {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for FeatureFlagAvailability {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "FeatureFlagAvailability",
-            &[
-                "on",
-                "team",
-                "staff-and-experimental",
-                "staff-or-experimental",
-                "staff",
-                "staff-github",
-                "staff-microsoft",
-                "experimental",
-                "off",
-                "Unknown",
-            ],
-            Some(9),
-        )?;
-        Ok(match index {
-            0 => Self::On,
-            1 => Self::Team,
-            2 => Self::StaffAndExperimental,
-            3 => Self::StaffOrExperimental,
-            4 => Self::Staff,
-            5 => Self::StaffGitHub,
-            6 => Self::StaffMicrosoft,
-            7 => Self::Experimental,
-            8 => Self::Off,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    FeatureFlagAvailability,
+    "on" => On,
+    "team" => Team,
+    "staff-and-experimental" => StaffAndExperimental,
+    "staff-or-experimental" => StaffOrExperimental,
+    "staff" => Staff,
+    "staff-github" => StaffGitHub,
+    "staff-microsoft" => StaffMicrosoft,
+    "experimental" => Experimental,
+    "off" => Off,
 }
 
 /// Administrator-configured Fusion preference, independent of execution support.
@@ -2866,22 +2845,12 @@ pub enum ManagedFusionTier {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedFusionTier {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedFusionTier",
-            &["standard", "high", "max", "unmanaged", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Standard,
-            1 => Self::High,
-            2 => Self::Max,
-            3 => Self::Unmanaged,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedFusionTier,
+    "standard" => Standard,
+    "high" => High,
+    "max" => Max,
+    "unmanaged" => Unmanaged,
 }
 
 /// How the managed model is prioritized when choosing a new session's model.
@@ -2908,21 +2877,11 @@ pub enum ManagedModelDefaultMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedModelDefaultMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedModelDefaultMode",
-            &["enforced", "soft", "last-used", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Enforced,
-            1 => Self::Soft,
-            2 => Self::LastUsed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedModelDefaultMode,
+    "enforced" => Enforced,
+    "soft" => Soft,
+    "last-used" => LastUsed,
 }
 
 /// Operation to evaluate. Currently only url is supported.
@@ -2932,17 +2891,7 @@ pub enum ManagedPermissionOperationKind {
     #[default]
     Url,
 }
-impl<'de> Deserialize<'de> for ManagedPermissionOperationKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedPermissionOperationKind",
-            &["url"],
-            None,
-        )?;
-        Ok(Self::Url)
-    }
-}
+crate::enum_serde::wire_tag!(ManagedPermissionOperationKind, "url");
 
 /// Managed-policy verdict only: deny blocks the URL, ask requires approval, allow approves under managed policy, and unmanaged leaves the normal consumer permission flow in effect. No verdict bypasses other security controls.
 ///
@@ -2971,22 +2920,12 @@ pub enum ManagedPermissionVerdict {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedPermissionVerdict {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedPermissionVerdict",
-            &["deny", "ask", "allow", "unmanaged", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Deny,
-            1 => Self::Ask,
-            2 => Self::Allow,
-            3 => Self::Unmanaged,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedPermissionVerdict,
+    "deny" => Deny,
+    "ask" => Ask,
+    "allow" => Allow,
+    "unmanaged" => Unmanaged,
 }
 
 /// Which layer disabled bypass-permissions mode. The layer matters because only a server-delivered disable is pinned to an account and can later be lifted by signing in elsewhere.
@@ -3013,21 +2952,11 @@ pub(crate) enum ManagedSettingsBypassDisableSource {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsBypassDisableSource {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsBypassDisableSource",
-            &["user", "managed", "mdm", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::User,
-            1 => Self::Managed,
-            2 => Self::Mdm,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsBypassDisableSource,
+    "user" => User,
+    "managed" => Managed,
+    "mdm" => Mdm,
 }
 
 /// What the managed-policy resolution said about bypass-permissions mode. `unknown` is a third answer rather than a missing one, and the caller must send it explicitly when it has no verdict.
@@ -3054,21 +2983,11 @@ pub(crate) enum ManagedSettingsBypassPolicyResolution {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsBypassPolicyResolution {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsBypassPolicyResolution",
-            &["allowed", "disabled", "unknown", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Allowed,
-            1 => Self::Disabled,
-            2 => Self::UnknownValue,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsBypassPolicyResolution,
+    "allowed" => Allowed,
+    "disabled" => Disabled,
+    "unknown" => UnknownValue,
 }
 
 /// A channel accepted by managedSettings.compose.
@@ -3095,21 +3014,11 @@ pub enum ManagedSettingsChannel {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsChannel {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsChannel",
-            &["device", "server", "policyHelper", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Device,
-            1 => Self::Server,
-            2 => Self::PolicyHelper,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsChannel,
+    "device" => Device,
+    "server" => Server,
+    "policyHelper" => PolicyHelper,
 }
 
 /// Severity of a managed-settings validation finding.
@@ -3133,20 +3042,10 @@ pub enum ManagedSettingsDiagnosticSeverity {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsDiagnosticSeverity {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsDiagnosticSeverity",
-            &["error", "warning", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Error,
-            1 => Self::Warning,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsDiagnosticSeverity,
+    "error" => Error,
+    "warning" => Warning,
 }
 
 /// Severity of a diagnostic emitted while ingesting managed settings.
@@ -3176,22 +3075,12 @@ pub(crate) enum ManagedSettingsLogLevel {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsLogLevel {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsLogLevel",
-            &["debug", "info", "warning", "error", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Debug,
-            1 => Self::Info,
-            2 => Self::Warning,
-            3 => Self::Error,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsLogLevel,
+    "debug" => Debug,
+    "info" => Info,
+    "warning" => Warning,
+    "error" => Error,
 }
 
 /// Which channel registered the policy helper that produced a helper layer.
@@ -3218,21 +3107,11 @@ pub(crate) enum ManagedSettingsPolicyHelperAuthority {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsPolicyHelperAuthority {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsPolicyHelperAuthority",
-            &["device", "server", "environment", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Device,
-            1 => Self::Server,
-            2 => Self::Environment,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsPolicyHelperAuthority,
+    "device" => Device,
+    "server" => Server,
+    "environment" => Environment,
 }
 
 /// How the server layer of an ingestion was resolved.
@@ -3271,34 +3150,15 @@ pub(crate) enum ManagedSettingsServerPolicyResolution {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsServerPolicyResolution {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsServerPolicyResolution",
-            &[
-                "live",
-                "freshCache",
-                "cacheMiss",
-                "fallbackCache",
-                "failOpen",
-                "failClosed",
-                "skippedNoToken",
-                "Unknown",
-            ],
-            Some(7),
-        )?;
-        Ok(match index {
-            0 => Self::Live,
-            1 => Self::FreshCache,
-            2 => Self::CacheMiss,
-            3 => Self::FallbackCache,
-            4 => Self::FailOpen,
-            5 => Self::FailClosed,
-            6 => Self::SkippedNoToken,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsServerPolicyResolution,
+    "live" => Live,
+    "freshCache" => FreshCache,
+    "cacheMiss" => CacheMiss,
+    "fallbackCache" => FallbackCache,
+    "failOpen" => FailOpen,
+    "failClosed" => FailClosed,
+    "skippedNoToken" => SkippedNoToken,
 }
 
 /// The operation that requires a policy-helper response.
@@ -3322,20 +3182,10 @@ pub(crate) enum ManagedSettingsPolicyHelperReason {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsPolicyHelperReason {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsPolicyHelperReason",
-            &["sessionStart", "pluginActivation", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::SessionStart,
-            1 => Self::PluginActivation,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsPolicyHelperReason,
+    "sessionStart" => SessionStart,
+    "pluginActivation" => PluginActivation,
 }
 
 /// How an ingestion may use the on-disk server-policy cache.
@@ -3365,28 +3215,12 @@ pub(crate) enum ManagedSettingsServerPolicyCacheMode {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ManagedSettingsServerPolicyCacheMode {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ManagedSettingsServerPolicyCacheMode",
-            &[
-                "preferFresh",
-                "cacheOnly",
-                "fallbackOnly",
-                "disabled",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::PreferFresh,
-            1 => Self::CacheOnly,
-            2 => Self::FallbackOnly,
-            3 => Self::Disabled,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ManagedSettingsServerPolicyCacheMode,
+    "preferFresh" => PreferFresh,
+    "cacheOnly" => CacheOnly,
+    "fallbackOnly" => FallbackOnly,
+    "disabled" => Disabled,
 }
 
 /// What the one-time staff log-level migration did.
@@ -3413,21 +3247,11 @@ pub enum StaffLogLevelMigrationStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for StaffLogLevelMigrationStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "StaffLogLevelMigrationStatus",
-            &["ineligible", "current", "refreshed", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Ineligible,
-            1 => Self::Current,
-            2 => Self::Refreshed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    StaffLogLevelMigrationStatus,
+    "ineligible" => Ineligible,
+    "current" => Current,
+    "refreshed" => Refreshed,
 }
 
 /// What the one-time staff update-channel migration did.
@@ -3460,30 +3284,13 @@ pub enum StaffUpdateChannelMigrationStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for StaffUpdateChannelMigrationStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "StaffUpdateChannelMigrationStatus",
-            &[
-                "ineligible",
-                "current",
-                "migrated",
-                "completed",
-                "excluded-experimental",
-                "Unknown",
-            ],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Ineligible,
-            1 => Self::Current,
-            2 => Self::Migrated,
-            3 => Self::Completed,
-            4 => Self::ExcludedExperimental,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    StaffUpdateChannelMigrationStatus,
+    "ineligible" => Ineligible,
+    "current" => Current,
+    "migrated" => Migrated,
+    "completed" => Completed,
+    "excluded-experimental" => ExcludedExperimental,
 }
 
 /// What the one-time obsolete-settings cleanup did to the document.
@@ -3513,22 +3320,12 @@ pub(crate) enum UserSettingsMigrateObsoleteOnDiskStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for UserSettingsMigrateObsoleteOnDiskStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UserSettingsMigrateObsoleteOnDiskStatus",
-            &["missing", "invalid", "unchanged", "changed", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Missing,
-            1 => Self::Invalid,
-            2 => Self::Unchanged,
-            3 => Self::Changed,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    UserSettingsMigrateObsoleteOnDiskStatus,
+    "missing" => Missing,
+    "invalid" => Invalid,
+    "unchanged" => Unchanged,
+    "changed" => Changed,
 }
 
 /// Extension permission access approval kind
@@ -3538,14 +3335,7 @@ pub(crate) enum UserToolSessionApprovalExtensionPermissionAccessKind {
     #[default]
     ExtensionPermissionAccess,
 }
-impl<'de> Deserialize<'de> for UserToolSessionApprovalExtensionPermissionAccessKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        crate::enum_serde::deserialize_variant(
-            deserializer,
-            "UserToolSessionApprovalExtensionPermissionAccessKind",
-            &["extension-permission-access"],
-            None,
-        )?;
-        Ok(Self::ExtensionPermissionAccess)
-    }
-}
+crate::enum_serde::wire_tag!(
+    UserToolSessionApprovalExtensionPermissionAccessKind,
+    "extension-permission-access"
+);

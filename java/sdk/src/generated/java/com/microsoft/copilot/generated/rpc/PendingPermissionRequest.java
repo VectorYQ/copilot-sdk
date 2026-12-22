@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import com.microsoft.copilot.generated.AssistedApprovalAssessment;
 import com.microsoft.copilot.generated.PermissionApprovalPolicy;
-import javax.annotation.processing.Generated;
 
 /**
  * Pending permission prompt reconstructed from event history, with request ID and user-facing prompt details.

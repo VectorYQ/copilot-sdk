@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * Session event "assistant.service_tier_wait". An ephemeral wait before retrying a model request after a service-tier capacity refusal. This event is experimental and is not persisted.

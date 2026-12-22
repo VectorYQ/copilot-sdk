@@ -15,7 +15,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task UserInputRequest_Passes_Runtime_RequestId_To_Handler(string? requestId)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var received = new TaskCompletionSource<UserInputRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -57,7 +57,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExitPlanModeRequest_Passes_Runtime_RequestId_To_Handler(string? requestId)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var received = new TaskCompletionSource<ExitPlanModeRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {

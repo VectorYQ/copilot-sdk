@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import com.microsoft.copilot.generated.ManagedPermissionsContext;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * Effective enterprise managed settings for an account, resolved without a session.

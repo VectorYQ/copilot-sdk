@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Kind of component that supplied a provider adapter or row. Attribution does not confer authority.
  *

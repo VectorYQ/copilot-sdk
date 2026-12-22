@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.Map;
-import javax.annotation.processing.Generated;
 
 /**
  * Evaluation inputs for the bound session's feature service, not authentication claims.

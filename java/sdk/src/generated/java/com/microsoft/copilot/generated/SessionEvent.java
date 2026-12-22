@@ -14,7 +14,6 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.time.OffsetDateTime;
 import java.util.UUID;
-import javax.annotation.processing.Generated;
 
 /**
  * Base class for all generated session events.

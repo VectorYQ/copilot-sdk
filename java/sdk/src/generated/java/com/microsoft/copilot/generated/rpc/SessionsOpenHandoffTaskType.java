@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Task type determines the handoff strategy (CCA fetches events; CLI prepares a transient session).
  *

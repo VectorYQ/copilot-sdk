@@ -41,11 +41,7 @@ public sealed partial class ClientSessionLifetimeTests
                 ["changes"] = Array.Empty<object>(),
             }
             : throw new InvalidOperationException($"Unexpected workspace diff request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
         var cancellation = CancellationToken.None;

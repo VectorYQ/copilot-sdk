@@ -3,9 +3,9 @@
 
 use copilot_sdk::Error;
 use copilot_sdk::rpc::{
-    AccountAllUsers, AccountGetCurrentAuthResult, AccountLogoutRequest, AuthInfoType,
-    CatalogClientContract, CatalogSearchRequest, ClientRpcCatalog, ClientRpcMcp, ClientRpcSessions,
-    McpPlanInstallRequest, McpPlanInstallSource, McpPlanInstallSourceCandidate,
+    AccountAllUsers, AccountGetCurrentAuthResult, AccountLogoutOptions, AccountLogoutRequest,
+    AuthInfoType, CatalogClientContract, CatalogSearchRequest, ClientRpcCatalog, ClientRpcMcp,
+    ClientRpcSessions, McpPlanInstallRequest, McpPlanInstallSource, McpPlanInstallSourceCandidate,
     McpPlanInstallSourceCandidateKind, McpSecretSaveRequest, McpSecretSaveResult,
     McpSecretsSaveResult, ModelSelectionPolicy, PermissionPendingPromptShownNotification,
     PermissionPromptShownNotification, PermissionsNotifyPromptShownResult,
@@ -200,6 +200,7 @@ async fn account_logout_accepts_the_current_auth_identity() {
         let mut reader = BufReader::new(server_read);
         let current = read_request(&mut reader).await;
         assert_eq!(current["method"], "account.getCurrentAuth");
+        assert_eq!(current["params"], json!({}));
         respond(
             &mut server_write,
             &current,
@@ -210,6 +211,10 @@ async fn account_logout_accepts_the_current_auth_identity() {
         assert_eq!(logout["method"], "account.logout");
         assert_eq!(logout["params"], json!({"authInfo": server_identity}));
         respond(&mut server_write, &logout, json!(null)).await;
+        let by_id = read_request(&mut reader).await;
+        assert_eq!(by_id["method"], "account.logout");
+        assert_eq!(by_id["params"], json!({"accountId": "saved"}));
+        respond(&mut server_write, &by_id, json!({"removed": true})).await;
     });
 
     let account = client.rpc().account();
@@ -219,6 +224,10 @@ async fn account_logout_accepts_the_current_auth_identity() {
             auth_info: current.auth_info,
             selection_id: None,
         })
+        .await
+        .unwrap();
+    account
+        .logout_with_options(AccountLogoutOptions::new().account_id("saved"))
         .await
         .unwrap();
     server.await.unwrap();

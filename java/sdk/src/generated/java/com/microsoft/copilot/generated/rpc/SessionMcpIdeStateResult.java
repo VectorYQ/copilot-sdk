@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import com.microsoft.copilot.generated.IdeConnectedInfo;
 import com.microsoft.copilot.generated.IdeSelection;
-import javax.annotation.processing.Generated;
 
 /**
  * Live IDE state. This state never restores a connection from session history.

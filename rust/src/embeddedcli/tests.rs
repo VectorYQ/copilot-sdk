@@ -388,7 +388,7 @@ fn fake_image(extra: usize) -> Vec<u8> {
 }
 
 #[test]
-fn publish_verified_overwrites_and_records_marker() {
+fn publish_verified_replaces_stale_binary_and_keeps_identical_publish() {
     let dir = tempfile::tempdir().expect("tempdir");
     let final_path = dir.path().join("copilot-bin");
     let marker = marker_path(dir.path());
@@ -406,17 +406,31 @@ fn publish_verified_overwrites_and_records_marker() {
         bytes.len() as u64
     ));
 
-    // No leftover temp files in the install dir.
-    let leftovers: Vec<_> = fs::read_dir(dir.path())
-        .expect("read_dir")
-        .filter_map(|e| e.ok())
-        .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
-        .collect();
-    assert!(leftovers.is_empty(), "temp files should be cleaned up");
+    assert_eq!(leftover_temp_files(dir.path()), Vec::<String>::new());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+
+        let published = fs::metadata(&final_path).expect("stat").ino();
+        // A second installer that missed the fast path publishes the same bytes.
+        publish_verified(dir.path(), &final_path, &marker, &bytes).expect("second publish");
+        assert_eq!(
+            fs::metadata(&final_path).expect("stat").ino(),
+            published,
+            "the binary another installer published must stay in place"
+        );
+        assert_eq!(fs::read(&final_path).expect("read"), bytes);
+        assert!(existing_install_is_valid(
+            &final_path,
+            &marker,
+            bytes.len() as u64
+        ));
+        assert_eq!(leftover_temp_files(dir.path()), Vec::<String>::new());
+    }
 }
 
 /// Temp files a publish left behind in `dir`.
-#[cfg(unix)]
 fn leftover_temp_files(dir: &Path) -> Vec<String> {
     fs::read_dir(dir)
         .expect("read_dir")
@@ -424,38 +438,6 @@ fn leftover_temp_files(dir: &Path) -> Vec<String> {
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .filter(|name| name.contains(".tmp."))
         .collect()
-}
-
-#[cfg(unix)]
-#[test]
-fn publish_keeps_an_identical_binary_another_installer_published() {
-    use std::os::unix::fs::MetadataExt;
-
-    let dir = tempfile::tempdir().expect("tempdir");
-    let final_path = dir.path().join("copilot-bin");
-    let marker = marker_path(dir.path());
-    let bytes = fake_image(2048);
-
-    // The first installer publishes, and a process it starts runs this file.
-    publish_verified(dir.path(), &final_path, &marker, &bytes).expect("first publish");
-    let published = fs::metadata(&final_path).expect("stat").ino();
-
-    // A second installer that checked before the first finished missed the
-    // fast path, so it publishes the same bytes too.
-    publish_verified(dir.path(), &final_path, &marker, &bytes).expect("second publish");
-
-    assert_eq!(
-        fs::metadata(&final_path).expect("stat").ino(),
-        published,
-        "the binary another installer published must stay in place"
-    );
-    assert_eq!(fs::read(&final_path).expect("read"), bytes);
-    assert!(existing_install_is_valid(
-        &final_path,
-        &marker,
-        bytes.len() as u64
-    ));
-    assert_eq!(leftover_temp_files(dir.path()), Vec::<String>::new());
 }
 
 #[cfg(unix)]

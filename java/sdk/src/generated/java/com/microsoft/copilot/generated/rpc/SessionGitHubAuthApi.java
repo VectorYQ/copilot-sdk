@@ -10,7 +10,6 @@ package com.microsoft.copilot.generated.rpc;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import javax.annotation.processing.Generated;
 
 /**
  * API methods for the {@code gitHubAuth} namespace.

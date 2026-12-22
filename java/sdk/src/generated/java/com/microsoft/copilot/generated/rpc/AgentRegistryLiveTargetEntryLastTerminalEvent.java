@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * How the most recent turn ended (clean vs aborted). Lets the renderer distinguish done from done_cancelled.
  *

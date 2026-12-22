@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Service-computed trust tier currently emitted by Agent Finder. It is independent of search score, popularity, and client-side ranking.
  *

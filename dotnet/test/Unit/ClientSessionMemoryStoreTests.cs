@@ -19,7 +19,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = _ => null;
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var stored = new List<StoredMemory>();
         var memory = new MemoryConfiguration
         {
@@ -81,7 +81,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = _ => null;
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var memory = new MemoryConfiguration { Enabled = false, StoreMemory = (_, _) => Task.CompletedTask };
 
         var createError = await Assert.ThrowsAsync<ArgumentException>(() =>
@@ -103,7 +103,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = _ => null;
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var failing = await client.CreateSessionAsync(new CreateSessionOptions
         { State = new SessionStateOptions { Memory = new MemoryConfiguration { Enabled = true, StoreMemory = (_, _) => throw new InvalidOperationException("secret backend detail") } } });
         await using var noStore = await client.CreateSessionAsync(new CreateSessionOptions());

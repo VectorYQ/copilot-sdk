@@ -45,7 +45,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ConnectProtocolVersion = protocolVersion;
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
@@ -197,7 +197,7 @@ public sealed partial class ClientSessionLifetimeTests
             entered.TrySetResult();
             await release.Task.WaitAsync(token);
         };
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var starting = client.StartAsync();
         Task? stopping = null;
         try
@@ -358,7 +358,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.ResponseFactory = _ => new Dictionary<string, object?>();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         await server.SendSessionEventAsync(session.SessionId, "user.message", new Dictionary<string, object?>
         {
@@ -386,7 +386,7 @@ public sealed partial class ClientSessionLifetimeTests
         bool resume, bool toolMetadata, int levels, bool exceedsLimit)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var original = await client.CreateSessionAsync(new CreateSessionOptions());
         await original.DisposeAsync();
         server.ClearRequests();
@@ -798,7 +798,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task TypedHookDispatch_RetainsChildIdentityAndOldRootInputs()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var captured = new List<object>();
         Task<T?> Capture<T>(object input, HookInvocation invocation) where T : class
         {
@@ -895,7 +895,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ImageGeneration_ForwardsCreateAndResumeOptIn(bool resume, bool? enabled, bool? watermark = null, bool? saveToDisk = null)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var imageGeneration = enabled is null && watermark is null && saveToDisk is null
             ? null
             : new ImageGenerationConfig { Enabled = enabled, Watermark = watermark, SaveToDisk = saveToDisk };
@@ -981,7 +981,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SubagentStartHook_RegistersOnCreateAndResume_AndMapsInputAndOutput(bool resume)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var calls = new List<(SubagentStartHookInput Input, string InvocationSessionId)>();
         var hooks = new SessionHooks
         {
@@ -1047,7 +1047,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SubagentStopHook_RegistersOnCreateAndResume_AndMapsInputAndBothOutputs(bool resume)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var calls = new List<(SubagentStopHookInput Input, string InvocationSessionId)>();
         var block = true;
         var hooks = new SessionHooks
@@ -1155,7 +1155,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task GitHubTokenProvider_Is_Released_When_Session_Is_Deleted()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
         var registrationId = Assert.Single(server.Requests, request => request.Method == "session.create")
@@ -1173,7 +1173,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task GitHubTokenProvider_Is_Serialized_And_Maps_Callbacks()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         GitHubTokenProviderArgs? callbackArgs = null;
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -1236,7 +1236,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task GitHubTokenProvider_Handles_Cancellation_Errors_And_Rollback()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var cancelledSession = await client.CreateSessionAsync(new CreateSessionOptions
         { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
         var cancelledId = Assert.Single(server.Requests, request => request.Method == "session.create")
@@ -1271,7 +1271,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task GitHubTokenProvider_Resume_Replaces_Ownership()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var first = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = "replacement-session", GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
         var firstId = Assert.Single(server.Requests, request => request.Method == "session.create")
@@ -1306,7 +1306,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task StopAsync_Requests_Runtime_Shutdown_For_Owned_Process()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         using var process = StartExitedProcess();
         await ReplaceConnectionResourcesAsync(client, process);
@@ -1320,7 +1320,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task DisposeAsync_Requests_Runtime_Shutdown_For_Owned_Process()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         using var process = StartExitedProcess();
         await ReplaceConnectionResourcesAsync(client, process);
@@ -1335,7 +1335,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.FailRuntimeShutdown();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         using var process = StartExitedProcess();
         await ReplaceConnectionResourcesAsync(client, process);
@@ -1373,7 +1373,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Async_Stop_Keeps_Caller_Scheduler_Responsive_During_Native_Shutdown(bool force)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         var shutdownStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var releaseShutdown = new ManualResetEventSlim();
@@ -1427,7 +1427,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Dropped_Session_Remains_Rooted_By_Client()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         var weakSession = await CreateDroppedSessionAsync(client);
 
@@ -1444,7 +1444,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Disposed_Session_Is_Removed_From_Client()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1460,7 +1460,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.DelayDestroy();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1481,7 +1481,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task StopAsync_Removes_Rooted_Sessions()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         _ = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1497,7 +1497,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.DelayDestroy();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         _ = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1519,7 +1519,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.DelayDestroy();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         _ = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1537,7 +1537,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task StopAsync_Starts_Independent_Detaches_Within_Shared_Deadline()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         for (var i = 0; i < 2; i++)
         {
             _ = await client.CreateSessionAsync(new CreateSessionOptions
@@ -1572,7 +1572,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.IgnoreDetach();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         _ = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1589,7 +1589,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task StopAsync_Unregisters_Session_When_Detach_Is_Blocked_On_Write_Lock()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
         var rpc = typeof(CopilotSession).GetProperty("JsonRpc", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
@@ -1607,7 +1607,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ResumeSessionAsync_Throws_When_Same_Client_Already_Tracks_Session()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         var sessionId = "same-session-id";
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -1624,7 +1624,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Serializes_CustomAgent_ReasoningEffort()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -1644,7 +1644,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Forwards_Trust_And_CustomAgent_ModelPolicy(WorkingDirectoryTrust? trust, string? modelPolicy)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var config = new CreateSessionOptions
         {
             Filesystem = new CreateSessionFilesystemOptions
@@ -1689,7 +1689,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ResumeSessionAsync_Forwards_Session_Trust(ResumeWorkingDirectoryTrust? trust)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var config = new ResumeSessionOptions
         {
             Filesystem = new ResumeSessionFilesystemOptions { TrustWorkingDirectory = trust },
@@ -1721,7 +1721,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SessionRequests_Serialize_CapiAutoTier(AutoTier tier, string expectedTier, bool? enableWebSocketResponses)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var capi = new CapiSessionOptions { AutoTier = tier, EnableWebSocketResponses = enableWebSocketResponses };
 
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions
@@ -1751,7 +1751,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SetModelAsync_Serializes_AutoTier(string expectedTier)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -1766,7 +1766,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SetModelAsync_Omits_AutoTier_WhenUnset()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -1780,7 +1780,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SetModelAsync_Writes_Null_AutoTier_WhenCleared()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -1797,7 +1797,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SetModelAsync_Rejects_Conflicting_AutoTier_Options()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -1810,7 +1810,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SetAutoTierAsync_Serializes_Tier_And_Returns_Snapshot()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -1826,7 +1826,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SetAutoTierAsync_Writes_Null_Tier_ForDefaultRouting()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -1844,7 +1844,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SessionRequests_Omit_CapiAutoTier_WhenUnset(bool includeCapi, bool? enableWebSocketResponses)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var capi = includeCapi ? new CapiSessionOptions { EnableWebSocketResponses = enableWebSocketResponses } : null;
 
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions
@@ -1875,7 +1875,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Forwards_AskUserVariant()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Interaction = new SessionInteractionOptions { AskUserVariant = AskUserVariant.Elicitation }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1894,7 +1894,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ResumeSessionAsync_Forwards_AskUserVariant_On_Cold_Resume()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var session = await client.ResumeSessionAsync("ask-user-variant", new ResumeSessionOptions
         { Interaction = new SessionInteractionOptions { AskUserVariant = AskUserVariant.Legacy }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1913,7 +1913,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SessionRequests_Forward_And_Omit_Diagnostics()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions
         { Diagnostics = new DiagnosticsConfiguration { Sources = new DiagnosticSourcesConfiguration { Mcp = new McpDiagnosticSourceConfiguration { Level = DiagnosticLogLevel.Debug } } }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1943,7 +1943,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SessionRequests_Serialize_AdditionalDirectories()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions
         { Filesystem = new CreateSessionFilesystemOptions { AdditionalDirectories = ["/repo/shared", "/repo/generated"] }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -1969,7 +1969,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SessionRequests_Serialize_Terminal_Tools()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var terminalTool = CopilotTool.DefineTool(
             (Func<string>)(() => "done"),
             new CopilotToolOptions { IsTerminal = true, Idempotent = true });
@@ -2001,7 +2001,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SessionRequests_Serialize_Tool_Namespaces(string? description)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var namespacedTool = CopilotTool.DefineTool(
             (Func<string>)(() => "created"),
             new CopilotToolOptions { Namespace = new ToolNamespace { Name = "word", Description = description } },
@@ -2037,7 +2037,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExternalTool_String_Arguments_Reject_Ambiguous_Function_Parameters()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var invoked = false;
         var tool = CopilotTool.DefineTool(
             (string patch, string explanation) =>
@@ -2076,7 +2076,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExternalTool_Handler_Exception_Is_Answered_With_NonEmpty_Error(string message, string expectedError)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Tools = new SessionToolOptions { Definitions = [new ThrowingFunction(new InvalidOperationException(message))] } });
 
@@ -2107,7 +2107,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExternalTool_Number_Arguments_Bind_To_Single_Function_Parameter()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         int? receivedLine = null;
         var tool = CopilotTool.DefineTool(
             (int line) =>
@@ -2142,7 +2142,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExternalTool_String_Arguments_Bind_To_Sole_Required_Function_Parameter()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         string? receivedPatch = null;
         string? receivedExplanation = null;
         var tool = CopilotTool.DefineTool(
@@ -2222,7 +2222,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CodingAgentMode_Create_Does_Not_Inject_IncludedBuiltinSkills()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -2239,7 +2239,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Registers_McpAuth_Interest_Only_When_Handler_Configured()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var withoutAuth = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -2278,7 +2278,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Registers_McpAuth_Interest_After_Cloud_Create_When_Handler_Configured()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var cloud = new CloudSessionOptions
         {
             Repository = new CloudSessionRepository
@@ -2316,7 +2316,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.FailMcpAuthInterestRegistration = true;
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         var error = await Assert.ThrowsAsync<RemoteRpcException>(() => client.CreateSessionAsync(new CreateSessionOptions
         { Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } }));
@@ -2493,7 +2493,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ResumeSessionAsync_Registers_McpAuth_Interest_Only_When_Handler_Configured()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var withoutAuth = await client.ResumeSessionAsync("session-without-auth", new ResumeSessionOptions
         {
@@ -2532,7 +2532,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task McpAuth_RuntimeRefresh_Retains_Advertised_Request_And_Wire_Discriminant()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
             Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
@@ -2570,7 +2570,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task McpAuth_RuntimeRefresh_Without_Advertised_Capability_Sends_Cancelled(bool? supported)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
             Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
@@ -2608,7 +2608,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task McpAuth_Token_Takes_Precedence_Over_RuntimeRefresh(bool? supported)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(new McpAuthResult { RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "host-token" } }) } });
         DispatchEvent(session, new McpOauthRequiredEvent
@@ -2638,7 +2638,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task McpAuth_Cancelled_Remains_Cancelled_With_Any_Capability(bool? supported, bool retainToken)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(retainToken ? new McpAuthResult { Cancelled = true, RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "host-token" } } : McpAuthResult.Cancel()) } });
         DispatchEvent(session, new McpOauthRequiredEvent
@@ -2666,7 +2666,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task McpAuth_Empty_Token_Does_Not_Mask_RuntimeRefresh(bool? supported)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(new McpAuthResult { RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "" } }) } });
         DispatchEvent(session, new McpOauthRequiredEvent
@@ -2691,7 +2691,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task McpAuth_Handler_Exception_Cancels_Pending_Request()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => throw new ApplicationException("boom") } });
 
@@ -2715,7 +2715,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExternalToolCompleted_Cancels_Blocked_Tool_When_Cancellation_Callback_Throws()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -2757,7 +2757,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExternalToolCompleted_Does_Not_Block_Event_Dispatch_On_Cancellation_Callback()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCallback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -2810,7 +2810,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ForceStopAsync_Cancels_Blocked_Tool_When_Cancellation_Callback_Throws()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -2869,7 +2869,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ForceStopAsync_Rejects_Event_Handler_Registration()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
         await client.ForceStopAsync();
@@ -3102,7 +3102,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Retirement_Releases_Retained_Session_Callback_Captures(string registration, bool forceStop)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var (session, capture) = await CreateCapturedSessionAsync(client, registration);
         await using var retainedSession = session;
         ForceCollect();
@@ -3242,7 +3242,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task DisposeAsync_Keeps_Hooks_Through_Detach_Acknowledgement()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var detachStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseDetach = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var hookStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -3323,7 +3323,7 @@ public sealed partial class ClientSessionLifetimeTests
     private static async Task AssertPendingSendAndWaitStoppedAsync(Func<CopilotClient, CopilotSession, Task> stop)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         using var cancellation = new CancellationTokenSource();
         var timeout = TimeSpan.FromSeconds(5);
@@ -3377,7 +3377,7 @@ public sealed partial class ClientSessionLifetimeTests
     private static async Task AssertRemainingEventHandlersStoppedAsync(Func<CopilotClient, CopilotSession, Action, Task> stop)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         // Channel closure may queue a final continuation after disposal; an idle pair owns no thread.
         var scheduler = new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, maxConcurrencyLevel: 1);
         var factory = new TaskFactory(CancellationToken.None, TaskCreationOptions.None, TaskContinuationOptions.None, scheduler.ExclusiveScheduler);
@@ -3448,7 +3448,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         var timeout = TimeSpan.FromSeconds(5);
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var detachEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseDetach = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var toolCalls = 0;
@@ -3553,7 +3553,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ForceStopAsync_Does_Not_Start_Late_External_Tool()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(Tool, "late_tool")] } });
@@ -3574,7 +3574,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ConnectionClose_Cancels_Blocked_Tool_Delegate()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -3608,7 +3608,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task DisposeAsync_Cancels_Blocked_Tool_Delegate()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -3641,7 +3641,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExternalTool_Invocation_Names_The_Sub_Agent_And_Request_Behind_The_Call()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var invocations = new ConcurrentQueue<ToolInvocation>();
         var tool = CopilotTool.DefineTool(
             (ToolInvocation invocation) =>
@@ -3722,7 +3722,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "session.tools.reportProgress"
             ? null
             : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var tool = CopilotTool.DefineTool(
             async (ToolInvocation invocation) =>
             {
@@ -3768,7 +3768,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Generated_Session_Rpc_Throws_When_Session_Disposed()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
@@ -3782,7 +3782,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         const string prompt = "<&> \"\\\n\0 caf\u00e9 \ud83d\ude00";
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
         await session.SendAsync(new MessageOptions
@@ -3800,7 +3800,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAsync_MessageSource_Is_Omitted_By_Default()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var options = new MessageOptions { Prompt = "User input" };
         Assert.Null(options.Source);
@@ -3819,7 +3819,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAsync_MessageSource_Preserves_Other_Options(MessageSource? source, string? wireSource)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var options = new MessageOptions { Prompt = "Background context", Source = source };
 
@@ -3872,7 +3872,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Raw_SendAsync_MessageSource_Remains_Available(string? source)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
         var result = await session.Rpc.SendAsync("Context", source: source);
@@ -3885,7 +3885,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SessionEvents_Recover_From_Malformed_Input_And_Isolate_Multiple_Handlers()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var firstHandlerEvents = new List<string>();
         var secondHandlerEvents = new List<SessionEvent>();
@@ -3957,7 +3957,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndWaitAsync_MessageSource_Completes_On_Idle(MessageSource? source, string? wireSource, bool hasAssistantMessage, string? mode)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var assistantReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = session.On<AssistantMessageEvent>(_ => assistantReceived.TrySetResult());
@@ -4009,7 +4009,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.UniqueMessageIds = true;
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
         var staleWait = session.SendAndWaitAsync(new MessageOptions { Prompt = "queued" });
@@ -4108,7 +4108,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndWaitAsync_MessageSource_Propagates_Errors(MessageSource? source, string? wireSource, bool rpcError, string? mode)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         if (rpcError)
         {
@@ -4155,7 +4155,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndWaitAsync_MessageSource_Preserves_Timeout_And_Cancellation(MessageSource source, bool cancel)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         using var cancellation = new CancellationTokenSource();
 
@@ -4199,7 +4199,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Approve_All_Permission_Handler_Observes_Early_Events(bool completesBeforeReply)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
         var timeout = TimeSpan.FromSeconds(5);
@@ -4265,7 +4265,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndGetFinalAssistantMessage_Requires_Current_Turn_Message(bool hasPreviousTurn)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var timeout = TimeSpan.FromSeconds(5);
         server.BeforeResponseAsync = async (request, cancellationToken) =>
@@ -4310,7 +4310,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Abort_Recovery_Observes_Early_Events(bool recoveryCompletesBeforeReply)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var timeout = Timeout.InfiniteTimeSpan;
         var sendCount = 0;
@@ -4380,7 +4380,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndWaitAsync_Skips_Autopilot_Continuation_Idle()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -4438,7 +4438,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndWaitAsync_Ignores_Child_Events()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var sendTask = session.SendAndWaitAsync(new MessageOptions { Prompt = "delegate" });
         await WaitForRequestAsync(server, "session.send");
@@ -4496,7 +4496,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndWaitAsync_Waits_For_Earlier_Idle_Handler()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var release = new ManualResetEventSlim();
@@ -4533,7 +4533,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SendAndWaitAsync_Classifies_Events_Before_User_Handler_Mutates_AgentId()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         using var mutation = session.On<SessionEvent>(evt =>
             evt.AgentId = evt.AgentId == "child-1" ? null : "root");
@@ -4607,7 +4607,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Serializes_ManagedSettings_Permissions(string? programToolCallId)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         var permissionInvocation = new TaskCompletionSource<PermissionInvocation>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -4689,7 +4689,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Serializes_Future_ManagedSettings_Bypass_Mode()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -4712,7 +4712,7 @@ public sealed partial class ClientSessionLifetimeTests
             }
             """, ReflectionJsonOptions)!;
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.ResumeSessionAsync("session-managed", new ResumeSessionOptions
@@ -4733,7 +4733,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Serializes_ManagedSettings_Boolean_Default_And_Sandbox_Override(bool disabled)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -4797,7 +4797,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "session.permissions.managedReviewRequired"
             ? true
             : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
@@ -4823,7 +4823,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task PermissionResponse_Forwards_DecisionContext_As_Sibling_Of_Result()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -4854,7 +4854,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task PermissionBroadcast_Forwards_ApprovalPolicy_And_AcceptAssistedApproval()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         PermissionInvocation? observed = null;
@@ -4907,7 +4907,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task PermissionResponse_Omits_DecisionContext_When_Not_Supplied()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -4934,7 +4934,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task PermissionResponse_Is_Suppressed_For_NoResult_Even_With_Context()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         var handlerInvoked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -4971,7 +4971,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task PermissionResponse_Never_Nests_DecisionContext_Inside_Result()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -5001,7 +5001,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Omits_ManagedSettings_When_Unset()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -5022,7 +5022,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ResumeSessionAsync_Serializes_ManagedSettings_Permissions()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var session = await client.ResumeSessionAsync("session-managed", new ResumeSessionOptions
         {
@@ -5049,7 +5049,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateAndResumeSessionAsync_Serialize_Explicit_InteractiveUser_False()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions
@@ -5080,7 +5080,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateAndResumeSessionAsync_Serialize_AutopilotParking(bool enabled, bool withHandler)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var permissions = new SessionPermissionOptions
         {
             OnRequest = withHandler ? PermissionHandler.ApproveAll : null,
@@ -5110,7 +5110,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateAndResumeSessionAsync_Serialize_PermissionMode(string? mode)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         PermissionMode? permissionMode = mode is null ? null : new PermissionMode(mode);
 
@@ -5161,7 +5161,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task CreateSessionAsync_Serializes_RefreshCustomInstructions_Only_On_Create(bool? refresh)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var config = new CreateSessionOptions();
         if (refresh.HasValue)
         {
@@ -5212,7 +5212,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ForceStopAsync_Preserves_Process_Kill_Exception_Type()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         // Tree termination rejects the current process without killing it.
         using var process = Process.GetCurrentProcess();
@@ -5304,6 +5304,12 @@ public sealed partial class ClientSessionLifetimeTests
 
         public string Host => ((IPEndPoint)_listener.LocalEndpoint).Address.ToString();
         public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+
+        public CopilotClient CreateCodingAgentClient() => new(new CopilotClientOptions
+        {
+            Mode = CopilotClientMode.CodingAgent,
+            Runtime = RuntimeConnection.ForTcp(Host, Port)
+        });
 
         public static Task<FakeCopilotServer> StartAsync(bool acceptReconnect = false)
         {

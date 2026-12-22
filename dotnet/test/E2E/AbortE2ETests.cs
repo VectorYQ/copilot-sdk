@@ -36,10 +36,7 @@ public class AbortE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
         });
 
         // Fire-and-forget
-        _ = session.SendAsync(new MessageOptions
-        {
-            Prompt = "Use slow_analysis with value 'test_abort'. Wait for the result.",
-        });
+        _ = session.SendAsync("Use slow_analysis with value 'test_abort'. Wait for the result.");
 
         // Wait for the tool to start executing
         var toolValue = await toolStarted.Task;
@@ -67,10 +64,7 @@ public class AbortE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
             }
         });
 
-        await session.SendAsync(new MessageOptions
-        {
-            Prompt = "Say 'tool_abort_recovery_ok'.",
-        });
+        await session.SendAsync("Say 'tool_abort_recovery_ok'.");
 
         var recoveryMessage = await recoveryReceived.Task;
         Assert.Contains("tool_abort_recovery_ok", recoveryMessage.Data.Content?.ToLowerInvariant() ?? string.Empty);

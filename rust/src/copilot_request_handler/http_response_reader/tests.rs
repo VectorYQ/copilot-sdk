@@ -14,9 +14,16 @@ use super::*;
 
 #[tokio::test]
 async fn preserves_empty_large_fragmented_and_partial_bodies() {
-    for size in [0, 1, CHUNK_SIZE - 1, CHUNK_SIZE, CHUNK_SIZE * 3 + 7] {
+    let cases: &[(usize, &[usize])] = &[
+        (0, &[1]),
+        (1, &[1]),
+        (CHUNK_SIZE - 1, &[1, 1024, CHUNK_SIZE]),
+        (CHUNK_SIZE, &[1, 1024, CHUNK_SIZE]),
+        (CHUNK_SIZE * 3 + 7, &[1, 1024, CHUNK_SIZE, CHUNK_SIZE * 4]),
+    ];
+    for &(size, fragment_sizes) in cases {
         let expected: Vec<u8> = (0..size).map(|i| (i % 256) as u8).collect();
-        for fragment_size in [1, 1024, CHUNK_SIZE, CHUNK_SIZE * 4] {
+        for &fragment_size in fragment_sizes {
             let fragments: Vec<_> = expected
                 .chunks(fragment_size)
                 .map(Bytes::copy_from_slice)
@@ -40,7 +47,10 @@ async fn preserves_empty_large_fragmented_and_partial_bodies() {
                 assert!(reader.buffered.capacity() <= CHUNK_SIZE);
                 assert!(output.capacity() <= CHUNK_SIZE);
             }
-            assert_eq!(actual, expected);
+            assert_eq!(
+                actual, expected,
+                "size {size}, fragment size {fragment_size}"
+            );
         }
     }
 }

@@ -341,7 +341,7 @@ _NORMAL_DEPENDENCIES = {
             "openssl-sys": Label("@sdk_vendor//openssl-sys-0.9.119"),
         },
         "cfg(unix)": {
-            "libc": Label("@sdk_vendor//libc-0.2.191"),
+            "libc": Label("@sdk_vendor//libc-0.2.192"),
         },
         "cfg(windows)": {
             "windows-sys": Label("@sdk_vendor//windows-sys-0.61.2"),
@@ -390,7 +390,7 @@ _NORMAL_DEV_DEPENDENCIES = {
             "ahp-types": Label("@sdk_vendor//ahp-types-1.1.0"),
             "ahp-ws": Label("@sdk_vendor//ahp-ws-1.1.0"),
             "hpke": Label("@sdk_vendor//hpke-0.15.3"),
-            "rand_chacha": Label("@sdk_vendor//rand_chacha-0.10.0"),
+            "rand_chacha": Label("@sdk_vendor//rand_chacha-0.10.1"),
             "rusqlite": Label("@sdk_vendor//rusqlite-0.44.0"),
             "schemars": Label("@sdk_vendor//schemars-1.2.3"),
             "serial_test": Label("@sdk_vendor//serial_test-4.0.1"),
@@ -1707,12 +1707,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__libc-0.2.191",
-        sha256 = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+        name = "sdk_vendor__libc-0.2.192",
+        sha256 = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/libc/0.2.191/download"],
-        strip_prefix = "libc-0.2.191",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.libc-0.2.191.bazel"),
+        urls = ["https://static.crates.io/crates/libc/0.2.192/download"],
+        strip_prefix = "libc-0.2.192",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.libc-0.2.192.bazel"),
     )
 
     maybe(
@@ -2047,12 +2047,12 @@ def crate_repositories():
 
     maybe(
         http_archive,
-        name = "sdk_vendor__rand_chacha-0.10.0",
-        sha256 = "3e6af7f3e25ded52c41df4e0b1af2d047e45896c2f3281792ed68a1c243daedb",
+        name = "sdk_vendor__rand_chacha-0.10.1",
+        sha256 = "436542124ba846055e06bed3f40c2705a86c310daa8bb89c8304ff34f0e4a69c",
         type = "tar.gz",
-        urls = ["https://static.crates.io/crates/rand_chacha/0.10.0/download"],
-        strip_prefix = "rand_chacha-0.10.0",
-        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.rand_chacha-0.10.0.bazel"),
+        urls = ["https://static.crates.io/crates/rand_chacha/0.10.1/download"],
+        strip_prefix = "rand_chacha-0.10.1",
+        build_file = Label("//src/sdk/rust/bazel/crates:BUILD.rand_chacha-0.10.1.bazel"),
     )
 
     maybe(
@@ -3425,7 +3425,7 @@ def crate_repositories():
         struct(repo = "sdk_vendor__getrandom-0.4.4", is_dev_dep = False),
         struct(repo = "sdk_vendor__http-1.6.0", is_dev_dep = False),
         struct(repo = "sdk_vendor__indexmap-2.15.0", is_dev_dep = False),
-        struct(repo = "sdk_vendor__libc-0.2.191", is_dev_dep = False),
+        struct(repo = "sdk_vendor__libc-0.2.192", is_dev_dep = False),
         struct(repo = "sdk_vendor__libloading-0.9.1", is_dev_dep = False),
         struct(repo = "sdk_vendor__memchr-2.8.4", is_dev_dep = False),
         struct(repo = "sdk_vendor__native-tls-0.2.18", is_dev_dep = False),
@@ -3451,7 +3451,7 @@ def crate_repositories():
         struct(repo = "sdk_vendor__ahp-ws-1.1.0", is_dev_dep = True),
         struct(repo = "sdk_vendor__hpke-0.15.3", is_dev_dep = True),
         struct(repo = "sdk_vendor__openssl-0.10.83", is_dev_dep = True),
-        struct(repo = "sdk_vendor__rand_chacha-0.10.0", is_dev_dep = True),
+        struct(repo = "sdk_vendor__rand_chacha-0.10.1", is_dev_dep = True),
         struct(repo = "sdk_vendor__rusqlite-0.44.0", is_dev_dep = True),
         struct(repo = "sdk_vendor__rustls-0.23.49", is_dev_dep = True),
         struct(repo = "sdk_vendor__schemars-1.2.3", is_dev_dep = True),

@@ -68,16 +68,16 @@ rust_library(
         "@sdk_vendor__shlex-2.0.1//:shlex",
     ] + select({
         "@rules_rust//rust/platform:aarch64-apple-darwin": [
-            "@sdk_vendor__libc-0.2.191//:libc",  # aarch64-apple-darwin
+            "@sdk_vendor__libc-0.2.192//:libc",  # aarch64-apple-darwin
         ],
         "@rules_rust//rust/platform:aarch64-unknown-linux-gnu": [
-            "@sdk_vendor__libc-0.2.191//:libc",  # aarch64-unknown-linux-gnu
+            "@sdk_vendor__libc-0.2.192//:libc",  # aarch64-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
-            "@sdk_vendor__libc-0.2.191//:libc",  # x86_64-apple-darwin
+            "@sdk_vendor__libc-0.2.192//:libc",  # x86_64-apple-darwin
         ],
         "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": [
-            "@sdk_vendor__libc-0.2.191//:libc",  # x86_64-unknown-linux-gnu
+            "@sdk_vendor__libc-0.2.192//:libc",  # x86_64-unknown-linux-gnu
         ],
         "//conditions:default": [],
     }),

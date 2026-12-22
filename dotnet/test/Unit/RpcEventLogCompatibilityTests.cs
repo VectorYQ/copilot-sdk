@@ -25,11 +25,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "sessions.readPersistedEvents"
             ? EmptyEventsReadResult()
             : throw new InvalidOperationException($"Unexpected persisted read request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
 
@@ -57,11 +53,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "session.eventLog.read"
             ? EmptyEventsReadResult()
             : throw new InvalidOperationException($"Unexpected event log request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 

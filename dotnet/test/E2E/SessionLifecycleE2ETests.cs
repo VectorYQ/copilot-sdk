@@ -51,14 +51,10 @@ public class SessionLifecycleE2ETests(E2ETestFixture fixture, ITestOutputHelper 
         var session2 = await CreateSessionAsync();
 
         // Send to both sessions in parallel
-        var task1 = session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "What is 1+1? Reply with just the number.",
-        }, timeout: Timeout.InfiniteTimeSpan);
-        var task2 = session2.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "What is 3+3? Reply with just the number.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var task1 = session1.SendAndWaitAsync(
+            "What is 1+1? Reply with just the number.", timeout: Timeout.InfiniteTimeSpan);
+        var task2 = session2.SendAndWaitAsync(
+            "What is 3+3? Reply with just the number.", timeout: Timeout.InfiniteTimeSpan);
 
         var results = await Task.WhenAll(task1, task2);
 
@@ -82,14 +78,8 @@ public class SessionLifecycleE2ETests(E2ETestFixture fixture, ITestOutputHelper 
         session2.On<SessionEvent>(evt => { lock (session2Events) { session2Events.Add(evt); } });
 
         // Send to both sessions
-        await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Say 'session_one_response'.",
-        }, timeout: Timeout.InfiniteTimeSpan);
-        await session2.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Say 'session_two_response'.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session1.SendAndWaitAsync("Say 'session_one_response'.", timeout: Timeout.InfiniteTimeSpan);
+        await session2.SendAndWaitAsync("Say 'session_two_response'.", timeout: Timeout.InfiniteTimeSpan);
 
         List<SessionEvent> s1Snapshot, s2Snapshot;
         lock (session1Events) { s1Snapshot = [.. session1Events]; }

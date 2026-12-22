@@ -377,8 +377,8 @@ fn pin_file_when_present_is_well_formed() {
     }
 }
 
-/// With `bundled-cli` on AND a supported target, `install_bundled_cli`
-/// idempotently installs the full CLI, distinct from the runtime wrapper.
+/// With `bundled-cli` on a supported target, both installs are idempotent.
+/// The full CLI can report its version and is distinct from the runtime wrapper bundle.
 #[cfg(all(feature = "bundled-cli", has_bundled_cli))]
 #[test]
 fn bundled_cli_is_distinct_from_runtime_and_supports_version_probe() {
@@ -399,6 +399,40 @@ fn bundled_cli_is_distinct_from_runtime_and_supports_version_probe() {
         "install_bundled_cli must be idempotent across calls"
     );
     let runtime = install_bundled_runtime().expect("bundled runtime should install");
+    assert_eq!(
+        runtime.file_name().and_then(|name| name.to_str()),
+        Some(if cfg!(windows) {
+            "copilot-runtime.exe"
+        } else {
+            "copilot-runtime"
+        })
+    );
+    let runtime_dir = runtime.parent().expect("install directory");
+    let runtime_node = runtime_dir.join("runtime.node");
+    assert!(
+        runtime_node.is_file(),
+        "runtime.node was not installed: {}",
+        runtime_node.display()
+    );
+    #[cfg(feature = "in-process")]
+    {
+        let runtime_library = runtime_dir.join(if cfg!(windows) {
+            "copilot_runtime.dll"
+        } else if cfg!(target_os = "macos") {
+            "libcopilot_runtime.dylib"
+        } else {
+            "libcopilot_runtime.so"
+        });
+        assert!(
+            runtime_library.is_file(),
+            "bundled runtime library was not installed: {}",
+            runtime_library.display()
+        );
+    }
+    assert_eq!(
+        install_bundled_runtime().expect("second call should also succeed"),
+        runtime
+    );
 
     assert_ne!(cli, runtime);
     assert_ne!(
@@ -441,49 +475,6 @@ fn install_bundled_apis_are_none_without_embed() {
         install_bundled_runtime().is_none(),
         "install_bundled_runtime must not fall back to the dev-cache path"
     );
-}
-
-#[cfg(all(feature = "bundled-cli", has_bundled_cli))]
-#[test]
-fn install_bundled_runtime_returns_wrapper_bundle() {
-    let first = install_bundled_runtime().expect("bundled runtime should install");
-    assert_eq!(
-        first.file_name().and_then(|name| name.to_str()),
-        Some(if cfg!(windows) {
-            "copilot-runtime.exe"
-        } else {
-            "copilot-runtime"
-        })
-    );
-    let runtime_node = first
-        .parent()
-        .expect("install directory")
-        .join("runtime.node");
-    assert!(
-        runtime_node.is_file(),
-        "runtime.node was not installed: {}",
-        runtime_node.display()
-    );
-    #[cfg(feature = "in-process")]
-    {
-        let runtime_library = first
-            .parent()
-            .expect("install directory")
-            .join(if cfg!(windows) {
-                "copilot_runtime.dll"
-            } else if cfg!(target_os = "macos") {
-                "libcopilot_runtime.dylib"
-            } else {
-                "libcopilot_runtime.so"
-            });
-        assert!(
-            runtime_library.is_file(),
-            "bundled runtime library was not installed: {}",
-            runtime_library.display()
-        );
-    }
-    let second = install_bundled_runtime().expect("second call should also succeed");
-    assert_eq!(first, second);
 }
 
 #[cfg(all(feature = "bundled-cli", has_bundled_cli))]

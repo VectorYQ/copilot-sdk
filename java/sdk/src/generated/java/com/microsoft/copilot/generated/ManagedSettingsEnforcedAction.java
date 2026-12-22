@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * The category of runtime action that enterprise managed settings governed (blocked or capped)
  *

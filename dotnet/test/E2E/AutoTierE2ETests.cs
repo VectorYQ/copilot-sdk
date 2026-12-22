@@ -103,14 +103,10 @@ public class AutoTierE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
                 fastSessionId = fastSession.SessionId;
                 tierlessSessionId = tierlessSession.SessionId;
 
-                await fastSession.SendAndWaitAsync(new MessageOptions
-                {
-                    Prompt = "Reply with exactly AUTO_TIER_COLD_RESUME_READY.",
-                }, timeout: Timeout.InfiniteTimeSpan);
-                await tierlessSession.SendAndWaitAsync(new MessageOptions
-                {
-                    Prompt = "Reply with exactly AUTO_TIER_TIERLESS_READY.",
-                }, timeout: Timeout.InfiniteTimeSpan);
+                await fastSession.SendAndWaitAsync(
+                    "Reply with exactly AUTO_TIER_COLD_RESUME_READY.", timeout: Timeout.InfiniteTimeSpan);
+                await tierlessSession.SendAndWaitAsync(
+                    "Reply with exactly AUTO_TIER_TIERLESS_READY.", timeout: Timeout.InfiniteTimeSpan);
 
                 var fastCurrent = await fastSession.Rpc.Model.GetCurrentAsync();
                 Assert.Equal(AutoTier.Fast, fastCurrent.AutoTier);
@@ -177,10 +173,8 @@ public class AutoTierE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
         Assert.Equal(AutoTier.Efficiency, beforeTurn.AutoTier);
         Assert.Equal(AutoTier.Fast, beforeTurn.PendingAutoTier);
 
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with exactly AUTO_TIER_FAST_COMMITTED.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync(
+            "Reply with exactly AUTO_TIER_FAST_COMMITTED.", timeout: Timeout.InfiniteTimeSpan);
 
         var modelChanged = await modelChangedTask.Task;
         Assert.Equal("auto", modelChanged.Data.PreviousModel);
@@ -207,10 +201,8 @@ public class AutoTierE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
             { Model = "auto", Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, GitHub = new SessionGitHubOptions { Capi = new CapiSessionOptions { AutoTier = AutoTier.Efficiency, EnableWebSocketResponses = false, } } }))
             {
                 sessionId = session.SessionId;
-                await session.SendAndWaitAsync(new MessageOptions
-                {
-                    Prompt = "Reply with exactly AUTO_TIER_INITIAL_READY.",
-                }, timeout: Timeout.InfiniteTimeSpan);
+                await session.SendAndWaitAsync(
+                    "Reply with exactly AUTO_TIER_INITIAL_READY.", timeout: Timeout.InfiniteTimeSpan);
 
                 var failureTask = TestHelper.GetNextEventOfTypeAsync<SessionAutoTierSwitchFailedEvent>(session);
                 var fastCommit = new TaskCompletionSource<SessionModelChangeEvent>(
@@ -228,10 +220,8 @@ public class AutoTierE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
                 Assert.Equal(AutoTier.Efficiency, staged.EffectiveAutoTier);
                 Assert.Equal(AutoTier.Fast, staged.PendingAutoTier);
 
-                await session.SendAndWaitAsync(new MessageOptions
-                {
-                    Prompt = "Reply with exactly AUTO_TIER_FAILURE_RECOVERED.",
-                }, timeout: Timeout.InfiniteTimeSpan);
+                await session.SendAndWaitAsync(
+                    "Reply with exactly AUTO_TIER_FAILURE_RECOVERED.", timeout: Timeout.InfiniteTimeSpan);
 
                 var failure = await failureTask;
                 Assert.True(failure.Ephemeral);

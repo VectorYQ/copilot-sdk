@@ -103,10 +103,8 @@ public partial class ToolResultsE2ETests(E2ETestFixture fixture, ITestOutputHelp
         });
         var idle = TestHelper.GetNextEventOfTypeAsync<SessionIdleEvent>(session);
 
-        await session.SendAsync(new MessageOptions
-        {
-            Prompt = "Deploy the service using deploy_service. If it's rejected, tell me it was 'rejected by policy'."
-        });
+        await session.SendAsync(
+            "Deploy the service using deploy_service. If it's rejected, tell me it was 'rejected by policy'.");
 
         var toolEvt = await toolExecutionComplete.Task;
         // The tool handler was called and returned a "rejected" result

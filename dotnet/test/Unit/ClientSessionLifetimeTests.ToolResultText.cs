@@ -24,7 +24,7 @@ public sealed partial class ClientSessionLifetimeTests
             _ => new ReturningFunction(42),
         };
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Tools = new SessionToolOptions { Definitions = [tool] } });
 
         await server.SendSessionEventAsync(session.SessionId, "external_tool.requested", new()

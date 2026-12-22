@@ -62,10 +62,7 @@ public class SuspendE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
             // Fire and forget — the SDK send task may complete (with whatever final
             // assistant message the runtime emits after cancellation) or remain pending
             // until the client connection drops. We don't depend on a specific outcome.
-            _ = session.SendAsync(new MessageOptions
-            {
-                Prompt = "Use suspend_cancel_permission_tool with value 'omega', then reply with the result.",
-            });
+            _ = session.SendAsync("Use suspend_cancel_permission_tool with value 'omega', then reply with the result.");
 
             var requestObserved = await permissionHandlerEntered.Task.WaitAsync(SuspendTimeout);
             Assert.IsType<PermissionRequestCustomTool>(requestObserved);
@@ -125,10 +122,7 @@ public class SuspendE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
         {
             // Fire-and-forget the prompt — the SDK send task may complete with an error
             // or remain pending; we don't depend on a specific outcome.
-            _ = session.SendAsync(new MessageOptions
-            {
-                Prompt = "Use suspend_reject_external_tool with value 'sigma', then reply with the result.",
-            });
+            _ = session.SendAsync("Use suspend_reject_external_tool with value 'sigma', then reply with the result.");
 
             // Wait for the tool to start executing (blocks on releaseTool).
             Assert.Equal("sigma", await toolStarted.Task.WaitAsync(SuspendTimeout));

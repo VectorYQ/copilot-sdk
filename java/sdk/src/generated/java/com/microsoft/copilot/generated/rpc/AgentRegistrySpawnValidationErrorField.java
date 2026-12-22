@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Which parameter field was invalid. Omitted when the rejection is not field-specific.
  *

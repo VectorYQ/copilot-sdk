@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Controls automatic non-interactive profile loading where supported. Explicit initScripts are unaffected.
  *

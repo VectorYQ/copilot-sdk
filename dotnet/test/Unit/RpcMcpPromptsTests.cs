@@ -26,11 +26,7 @@ public sealed partial class ClientSessionLifetimeTests
             },
             _ => throw new InvalidOperationException($"Unexpected prompt request '{request.Method}'."),
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         server.ClearRequests();
 

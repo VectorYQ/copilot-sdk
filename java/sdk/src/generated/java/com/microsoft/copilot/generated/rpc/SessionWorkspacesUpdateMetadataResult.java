@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.time.OffsetDateTime;
-import javax.annotation.processing.Generated;
 
 /**
  * Current workspace metadata for the session, including its absolute filesystem path when available.

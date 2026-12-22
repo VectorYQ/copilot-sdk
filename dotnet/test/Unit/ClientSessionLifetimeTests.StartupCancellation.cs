@@ -25,7 +25,7 @@ public sealed partial class ClientSessionLifetimeTests
             entered.TrySetResult();
             await release.Task.WaitAsync(token);
         };
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var starting = client.StartAsync();
         try
         {

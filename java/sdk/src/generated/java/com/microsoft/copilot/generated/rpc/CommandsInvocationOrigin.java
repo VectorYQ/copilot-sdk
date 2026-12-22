@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 @javax.annotation.processing.Generated("copilot-sdk-codegen")
 public enum CommandsInvocationOrigin {
     /** The {@code settings} variant. */

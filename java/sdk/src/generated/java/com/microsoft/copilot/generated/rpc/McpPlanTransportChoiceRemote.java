@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * An eligible remote-endpoint transport choice. The endpoint is required and package identity cannot be represented.

@@ -148,10 +148,8 @@ public class ScenarioTestingCanvasE2ETests(E2ETestFixture fixture, ITestOutputHe
         var client1 = Ctx.CreateClient();
         var session1 = await Ctx.CreateSessionAsync(client1, CreateSessionConfig(originalHandler));
         var sessionId = session1.SessionId;
-        var response = await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with exactly SCENARIO_CANVAS_READY.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session1.SendAndWaitAsync(
+            "Reply with exactly SCENARIO_CANVAS_READY.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Equal("SCENARIO_CANVAS_READY", response?.Data.Content);
         var canvas = Assert.Single((await WaitForCanvasRegistryAsync(session1)).Canvases);
         var canvasOpened = TestHelper.GetNextEventOfTypeAsync<SessionCanvasOpenedEvent>(

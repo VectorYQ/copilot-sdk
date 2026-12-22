@@ -7170,8 +7170,7 @@ impl<'de> Deserialize<'de> for SandboxChoiceEvent {
         let choice_revision = if wire["type"] == "session.sandbox_state_changed" {
             wire["data"]
                 .get("choiceRevision")
-                .cloned()
-                .map(serde_json::from_value::<Option<i64>>)
+                .map(Option::<i64>::deserialize)
                 .transpose()
                 .map_err(<D::Error as serde::de::Error>::custom)?
                 .flatten()
@@ -7992,8 +7991,7 @@ impl PermissionRequestData {
     ) -> Result<Option<crate::session_events::PermissionPromptRequest>, serde_json::Error> {
         self.extra
             .get("promptRequest")
-            .cloned()
-            .map(serde_json::from_value)
+            .map(Deserialize::deserialize)
             .transpose()
     }
 
@@ -8007,9 +8005,7 @@ impl PermissionRequestData {
     /// wire inspection, read `self.extra.get("approvalPolicy")`.
     pub fn approval_policy(&self) -> crate::session_events::PermissionApprovalPolicy {
         if let Some(raw_policy) = self.extra.get("approvalPolicy") {
-            return match serde_json::from_value::<crate::session_events::PermissionApprovalPolicy>(
-                raw_policy.clone(),
-            ) {
+            return match crate::session_events::PermissionApprovalPolicy::deserialize(raw_policy) {
                 Ok(policy) => policy,
                 // Present but unparseable: fail closed.
                 Err(_) => crate::session_events::PermissionApprovalPolicy {
@@ -8074,8 +8070,7 @@ impl PermissionRequestData {
     ) -> Result<Option<crate::session_events::AssistedApprovalAssessment>, serde_json::Error> {
         self.extra
             .get("assistedApprovalAssessment")
-            .cloned()
-            .map(serde_json::from_value)
+            .map(Deserialize::deserialize)
             .transpose()
     }
 

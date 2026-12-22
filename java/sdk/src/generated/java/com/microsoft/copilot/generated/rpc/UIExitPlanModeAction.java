@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * The action the user selected. Defaults to 'autopilot' when autoApproveEdits is true, otherwise 'interactive'.
  *

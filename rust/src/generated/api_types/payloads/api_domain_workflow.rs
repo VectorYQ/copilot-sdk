@@ -737,42 +737,19 @@ pub enum WorkflowDurableOperation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for WorkflowDurableOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "WorkflowDurableOperation",
-            &[
-                "createRun",
-                "markRunStarted",
-                "finishRun",
-                "reserveAgent",
-                "releaseAgent",
-                "chargeCredit",
-                "addElapsed",
-                "reconcileCreditTotal",
-                "journalGet",
-                "journalPut",
-                "refreshLease",
-                "Unknown",
-            ],
-            Some(11),
-        )?;
-        Ok(match index {
-            0 => Self::CreateRun,
-            1 => Self::MarkRunStarted,
-            2 => Self::FinishRun,
-            3 => Self::ReserveAgent,
-            4 => Self::ReleaseAgent,
-            5 => Self::ChargeCredit,
-            6 => Self::AddElapsed,
-            7 => Self::ReconcileCreditTotal,
-            8 => Self::JournalGet,
-            9 => Self::JournalPut,
-            10 => Self::RefreshLease,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    WorkflowDurableOperation,
+    "createRun" => CreateRun,
+    "markRunStarted" => MarkRunStarted,
+    "finishRun" => FinishRun,
+    "reserveAgent" => ReserveAgent,
+    "releaseAgent" => ReleaseAgent,
+    "chargeCredit" => ChargeCredit,
+    "addElapsed" => AddElapsed,
+    "reconcileCreditTotal" => ReconcileCreditTotal,
+    "journalGet" => JournalGet,
+    "journalPut" => JournalPut,
+    "refreshLease" => RefreshLease,
 }
 
 /// Cumulative resource ceiling that stopped a workflow run.
@@ -799,24 +776,9 @@ pub enum WorkflowRunFailureKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for WorkflowRunFailureKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "WorkflowRunFailureKind",
-            &[
-                "maxTotalSubagents",
-                "timeoutSeconds",
-                "maxAiCredits",
-                "Unknown",
-            ],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::MaxTotalSubagents,
-            1 => Self::TimeoutSeconds,
-            2 => Self::MaxAiCredits,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    WorkflowRunFailureKind,
+    "maxTotalSubagents" => MaxTotalSubagents,
+    "timeoutSeconds" => TimeoutSeconds,
+    "maxAiCredits" => MaxAiCredits,
 }

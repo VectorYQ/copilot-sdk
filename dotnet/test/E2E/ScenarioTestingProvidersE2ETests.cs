@@ -31,17 +31,13 @@ public class ScenarioTestingProvidersE2ETests(E2ETestFixture fixture, ITestOutpu
             client,
             CreateScenarioProviderConfig("alpha/large"));
 
-        var alphaResponse = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with the configured provider response.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var alphaResponse = await session.SendAndWaitAsync(
+            "Reply with the configured provider response.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Contains(ScenarioProviderRequestHandler.SyntheticText, alphaResponse?.Data.Content ?? string.Empty);
 
         await session.SetModelAsync("beta/fast");
-        var betaResponse = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with the configured provider response again.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var betaResponse = await session.SendAndWaitAsync(
+            "Reply with the configured provider response again.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Contains(ScenarioProviderRequestHandler.SyntheticText, betaResponse?.Data.Content ?? string.Empty);
 
         var alpha = Assert.Single(handler.InferenceRequests, request => request.Host == "alpha.scenario.invalid");
@@ -94,10 +90,8 @@ public class ScenarioTestingProvidersE2ETests(E2ETestFixture fixture, ITestOutpu
             Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }
         });
 
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with the configured provider response.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync(
+            "Reply with the configured provider response.", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.NotNull(observedArgs);
         Assert.Equal("managed", observedArgs!.ProviderName);
@@ -165,10 +159,7 @@ public class ScenarioTestingProvidersE2ETests(E2ETestFixture fixture, ITestOutpu
         var initialSession = await Ctx.CreateSessionAsync(initialClient, new CreateSessionOptions
         { GitHub = new SessionGitHubOptions { Capi = new CapiSessionOptions { Enabled = false } }, ClientName = "scenario-client", Model = "legacy-scenario-model", Inference = ByokTestOptions.Inference(new ProviderConfig { Type = "openai", WireApi = "completions", BaseUrl = "https://legacy.scenario.invalid/v1", ApiKey = "legacy-key", ModelId = "legacy-scenario-model", WireModel = "legacy-wire-model", }, new SessionInferenceOptions { }), Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
         var sessionId = initialSession.SessionId;
-        await initialSession.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Persist this scenario session.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await initialSession.SendAndWaitAsync("Persist this scenario session.", timeout: Timeout.InfiniteTimeSpan);
         await initialSession.Rpc.SuspendAsync();
         await initialSession.DisposeAsync();
         await initialClient.ForceStopAsync();
@@ -233,19 +224,14 @@ public class ScenarioTestingProvidersE2ETests(E2ETestFixture fixture, ITestOutpu
         });
 
         await using var session = await Ctx.CreateSessionAsync(client, config);
-        var response = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with the configured provider response.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session.SendAndWaitAsync(
+            "Reply with the configured provider response.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Contains(ScenarioProviderRequestHandler.SyntheticText, response?.Data.Content ?? string.Empty);
         Assert.DoesNotContain(handler.InferenceRequests, request => request.Host == "offline.scenario.invalid");
 
         await session.SetModelAsync("offline/broken");
         var failure = await Assert.ThrowsAnyAsync<Exception>(() =>
-            session.SendAndWaitAsync(new MessageOptions
-            {
-                Prompt = "This selected provider should fail.",
-            }, timeout: Timeout.InfiniteTimeSpan));
+            session.SendAndWaitAsync("This selected provider should fail.", timeout: Timeout.InfiniteTimeSpan));
         Assert.Contains("offline", failure.ToString(), StringComparison.OrdinalIgnoreCase);
         Assert.Single(handler.InferenceRequests, request => request.Host == "offline.scenario.invalid");
     }

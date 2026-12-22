@@ -52,10 +52,7 @@ public class PendingWorkResumeE2ETests(E2ETestFixture fixture, ITestOutputHelper
         {
             var permissionRequested = TestHelper.GetNextEventOfTypeAsync<PermissionRequestedEvent>(session1, PendingWorkTimeout);
 
-            await session1.SendAsync(new MessageOptions
-            {
-                Prompt = "Use resume_permission_tool with value 'alpha', then reply with the result.",
-            });
+            await session1.SendAsync("Use resume_permission_tool with value 'alpha', then reply with the result.");
 
             var initialRequest = await originalPermissionRequest.Task.WaitAsync(PendingWorkTimeout);
             var permissionEvent = await permissionRequested;
@@ -194,10 +191,7 @@ public class PendingWorkResumeE2ETests(E2ETestFixture fixture, ITestOutputHelper
             var toolRequested = WaitForExternalToolRequestAsync(session1, "resume_external_tool");
 
             Console.Error.WriteLine("Pending-work resume: sending original prompt");
-            await session1.SendAsync(new MessageOptions
-            {
-                Prompt = "Use resume_external_tool with value 'beta', then reply with the result.",
-            });
+            await session1.SendAsync("Use resume_external_tool with value 'beta', then reply with the result.");
 
             Console.Error.WriteLine("Pending-work resume: waiting for original tool handler");
             var toolEvent = await toolRequested;
@@ -250,10 +244,8 @@ public class PendingWorkResumeE2ETests(E2ETestFixture fixture, ITestOutputHelper
 
             if (!expectedHandleResult)
             {
-                var followUp = await session2.SendAndWaitAsync(new MessageOptions
-                {
-                    Prompt = "Reply with exactly: COLD_RESUMED_FOLLOWUP",
-                }, timeout: Timeout.InfiniteTimeSpan);
+                var followUp = await session2.SendAndWaitAsync(
+                    "Reply with exactly: COLD_RESUMED_FOLLOWUP", timeout: Timeout.InfiniteTimeSpan);
                 Assert.Contains("COLD_RESUMED_FOLLOWUP", followUp?.Data.Content ?? string.Empty);
             }
 
@@ -309,10 +301,8 @@ public class PendingWorkResumeE2ETests(E2ETestFixture fixture, ITestOutputHelper
             var toolRequests = WaitForExternalToolRequestsAsync(session1, ["pending_lookup_a", "pending_lookup_b"]);
 
             Console.Error.WriteLine("Parallel pending-work resume: sending original prompt");
-            await session1.SendAsync(new MessageOptions
-            {
-                Prompt = "Call pending_lookup_a with value 'alpha' and pending_lookup_b with value 'beta', then reply with both results.",
-            }).WaitAsync(PendingWorkTimeout);
+            await session1.SendAsync(
+                "Call pending_lookup_a with value 'alpha' and pending_lookup_b with value 'beta', then reply with both results.").WaitAsync(PendingWorkTimeout);
 
             Console.Error.WriteLine("Parallel pending-work resume: waiting for both tool requests and handlers");
             var toolEvents = await toolRequests;

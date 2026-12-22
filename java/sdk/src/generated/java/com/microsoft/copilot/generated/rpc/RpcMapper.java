@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Package-private holder for the shared {@link com.fasterxml.jackson.databind.ObjectMapper}
  * used by session API classes when merging {@code sessionId} into call parameters.

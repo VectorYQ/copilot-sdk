@@ -37,32 +37,14 @@ pub(crate) enum RuntimeLifecycleDisposition {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for RuntimeLifecycleDisposition {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "RuntimeLifecycleDisposition",
-            &[
-                "succeeded",
-                "failed",
-                "cancelled",
-                "timed_out",
-                "superseded",
-                "abandoned",
-                "Unknown",
-            ],
-            Some(6),
-        )?;
-        Ok(match index {
-            0 => Self::Succeeded,
-            1 => Self::Failed,
-            2 => Self::Cancelled,
-            3 => Self::TimedOut,
-            4 => Self::Superseded,
-            5 => Self::Abandoned,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    RuntimeLifecycleDisposition,
+    "succeeded" => Succeeded,
+    "failed" => Failed,
+    "cancelled" => Cancelled,
+    "timed_out" => TimedOut,
+    "superseded" => Superseded,
+    "abandoned" => Abandoned,
 }
 /// Timing of one real dependency wait.
 ///

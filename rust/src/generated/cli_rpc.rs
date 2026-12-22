@@ -10,7 +10,8 @@
 #![allow(deprecated)]
 #![allow(dead_code)]
 
-use super::cli_api_types::{rpc_methods, *};
+use super::cli_api_types::{rpc_methods::*, *};
+use super::rpc::{EmptyParams, call_client};
 use crate::session::SessionRpcTarget;
 use crate::{Client, Error};
 
@@ -133,12 +134,9 @@ impl<'a> ClientRpcAcp<'a> {
     ///
     /// </div>
     pub async fn serve(&self, params: AcpServeRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::ACP_SERVE, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, ACP_SERVE, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Stops the original trusted SDK host's ACP transport and waits for its sessions to close.
@@ -153,12 +151,9 @@ impl<'a> ClientRpcAcp<'a> {
     ///
     /// </div>
     pub async fn shutdown(&self) -> Result<(), Error> {
-        let wire_params = serde_json::json!({});
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::ACP_SHUTDOWN, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, ACP_SHUTDOWN, EmptyParams {})
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Stops the original trusted SDK host's ACP listener and sessions without waiting for its telemetry callbacks. Allows a telemetry callback to request shutdown without waiting for itself. The acp.serve request still drains all callbacks.
@@ -173,12 +168,9 @@ impl<'a> ClientRpcAcp<'a> {
     ///
     /// </div>
     pub async fn request_shutdown(&self) -> Result<(), Error> {
-        let wire_params = serde_json::json!({});
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::ACP_REQUESTSHUTDOWN, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, ACP_REQUESTSHUTDOWN, EmptyParams {})
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -205,10 +197,7 @@ impl<'a> ClientRpcAgents<'a> {
     ///
     /// </div>
     pub async fn get_builtins(&self) -> Result<AgentsGetBuiltinsResult, Error> {
-        let wire_params = serde_json::json!({});
-        self.client
-            .call_typed(rpc_methods::AGENTS_GETBUILTINS, Some(wire_params))
-            .await
+        call_client(self.client, AGENTS_GETBUILTINS, EmptyParams {}).await
     }
 
     /// Lists the shipped agents a client should offer right now, filtered by the feature flags it passes. `getBuiltins` names every agent the runtime knows about; some of those are gated, so a client rendering a picker wants this narrower list together with the description to show beside each name.
@@ -234,10 +223,7 @@ impl<'a> ClientRpcAgents<'a> {
         &self,
         params: AgentsGetAvailableBuiltinsRequest,
     ) -> Result<AgentsGetAvailableBuiltinsResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AGENTS_GETAVAILABLEBUILTINS, Some(wire_params))
-            .await
+        call_client(self.client, AGENTS_GETAVAILABLEBUILTINS, params).await
     }
 
     /// Loads one shipped agent's YAML definition, for a client that needs what the agent declares rather than only its name. `getBuiltins` reports which names have a definition to load: a name outside its `yamlBasedNames` is special-cased in code and has none. The definition crosses as its own JSON rather than as contract-typed fields, because the runtime parses it with the agent schema's tolerant shape and re-typing it here would drop the keys that shape accepts and this one does not. The projected `__nativeCustomAgent` view the runtime derives is included, so a caller reading the declared model and a caller rendering the agent see the same definition.
@@ -263,10 +249,7 @@ impl<'a> ClientRpcAgents<'a> {
         &self,
         params: AgentsGetBuiltinDefinitionRequest,
     ) -> Result<AgentsGetBuiltinDefinitionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AGENTS_GETBUILTINDEFINITION, Some(wire_params))
-            .await
+        call_client(self.client, AGENTS_GETBUILTINDEFINITION, params).await
     }
 
     /// Resolves the model a custom agent asks for against the models actually available, and answers both the model to switch to and the warning a user should see when the agent's preference cannot be met. A custom agent may name several acceptable models in preference order, so the decision is a match rather than a lookup, and an agent whose preference is unavailable is a normal outcome that produces a warning rather than an error. A host must call this rather than pick the first available name itself, because the preference order and the wording of the warning are what keep one installation's agent selection the same as another's.
@@ -292,13 +275,7 @@ impl<'a> ClientRpcAgents<'a> {
         &self,
         params: AgentsCustomAgentInitialModelDecisionParams,
     ) -> Result<AgentsCustomAgentInitialModelDecisionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::AGENTS_CUSTOMAGENTINITIALMODELDECISION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, AGENTS_CUSTOMAGENTINITIALMODELDECISION, params).await
     }
 }
 
@@ -354,10 +331,7 @@ impl<'a> ClientRpcAhpConnectionLogs<'a> {
         &self,
         params: AhpConnectionLogOpenRequest,
     ) -> Result<AhpConnectionLogRequest, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONLOGS_OPEN, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONLOGS_OPEN, params).await
     }
 
     /// Appends diagnostic text through the runtime's live secret filter to an owned connection log.
@@ -376,12 +350,9 @@ impl<'a> ClientRpcAhpConnectionLogs<'a> {
     ///
     /// </div>
     pub async fn write(&self, params: AhpConnectionLogWriteRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::AHP_CONNECTIONLOGS_WRITE, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, AHP_CONNECTIONLOGS_WRITE, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Waits for an owned connection log's admitted writes to reach its file.
@@ -400,12 +371,9 @@ impl<'a> ClientRpcAhpConnectionLogs<'a> {
     ///
     /// </div>
     pub async fn flush(&self, params: AhpConnectionLogRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::AHP_CONNECTIONLOGS_FLUSH, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, AHP_CONNECTIONLOGS_FLUSH, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Flushes and closes an owned connection log. The log lifetime is independent of relay authentication and retries.
@@ -424,12 +392,9 @@ impl<'a> ClientRpcAhpConnectionLogs<'a> {
     ///
     /// </div>
     pub async fn close(&self, params: AhpConnectionLogRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::AHP_CONNECTIONLOGS_CLOSE, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, AHP_CONNECTIONLOGS_CLOSE, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -463,13 +428,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionCreateSessionRequest,
     ) -> Result<AhpConnectionCreateSessionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::AHP_CONNECTIONS_CREATESESSION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, AHP_CONNECTIONS_CREATESESSION, params).await
     }
 
     /// Selects a source catalog session without subscribing to its complete state. A null summary means no session matched.
@@ -495,13 +454,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionSelectSessionRequest,
     ) -> Result<AhpConnectionSelectSessionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::AHP_CONNECTIONS_SELECTSESSION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, AHP_CONNECTIONS_SELECTSESSION, params).await
     }
 
     /// Disposes a session at the remote source for every attached client. This is not a local SDK detach.
@@ -523,15 +476,9 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionDisposeSessionRequest,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::AHP_CONNECTIONS_DISPOSESESSION,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(self.client, AHP_CONNECTIONS_DISPOSESESSION, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Creates an inert outgoing AHP connection owned by this admitted SDK connection. Uses the account of the named session that this connection owns, else the connection's original auth owner or server auth context. Never accepts a setup bearer.
@@ -557,10 +504,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionCreateRequest,
     ) -> Result<AhpConnectionStateResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_CREATE, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONS_CREATE, params).await
     }
 
     /// Creates an inert outgoing AHP connection owned by this admitted SDK connection. Uses the account of the named session that this connection owns, else the connection's original auth owner or server auth context. Never accepts a setup bearer.
@@ -588,10 +532,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionCreateOptions,
     ) -> Result<AhpConnectionStateResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_CREATE, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONS_CREATE, params).await
     }
 
     /// Attaches a runtime-owned SDK session facade to a session on the caller's outgoing AHP connection. Session state, history, approvals, and turn lifetimes stay in the runtime.
@@ -620,13 +561,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpSessionAttachRequest,
     ) -> Result<AhpSessionAttachResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::AHP_CONNECTIONS_ATTACHSESSION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, AHP_CONNECTIONS_ATTACHSESSION, params).await
     }
 
     /// Releases the caller's AHP session facade, settles pending requests, and releases its subscription without disposing the host session.
@@ -645,15 +580,9 @@ impl<'a> ClientRpcAhpConnections<'a> {
     ///
     /// </div>
     pub async fn detach_session(&self, params: AhpSessionDetachRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::AHP_CONNECTIONS_DETACHSESSION,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(self.client, AHP_CONNECTIONS_DETACHSESSION, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Connects and initializes an owned outgoing AHP connection. Connection errors remain in the returned state.
@@ -679,10 +608,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionRequest,
     ) -> Result<AhpConnectionStateResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_CONNECT, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONS_CONNECT, params).await
     }
 
     /// Reconnects the same outgoing client and restores its active subscriptions.
@@ -708,10 +634,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionRequest,
     ) -> Result<AhpConnectionStateResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_RECONNECT, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONS_RECONNECT, params).await
     }
 
     /// Refreshes the outgoing connection's session catalog.
@@ -737,10 +660,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionRequest,
     ) -> Result<AhpConnectionStateResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_REFRESH, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONS_REFRESH, params).await
     }
 
     /// Authenticates pending protected resources with this connection's renewable account-bound credential. Reports failures per resource.
@@ -766,10 +686,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionAuthenticateRequest,
     ) -> Result<AhpConnectionsAuthenticateResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_AUTHENTICATE, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONS_AUTHENTICATE, params).await
     }
 
     /// Waits for the next connection-owned event batch. Only one reader may wait at a time. Disposal releases the waiter.
@@ -795,10 +712,7 @@ impl<'a> ClientRpcAhpConnections<'a> {
         &self,
         params: AhpConnectionRequest,
     ) -> Result<AhpConnectionReadEventsResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_READEVENTS, Some(wire_params))
-            .await
+        call_client(self.client, AHP_CONNECTIONS_READEVENTS, params).await
     }
 
     /// Disposes an owned outgoing connection, cancels its protocol work, and releases its subscriptions.
@@ -817,12 +731,9 @@ impl<'a> ClientRpcAhpConnections<'a> {
     ///
     /// </div>
     pub async fn dispose(&self, params: AhpConnectionRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::AHP_CONNECTIONS_DISPOSE, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, AHP_CONNECTIONS_DISPOSE, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -856,10 +767,7 @@ impl<'a> ClientRpcCafeMetrics<'a> {
         &self,
         params: CafeMetricsStartRequest,
     ) -> Result<CafeMetricsStartResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::CAFEMETRICS_START, Some(wire_params))
-            .await
+        call_client(self.client, CAFEMETRICS_START, params).await
     }
 
     /// Resolves release eligibility once from the immutable release lookup shared with auto-update. Requires the private trusted CLI host capability.
@@ -885,10 +793,7 @@ impl<'a> ClientRpcCafeMetrics<'a> {
         &self,
         params: CafeMetricsResolveAdmissionRequest,
     ) -> Result<CafeMetricsResolveAdmissionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::CAFEMETRICS_RESOLVEADMISSION, Some(wire_params))
-            .await
+        call_client(self.client, CAFEMETRICS_RESOLVEADMISSION, params).await
     }
 
     /// Records only the first interactive CLI readiness observation in this process. Invalid durations produce no sample. Requires the private trusted CLI host capability.
@@ -910,12 +815,9 @@ impl<'a> ClientRpcCafeMetrics<'a> {
         &self,
         params: CafeMetricsRecordCliReadyRequest,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::CAFEMETRICS_RECORDCLIREADY, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, CAFEMETRICS_RECORDCLIREADY, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Records one terminal resume result. Does nothing before startup. Requires the private trusted CLI host capability.
@@ -937,15 +839,9 @@ impl<'a> ClientRpcCafeMetrics<'a> {
         &self,
         params: CafeMetricsRecordResumeResultRequest,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::CAFEMETRICS_RECORDRESUMERESULT,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(self.client, CAFEMETRICS_RECORDRESUMERESULT, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Stops recording and drains within one 1.5-second deadline. flushOnly sends at most one batch without stopping recording. Requires the private trusted CLI host capability.
@@ -960,12 +856,9 @@ impl<'a> ClientRpcCafeMetrics<'a> {
     ///
     /// </div>
     pub async fn shutdown(&self) -> Result<(), Error> {
-        let wire_params = serde_json::json!({});
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::CAFEMETRICS_SHUTDOWN, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, CAFEMETRICS_SHUTDOWN, EmptyParams {})
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Stops recording and drains within one 1.5-second deadline. flushOnly sends at most one batch without stopping recording. Requires the private trusted CLI host capability.
@@ -987,12 +880,9 @@ impl<'a> ClientRpcCafeMetrics<'a> {
         &self,
         params: CafeMetricsShutdownRequest,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::CAFEMETRICS_SHUTDOWN, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, CAFEMETRICS_SHUTDOWN, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -1026,10 +916,7 @@ impl<'a> ClientRpcCatalog<'a> {
         &self,
         params: CatalogReleaseHandlesRequest,
     ) -> Result<CatalogReleaseHandlesResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::CATALOG_RELEASEHANDLES, Some(wire_params))
-            .await
+        call_client(self.client, CATALOG_RELEASEHANDLES, params).await
     }
 }
 
@@ -1071,12 +958,9 @@ impl<'a> ClientRpcLoggingRuntime<'a> {
     ///
     /// </div>
     pub async fn forward(&self, params: RuntimeLogForwardRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::LOGGING_RUNTIME_FORWARD, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, LOGGING_RUNTIME_FORWARD, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -1110,10 +994,7 @@ impl<'a> ClientRpcMcpSource<'a> {
         &self,
         params: McpGitHubAuthPrepareRequest,
     ) -> Result<McpGitHubAuthPrepareResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::MCPSOURCE_PREPAREGITHUBAUTH, Some(wire_params))
-            .await
+        call_client(self.client, MCPSOURCE_PREPAREGITHUBAUTH, params).await
     }
 }
 
@@ -1147,10 +1028,7 @@ impl<'a> ClientRpcModels<'a> {
         &self,
         params: ModelResolveSelectionRequest,
     ) -> Result<ModelResolveSelectionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::MODELS_RESOLVESELECTION, Some(wire_params))
-            .await
+        call_client(self.client, MODELS_RESOLVESELECTION, params).await
     }
 
     /// Validates the model, reasoning effort, and plan-mode selection a trusted in-process CLI host gathered for a non-interactive session before its first turn. Reads the calling host's state for `sessionId`, claims an explicit command-line reasoning effort, and records the plan-mode Auto fallback.
@@ -1176,13 +1054,7 @@ impl<'a> ClientRpcModels<'a> {
         &self,
         params: ModelsResolveHeadlessConfigurationRequest,
     ) -> Result<ModelsResolveHeadlessConfigurationResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::MODELS_RESOLVEHEADLESSCONFIGURATION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, MODELS_RESOLVEHEADLESSCONFIGURATION, params).await
     }
 
     /// Resolves the default model from the calling host's settings, without the managed model of any session.
@@ -1208,10 +1080,7 @@ impl<'a> ClientRpcModels<'a> {
         &self,
         params: ModelResolveDefaultRequest,
     ) -> Result<ModelResolveDefaultResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::MODELS_RESOLVEDEFAULT, Some(wire_params))
-            .await
+        call_client(self.client, MODELS_RESOLVEDEFAULT, params).await
     }
 
     /// Reads Auto picker availability from the controller's local session snapshot.
@@ -1237,10 +1106,7 @@ impl<'a> ClientRpcModels<'a> {
         &self,
         params: ModelHostAutoAvailabilityRequest,
     ) -> Result<ModelsHostAutoAvailabilityResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::MODELS_HOSTAUTOAVAILABILITY, Some(wire_params))
-            .await
+        call_client(self.client, MODELS_HOSTAUTOAVAILABILITY, params).await
     }
 }
 
@@ -1274,10 +1140,7 @@ impl<'a> ClientRpcProviders<'a> {
         &self,
         params: ProviderContextResolveRequest,
     ) -> Result<ProviderContextResolveResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::PROVIDERS_RESOLVECONTEXT, Some(wire_params))
-            .await
+        call_client(self.client, PROVIDERS_RESOLVECONTEXT, params).await
     }
 }
 
@@ -1311,10 +1174,7 @@ impl<'a> ClientRpcProvidersSource<'a> {
         &self,
         params: AttachedProviderConfigurationAddModelRequest,
     ) -> Result<SavedProviderConfigurationAddModelResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::PROVIDERSSOURCE_ADDMODEL, Some(wire_params))
-            .await
+        call_client(self.client, PROVIDERSSOURCE_ADDMODEL, params).await
     }
 }
 
@@ -1348,13 +1208,7 @@ impl<'a> ClientRpcRemote<'a> {
         &self,
         params: RemoteGetRegisteredFrontendUrlRequest,
     ) -> Result<RemoteGetFrontendUrlResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::REMOTE_GETREGISTEREDFRONTENDURL,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, REMOTE_GETREGISTEREDFRONTENDURL, params).await
     }
 }
 
@@ -1459,12 +1313,9 @@ impl<'a> ClientRpcSessionCafeMetrics<'a> {
     ///
     /// </div>
     pub async fn attach(&self, params: SessionCafeMetricsAttachParams) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::SESSION_CAFEMETRICS_ATTACH, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_CAFEMETRICS_ATTACH, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Stops recording this session. Does nothing if it has no recorder. Requires the private trusted CLI host capability.
@@ -1483,12 +1334,9 @@ impl<'a> ClientRpcSessionCafeMetrics<'a> {
     ///
     /// </div>
     pub async fn detach(&self, params: SessionCafeMetricsDetachParams) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::SESSION_CAFEMETRICS_DETACH, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_CAFEMETRICS_DETACH, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -1515,12 +1363,9 @@ impl<'a> ClientRpcSessionCanvasSource<'a> {
     ///
     /// </div>
     pub async fn close(&self, params: CanvasSourceCloseRequest) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::SESSION_CANVASSOURCE_CLOSE, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_CANVASSOURCE_CLOSE, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -1554,10 +1399,7 @@ impl<'a> ClientRpcSessionEventLog<'a> {
         &self,
         params: SessionEventLogPublishParams,
     ) -> Result<SessionEventPublishResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::SESSION_EVENTLOG_PUBLISH, Some(wire_params))
-            .await
+        call_client(self.client, SESSION_EVENTLOG_PUBLISH, params).await
     }
 
     /// Resolves the binary-asset references in one session event payload to inline data, from the session's asset registry. A user message's blob attachments regain their data, and its file attachments lose internal asset metadata. The result omits the payload when the event carries no reference.
@@ -1583,13 +1425,12 @@ impl<'a> ClientRpcSessionEventLog<'a> {
         &self,
         params: EventLogResolveBinaryReferencesRequest,
     ) -> Result<EventLogResolveBinaryReferencesResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_EVENTLOG_RESOLVEBINARYREFERENCES,
-                Some(wire_params),
-            )
-            .await
+        call_client(
+            self.client,
+            SESSION_EVENTLOG_RESOLVEBINARYREFERENCES,
+            params,
+        )
+        .await
     }
 }
 
@@ -1637,10 +1478,7 @@ impl<'a> ClientRpcSessionMcp<'a> {
         &self,
         params: McpConfigureGitHubRequest,
     ) -> Result<McpConfigureGitHubResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::SESSION_MCP_CONFIGUREGITHUB, Some(wire_params))
-            .await
+        call_client(self.client, SESSION_MCP_CONFIGUREGITHUB, params).await
     }
 }
 
@@ -1674,13 +1512,7 @@ impl<'a> ClientRpcSessionMcpExternalClient<'a> {
         &self,
         params: SessionMcpExternalClientExchangeParams,
     ) -> Result<McpExternalClientResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_MCP_EXTERNALCLIENT_EXCHANGE,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_MCP_EXTERNALCLIENT_EXCHANGE, params).await
     }
 }
 
@@ -1710,15 +1542,9 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthPrepareFlowParams,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::SESSION_MCP_OAUTH_PREPAREFLOW,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_MCP_OAUTH_PREPAREFLOW, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Cancels an exact host-driven OAuth flow on its original session requester.
@@ -1737,12 +1563,9 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
     ///
     /// </div>
     pub async fn cancel_flow(&self, params: SessionMcpOauthCancelFlowParams) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::SESSION_MCP_OAUTH_CANCELFLOW, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_MCP_OAUTH_CANCELFLOW, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Authenticates an arbitrary MCP URL through the original session credential owner, with correlated host progress and authorization callbacks.
@@ -1768,13 +1591,7 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthAuthenticateParams,
     ) -> Result<McpOauthAuthenticateResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_MCP_OAUTH_AUTHENTICATE,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_MCP_OAUTH_AUTHENTICATE, params).await
     }
 
     /// Checks whether the selected MCP credential owner has a valid access token.
@@ -1800,13 +1617,7 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthHasValidTokensParams,
     ) -> Result<SessionMcpOauthHasValidTokensResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_MCP_OAUTH_HASVALIDTOKENS,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_MCP_OAUTH_HASVALIDTOKENS, params).await
     }
 
     /// Attempts silent MCP token refresh without opening a browser.
@@ -1832,13 +1643,7 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthTryRefreshTokensParams,
     ) -> Result<SessionMcpOauthTryRefreshTokensResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_MCP_OAUTH_TRYREFRESHTOKENS,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_MCP_OAUTH_TRYREFRESHTOKENS, params).await
     }
 
     /// Stores a confidential MCP client's static secret in its selected credential owner.
@@ -1860,15 +1665,13 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthSaveStaticClientSecretParams,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::SESSION_MCP_OAUTH_SAVESTATICCLIENTSECRET,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(
+            self.client,
+            SESSION_MCP_OAUTH_SAVESTATICCLIENTSECRET,
+            params,
+        )
+        .await
+        .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Releases an explicit host-owned MCP OAuth store on its original session requester.
@@ -1890,15 +1693,9 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthDisposeStoreParams,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::SESSION_MCP_OAUTH_DISPOSESTORE,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_MCP_OAUTH_DISPOSESTORE, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 
     /// Completes a tokenless initialize handshake for an unsaved remote MCP URL, preserving session egress and the refusing authentication challenge.
@@ -1924,13 +1721,7 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthTestConnectionParams,
     ) -> Result<McpOauthTestConnectionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_MCP_OAUTH_TESTCONNECTION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_MCP_OAUTH_TESTCONNECTION, params).await
     }
 
     /// Derives an MCP credential key through the selected session account and store owner.
@@ -1956,10 +1747,7 @@ impl<'a> ClientRpcSessionMcpOauth<'a> {
         &self,
         params: SessionMcpOauthStoreKeyParams,
     ) -> Result<SessionMcpOauthStoreKeyResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::SESSION_MCP_OAUTH_STOREKEY, Some(wire_params))
-            .await
+        call_client(self.client, SESSION_MCP_OAUTH_STOREKEY, params).await
     }
 }
 
@@ -1993,10 +1781,7 @@ impl<'a> ClientRpcSessionMcpSource<'a> {
         &self,
         params: SessionMcpSourceIdeClientParams,
     ) -> Result<McpIdeClientResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::SESSION_MCPSOURCE_IDECLIENT, Some(wire_params))
-            .await
+        call_client(self.client, SESSION_MCPSOURCE_IDECLIENT, params).await
     }
 }
 
@@ -2030,13 +1815,7 @@ impl<'a> ClientRpcSessionMemoryPressure<'a> {
         &self,
         params: SessionMemoryPressureRespondParams,
     ) -> Result<MemoryPressureRespondResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_MEMORYPRESSURE_RESPOND,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_MEMORYPRESSURE_RESPOND, params).await
     }
 
     /// Records how an emergency compaction attempt from `memoryPressure.respond` ended, releases the process-wide gate, and reports the outcome to telemetry. Requires the trusted in-process CLI host.
@@ -2062,13 +1841,7 @@ impl<'a> ClientRpcSessionMemoryPressure<'a> {
         &self,
         params: SessionMemoryPressureFinishCompactionParams,
     ) -> Result<MemoryPressureFinishCompactionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_MEMORYPRESSURE_FINISHCOMPACTION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_MEMORYPRESSURE_FINISHCOMPACTION, params).await
     }
 
     /// Reports to telemetry a memory-pressure response that the host ended before it called `memoryPressure.respond`. Repeated outcomes are thinned. Requires the trusted in-process CLI host.
@@ -2090,15 +1863,9 @@ impl<'a> ClientRpcSessionMemoryPressure<'a> {
         &self,
         params: SessionMemoryPressureReportReliefParams,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::SESSION_MEMORYPRESSURE_REPORTRELIEF,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_MEMORYPRESSURE_REPORTRELIEF, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -2132,10 +1899,7 @@ impl<'a> ClientRpcSessionRemote<'a> {
         &self,
         params: SessionRemoteReattachParams,
     ) -> Result<AhpSessionLeaseResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::SESSION_REMOTE_REATTACH, Some(wire_params))
-            .await
+        call_client(self.client, SESSION_REMOTE_REATTACH, params).await
     }
 
     /// Reads this caller's read-only AHP collaboration and pending-request projection, waiting after an unchanged revision.
@@ -2161,13 +1925,7 @@ impl<'a> ClientRpcSessionRemote<'a> {
         &self,
         params: SessionRemoteReadProjectionParams,
     ) -> Result<AhpSessionProjectionResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_REMOTE_READPROJECTION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_REMOTE_READPROJECTION, params).await
     }
 
     /// Submits one message through its originating trusted CLI host's request-owned admission callback. The runtime owns preparation, routing, and the admitted write.
@@ -2193,13 +1951,7 @@ impl<'a> ClientRpcSessionRemote<'a> {
         &self,
         params: SessionRemoteSendWithAdmissionParams,
     ) -> Result<SendResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_REMOTE_SENDWITHADMISSION,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_REMOTE_SENDWITHADMISSION, params).await
     }
 
     /// Publishes composer or view state through an owned AHP session. The runtime coalesces updates and owns retries.
@@ -2221,12 +1973,9 @@ impl<'a> ClientRpcSessionRemote<'a> {
         &self,
         params: SessionRemotePublishStateParams,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(rpc_methods::SESSION_REMOTE_PUBLISHSTATE, Some(wire_params))
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_REMOTE_PUBLISHSTATE, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 
@@ -2260,10 +2009,7 @@ impl<'a> ClientRpcSessionSandbox<'a> {
         &self,
         params: SessionSandboxInvokeOwnedParams,
     ) -> Result<SandboxInvokeOwnedResult, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(rpc_methods::SESSION_SANDBOX_INVOKEOWNED, Some(wire_params))
-            .await
+        call_client(self.client, SESSION_SANDBOX_INVOKEOWNED, params).await
     }
 }
 
@@ -2297,13 +2043,7 @@ impl<'a> ClientRpcSessionSkillsSource<'a> {
         &self,
         params: SessionSkillsSourceGetDiagnosticsParams,
     ) -> Result<SkillsLoadDiagnostics, Error> {
-        let wire_params = serde_json::to_value(params)?;
-        self.client
-            .call_typed(
-                rpc_methods::SESSION_SKILLSSOURCE_GETDIAGNOSTICS,
-                Some(wire_params),
-            )
-            .await
+        call_client(self.client, SESSION_SKILLSSOURCE_GETDIAGNOSTICS, params).await
     }
 }
 
@@ -2333,15 +2073,9 @@ impl<'a> ClientRpcSessionTaskAnalytics<'a> {
         &self,
         params: SessionTaskAnalyticsFlushBeforeExitParams,
     ) -> Result<(), Error> {
-        let wire_params = serde_json::to_value(params)?;
-        let _: serde::de::IgnoredAny = self
-            .client
-            .call_typed(
-                rpc_methods::SESSION_TASKANALYTICS_FLUSHBEFOREEXIT,
-                Some(wire_params),
-            )
-            .await?;
-        Ok(())
+        call_client(self.client, SESSION_TASKANALYTICS_FLUSHBEFOREEXIT, params)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
     }
 }
 

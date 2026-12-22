@@ -231,10 +231,8 @@ public class HookLifecycleAndOutputE2ETests(E2ETestFixture fixture, ITestOutputH
             }
         });
 
-        var response = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with exactly: AGENT_STOP_INITIAL",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session.SendAndWaitAsync(
+            "Reply with exactly: AGENT_STOP_INITIAL", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.Equal(2, inputs.Count);
         Assert.NotEqual(true, inputs[0].StopHookActive);
@@ -279,10 +277,8 @@ public class HookLifecycleAndOutputE2ETests(E2ETestFixture fixture, ITestOutputH
             }
         });
 
-        var response = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Call the view tool with path 'missing.txt'. If it fails, use the hook guidance to answer.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session.SendAndWaitAsync(
+            "Call the view tool with path 'missing.txt'. If it fails, use the hook guidance to answer.", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.Empty(postToolUseInputs);
         var input = Assert.Single(failureInputs);

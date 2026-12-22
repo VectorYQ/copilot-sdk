@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * How the person refused a built-in `ask_user` question instead of answering it.
  *

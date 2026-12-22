@@ -2718,7 +2718,7 @@ impl Client {
         mut config: CreateSessionOptions,
         emit_start: bool,
     ) -> Result<PreparedSession, Error> {
-        let shared: CliPreparationOptions = serde_json::from_value(options.clone())?;
+        let shared = CliPreparationOptions::deserialize(&options)?;
         apply_cli_preparation_options!(config, shared);
         if let Some(id) = shared.session_id {
             if let Some(configured) = &config.session_id
@@ -2786,7 +2786,7 @@ impl Client {
         let attachment_id = options
             .as_object_mut()
             .and_then(|options| options.remove("__cliAttachmentId"));
-        let shared: CliPreparationOptions = serde_json::from_value(options.clone())?;
+        let shared = CliPreparationOptions::deserialize(&options)?;
         apply_cli_preparation_options!(config, shared);
         if let Some(id) = &shared.session_id
             && id != config.session_id
@@ -3254,7 +3254,7 @@ impl Client {
             .pointer("/capabilities/ui/autoModeRecovery")
             .and_then(Value::as_bool);
         let handoff_result = if handoff.is_some() {
-            match serde_json::from_value::<crate::rpc::SessionsOpenResult>(result.clone()) {
+            match crate::rpc::SessionsOpenResult::deserialize(&result) {
                 Ok(result) => Some(result),
                 Err(error) => {
                     event_loop.cleanup(pending_registration).await;

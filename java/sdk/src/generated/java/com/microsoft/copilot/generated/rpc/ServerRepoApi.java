@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated.rpc;
 
 import java.util.concurrent.CompletableFuture;
-import javax.annotation.processing.Generated;
 
 /**
  * API methods for the {@code repo} namespace.

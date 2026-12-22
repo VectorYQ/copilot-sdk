@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Output verbosity level used for supported model calls (e.g. "low", "medium", "high")
  *

@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Reason the runtime is requesting host-provided MCP OAuth credentials
  *

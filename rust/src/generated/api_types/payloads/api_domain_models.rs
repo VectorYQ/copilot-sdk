@@ -2371,20 +2371,10 @@ pub enum ImageToolModelAvailability {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ImageToolModelAvailability {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ImageToolModelAvailability",
-            &["available", "unavailable", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Available,
-            1 => Self::Unavailable,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ImageToolModelAvailability,
+    "available" => Available,
+    "unavailable" => Unavailable,
 }
 
 /// A supported image-service operation.
@@ -2408,20 +2398,10 @@ pub enum ImageToolModelOperation {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for ImageToolModelOperation {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "ImageToolModelOperation",
-            &["generate", "edit", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::Generate,
-            1 => Self::Edit,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    ImageToolModelOperation,
+    "generate" => Generate,
+    "edit" => Edit,
 }
 
 /// Unit the catalog publishes a model's token prices in. The numeric fields of ModelBillingTokenPrices carry no unit of their own, so a client that renders a price needs this to scale it.
@@ -2445,18 +2425,8 @@ pub enum TokenPriceUnit {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for TokenPriceUnit {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "TokenPriceUnit",
-            &["ai_credits", "nano_aiu", "Unknown"],
-            Some(2),
-        )?;
-        Ok(match index {
-            0 => Self::AiCredits,
-            1 => Self::NanoAiu,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    TokenPriceUnit,
+    "ai_credits" => AiCredits,
+    "nano_aiu" => NanoAiu,
 }

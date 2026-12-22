@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Source location type (e.g., project, personal-copilot, plugin, builtin, sdk, mcp)
  *

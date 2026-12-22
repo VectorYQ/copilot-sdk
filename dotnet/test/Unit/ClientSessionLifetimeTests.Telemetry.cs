@@ -51,7 +51,7 @@ public sealed partial class ClientSessionLifetimeTests
 
         using var ambient = new Activity("host").SetIdFormat(ActivityIdFormat.W3C).Start();
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         Activity? handler = null;
         Activity? child = null;
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
@@ -148,7 +148,7 @@ public sealed partial class ClientSessionLifetimeTests
         ActivitySource.AddActivityListener(listener);
         using var ambient = new Activity("host").SetIdFormat(ActivityIdFormat.W3C).Start();
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         Activity? handler = null;
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -203,7 +203,7 @@ public sealed partial class ClientSessionLifetimeTests
         var spanId = ActivitySpanId.CreateRandom();
         var remote = new ActivityContext(traceId, spanId, ActivityTraceFlags.Recorded, "tenant=example", isRemote: true);
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var seen = new List<Activity?>();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
@@ -266,7 +266,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Callbacks_Do_Not_Run_Under_The_Activity_Current_At_Start_Or_Session_Create()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var startup = new Activity("startup").SetIdFormat(ActivityIdFormat.W3C).Start();
         await client.StartAsync();
         startup.Stop();

@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Shell output source. Terminal output has no separate stdout/stderr attribution.
  *

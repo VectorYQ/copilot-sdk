@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * The UI mode the agent was in when this message was sent. Defaults to the session's current mode.
  *

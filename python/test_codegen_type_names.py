@@ -319,6 +319,14 @@ def test_assisted_approval_assessment_is_a_discriminated_union():
     assert pending.to_dict()["assistedApprovalAssessment"] == assessment.to_dict()
 
 
+def test_account_web_url_result_preserves_wire_key():
+    result = generated_rpc._AccountGetWebURLResult.from_dict(
+        {"url": "https://ghe.example/settings"}
+    )
+    assert result.url == "https://ghe.example/settings"
+    assert result.to_dict() == {"url": "https://ghe.example/settings"}
+
+
 def test_account_deserializes_base_identity_metadata():
     payload = {
         "accountId": "entra:opaque-account",

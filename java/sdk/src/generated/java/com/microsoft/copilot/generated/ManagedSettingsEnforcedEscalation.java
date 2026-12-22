@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * For a `bypass_permissions_blocked` action, which permission-mode or escalation primitive was refused
  *

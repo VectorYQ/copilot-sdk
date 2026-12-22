@@ -78,7 +78,7 @@ rust_library(
         "@sdk_vendor__httparse-1.10.1//:httparse",
         "@sdk_vendor__hyper-1.13.1//:hyper",
         "@sdk_vendor__ipnet-2.12.3//:ipnet",
-        "@sdk_vendor__libc-0.2.191//:libc",
+        "@sdk_vendor__libc-0.2.192//:libc",
         "@sdk_vendor__percent-encoding-2.3.2//:percent_encoding",
         "@sdk_vendor__pin-project-lite-0.2.19//:pin_project_lite",
         "@sdk_vendor__socket2-0.6.7//:socket2",

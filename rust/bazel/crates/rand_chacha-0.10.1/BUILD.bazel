@@ -9,7 +9,7 @@
 package(default_visibility = ["//visibility:public"])
 
 alias(
-    name = "libc-0.2.191",
-    actual = "@sdk_vendor__libc-0.2.191//:libc",
+    name = "rand_chacha-0.10.1",
+    actual = "@sdk_vendor__rand_chacha-0.10.1//:rand_chacha",
     tags = ["manual"],
 )

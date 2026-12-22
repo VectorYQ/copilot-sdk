@@ -257,10 +257,8 @@ public class SessionConfigE2ETests(E2ETestFixture fixture, ITestOutputHelper out
             WorkingDirectory = subDir
         });
 
-        var message = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Read the file marker.txt and tell me what it says",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var message = await session.SendAndWaitAsync(
+            "Read the file marker.txt and tell me what it says", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.Contains("subdirectory", message?.Data.Content ?? string.Empty);
 
@@ -283,10 +281,8 @@ public class SessionConfigE2ETests(E2ETestFixture fixture, ITestOutputHelper out
             WorkingDirectory = subDir
         });
 
-        var message = await session2.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Read the file resume-marker.txt and tell me what it says",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var message = await session2.SendAndWaitAsync(
+            "Read the file resume-marker.txt and tell me what it says", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.Contains("resume working directory", message?.Data.Content ?? string.Empty);
 

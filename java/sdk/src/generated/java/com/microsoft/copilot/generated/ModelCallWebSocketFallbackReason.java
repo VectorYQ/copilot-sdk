@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Why a WebSocket-capable model call was carried by the HTTP fallback
  *

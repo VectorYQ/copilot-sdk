@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Whether the accumulated numeric AI-credit subtotal covers the observed calls.
  *

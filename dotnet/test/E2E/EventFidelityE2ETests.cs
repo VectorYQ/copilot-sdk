@@ -25,10 +25,7 @@ public class EventFidelityE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         var events = new List<SessionEvent>();
         session.On<SessionEvent>(evt => { lock (events) { events.Add(evt); } });
 
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "What is 5+5? Reply with just the number.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync("What is 5+5? Reply with just the number.", timeout: Timeout.InfiniteTimeSpan);
 
         List<SessionEvent> snapshot;
         lock (events) { snapshot = [.. events]; }
@@ -61,10 +58,7 @@ public class EventFidelityE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         var events = new List<SessionEvent>();
         session.On<SessionEvent>(evt => { lock (events) { events.Add(evt); } });
 
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "What is 5+5? Reply with just the number.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync("What is 5+5? Reply with just the number.", timeout: Timeout.InfiniteTimeSpan);
 
         AssistantUsageEvent? usageEvent;
         lock (events) { usageEvent = events.OfType<AssistantUsageEvent>().LastOrDefault(); }
@@ -84,10 +78,7 @@ public class EventFidelityE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         var events = new List<SessionEvent>();
         session.On<SessionEvent>(evt => { lock (events) { events.Add(evt); } });
 
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "What is 5+5? Reply with just the number.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync("What is 5+5? Reply with just the number.", timeout: Timeout.InfiniteTimeSpan);
 
         SessionUsageInfoEvent? usageInfoEvent;
         lock (events) { usageInfoEvent = events.OfType<SessionUsageInfoEvent>().LastOrDefault(); }
@@ -113,10 +104,8 @@ public class EventFidelityE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         // on a custom helper with an async-void backfill and required juggling
         // two independently-timed awaits, which has been observed to flake in
         // CI.
-        var answer = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "What is 9+9? Reply with just the number.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var answer = await session.SendAndWaitAsync(
+            "What is 9+9? Reply with just the number.", timeout: Timeout.InfiniteTimeSpan);
 
         PendingMessagesModifiedEvent? pendingEvent;
         lock (events) { pendingEvent = events.OfType<PendingMessagesModifiedEvent>().FirstOrDefault(); }
@@ -135,10 +124,8 @@ public class EventFidelityE2ETests(E2ETestFixture fixture, ITestOutputHelper out
 
         var session = await CreateSessionAsync();
 
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Read the file 'order.txt' and tell me what the number is.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync(
+            "Read the file 'order.txt' and tell me what the number is.", timeout: Timeout.InfiniteTimeSpan);
 
         var messages = await session.GetEventsAsync();
         var types = messages.Select(m => m.Type).ToList();

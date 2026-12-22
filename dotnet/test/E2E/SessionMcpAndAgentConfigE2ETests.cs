@@ -52,10 +52,8 @@ public class SessionMcpAndAgentConfigE2ETests(E2ETestFixture fixture, ITestOutpu
 
         Assert.Matches(@"^[a-f0-9-]+$", session.SessionId);
 
-        var message = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the env-echo/get_env tool to read the TEST_SECRET environment variable. Reply with just the value, nothing else."
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var message = await session.SendAndWaitAsync(
+            "Use the env-echo/get_env tool to read the TEST_SECRET environment variable. Reply with just the value, nothing else.", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.NotNull(message);
         Assert.Contains("hunter2", message!.Data.Content);
@@ -121,10 +119,8 @@ public class SessionMcpAndAgentConfigE2ETests(E2ETestFixture fixture, ITestOutpu
 
         await WaitForMcpServerStatusAsync(session, "test-elicitation-server", McpServerStatus.Connected);
 
-        var message = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the test-elicitation-server-request_user_input tool and tell me the chosen color. Reply with just the color."
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var message = await session.SendAndWaitAsync(
+            "Use the test-elicitation-server-request_user_input tool and tell me the chosen color. Reply with just the color.", timeout: Timeout.InfiniteTimeSpan);
 
         var request = await elicitationContext.Task;
 

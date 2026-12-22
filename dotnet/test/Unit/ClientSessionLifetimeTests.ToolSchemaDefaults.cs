@@ -58,7 +58,7 @@ public sealed partial class ClientSessionLifetimeTests
             ? CopilotTool.DefineTool(NumericDefaults, factoryOptions: new AIFunctionFactoryOptions { Name = "numeric_defaults" })
             : AIFunctionFactory.Create(NumericDefaults, new AIFunctionFactoryOptions { Name = "numeric_defaults" });
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Tools = new SessionToolOptions { Definitions = [tool] } });
         var createRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
@@ -98,7 +98,7 @@ public sealed partial class ClientSessionLifetimeTests
             "declared_defaults",
             """{"type":"object","properties":{"big":{"type":"integer","default":18446744073709551617},"power_of_ten":{"type":"integer","default":100000000000000000000},"exponent":{"type":"number","default":1e2},"list":{"type":"array","items":{"type":"integer","default":18446744073709551617},"default":[1,18446744073709551617]},"small_list":{"type":"array","default":[1,2]},"default":{"type":"integer","default":18446744073709551617},"choice":{"anyOf":[{"type":"integer","default":-9223372036854775809},{"type":"string","default":"x"}]},"nested":{"type":"object","properties":{"inner":{"type":"number","default":0.1234567890123456789}}}},"$defs":{"d":{"type":"integer","default":18446744073709551616}}}""");
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Tools = new SessionToolOptions { Definitions = [tool] } });
 
@@ -115,7 +115,7 @@ public sealed partial class ClientSessionLifetimeTests
             (string name, int count = 3, double ratio = 0.30000000000000004, long id = long.MaxValue) => name,
             factoryOptions: new AIFunctionFactoryOptions { Name = "plain_defaults" });
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
 
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Tools = new SessionToolOptions { Definitions = [tool] } });
 
@@ -130,7 +130,7 @@ public sealed partial class ClientSessionLifetimeTests
             (decimal value = 18446744073709551617m) => value.ToString(CultureInfo.InvariantCulture),
             factoryOptions: new AIFunctionFactoryOptions { Name = "apply_default" });
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Tools = new SessionToolOptions { Definitions = [tool] } });
 
         await server.SendSessionEventAsync(session.SessionId, "external_tool.requested", new()

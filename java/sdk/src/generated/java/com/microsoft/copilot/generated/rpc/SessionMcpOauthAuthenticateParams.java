@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import com.microsoft.copilot.generated.McpOauthWWWAuthenticateParams;
-import javax.annotation.processing.Generated;
 
 /**
  * Full host-driven authentication for an arbitrary, possibly unsaved, MCP URL.

@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Configuration source: user, workspace, plugin, builtin, managed, or account
  *

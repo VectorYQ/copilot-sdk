@@ -332,30 +332,30 @@ async fn read_to_end(reader: &mut FfiReader) -> Vec<u8> {
 }
 
 #[tokio::test]
-async fn a_zero_length_run_ends_the_reader_after_the_frames_before_it() {
-    let (state_ptr, mut reader) = end_signal_reader();
-    let frame = b"Content-Length: 2\r\n\r\n{}";
-    on_outbound(state_ptr.cast(), frame.as_ptr(), frame.len());
-    on_outbound(state_ptr.cast(), &raw const END_OF_STREAM, 0);
+async fn zero_length_runs_end_the_reader_after_any_buffered_frames() {
+    let frame: &[u8] = b"Content-Length: 2\r\n\r\n{}";
+    for (marker, buffered) in [
+        (&raw const END_OF_STREAM, frame),
+        // Older runtimes used a null pointer for the end of a protocol connection.
+        (std::ptr::null(), &[]),
+    ] {
+        let (state_ptr, mut reader) = end_signal_reader();
+        if !buffered.is_empty() {
+            on_outbound(state_ptr.cast(), buffered.as_ptr(), buffered.len());
+        }
+        on_outbound(state_ptr.cast(), marker, 0);
 
-    assert_eq!(read_to_end(&mut reader).await, frame);
-    assert_eq!(
-        read_to_end(&mut reader).await,
-        Vec::<u8>::new(),
-        "a read after the end stays at end of stream",
-    );
-    drop(unsafe { Box::from_raw(state_ptr) });
-}
-
-/// Runtimes before the end of stream was reserved for every connection sent a
-/// null pointer with length 0, and only for protocol connections.
-#[tokio::test]
-async fn a_null_zero_length_run_from_an_older_runtime_also_ends_the_reader() {
-    let (state_ptr, mut reader) = end_signal_reader();
-    on_outbound(state_ptr.cast(), std::ptr::null(), 0);
-
-    assert_eq!(read_to_end(&mut reader).await, Vec::<u8>::new());
-    drop(unsafe { Box::from_raw(state_ptr) });
+        assert_eq!(
+            read_to_end(&mut reader).await,
+            buffered,
+            "marker: {marker:p}"
+        );
+        assert!(
+            read_to_end(&mut reader).await.is_empty(),
+            "a read after the end stays at end of stream for marker {marker:p}",
+        );
+        drop(unsafe { Box::from_raw(state_ptr) });
+    }
 }
 
 #[test]

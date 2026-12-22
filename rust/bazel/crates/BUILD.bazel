@@ -176,14 +176,14 @@ alias(
 )
 
 alias(
-    name = "libc-0.2.191",
-    actual = "@sdk_vendor__libc-0.2.191//:libc",
+    name = "libc-0.2.192",
+    actual = "@sdk_vendor__libc-0.2.192//:libc",
     tags = ["manual"],
 )
 
 alias(
     name = "libc",
-    actual = "@sdk_vendor__libc-0.2.191//:libc",
+    actual = "@sdk_vendor__libc-0.2.192//:libc",
     tags = ["manual"],
 )
 
@@ -260,14 +260,14 @@ alias(
 )
 
 alias(
-    name = "rand_chacha-0.10.0",
-    actual = "@sdk_vendor__rand_chacha-0.10.0//:rand_chacha",
+    name = "rand_chacha-0.10.1",
+    actual = "@sdk_vendor__rand_chacha-0.10.1//:rand_chacha",
     tags = ["manual"],
 )
 
 alias(
     name = "rand_chacha",
-    actual = "@sdk_vendor__rand_chacha-0.10.0//:rand_chacha",
+    actual = "@sdk_vendor__rand_chacha-0.10.1//:rand_chacha",
     tags = ["manual"],
 )
 

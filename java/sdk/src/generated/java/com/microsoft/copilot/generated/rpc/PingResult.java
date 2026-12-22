@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.time.OffsetDateTime;
-import javax.annotation.processing.Generated;
 
 /**
  * Server liveness response, including the echoed message, current server timestamp, and protocol version.

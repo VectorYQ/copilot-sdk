@@ -58,7 +58,7 @@ rust_library(
         "@rules_rust//rust/platform:x86_64-unknown-linux-gnu": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
-    version = "0.10.0",
+    version = "0.10.1",
     deps = [
         "@sdk_vendor__ppv-lite86-0.2.21//:ppv_lite86",
         "@sdk_vendor__rand_core-0.10.1//:rand_core",

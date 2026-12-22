@@ -22,7 +22,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SkillProvider_Create_And_Resume_Set_Flag_Only_When_Provided()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var provider = new TestSkillProvider
         {
             ReadHandler = (name, _) => Task.FromResult<string?>($"# {name}")
@@ -61,7 +61,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SkillProvider_Callbacks_Work_Before_Create_And_Resume_Response()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var provider = new TestSkillProvider();
         var callbackResults = new List<Task<JsonElement>>();
         server.BeforeResponseAsync = async (request, _) =>
@@ -92,7 +92,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SkillProvider_List_Returns_CamelCase_Descriptors_And_Omits_Null_Optionals()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var provider = new TestSkillProvider
         {
             ListHandler = _ => Task.FromResult<IReadOnlyList<SkillProviderDescriptor>>(
@@ -139,7 +139,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SkillProvider_Null_List_Result_Is_Empty()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var provider = new TestSkillProvider
         {
             ListHandler = _ => Task.FromResult<IReadOnlyList<SkillProviderDescriptor>>(null!)
@@ -155,7 +155,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SkillProvider_Read_Returns_Markdown_And_Null_For_Missing_Skill()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var provider = new TestSkillProvider
         {
             ReadHandler = (name, _) => Task.FromResult(name == "known" ? "# Known" : null)
@@ -205,7 +205,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SkillProvider_Provider_Cancellation_Without_Request_Cancellation_Is_Provider_Failure()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         var provider = new TestSkillProvider
         {
             ListHandler = _ => throw new TaskCanceledException("secret list timeout"),
@@ -226,7 +226,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task SkillProvider_Rejects_Unknown_NoProvider_And_Disposed_Sessions()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         var unknown = await Assert.ThrowsAsync<InvalidOperationException>(() =>

@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.OffsetDateTime;
 import java.util.Map;
-import javax.annotation.processing.Generated;
 
 /**
  * Per-model usage metrics, including request counts/costs, token usage, nano-AI units, and per-token-type details.

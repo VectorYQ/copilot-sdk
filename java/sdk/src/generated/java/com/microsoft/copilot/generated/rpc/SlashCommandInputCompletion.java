@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Optional completion hint for the input (e.g. 'directory' for filesystem path completion)
  *

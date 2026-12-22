@@ -2,6 +2,44 @@ use serde::Deserializer;
 use serde::de::{DeserializeSeed, EnumAccess, Error, Expected, Unexpected, VariantAccess, Visitor};
 use std::fmt;
 
+// Validate the tag before returning the constant enum's only variant.
+macro_rules! wire_tag {
+    ($name:ident, $wire:literal $(,)?) => {
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                $crate::enum_serde::deserialize_variant(
+                    deserializer,
+                    stringify!($name),
+                    &[$wire],
+                    None,
+                )?;
+                Ok(Self::default())
+            }
+        }
+    };
+}
+pub(crate) use wire_tag;
+
+// Keep the wire names and unit variants in the same order for numeric identifiers.
+macro_rules! wire_enum {
+    ($name:ident, $($wire:literal => $variant:ident,)*) => {
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                const NAMES: &[&str] = &[$($wire,)* "Unknown"];
+                const VARIANTS: &[$name] = &[$($name::$variant,)* $name::Unknown];
+                let index = $crate::enum_serde::deserialize_variant(
+                    deserializer,
+                    stringify!($name),
+                    NAMES,
+                    Some(NAMES.len() - 1),
+                )?;
+                Ok(VARIANTS[index].clone())
+            }
+        }
+    };
+}
+pub(crate) use wire_enum;
+
 // Generated unit enums share these visitors instead of expanding a pair of
 // visitors and an identifier enum for each wire type.
 pub(crate) fn deserialize_variant<'de, D: Deserializer<'de>>(

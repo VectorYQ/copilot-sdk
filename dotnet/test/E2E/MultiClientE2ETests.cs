@@ -122,10 +122,8 @@ public class MultiClientE2ETests : IClassFixture<MultiClientTestFixture>, IAsync
             if (evt is ExternalToolCompletedEvent) client2Completed.TrySetResult(true);
         });
 
-        var response = await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the magic_number tool with seed 'hello' and tell me the result",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session1.SendAndWaitAsync(
+            "Use the magic_number tool with seed 'hello' and tell me the result", timeout: Timeout.InfiniteTimeSpan);
 
         Assert.NotNull(response);
         Assert.Contains("MAGIC_hello_42", response!.Data.Content ?? string.Empty);
@@ -172,10 +170,7 @@ public class MultiClientE2ETests : IClassFixture<MultiClientTestFixture>, IAsync
         using var sub1 = session1.On<SessionEvent>(evt => client1Events.Add(evt));
         using var sub2 = session2.On<SessionEvent>(evt => client2Events.Add(evt));
 
-        await session1.SendAsync(new MessageOptions
-        {
-            Prompt = "Create a file called hello.txt containing the text 'hello world'",
-        });
+        await session1.SendAsync("Create a file called hello.txt containing the text 'hello world'");
 
         await Task.WhenAll(client1PermissionCompleted, client2PermissionCompleted);
         await session1.AbortAsync();
@@ -218,10 +213,8 @@ public class MultiClientE2ETests : IClassFixture<MultiClientTestFixture>, IAsync
         // Write a file so the agent has something to edit
         await File.WriteAllTextAsync(Path.Combine(Ctx.WorkDir, "protected.txt"), "protected content");
 
-        await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Edit protected.txt and replace 'protected' with 'hacked'.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session1.SendAndWaitAsync(
+            "Edit protected.txt and replace 'protected' with 'hacked'.", timeout: Timeout.InfiniteTimeSpan);
 
         // Verify the file was NOT modified
         var content = await File.ReadAllTextAsync(Path.Combine(Ctx.WorkDir, "protected.txt"));
@@ -254,17 +247,13 @@ public class MultiClientE2ETests : IClassFixture<MultiClientTestFixture>, IAsync
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [toolB] } });
 
         // Verify both tools work before disconnect (sequential to avoid nondeterministic tool_call ordering)
-        var stableResponse = await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the stable_tool with input 'test1' and tell me the result.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var stableResponse = await session1.SendAndWaitAsync(
+            "Use the stable_tool with input 'test1' and tell me the result.", timeout: Timeout.InfiniteTimeSpan);
         Assert.NotNull(stableResponse);
         Assert.Contains("STABLE_test1", stableResponse!.Data.Content ?? string.Empty);
 
-        var ephemeralResponse = await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the ephemeral_tool with input 'test2' and tell me the result.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var ephemeralResponse = await session1.SendAndWaitAsync(
+            "Use the ephemeral_tool with input 'test2' and tell me the result.", timeout: Timeout.InfiniteTimeSpan);
         Assert.NotNull(ephemeralResponse);
         Assert.Contains("EPHEMERAL_test2", ephemeralResponse!.Data.Content ?? string.Empty);
 
@@ -283,10 +272,8 @@ public class MultiClientE2ETests : IClassFixture<MultiClientTestFixture>, IAsync
         });
 
         // Now only stable_tool should be available
-        var afterResponse = await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Use the stable_tool with input 'still_here'. Also try using ephemeral_tool if it is available.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var afterResponse = await session1.SendAndWaitAsync(
+            "Use the stable_tool with input 'still_here'. Also try using ephemeral_tool if it is available.", timeout: Timeout.InfiniteTimeSpan);
         Assert.NotNull(afterResponse);
         Assert.Contains("STABLE_still_here", afterResponse!.Data.Content ?? string.Empty);
         Assert.DoesNotContain("EPHEMERAL_", afterResponse!.Data.Content ?? string.Empty);

@@ -831,12 +831,10 @@ fn seeded_builds_support_bundled_in_process_and_extracted_modes_for_both_locatio
                         );
                     } else {
                         assert!(stdout.contains("cargo:rustc-cfg=has_extracted_cli"));
-                        assert!(
-                            fixture
-                                .path("extracted")
-                                .join(fixture.platform.runtime_wrapper_name())
-                                .is_file()
-                        );
+                        let wrapper = fixture
+                            .path("extracted")
+                            .join(fixture.platform.runtime_wrapper_name());
+                        assert!(wrapper.is_file());
                         assert!(fixture.path("extracted/tls/roots.pem").is_file());
                         assert_eq!(
                             fixture
@@ -846,32 +844,29 @@ fn seeded_builds_support_bundled_in_process_and_extracted_modes_for_both_locatio
                             in_process
                         );
                         // A valid extracted cache needs neither archive nor a network lookup.
-                        fs::remove_dir_all(fixture.path("cache")).unwrap();
+                        let cache = fixture.path("cache");
+                        let saved_cache = fixture.path("unused-cache");
+                        fs::rename(&cache, &saved_cache).unwrap();
                         succeeded(fixture.command(bundled, in_process).output().unwrap());
+                        if sdk && !windows && in_process {
+                            fs::rename(saved_cache, cache).unwrap();
+                            fs::write(&wrapper, b"stale wrapper").unwrap();
+                            fs::write(
+                                fixture.path("extracted/.hostless-runtime-assets-v1"),
+                                format!("{VERSION}\n{HASH}\n"),
+                            )
+                            .unwrap();
+                            let stale_file = fixture.path("extracted/stale-file");
+                            fs::write(&stale_file, b"old payload").unwrap();
+                            succeeded(fixture.command(bundled, in_process).output().unwrap());
+                            assert_eq!(fs::read(&wrapper).unwrap(), b"fixture wrapper");
+                            assert!(!stale_file.exists());
+                        }
                     }
                 }
             }
         }
     }
-}
-
-#[test]
-fn stale_extracted_markers_reinstall_verified_runtime_assets() {
-    let fixture = Fixture::new(true, false);
-    succeeded(fixture.command(false, true).output().unwrap());
-    let wrapper = fixture
-        .path("extracted")
-        .join(fixture.platform.runtime_wrapper_name());
-    fs::write(&wrapper, b"stale wrapper").unwrap();
-    fs::write(
-        fixture.path("extracted/.hostless-runtime-assets-v1"),
-        format!("{VERSION}\n{HASH}\n"),
-    )
-    .unwrap();
-    fs::write(fixture.path("extracted/stale-file"), b"old payload").unwrap();
-    succeeded(fixture.command(false, true).output().unwrap());
-    assert_eq!(fs::read(wrapper).unwrap(), b"fixture wrapper");
-    assert!(!fixture.path("extracted/stale-file").exists());
 }
 
 #[test]

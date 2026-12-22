@@ -15,11 +15,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task GitHub_Auth_Status_Preserves_Copilot_User_Passthrough()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
         const string metadata = """{"copilot_plan":"business","organization_list":{"github":{"id":42}}}""";
@@ -48,11 +44,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "account.logout"
             ? null
             : throw new InvalidOperationException($"Unexpected account request '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
 
@@ -85,11 +77,7 @@ public sealed partial class ClientSessionLifetimeTests
             "account.getAllUsers" => new object[] { new Dictionary<string, object?> { ["authInfo"] = identity.RootElement } },
             _ => throw new InvalidOperationException($"Unexpected account request '{request.Method}'."),
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
         var current = await client.Rpc.Account.GetCurrentAuthAsync();
@@ -118,11 +106,7 @@ public sealed partial class ClientSessionLifetimeTests
             "account.logout" => null,
             _ => throw new InvalidOperationException($"Unexpected account request '{request.Method}'."),
         };
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
+        await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
 

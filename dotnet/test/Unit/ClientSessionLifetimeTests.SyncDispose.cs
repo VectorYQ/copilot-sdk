@@ -28,7 +28,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Sync_Dispose_Stops_The_Client_On_Any_Caller_Scheduler(string caller, string state)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        var client = server.CreateCodingAgentClient();
         using var process = StartExitedProcess();
         var hasSession = state is "session" or "session-and-runtime";
         var ownsRuntime = state is "runtime" or "session-and-runtime";

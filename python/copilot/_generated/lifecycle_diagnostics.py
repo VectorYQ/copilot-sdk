@@ -11,6 +11,7 @@ from enum import Enum
 from typing import Any, TypeAlias
 
 from .session_events import (
+    _put_optional,
     from_datetime,
     from_int,
     from_list,
@@ -49,15 +50,12 @@ class RuntimeLifecycleBlockerTiming:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleBlockerTiming":
         assert isinstance(obj, dict)
-        blocking_since = from_datetime(obj.get("blockingSince"))
         return RuntimeLifecycleBlockerTiming(
-            blocking_since=blocking_since,
+            blocking_since=from_datetime(obj.get("blockingSince")),
         )
 
     def to_dict(self) -> dict:
-        result: dict = {}
-        result["blockingSince"] = to_datetime(self.blocking_since)
-        return result
+        return {"blockingSince": to_datetime(self.blocking_since)}
 # Experimental: this type is part of an experimental API and may change or be removed.
 @dataclass
 class RuntimeLifecycleBlocker:
@@ -75,25 +73,16 @@ class RuntimeLifecycleBlocker:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleBlocker":
         assert isinstance(obj, dict)
-        blocker_id = from_str(obj.get("blockerId"))
-        current_phase = from_str(obj.get("currentPhase"))
-        current_step = from_str(obj.get("currentStep"))
-        operation_id = from_str(obj.get("operationId"))
-        operation_revision = from_int(obj.get("operationRevision"))
-        requirement = from_str(obj.get("requirement"))
-        system = from_str(obj.get("system"))
-        timing = RuntimeLifecycleBlockerTiming.from_dict(obj.get("timing"))
-        operation_disposition = from_union([from_none, lambda x: parse_enum(RuntimeLifecycleDisposition, x)], obj.get("operationDisposition"))
         return RuntimeLifecycleBlocker(
-            blocker_id=blocker_id,
-            current_phase=current_phase,
-            current_step=current_step,
-            operation_id=operation_id,
-            operation_revision=operation_revision,
-            requirement=requirement,
-            system=system,
-            timing=timing,
-            operation_disposition=operation_disposition,
+            blocker_id=from_str(obj.get("blockerId")),
+            current_phase=from_str(obj.get("currentPhase")),
+            current_step=from_str(obj.get("currentStep")),
+            operation_id=from_str(obj.get("operationId")),
+            operation_revision=from_int(obj.get("operationRevision")),
+            requirement=from_str(obj.get("requirement")),
+            system=from_str(obj.get("system")),
+            timing=RuntimeLifecycleBlockerTiming.from_dict(obj.get("timing")),
+            operation_disposition=from_union([from_none, lambda x: parse_enum(RuntimeLifecycleDisposition, x)], obj.get("operationDisposition")),
         )
 
     def to_dict(self) -> dict:
@@ -120,13 +109,10 @@ class RuntimeLifecycleProgressTiming:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleProgressTiming":
         assert isinstance(obj, dict)
-        phase_started_at = from_datetime(obj.get("phaseStartedAt"))
-        started_at = from_datetime(obj.get("startedAt"))
-        transitioned_at = from_datetime(obj.get("transitionedAt"))
         return RuntimeLifecycleProgressTiming(
-            phase_started_at=phase_started_at,
-            started_at=started_at,
-            transitioned_at=transitioned_at,
+            phase_started_at=from_datetime(obj.get("phaseStartedAt")),
+            started_at=from_datetime(obj.get("startedAt")),
+            transitioned_at=from_datetime(obj.get("transitionedAt")),
         )
 
     def to_dict(self) -> dict:
@@ -145,11 +131,9 @@ class RuntimeLifecycleProgressOrigin:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleProgressOrigin":
         assert isinstance(obj, dict)
-        kind = from_str(obj.get("kind"))
-        progress_id = from_str(obj.get("progressId"))
         return RuntimeLifecycleProgressOrigin(
-            kind=kind,
-            progress_id=progress_id,
+            kind=from_str(obj.get("kind")),
+            progress_id=from_str(obj.get("progressId")),
         )
 
     def to_dict(self) -> dict:
@@ -176,29 +160,18 @@ class RuntimeLifecycleProgressStateData:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleProgressStateData":
         assert isinstance(obj, dict)
-        blockers = from_list(lambda x: RuntimeLifecycleBlocker.from_dict(x), obj.get("blockers"))
-        incarnation_id = from_str(obj.get("incarnationId"))
-        kind = from_str(obj.get("kind"))
-        phase = from_str(obj.get("phase"))
-        progress_id = from_str(obj.get("progressId"))
-        revision = from_int(obj.get("revision"))
-        session_id = from_str(obj.get("sessionId"))
-        timing = RuntimeLifecycleProgressTiming.from_dict(obj.get("timing"))
-        agent_id = from_union([from_none, lambda x: from_str(x)], obj.get("agentId"))
-        disposition = from_union([from_none, lambda x: parse_enum(RuntimeLifecycleDisposition, x)], obj.get("disposition"))
-        origin = from_union([from_none, lambda x: RuntimeLifecycleProgressOrigin.from_dict(x)], obj.get("origin"))
         return RuntimeLifecycleProgressStateData(
-            blockers=blockers,
-            incarnation_id=incarnation_id,
-            kind=kind,
-            phase=phase,
-            progress_id=progress_id,
-            revision=revision,
-            session_id=session_id,
-            timing=timing,
-            agent_id=agent_id,
-            disposition=disposition,
-            origin=origin,
+            blockers=from_list(lambda x: RuntimeLifecycleBlocker.from_dict(x), obj.get("blockers")),
+            incarnation_id=from_str(obj.get("incarnationId")),
+            kind=from_str(obj.get("kind")),
+            phase=from_str(obj.get("phase")),
+            progress_id=from_str(obj.get("progressId")),
+            revision=from_int(obj.get("revision")),
+            session_id=from_str(obj.get("sessionId")),
+            timing=RuntimeLifecycleProgressTiming.from_dict(obj.get("timing")),
+            agent_id=from_union([from_none, lambda x: from_str(x)], obj.get("agentId")),
+            disposition=from_union([from_none, lambda x: parse_enum(RuntimeLifecycleDisposition, x)], obj.get("disposition")),
+            origin=from_union([from_none, lambda x: RuntimeLifecycleProgressOrigin.from_dict(x)], obj.get("origin")),
         )
 
     def to_dict(self) -> dict:
@@ -211,8 +184,7 @@ class RuntimeLifecycleProgressStateData:
         result["revision"] = to_int(self.revision)
         result["sessionId"] = from_str(self.session_id)
         result["timing"] = to_class(RuntimeLifecycleProgressTiming, self.timing)
-        if self.agent_id is not None:
-            result["agentId"] = from_union([from_none, lambda x: from_str(x)], self.agent_id)
+        _put_optional(result, "agentId", self.agent_id, from_str)
         if self.disposition is not None:
             result["disposition"] = from_union([from_none, lambda x: to_enum(RuntimeLifecycleDisposition, x)], self.disposition)
         if self.origin is not None:
@@ -229,13 +201,10 @@ class RuntimeLifecycleOperationTiming:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleOperationTiming":
         assert isinstance(obj, dict)
-        phase_started_at = from_datetime(obj.get("phaseStartedAt"))
-        started_at = from_datetime(obj.get("startedAt"))
-        transitioned_at = from_datetime(obj.get("transitionedAt"))
         return RuntimeLifecycleOperationTiming(
-            phase_started_at=phase_started_at,
-            started_at=started_at,
-            transitioned_at=transitioned_at,
+            phase_started_at=from_datetime(obj.get("phaseStartedAt")),
+            started_at=from_datetime(obj.get("startedAt")),
+            transitioned_at=from_datetime(obj.get("transitionedAt")),
         )
 
     def to_dict(self) -> dict:
@@ -260,23 +229,15 @@ class RuntimeLifecycleOperation:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleOperation":
         assert isinstance(obj, dict)
-        blockers = from_list(lambda x: RuntimeLifecycleBlocker.from_dict(x), obj.get("blockers"))
-        operation_id = from_str(obj.get("operationId"))
-        operation_revision = from_int(obj.get("operationRevision"))
-        phase = from_str(obj.get("phase"))
-        step = from_str(obj.get("step"))
-        timing = RuntimeLifecycleOperationTiming.from_dict(obj.get("timing"))
-        trigger = from_str(obj.get("trigger"))
-        disposition = from_union([from_none, lambda x: parse_enum(RuntimeLifecycleDisposition, x)], obj.get("disposition"))
         return RuntimeLifecycleOperation(
-            blockers=blockers,
-            operation_id=operation_id,
-            operation_revision=operation_revision,
-            phase=phase,
-            step=step,
-            timing=timing,
-            trigger=trigger,
-            disposition=disposition,
+            blockers=from_list(lambda x: RuntimeLifecycleBlocker.from_dict(x), obj.get("blockers")),
+            operation_id=from_str(obj.get("operationId")),
+            operation_revision=from_int(obj.get("operationRevision")),
+            phase=from_str(obj.get("phase")),
+            step=from_str(obj.get("step")),
+            timing=RuntimeLifecycleOperationTiming.from_dict(obj.get("timing")),
+            trigger=from_str(obj.get("trigger")),
+            disposition=from_union([from_none, lambda x: parse_enum(RuntimeLifecycleDisposition, x)], obj.get("disposition")),
         )
 
     def to_dict(self) -> dict:
@@ -306,21 +267,14 @@ class RuntimeLifecycleSystemStateData:
     @staticmethod
     def from_dict(obj: Any) -> "RuntimeLifecycleSystemStateData":
         assert isinstance(obj, dict)
-        active_operations = from_list(lambda x: RuntimeLifecycleOperation.from_dict(x), obj.get("activeOperations"))
-        changed_operation = RuntimeLifecycleOperation.from_dict(obj.get("changedOperation"))
-        incarnation_id = from_str(obj.get("incarnationId"))
-        session_id = from_str(obj.get("sessionId"))
-        system = from_str(obj.get("system"))
-        system_revision = from_int(obj.get("systemRevision"))
-        condition = from_union([from_none, lambda x: from_str(x)], obj.get("condition"))
         return RuntimeLifecycleSystemStateData(
-            active_operations=active_operations,
-            changed_operation=changed_operation,
-            incarnation_id=incarnation_id,
-            session_id=session_id,
-            system=system,
-            system_revision=system_revision,
-            condition=condition,
+            active_operations=from_list(lambda x: RuntimeLifecycleOperation.from_dict(x), obj.get("activeOperations")),
+            changed_operation=RuntimeLifecycleOperation.from_dict(obj.get("changedOperation")),
+            incarnation_id=from_str(obj.get("incarnationId")),
+            session_id=from_str(obj.get("sessionId")),
+            system=from_str(obj.get("system")),
+            system_revision=from_int(obj.get("systemRevision")),
+            condition=from_union([from_none, lambda x: from_str(x)], obj.get("condition")),
         )
 
     def to_dict(self) -> dict:
@@ -331,8 +285,7 @@ class RuntimeLifecycleSystemStateData:
         result["sessionId"] = from_str(self.session_id)
         result["system"] = from_str(self.system)
         result["systemRevision"] = to_int(self.system_revision)
-        if self.condition is not None:
-            result["condition"] = from_union([from_none, lambda x: from_str(x)], self.condition)
+        _put_optional(result, "condition", self.condition, from_str)
         return result
 class LifecycleDiagnosticEventType(Enum):
     RUNTIME_LIFECYCLE_SYSTEM_STATE = "runtime.lifecycle.system_state"

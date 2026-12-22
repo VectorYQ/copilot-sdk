@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated.rpc;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * How a release lookup ended. A caller tells a conclusive absence from a transport error by this alone, without parsing `message`.

@@ -30,10 +30,7 @@ public class ScenarioTestingControlStateE2ETests(E2ETestFixture fixture, ITestOu
         try
         {
             using var idle = TestHelper.ObserveEvent<SessionIdleEvent>(session);
-            await session.SendAsync(new MessageOptions
-            {
-                Prompt = "Call wait_for_scenario_control, then reply with exactly SCENARIO_CONTROL_DONE.",
-            });
+            await session.SendAsync("Call wait_for_scenario_control, then reply with exactly SCENARIO_CONTROL_DONE.");
             await toolStarted.Task.WaitAsync(EventTimeout);
 
             Assert.True((await session.Rpc.Metadata.IsProcessingAsync()).Processing);

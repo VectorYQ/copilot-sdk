@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * How the runtime fell back to an uncompressed request body after a compressed body was rejected
  *

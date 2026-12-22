@@ -14,7 +14,6 @@ import com.microsoft.copilot.CopilotExperimental;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
-import javax.annotation.processing.Generated;
 
 /**
  * Accumulated session usage metrics, including premium request cost, token counts, model breakdown, and code-change totals.

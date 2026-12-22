@@ -8,7 +8,6 @@
 package com.microsoft.copilot.generated.rpc;
 
 import com.microsoft.copilot.CopilotExperimental;
-import javax.annotation.processing.Generated;
 
 /**
  * How an asset download ended. A caller tells a refused response from a transport failure or a cancellation by this alone, without parsing `message`.

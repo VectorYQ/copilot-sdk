@@ -40,7 +40,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task UserInputRequest_Reply_Carries_DecisionContext_Only_When_Handler_Supplies_One(bool labeled)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
             Interaction = new SessionInteractionOptions
@@ -80,7 +80,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task ExitPlanModeRequest_Reply_Carries_DecisionContext_Only_When_Handler_Supplies_One(bool labeled)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
             Interaction = new SessionInteractionOptions
@@ -124,7 +124,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "session.ui.handlePendingElicitation"
             ? new Dictionary<string, object?> { ["success"] = true }
             : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
             Interaction = new SessionInteractionOptions
@@ -184,7 +184,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.ResponseFactory = request => request.Method == "session.ui.handlePendingElicitation"
             ? new Dictionary<string, object?> { ["success"] = true }
             : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port) });
+        await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
             Interaction = new SessionInteractionOptions

@@ -380,7 +380,7 @@ pub fn prepare_handoff_open(
     creation_handler: Option<Arc<dyn SessionCreationHandler>>,
 ) -> Result<PreparedHandoffSession, Error> {
     let request = serde_json::to_value(request)?;
-    let _: crate::rpc::SessionsOpenHandoff = serde_json::from_value(request.clone())?;
+    let _: crate::rpc::SessionsOpenHandoff = serde::Deserialize::deserialize(&request)?;
     let (result, receiver) = oneshot::channel();
     let session =
         client.prepare_cli_handoff_session(request, callbacks, creation_handler, result)?;

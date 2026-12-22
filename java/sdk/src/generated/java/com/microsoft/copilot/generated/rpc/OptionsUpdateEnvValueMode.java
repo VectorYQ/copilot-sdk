@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * How env values are passed to MCP servers (`direct` inlines literal values; `indirect` resolves at launch).
  *

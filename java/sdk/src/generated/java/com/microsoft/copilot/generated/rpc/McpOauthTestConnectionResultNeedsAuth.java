@@ -12,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.generated.McpOauthHttpResponse;
 import com.microsoft.copilot.generated.McpOauthWWWAuthenticateParams;
-import javax.annotation.processing.Generated;
 
 /**
  * The server refused the initialize request with an authentication challenge.

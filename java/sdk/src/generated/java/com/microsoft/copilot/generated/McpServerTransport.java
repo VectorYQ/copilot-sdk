@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Transport mechanism: stdio, http, sse (deprecated), or memory (in-process MCP server)
  *

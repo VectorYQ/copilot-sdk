@@ -212,13 +212,11 @@ async fn should_receive_session_updated_lifecycle_event_for_non_ephemeral_activi
                     .await
                     .expect("set session mode");
 
-                let event =
-                    wait_for_lifecycle_event(updated, "session.updated lifecycle event", |event| {
-                        event.event_type == SessionLifecycleEventType::Updated
-                            && event.session_id == *session.id()
-                    })
-                    .await;
-                assert_eq!(event.event_type, SessionLifecycleEventType::Updated);
+                wait_for_lifecycle_event(updated, "session.updated lifecycle event", |event| {
+                    event.event_type == SessionLifecycleEventType::Updated
+                        && event.session_id == *session.id()
+                })
+                .await;
 
                 session.disconnect().await.expect("disconnect session");
                 client.stop().await.expect("stop client");
@@ -253,13 +251,11 @@ async fn should_receive_session_deleted_lifecycle_event_when_deleted() {
                     .await
                     .expect("delete session");
 
-                let event =
-                    wait_for_lifecycle_event(deleted, "session.deleted lifecycle event", |event| {
-                        event.event_type == SessionLifecycleEventType::Deleted
-                            && event.session_id == session_id
-                    })
-                    .await;
-                assert_eq!(event.event_type, SessionLifecycleEventType::Deleted);
+                wait_for_lifecycle_event(deleted, "session.deleted lifecycle event", |event| {
+                    event.event_type == SessionLifecycleEventType::Deleted
+                        && event.session_id == session_id
+                })
+                .await;
 
                 session.disconnect().await.expect("disconnect session");
                 client.stop().await.expect("stop client");

@@ -31,18 +31,14 @@ public class MultiTurnE2ETests(E2ETestFixture fixture, ITestOutputHelper output)
         });
 
         // First turn: create a file
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Create a file called 'greeting.txt' with the content 'Hello from multi-turn test'.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        await session.SendAndWaitAsync(
+            "Create a file called 'greeting.txt' with the content 'Hello from multi-turn test'.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Equal("Hello from multi-turn test", await File.ReadAllTextAsync(Path.Join(Ctx.WorkDir, "greeting.txt")));
         AssertToolTurnOrdering(SnapshotAndClearEvents(events, eventsLock), "file creation turn");
 
         // Second turn: read the file
-        var msg = await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Read the file 'greeting.txt' and tell me its exact contents.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var msg = await session.SendAndWaitAsync(
+            "Read the file 'greeting.txt' and tell me its exact contents.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Contains("Hello from multi-turn test", msg?.Data.Content ?? string.Empty);
         AssertToolTurnOrdering(SnapshotAndClearEvents(events, eventsLock), "file read turn");
     }

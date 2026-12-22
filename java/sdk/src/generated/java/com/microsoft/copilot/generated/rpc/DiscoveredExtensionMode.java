@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Compatibility mode for the persisted extension preference, not session activation. Current runtimes never return load_only and report disabled instead.
  *

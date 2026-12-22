@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Binary result type discriminator. Use "image" for images and "resource" for other binary data.
  *

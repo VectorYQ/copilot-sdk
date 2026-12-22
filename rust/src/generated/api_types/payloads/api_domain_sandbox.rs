@@ -1773,21 +1773,11 @@ pub enum SandboxExecutionTarget {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxExecutionTarget {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxExecutionTarget",
-            &["windows", "linux", "macos", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Windows,
-            1 => Self::Linux,
-            2 => Self::Macos,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxExecutionTarget,
+    "windows" => Windows,
+    "linux" => Linux,
+    "macos" => Macos,
 }
 
 /// Normalization rule for a sandbox setting.
@@ -1814,21 +1804,11 @@ pub enum SandboxInputKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxInputKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxInputKind",
-            &["hostPattern", "proxyUrl", "proxyResolutionUrl", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::HostPattern,
-            1 => Self::ProxyUrl,
-            2 => Self::ProxyResolutionUrl,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxInputKind,
+    "hostPattern" => HostPattern,
+    "proxyUrl" => ProxyUrl,
+    "proxyResolutionUrl" => ProxyResolutionUrl,
 }
 
 /// Authored filesystem branch targeted by a sparse sandbox path edit.
@@ -1858,22 +1838,12 @@ pub enum SandboxPathBranch {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxPathBranch {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxPathBranch",
-            &["common", "windows", "linux", "macos", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Common,
-            1 => Self::Windows,
-            2 => Self::Linux,
-            3 => Self::Macos,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxPathBranch,
+    "common" => Common,
+    "windows" => Windows,
+    "linux" => Linux,
+    "macos" => Macos,
 }
 
 /// Filesystem path list targeted by a sparse sandbox path edit.
@@ -1903,28 +1873,12 @@ pub enum SandboxPathListKey {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxPathListKey {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxPathListKey",
-            &[
-                "readwritePaths",
-                "readonlyPaths",
-                "deniedPaths",
-                "enumeratePaths",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::ReadwritePaths,
-            1 => Self::ReadonlyPaths,
-            2 => Self::DeniedPaths,
-            3 => Self::EnumeratePaths,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxPathListKey,
+    "readwritePaths" => ReadwritePaths,
+    "readonlyPaths" => ReadonlyPaths,
+    "deniedPaths" => DeniedPaths,
+    "enumeratePaths" => EnumeratePaths,
 }
 
 /// State of the persistent certificate authority of the sandbox credential proxy.
@@ -1954,28 +1908,12 @@ pub enum SandboxProxyCaState {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxProxyCaState {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxProxyCaState",
-            &[
-                "unsupported",
-                "notInstalled",
-                "installed",
-                "error",
-                "Unknown",
-            ],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Unsupported,
-            1 => Self::NotInstalled,
-            2 => Self::Installed,
-            3 => Self::Error,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxProxyCaState,
+    "unsupported" => Unsupported,
+    "notInstalled" => NotInstalled,
+    "installed" => Installed,
+    "error" => Error,
 }
 
 /// How an unmet sandbox requirement can be fixed.
@@ -2002,21 +1940,11 @@ pub enum SandboxRequirementFix {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxRequirementFix {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxRequirementFix",
-            &["install", "manual", "none", "Unknown"],
-            Some(3),
-        )?;
-        Ok(match index {
-            0 => Self::Install,
-            1 => Self::Manual,
-            2 => Self::None,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxRequirementFix,
+    "install" => Install,
+    "manual" => Manual,
+    "none" => None,
 }
 
 /// The kind of host dependency a sandbox requirement describes.
@@ -2046,22 +1974,12 @@ pub enum SandboxRequirementKind {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxRequirementKind {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxRequirementKind",
-            &["package", "version", "capability", "device", "Unknown"],
-            Some(4),
-        )?;
-        Ok(match index {
-            0 => Self::Package,
-            1 => Self::Version,
-            2 => Self::Capability,
-            3 => Self::Device,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxRequirementKind,
+    "package" => Package,
+    "version" => Version,
+    "capability" => Capability,
+    "device" => Device,
 }
 
 /// Whether a sandbox requirement is met.
@@ -2094,21 +2012,11 @@ pub enum SandboxRequirementStatus {
     #[serde(other)]
     Unknown,
 }
-impl<'de> Deserialize<'de> for SandboxRequirementStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let index = crate::enum_serde::deserialize_variant(
-            deserializer,
-            "SandboxRequirementStatus",
-            &["ok", "missing", "outdated", "blocked", "unknown", "Unknown"],
-            Some(5),
-        )?;
-        Ok(match index {
-            0 => Self::Ok,
-            1 => Self::Missing,
-            2 => Self::Outdated,
-            3 => Self::Blocked,
-            4 => Self::UnknownValue,
-            _ => Self::Unknown,
-        })
-    }
+crate::enum_serde::wire_enum! {
+    SandboxRequirementStatus,
+    "ok" => Ok,
+    "missing" => Missing,
+    "outdated" => Outdated,
+    "blocked" => Blocked,
+    "unknown" => UnknownValue,
 }

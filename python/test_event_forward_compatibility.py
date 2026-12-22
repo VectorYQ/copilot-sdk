@@ -67,6 +67,7 @@ from copilot.session_events import (
     ToolExecutionCompleteData,
     ToolExecutionCompleteResult,
     ToolExecutionCompleteUIResource,
+    ToolExecutionStartData,
     ToolTurnBudget,
     UserMessageAgentMode,
     session_event_from_dict,
@@ -452,6 +453,35 @@ class TestEventForwardCompatibility:
         assert event.data.file_edits[0].kind is other.data.file_edits[0].kind
         assert event.data.file_edits[0] == other.data.file_edits[0]
         assert len({event.data.file_edits[0].kind, other.data.file_edits[0].kind}) == 1
+
+    @pytest.mark.parametrize(
+        ("payload_type", "data"),
+        [
+            (
+                PermissionRequestedData,
+                {
+                    "requestId": "request",
+                    "permissionRequest": {
+                        "kind": "memory",
+                        "fact": "example",
+                        "toolCallId": "child",
+                    },
+                },
+            ),
+            (ToolExecutionStartData, {"toolCallId": "child", "toolName": "view"}),
+            (ToolExecutionCompleteData, {"toolCallId": "child", "success": True}),
+        ],
+    )
+    def test_program_tool_call_id_preserves_parent_ownership(self, payload_type, data):
+        assert payload_type.from_dict(data).program_tool_call_id is None
+        assert (
+            payload_type.from_dict({**data, "programToolCallId": None}).program_tool_call_id is None
+        )
+
+        wire = {**data, "programToolCallId": "parent"}
+        event = payload_type.from_dict(wire)
+        assert event.program_tool_call_id == "parent"
+        assert event.to_dict() == wire
 
     def test_tool_result_preserves_wire_fields_with_tool_references(self):
         ui_resource = ToolExecutionCompleteUIResource(mime_type="text/html", uri="ui://app")

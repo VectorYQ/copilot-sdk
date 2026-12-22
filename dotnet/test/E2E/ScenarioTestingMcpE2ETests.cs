@@ -209,10 +209,8 @@ public class ScenarioTestingMcpE2ETests(E2ETestFixture fixture, ITestOutputHelpe
         Assert.Contains(disabledName, (await session1.Rpc.Mcp.ListAsync()).Host!.DisabledServers);
 
         var sessionId = session1.SessionId;
-        var response = await session1.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Reply with exactly SCENARIO_MCP_DISABLED_STATE.",
-        }, timeout: Timeout.InfiniteTimeSpan);
+        var response = await session1.SendAndWaitAsync(
+            "Reply with exactly SCENARIO_MCP_DISABLED_STATE.", timeout: Timeout.InfiniteTimeSpan);
         Assert.Contains("SCENARIO_MCP_DISABLED_STATE", response?.Data.Content ?? string.Empty, StringComparison.Ordinal);
         await session1.Rpc.SuspendAsync();
         await session1.DisposeAsync();

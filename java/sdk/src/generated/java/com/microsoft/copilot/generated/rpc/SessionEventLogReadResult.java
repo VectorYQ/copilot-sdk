@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import com.microsoft.copilot.generated.SessionEvent;
 import java.util.List;
-import javax.annotation.processing.Generated;
 
 /**
  * Batch of session events returned by a read, with cursor and continuation metadata.

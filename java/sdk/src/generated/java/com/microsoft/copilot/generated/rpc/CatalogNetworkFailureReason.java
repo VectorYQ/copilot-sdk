@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated.rpc;
 
-import javax.annotation.processing.Generated;
-
 /**
  * Categorised network failure, low cardinality so it can be aggregated without carrying a URL
  *

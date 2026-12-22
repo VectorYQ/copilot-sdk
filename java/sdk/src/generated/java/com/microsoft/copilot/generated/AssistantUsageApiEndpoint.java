@@ -7,8 +7,6 @@
 
 package com.microsoft.copilot.generated;
 
-import javax.annotation.processing.Generated;
-
 /**
  * API endpoint used for this model call, matching CAPI supported_endpoints vocabulary
  *

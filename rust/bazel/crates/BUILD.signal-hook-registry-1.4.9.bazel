@@ -61,6 +61,6 @@ rust_library(
     version = "1.4.9",
     deps = [
         "@sdk_vendor__errno-0.3.15//:errno",
-        "@sdk_vendor__libc-0.2.191//:libc",
+        "@sdk_vendor__libc-0.2.192//:libc",
     ],
 )

@@ -306,10 +306,7 @@ public class ClientOptionsE2ETests(E2ETestFixture fixture, ITestOutputHelper out
         var session = await Ctx.CreateSessionAsync(client, new CreateSessionOptions
         { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
 
-        var messageId = await session.SendAsync(new MessageOptions
-        {
-            Prompt = "Trace this message.",
-        });
+        var messageId = await session.SendAsync("Trace this message.");
 
         Assert.Equal("fake-message", messageId);
 
