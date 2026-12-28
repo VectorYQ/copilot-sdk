@@ -29,36 +29,6 @@ fn sensitive_requests_do_not_echo_remote_errors_in_logs() {
 }
 
 #[test]
-fn deserialize_classifies_messages_by_id_and_method() {
-    for (json, id, method) in [
-        (
-            r#"{"jsonrpc":"2.0","method":"session.event","params":{"id":"e1"}}"#,
-            None,
-            Some("session.event"),
-        ),
-        (
-            r#"{"jsonrpc":"2.0","id":5,"method":"permission.request","params":{"kind":"shell"}}"#,
-            Some(5),
-            Some("permission.request"),
-        ),
-        (
-            r#"{"jsonrpc":"2.0","id":3,"result":{"ok":true}}"#,
-            Some(3),
-            None,
-        ),
-    ] {
-        let msg = serde_json::from_str(json).unwrap();
-        let actual = match &msg {
-            JsonRpcMessage::Notification(n) => (None, Some(n.method.as_str())),
-            JsonRpcMessage::Request(r) => (Some(r.id), Some(r.method.as_str())),
-            JsonRpcMessage::Response(r) if !r.is_error() => (Some(r.id), None),
-            other => panic!("unexpected message for {json}: {other:?}"),
-        };
-        assert_eq!(actual, (id, method), "{json}");
-    }
-}
-
-#[test]
 fn null_id_error_decodes_as_an_uncorrelated_error() {
     let json = r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"recursion limit exceeded at line 1 column 513"}}"#;
     match serde_json::from_str::<JsonRpcMessage>(json).unwrap() {
@@ -273,12 +243,24 @@ fn deserialize_preserves_optional_payloads() {
         Some(serde_json::json!([{"nested": [1, null, true]}])),
         Some(serde_json::json!({"rows": [{"content": "result"}]})),
     ] {
-        for mut envelope in [
-            serde_json::json!({"jsonrpc": "2.0", "method": "notify"}),
-            serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "request"}),
-            serde_json::json!({"jsonrpc": "2.0", "id": 1}),
+        for (mut envelope, expected_id, expected_method) in [
+            (
+                serde_json::json!({"jsonrpc": "2.0", "method": "notify"}),
+                None,
+                Some("notify"),
+            ),
+            (
+                serde_json::json!({"jsonrpc": "2.0", "id": 5, "method": "request"}),
+                Some(5),
+                Some("request"),
+            ),
+            (
+                serde_json::json!({"jsonrpc": "2.0", "id": 3}),
+                Some(3),
+                None,
+            ),
         ] {
-            let (payload_key, ignored_key) = if envelope.get("method").is_some() {
+            let (payload_key, ignored_key) = if expected_method.is_some() {
                 ("params", "result")
             } else {
                 ("result", "params")
@@ -287,15 +269,15 @@ fn deserialize_preserves_optional_payloads() {
             if let Some(payload) = &payload {
                 envelope[payload_key] = payload.clone();
             }
-            let actual = match serde_json::from_value::<JsonRpcMessage>(envelope).unwrap() {
-                JsonRpcMessage::Request(request) => request.params,
-                JsonRpcMessage::Response(response) => response.result,
-                JsonRpcMessage::Notification(notification) => notification.params,
-                JsonRpcMessage::UncorrelatedError(error) => {
-                    panic!("no envelope here has a null id: {error:?}")
-                }
+            let (id, method, actual) = match serde_json::from_value(envelope).unwrap() {
+                JsonRpcMessage::Request(r) => (Some(r.id), Some(r.method), r.params),
+                JsonRpcMessage::Response(r) if !r.is_error() => (Some(r.id), None, r.result),
+                JsonRpcMessage::Notification(n) => (None, Some(n.method), n.params),
+                other => panic!("unexpected message: {other:?}"),
             };
-            assert_eq!(actual, payload.clone().filter(|value| !value.is_null()));
+            assert_eq!((id, method.as_deref()), (expected_id, expected_method));
+            let expected = payload.as_ref().filter(|value| !value.is_null());
+            assert_eq!(actual.as_ref(), expected);
         }
     }
 }

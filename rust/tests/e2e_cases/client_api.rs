@@ -35,34 +35,16 @@ async fn should_report_error_when_deleting_unknown_session_id() {
 }
 
 #[tokio::test]
-async fn should_get_null_last_session_id_before_any_sessions_exist() {
-    super::support::with_dedicated_e2e_context(
-        "client_api",
-        "should_get_null_last_session_id_before_any_sessions_exist",
-        |ctx| {
-            Box::pin(async move {
-                let client = ctx.start_client().await;
-
-                let last_id = client.get_last_session_id().await.expect("get last id");
-
-                assert!(last_id.is_none());
-                client.stop().await.expect("stop client");
-            })
-        },
-    )
-    .await;
-}
-
-#[tokio::test]
 async fn should_track_last_session_id_after_session_created() {
-    super::support::with_shared_e2e_context(
-        &E2E,
+    super::support::with_dedicated_e2e_context(
         "client_api",
         "should_track_last_session_id_after_session_created",
         |ctx| {
             Box::pin(async move {
-                ctx.set_default_copilot_user();
                 let client = ctx.start_client().await;
+                let last_id = client.get_last_session_id().await.expect("get last id");
+                assert!(last_id.is_none());
+
                 let session = client
                     .create_session(ctx.approve_all_session_config())
                     .await
@@ -131,4 +113,4 @@ async fn should_report_error_when_setting_foreground_session_in_headless_mode() 
     .await;
 }
 static E2E: super::support::SharedE2eGroup =
-    super::support::SharedE2eGroup::standard("client_api", 3);
+    super::support::SharedE2eGroup::standard("client_api", 2);

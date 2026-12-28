@@ -26,7 +26,6 @@ _PARAMS = {
 }
 
 
-@pytest.mark.asyncio
 async def test_create_and_resume_bind_store_before_request() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -62,7 +61,6 @@ async def test_create_and_resume_bind_store_before_request() -> None:
     assert "session.memory.configureStore" not in payloads
 
 
-@pytest.mark.asyncio
 async def test_store_memory_requires_enabled_memory_before_any_request() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -85,7 +83,6 @@ async def test_store_memory_requires_enabled_memory_before_any_request() -> None
     client._client.request.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_memory_store_request_invokes_callback() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -111,7 +108,6 @@ async def test_memory_store_request_invokes_callback() -> None:
     ]
 
 
-@pytest.mark.asyncio
 async def test_memory_store_errors_are_generic() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -167,7 +163,6 @@ def _track_dispatch(rpc_client: JsonRpcClient) -> asyncio.Event:
 
 
 @pytest.mark.parametrize("trigger", ["cancel_request", "connection_close"])
-@pytest.mark.asyncio
 async def test_memory_store_callback_is_cancelled_by_runtime(trigger: str) -> None:
     entered = asyncio.Event()
     cancelled = asyncio.Event()
@@ -215,7 +210,6 @@ async def test_memory_store_callback_is_cancelled_by_runtime(trigger: str) -> No
     }
 
 
-@pytest.mark.asyncio
 async def test_memory_store_callback_is_skipped_when_cancelled_before_dispatch() -> None:
     called = False
 
@@ -248,7 +242,6 @@ async def test_memory_store_callback_is_skipped_when_cancelled_before_dispatch()
 
 
 @pytest.mark.parametrize("cancel_style", ["raise", "cancel_current_task"])
-@pytest.mark.asyncio
 async def test_memory_store_callback_self_cancellation_is_a_failure(cancel_style: str) -> None:
     async def store(memory: StoredMemory) -> None:
         if cancel_style == "raise":
@@ -284,7 +277,6 @@ async def test_memory_store_callback_self_cancellation_is_a_failure(cancel_style
     }
 
 
-@pytest.mark.asyncio
 async def test_memory_store_callback_raising_base_exception_is_a_failure() -> None:
     async def store(memory: StoredMemory) -> None:
         # pytest's Failed is a BaseException that is not an Exception.
@@ -318,7 +310,6 @@ async def test_memory_store_callback_raising_base_exception_is_a_failure() -> No
 
 
 @pytest.mark.parametrize("teardown", ["delete", "close"])
-@pytest.mark.asyncio
 async def test_memory_store_is_cleared_on_client_teardown(teardown: str) -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)

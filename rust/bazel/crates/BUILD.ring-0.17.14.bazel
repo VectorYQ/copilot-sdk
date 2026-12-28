@@ -15,7 +15,7 @@ vendored_crate(
     build_script = dict(
         links = "ring_core_0_17_14_",
         deps = [
-            "@sdk_vendor__cc-1.15.0//:cc",
+            "@sdk_vendor__cc-1.16.0//:cc",
         ],
     ),
     cargo_name = "ring",

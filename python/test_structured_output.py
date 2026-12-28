@@ -84,7 +84,6 @@ def assert_clean(session):
         "steering",
     ],
 )
-@pytest.mark.asyncio
 async def test_wait_correlates_errors_independently_of_message_events(
     structured, before_ack, source, monkeypatch
 ):
@@ -153,7 +152,6 @@ async def test_wait_correlates_errors_independently_of_message_events(
 
 @pytest.mark.parametrize("before_ack", [False, True])
 @pytest.mark.parametrize("blocked", [False, True])
-@pytest.mark.asyncio
 async def test_plain_wait_ignores_prior_idle_and_correlates_its_start(before_ack, blocked):
     session, client = fake_session()
     admission = asyncio.get_running_loop().create_future()
@@ -219,7 +217,6 @@ async def test_plain_wait_ignores_prior_idle_and_correlates_its_start(before_ack
 
 
 @pytest.mark.parametrize("terminal", ["session.idle", "session.autopilot_stopped"])
-@pytest.mark.asyncio
 async def test_plain_wait_rejects_current_abort(terminal):
     session, _ = fake_session(
         [
@@ -233,7 +230,6 @@ async def test_plain_wait_rejects_current_abort(terminal):
 
 
 @pytest.mark.parametrize("terminal", ["idle", "autopilot", "error"])
-@pytest.mark.asyncio
 async def test_plain_wait_preserves_pre_ack_outcome_through_retirement(terminal):
     session, client = fake_session()
     final = assistant()
@@ -262,7 +258,6 @@ async def test_plain_wait_preserves_pre_ack_outcome_through_retirement(terminal)
 
 
 @pytest.mark.parametrize("structured", [False, True])
-@pytest.mark.asyncio
 async def test_autopilot_error_terminal_does_not_require_session_error(structured):
     session, _ = fake_session(
         [event("session.autopilot_stopped", {"reason": "error", "requestId": "user-1"})]
@@ -275,7 +270,6 @@ async def test_autopilot_error_terminal_does_not_require_session_error(structure
 
 
 @pytest.mark.parametrize("structured", [False, True])
-@pytest.mark.asyncio
 async def test_autopilot_terminal_buffers_pre_ack_and_ignores_other_requests(structured):
     final = assistant('{"count":7,"color":"blue"}')
     session, _ = fake_session(
@@ -311,7 +305,6 @@ async def test_autopilot_terminal_buffers_pre_ack_and_ignores_other_requests(str
 
 
 @pytest.mark.parametrize("structured", [False, True])
-@pytest.mark.asyncio
 async def test_autopilot_terminal_isolates_concurrent_waits(structured):
     session, client = fake_session()
     admitted = asyncio.Queue()
@@ -344,7 +337,6 @@ async def test_autopilot_terminal_isolates_concurrent_waits(structured):
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_typed_output_buffers_pre_ack_events_and_infers_schema(monkeypatch):
     session, client = fake_session([user(), assistant(), idle()])
     loop = asyncio.get_running_loop()
@@ -361,7 +353,6 @@ async def test_typed_output_buffers_pre_ack_events_and_infers_schema(monkeypatch
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_typed_output_validates_schema_aliases_including_nested_models():
     class Answer(BaseModel):
         model_config = ConfigDict(extra="forbid", validate_by_alias=False, validate_by_name=True)
@@ -386,7 +377,6 @@ async def test_typed_output_validates_schema_aliases_including_nested_models():
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_raw_schema_is_forwarded_unchanged_and_result_remains_an_event():
     schema = {"type": "object", "properties": {"count": {"type": "integer", "minimum": 2}}}
     final = assistant()
@@ -398,7 +388,6 @@ async def test_raw_schema_is_forwarded_unchanged_and_result_remains_an_event():
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_correlation_tool_commentary_stop_corrections_and_autopilot():
     subagent = assistant('{"count":999,"color":"wrong"}')
     subagent.agent_id = "child"
@@ -441,7 +430,6 @@ async def test_correlation_tool_commentary_stop_corrections_and_autopilot():
         ),
     ],
 )
-@pytest.mark.asyncio
 async def test_failed_runs_do_not_return_stale_or_missing_results(events, error):
     session, _ = fake_session(events)
     with pytest.raises(RuntimeError, match=error):
@@ -459,7 +447,6 @@ async def test_failed_runs_do_not_return_stale_or_missing_results(events, error)
         '{"count":42,"color":"red","extra":1}',
     ],
 )
-@pytest.mark.asyncio
 async def test_typed_output_validates_json(content):
     session, _ = fake_session([assistant(content), idle()])
     with pytest.raises(ValidationError):
@@ -467,7 +454,6 @@ async def test_typed_output_validates_json(content):
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_admission_error_is_not_hidden_by_buffered_success():
     session, _ = fake_session([assistant(), idle()], ValueError("invalid schema"))
     with pytest.raises(ValueError, match="invalid schema"):
@@ -476,7 +462,6 @@ async def test_admission_error_is_not_hidden_by_buffered_success():
 
 
 @pytest.mark.parametrize("kind", ["timeout", "cancel", "disconnect"])
-@pytest.mark.asyncio
 async def test_wait_cleanup(kind, monkeypatch):
     session, client = fake_session()
     admitted = asyncio.get_running_loop().create_future()
@@ -519,7 +504,6 @@ async def test_wait_cleanup(kind, monkeypatch):
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_concurrent_typed_waits_keep_their_own_origin():
     session, client = fake_session()
     admitted = asyncio.Queue()
@@ -544,7 +528,6 @@ async def test_concurrent_typed_waits_keep_their_own_origin():
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_typed_immediate_is_rejected_before_admission():
     session, client = fake_session()
     with pytest.raises(ValueError, match="immediate"):
@@ -553,7 +536,6 @@ async def test_typed_immediate_is_rejected_before_admission():
     assert_clean(session)
 
 
-@pytest.mark.asyncio
 async def test_disconnect_while_admission_is_pending_cancels_rpc_wait():
     session, client = fake_session()
     entered = asyncio.Event()

@@ -10,6 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from _client_test_helpers import spawned_client
 from copilot import CopilotClient, RuntimeConnection
 from copilot.session import (
     AutoModeSwitchRequest,
@@ -25,7 +26,19 @@ from copilot.session import (
     UserInputRequest,
     UserInputResponse,
 )
-from e2e.testharness import CLI_PATH
+
+
+def _capture_requests(client):
+    captured: dict = {}
+    original_request = client._client.request
+
+    async def mock_request(method, params, **kwargs):
+        captured[method] = params
+        return await original_request(method, params)
+
+    client._client.request = mock_request
+    return captured
+
 
 # ============================================================================
 # Commands
@@ -33,23 +46,10 @@ from e2e.testharness import CLI_PATH
 
 
 class TestCommands:
-    @pytest.mark.asyncio
     async def test_forwards_commands_in_session_create_rpc(self):
         """Verifies that commands (name + description) are serialized in session.create payload."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
-            captured: dict = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                return await original_request(method, params)
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_requests(client)
 
             await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all},
@@ -73,18 +73,10 @@ class TestCommands:
                 {"name": "deploy", "description": "Deploy the app"},
                 {"name": "rollback", "description": ""},
             ]
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_forwards_commands_in_session_resume_rpc(self):
         """Verifies that commands are serialized in session.resume payload."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -117,18 +109,10 @@ class TestCommands:
             assert payload["interaction"]["commands"] == [
                 {"name": "deploy", "description": "Deploy"}
             ]
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_routes_command_execute_event_to_correct_handler(self):
         """Verifies the command dispatch works for command.execute events."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             handler_calls: list[CommandContext] = []
 
             async def deploy_handler(ctx: CommandContext) -> None:
@@ -194,18 +178,10 @@ class TestCommands:
             assert rpc_calls[0][1]["requestId"] == "req-1"
             # No error key means success
             assert "error" not in rpc_calls[0][1] or rpc_calls[0][1].get("error") is None
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_sends_error_for_unknown_command(self):
         """Verifies error is sent via RPC for an unrecognized command."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all},
                 interaction={
@@ -254,8 +230,6 @@ class TestCommands:
             assert len(rpc_calls) >= 1
             assert rpc_calls[0][1]["requestId"] == "req-3"
             assert "Unknown command" in rpc_calls[0][1]["error"]
-        finally:
-            await client.force_stop()
 
 
 # ============================================================================
@@ -264,15 +238,9 @@ class TestCommands:
 
 
 class TestUiElicitation:
-    @pytest.mark.asyncio
     async def test_reads_capabilities_from_session_create_response(self):
         """Verifies capabilities are parsed from session.create response."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             original_request = client._client.request
 
             async def mock_request(method, params, **kwargs):
@@ -287,8 +255,6 @@ class TestUiElicitation:
                 permissions={"on_request": PermissionHandler.approve_all}
             )
             assert session.capabilities == {"ui": {"elicitation": True}}
-        finally:
-            await client.force_stop()
 
 
 # ============================================================================
@@ -297,23 +263,10 @@ class TestUiElicitation:
 
 
 class TestOnElicitationContext:
-    @pytest.mark.asyncio
     async def test_sends_request_elicitation_flag_when_handler_provided(self):
         """Verifies requestElicitation=true is sent when onElicitationContext is provided."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
-            captured: dict = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                return await original_request(method, params)
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_requests(client)
 
             async def elicitation_handler(
                 context: ElicitationContext,
@@ -328,26 +281,11 @@ class TestOnElicitationContext:
 
             payload = captured["session.create"]
             assert payload["interaction"]["requestElicitation"] is True
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_does_not_send_request_elicitation_when_no_handler(self):
         """Verifies requestElicitation=false when no handler is provided."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
-            captured: dict = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                return await original_request(method, params)
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_requests(client)
 
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
@@ -358,26 +296,11 @@ class TestOnElicitationContext:
             assert payload["interaction"]["requestElicitation"] is False
             assert payload["interaction"]["requestExitPlanMode"] is False
             assert payload["interaction"]["requestAutoModeSwitch"] is False
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_sends_mode_callback_flags_when_handlers_provided(self):
         """Verifies mode callback flags are sent when handlers are provided."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
-            captured: dict = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                return await original_request(method, params)
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_requests(client)
 
             def exit_handler(
                 request: ExitPlanModeRequest, invocation: dict[str, str]
@@ -401,18 +324,10 @@ class TestOnElicitationContext:
             payload = captured["session.create"]
             assert payload["interaction"]["requestExitPlanMode"] is True
             assert payload["interaction"]["requestAutoModeSwitch"] is True
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_sends_mode_callback_flags_on_resume_when_handlers_provided(self):
         """Verifies mode callback flags are sent on session.resume."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -438,18 +353,10 @@ class TestOnElicitationContext:
             payload = captured["session.resume"]
             assert payload["interaction"]["requestExitPlanMode"] is True
             assert payload["interaction"]["requestAutoModeSwitch"] is True
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_dispatches_mode_callback_requests_to_registered_handlers(self):
         """Verifies direct mode requests are dispatched to registered handlers."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
 
             async def exit_handler(
                 request: ExitPlanModeRequest, invocation: dict[str, str]
@@ -504,18 +411,10 @@ class TestOnElicitationContext:
                 }
             )
             assert auto_result == {"response": "yes_always"}
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_dispatches_elicitation_requested_event_to_handler(self):
         """Verifies that an elicitation.requested event dispatches to the handler."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             handler_calls: list = []
 
             async def elicitation_handler(
@@ -569,18 +468,10 @@ class TestOnElicitationContext:
             assert len(rpc_calls) >= 1
             assert rpc_calls[0][1]["requestId"] == "req-elicit-1"
             assert rpc_calls[0][1]["result"]["action"] == "accept"
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_elicitation_handler_receives_full_schema(self):
         """Verifies that requestedSchema passes type, properties, and required to handler."""
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             handler_calls: list = []
             handler_called = asyncio.Event()
 
@@ -642,8 +533,6 @@ class TestOnElicitationContext:
             assert "name" in schema["properties"]
             assert "age" in schema["properties"]
             assert schema["required"] == ["name", "age"]
-        finally:
-            await client.force_stop()
 
 
 # ============================================================================
@@ -661,7 +550,6 @@ def _client_with_session() -> tuple[CopilotClient, CopilotSession]:
 
 
 class TestModeCallbackRequestIds:
-    @pytest.mark.asyncio
     async def test_user_input_request_threads_runtime_request_id(self):
         client, session = _client_with_session()
         received: list[UserInputRequest] = []
@@ -692,7 +580,6 @@ class TestModeCallbackRequestIds:
             }
         ]
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("extra", [{}, {"requestId": ""}, {"requestId": None}])
     async def test_user_input_request_omits_missing_request_id(self, extra: dict):
         client, session = _client_with_session()
@@ -711,7 +598,6 @@ class TestModeCallbackRequestIds:
         assert len(received) == 1, received
         assert "requestId" not in received[0], received[0]
 
-    @pytest.mark.asyncio
     async def test_exit_plan_mode_request_threads_runtime_request_id(self):
         client, session = _client_with_session()
         received: list[ExitPlanModeRequest] = []
@@ -744,7 +630,6 @@ class TestModeCallbackRequestIds:
             }
         ]
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("extra", [{}, {"requestId": ""}, {"requestId": None}])
     async def test_exit_plan_mode_request_omits_missing_request_id(self, extra: dict):
         client, session = _client_with_session()

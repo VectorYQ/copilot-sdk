@@ -2,8 +2,6 @@
 
 from unittest.mock import AsyncMock
 
-import pytest
-
 from copilot.rpc import (
     FleetApi,
     FleetStartRequest,
@@ -25,7 +23,6 @@ class TestRpcTimeout:
 
     # ── session-scoped, with params ──────────────────────────────────
 
-    @pytest.mark.asyncio
     async def test_default_timeout_not_forwarded(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"started": True})
@@ -37,7 +34,6 @@ class TestRpcTimeout:
         _, kwargs = client.request.call_args
         assert "timeout" not in kwargs
 
-    @pytest.mark.asyncio
     async def test_custom_timeout_forwarded(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"started": True})
@@ -50,7 +46,6 @@ class TestRpcTimeout:
 
     # ── session-scoped, no params ────────────────────────────────────
 
-    @pytest.mark.asyncio
     async def test_timeout_on_session_no_params_method(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"exists": True})
@@ -61,7 +56,6 @@ class TestRpcTimeout:
         _, kwargs = client.request.call_args
         assert kwargs["timeout"] == 90.0
 
-    @pytest.mark.asyncio
     async def test_default_timeout_on_session_no_params_method(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"exists": True})
@@ -74,7 +68,6 @@ class TestRpcTimeout:
 
     # ── server-scoped, with params ─────────────────────────────────────
 
-    @pytest.mark.asyncio
     async def test_timeout_on_server_params_method(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"tools": []})
@@ -85,7 +78,6 @@ class TestRpcTimeout:
         _, kwargs = client.request.call_args
         assert kwargs["timeout"] == 60.0
 
-    @pytest.mark.asyncio
     async def test_default_timeout_on_server_params_method(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"tools": []})
@@ -98,7 +90,6 @@ class TestRpcTimeout:
 
     # ── server-scoped, no params ─────────────────────────────────────
 
-    @pytest.mark.asyncio
     async def test_timeout_on_server_no_params_method(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"models": []})
@@ -109,7 +100,6 @@ class TestRpcTimeout:
         _, kwargs = client.request.call_args
         assert kwargs["timeout"] == 45.0
 
-    @pytest.mark.asyncio
     async def test_default_timeout_on_server_no_params_method(self):
         client = AsyncMock()
         client.request = AsyncMock(return_value={"models": []})

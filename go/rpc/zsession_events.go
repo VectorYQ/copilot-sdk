@@ -5331,7 +5331,7 @@ type MCPAppToolCallCompleteToolMetaUI struct {
 
 // Raw HTTP response details from the OAuth auth challenge, as observed by the runtime.
 type MCPOauthHTTPResponse struct {
-	// Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8; body read failures fail the HTTP operation rather than exposing a partial response.
+	// Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8 or is larger than 1 MiB; body read failures fail the HTTP operation rather than exposing a partial response.
 	Body *string `json:"body,omitempty"`
 	// HTTP response headers as observed by the runtime. Order and casing are transport-dependent, and duplicate header names may appear multiple times.
 	Headers []HeaderEntry `json:"headers"`

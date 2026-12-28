@@ -6520,7 +6520,7 @@ export interface UserMessageData {
    */
   actorLogin?: string | null;
   /**
-   * True when the host marked this message as written by an agent and delivered in the user role, such as the kickoff of a session another agent created. Only automatic permission decisions read it; absent in other messages and in older events.
+   * True when the host marked this message as written by an agent, not the user, such as the kickoff of a session another agent created. Automatic permission decisions never treat it as the user's own words. Compaction gives the user's own messages priority over it, unless it is the conversation's first message. Absent in other messages and in older events.
    *
    * @internal
    */
@@ -14010,7 +14010,7 @@ export interface McpOauthRequiredData {
  */
 export interface McpOauthHttpResponse {
   /**
-   * Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8; body read failures fail the HTTP operation rather than exposing a partial response.
+   * Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8 or is larger than 1 MiB; body read failures fail the HTTP operation rather than exposing a partial response.
    */
   body?: string;
   /**

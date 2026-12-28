@@ -34895,14 +34895,14 @@ type SendMessagesResult struct {
 // Parameters for sending a user message to the session
 // Experimental: SendRequest is part of an experimental API and may change or be removed.
 type SendRequest struct {
-	// Set by the host when an agent wrote this message and the host delivers it in the user
-	// role, such as the kickoff of a session another agent created. Copied to the resulting
-	// user.message event. Only automatic permission decisions read it: they treat the text as
-	// another agent's message, never as the user's own words or authorization. Delivery,
-	// history and the model's view of the message are unchanged. It can only withhold human
-	// authority, never add it. Remote sessions, hosted by Mission Control or over AHP, do not
-	// carry it: their transports deliver only the prompt, so there the message is judged as it
-	// would be without the mark.
+	// Set to true when an agent, not the user, wrote this message, such as the kickoff of a
+	// session another agent created. Automatic permission decisions then treat it as another
+	// agent's message, never as the user's own words or authorization. Compaction repeats a
+	// limited number of the original messages word for word next to its summary. The user's own
+	// messages and the conversation's first message take priority there, so any other marked
+	// message can be cut short or survive only in the summary. Otherwise, delivery and what the
+	// model sees do not change. Copied to the resulting user.message event. Remote sessions,
+	// hosted by Mission Control or over AHP, drop the mark.
 	AgentAuthored *bool `json:"agentAuthored,omitempty"`
 	// The UI mode the agent was in when this message was sent. Defaults to the session's
 	// current mode.
@@ -57315,10 +57315,33 @@ const (
 	WorkspacesWorkspaceDetailsHostTypeGitHub WorkspacesWorkspaceDetailsHostType = "github"
 )
 
+func sessionRequest(sessionID string) map[string]any {
+	return map[string]any{"sessionId": sessionID}
+}
+
 func putOptional[T any](req map[string]any, key string, value *T) {
 	if value != nil {
 		req[key] = *value
 	}
+}
+
+func putOptionalSlice[T any](req map[string]any, key string, value []T) {
+	if value != nil {
+		req[key] = value
+	}
+}
+
+func putOptionalMap[K comparable, V any](req map[string]any, key string, value map[K]V) {
+	if value != nil {
+		req[key] = value
+	}
+}
+
+func requiredList[T any](value []T) []T {
+	if value == nil {
+		return []T{}
+	}
+	return value
 }
 
 // A typed nil request would send null instead of the default options object.
@@ -57648,12 +57671,8 @@ func (a *ServerAgentsAPI) ValidateName(ctx context.Context, params *AgentsValida
 func (a *ServerAgentsAPI) ValidateSpawnAgentName(ctx context.Context, params *AgentsValidateSpawnAgentNameRequest) (*AgentsValidateSpawnAgentNameResult, error) {
 	if params != nil {
 		request := *params
-		if request.BuiltinNames == nil {
-			request.BuiltinNames = []string{}
-		}
-		if request.CustomAgents == nil {
-			request.CustomAgents = []SpawnValidatableAgent{}
-		}
+		request.BuiltinNames = requiredList(request.BuiltinNames)
+		request.CustomAgents = requiredList(request.CustomAgents)
 		params = &request
 	}
 	return requestRPCResult[AgentsValidateSpawnAgentNameResult](ctx, a.client, "agents.validateSpawnAgentName", params)
@@ -58100,10 +58119,7 @@ type ServerDecisionsAPI serverAPI
 func (a *ServerDecisionsAPI) Ask(ctx context.Context, params *DecisionsAskRequest) (*DecisionsAskResult, error) {
 	if params != nil {
 		request := *params
-		if request.Questions == nil {
-			request.Questions = []DecisionQuestion{}
-		}
-		request.Questions = withEmptyRequiredListsInSlice(request.Questions, withEmptyRequiredListsDecisionQuestion)
+		request.Questions = requiredList(withEmptyRequiredListsInSlice(request.Questions, withEmptyRequiredListsDecisionQuestion))
 		params = &request
 	}
 	return requestRPCResult[DecisionsAskResult](ctx, a.client, "decisions.ask", params)
@@ -58166,9 +58182,7 @@ type ServerExtensionsAPI serverAPI
 func (a *ServerExtensionsAPI) Disable(ctx context.Context, params *DiscoveredExtensionsDisableRequest) (*ExtensionsDisableResult, error) {
 	if params != nil {
 		request := *params
-		if request.IDs == nil {
-			request.IDs = []string{}
-		}
+		request.IDs = requiredList(request.IDs)
 		params = &request
 	}
 	return requestRPCResult[ExtensionsDisableResult](ctx, a.client, "extensions.disable", params)
@@ -58195,9 +58209,7 @@ func (a *ServerExtensionsAPI) Discover(ctx context.Context) (*DiscoveredExtensio
 func (a *ServerExtensionsAPI) Enable(ctx context.Context, params *DiscoveredExtensionsEnableRequest) (*ExtensionsEnableResult, error) {
 	if params != nil {
 		request := *params
-		if request.IDs == nil {
-			request.IDs = []string{}
-		}
+		request.IDs = requiredList(request.IDs)
 		params = &request
 	}
 	return requestRPCResult[ExtensionsEnableResult](ctx, a.client, "extensions.enable", params)
@@ -58791,9 +58803,7 @@ func (a *ServerManagedSettingsAPI) ClearCache(ctx context.Context) (*ManagedSett
 func (a *ServerManagedSettingsAPI) Compose(ctx context.Context, params *ManagedSettingsComposeRequest) (*ManagedSettingsComposeResult, error) {
 	if params != nil {
 		request := *params
-		if request.Layers == nil {
-			request.Layers = []ManagedSettingsComposeLayer{}
-		}
+		request.Layers = requiredList(request.Layers)
 		params = &request
 	}
 	return requestRPCResult[ManagedSettingsComposeResult](ctx, a.client, "managedSettings.compose", params)
@@ -58884,9 +58894,7 @@ type ServerManagedSettingsPermissionsAPI serverAPI
 func (a *ServerManagedSettingsPermissionsAPI) Evaluate(ctx context.Context, params *ManagedPermissionsEvaluateRequest) (*ManagedSettingsPermissionsEvaluateResult, error) {
 	if params != nil {
 		request := *params
-		if request.Operations == nil {
-			request.Operations = []ManagedPermissionOperation{}
-		}
+		request.Operations = requiredList(request.Operations)
 		params = &request
 	}
 	return requestRPCResult[ManagedSettingsPermissionsEvaluateResult](ctx, a.client, "managedSettings.permissions.evaluate", params)
@@ -58965,9 +58973,7 @@ func (a *ServerMCPAPI) Discover(ctx context.Context, params *MCPDiscoverRequest)
 func (a *ServerMCPAPI) DiscoverPluginServers(ctx context.Context, params *MCPDiscoverPluginServersRequest) (*MCPServersConfig, error) {
 	if params != nil {
 		request := *params
-		if request.InstalledPlugins == nil {
-			request.InstalledPlugins = []InstalledPluginWithRawSource{}
-		}
+		request.InstalledPlugins = requiredList(request.InstalledPlugins)
 		params = &request
 	}
 	return requestRPCResult[MCPServersConfig](ctx, a.client, "mcp.discoverPluginServers", params)
@@ -59034,13 +59040,9 @@ func (a *ServerMCPAPI) PlanUninstall(ctx context.Context, params *MCPPlanUninsta
 func (a *ServerMCPAPI) PrepareInstall(ctx context.Context, params *MCPPrepareInstallRequest) (MCPInstallationManagementResult, error) {
 	if params != nil {
 		request := *params
-		if request.Inputs == nil {
-			request.Inputs = []MCPInstallationInput{}
-		}
-		if request.Secrets == nil {
-			request.Secrets = []MCPInstallationSecret{}
-		}
 		request.Contract = withEmptyRequiredListsCatalogClientContract(request.Contract)
+		request.Inputs = requiredList(request.Inputs)
+		request.Secrets = requiredList(request.Secrets)
 		params = &request
 	}
 	return requestRPCUnion(ctx, a.client, "mcp.prepareInstall", params, unmarshalMCPInstallationManagementResult)
@@ -59075,9 +59077,7 @@ func (a *ServerMCPConfigAPI) AddWithOptions(ctx context.Context, params *MCPConf
 func (a *ServerMCPConfigAPI) Disable(ctx context.Context, params *MCPConfigDisableRequest) (*MCPConfigDisableResult, error) {
 	if params != nil {
 		request := *params
-		if request.Names == nil {
-			request.Names = []string{}
-		}
+		request.Names = requiredList(request.Names)
 		params = &request
 	}
 	return requestRPCResult[MCPConfigDisableResult](ctx, a.client, "mcp.config.disable", params)
@@ -59091,9 +59091,7 @@ func (a *ServerMCPConfigAPI) Disable(ctx context.Context, params *MCPConfigDisab
 func (a *ServerMCPConfigAPI) Enable(ctx context.Context, params *MCPConfigEnableRequest) (*MCPConfigEnableResult, error) {
 	if params != nil {
 		request := *params
-		if request.Names == nil {
-			request.Names = []string{}
-		}
+		request.Names = requiredList(request.Names)
 		params = &request
 	}
 	return requestRPCResult[MCPConfigEnableResult](ctx, a.client, "mcp.config.enable", params)
@@ -59494,9 +59492,7 @@ func (a *ServerPluginsAPI) ApplyInstall(ctx context.Context, params *PluginApply
 func (a *ServerPluginsAPI) Disable(ctx context.Context, params *PluginsDisableRequest) (*PluginsDisableResult, error) {
 	if params != nil {
 		request := *params
-		if request.Names == nil {
-			request.Names = []string{}
-		}
+		request.Names = requiredList(request.Names)
 		params = &request
 	}
 	return requestRPCResult[PluginsDisableResult](ctx, a.client, "plugins.disable", params)
@@ -59511,9 +59507,7 @@ func (a *ServerPluginsAPI) Disable(ctx context.Context, params *PluginsDisableRe
 func (a *ServerPluginsAPI) Enable(ctx context.Context, params *PluginsEnableRequest) (*PluginsEnableResult, error) {
 	if params != nil {
 		request := *params
-		if request.Names == nil {
-			request.Names = []string{}
-		}
+		request.Names = requiredList(request.Names)
 		params = &request
 	}
 	return requestRPCResult[PluginsEnableResult](ctx, a.client, "plugins.enable", params)
@@ -59578,9 +59572,7 @@ func (a *ServerPluginsAPI) PlanInstall(ctx context.Context, params *PluginPlanIn
 func (a *ServerPluginsAPI) ScanDirectories(ctx context.Context, params *PluginsScanDirectoriesRequest) (*PluginsScanDirectoriesResult, error) {
 	if params != nil {
 		request := *params
-		if request.Paths == nil {
-			request.Paths = []string{}
-		}
+		request.Paths = requiredList(request.Paths)
 		params = &request
 	}
 	return requestRPCResult[PluginsScanDirectoriesResult](ctx, a.client, "plugins.scanDirectories", params)
@@ -59633,9 +59625,7 @@ type ServerPluginsBuiltinAPI serverAPI
 func (a *ServerPluginsBuiltinAPI) Set(ctx context.Context, params *PluginsBuiltinSetRequest) (*PluginsBuiltinSetResult, error) {
 	if params != nil {
 		request := *params
-		if request.Paths == nil {
-			request.Paths = []string{}
-		}
+		request.Paths = requiredList(request.Paths)
 		params = &request
 	}
 	return requestRPCResult[PluginsBuiltinSetResult](ctx, a.client, "plugins.builtin.set", params)
@@ -59650,9 +59640,7 @@ func (a *ServerPluginsBuiltinAPI) Set(ctx context.Context, params *PluginsBuilti
 func (a *ServerPluginsBuiltinAPI) SetWithOptions(ctx context.Context, params *PluginsBuiltinSetOptions) (*PluginsBuiltinSetResult, error) {
 	if params != nil {
 		request := *params
-		if request.Paths == nil {
-			request.Paths = []string{}
-		}
+		request.Paths = requiredList(request.Paths)
 		params = &request
 	}
 	return requestRPCResult[PluginsBuiltinSetResult](ctx, a.client, "plugins.builtin.set", params)
@@ -60176,9 +60164,7 @@ func (a *ServerSandboxProxyCaAPI) Trust(ctx context.Context, params *SandboxProx
 func (a *ServerSandboxProxyCaAPI) TrustCertificate(ctx context.Context, params *SandboxProxyCaTrustCertificateRequest) (*SandboxProxyCaStatus, error) {
 	if params != nil {
 		request := *params
-		if request.AllowHosts == nil {
-			request.AllowHosts = []string{}
-		}
+		request.AllowHosts = requiredList(request.AllowHosts)
 		params = &request
 	}
 	return requestRPCResult[SandboxProxyCaStatus](ctx, a.client, "sandbox.proxyCa.trustCertificate", params)
@@ -60229,9 +60215,7 @@ type ServerSecretsAPI serverAPI
 func (a *ServerSecretsAPI) AddFilterValues(ctx context.Context, params *SecretsAddFilterValuesRequest) (*SecretsAddFilterValuesResult, error) {
 	if params != nil {
 		request := *params
-		if request.Values == nil {
-			request.Values = []string{}
-		}
+		request.Values = requiredList(request.Values)
 		params = &request
 	}
 	return requestRPCResult[SecretsAddFilterValuesResult](ctx, a.client, "secrets.addFilterValues", params)
@@ -60263,9 +60247,7 @@ func (a *ServerSecretsAPI) Filter(ctx context.Context, params *SecretsFilterRequ
 func (a *ServerSecretsAPI) RemoveFilterValues(ctx context.Context, params *SecretsRemoveFilterValuesRequest) (*SecretsRemoveFilterValuesResult, error) {
 	if params != nil {
 		request := *params
-		if request.Values == nil {
-			request.Values = []string{}
-		}
+		request.Values = requiredList(request.Values)
 		params = &request
 	}
 	return requestRPCResult[SecretsRemoveFilterValuesResult](ctx, a.client, "secrets.removeFilterValues", params)
@@ -60306,9 +60288,7 @@ type ServerSessionsAPI serverAPI
 func (a *ServerSessionsAPI) BulkDelete(ctx context.Context, params *SessionsBulkDeleteRequest) (*SessionBulkDeleteResult, error) {
 	if params != nil {
 		request := *params
-		if request.SessionIDs == nil {
-			request.SessionIDs = []string{}
-		}
+		request.SessionIDs = requiredList(request.SessionIDs)
 		params = &request
 	}
 	return requestRPCResult[SessionBulkDeleteResult](ctx, a.client, "sessions.bulkDelete", params)
@@ -60325,9 +60305,7 @@ func (a *ServerSessionsAPI) BulkDelete(ctx context.Context, params *SessionsBulk
 func (a *ServerSessionsAPI) CheckInUse(ctx context.Context, params *SessionsCheckInUseRequest) (*SessionsCheckInUseResult, error) {
 	if params != nil {
 		request := *params
-		if request.SessionIDs == nil {
-			request.SessionIDs = []string{}
-		}
+		request.SessionIDs = requiredList(request.SessionIDs)
 		params = &request
 	}
 	return requestRPCResult[SessionsCheckInUseResult](ctx, a.client, "sessions.checkInUse", params)
@@ -60374,9 +60352,7 @@ func (a *ServerSessionsAPI) Connect(ctx context.Context, params *ConnectRemoteSe
 func (a *ServerSessionsAPI) EnrichMetadata(ctx context.Context, params *SessionsEnrichMetadataRequest) (*SessionEnrichMetadataResult, error) {
 	if params != nil {
 		request := *params
-		if request.Sessions == nil {
-			request.Sessions = []LocalSessionMetadataValue{}
-		}
+		request.Sessions = requiredList(request.Sessions)
 		params = &request
 	}
 	return requestRPCResult[SessionEnrichMetadataResult](ctx, a.client, "sessions.enrichMetadata", params)
@@ -60448,9 +60424,7 @@ func (a *ServerSessionsAPI) Fork(ctx context.Context, params *SessionsForkReques
 func (a *ServerSessionsAPI) GetClientMetadata(ctx context.Context, params *SessionsGetClientMetadataRequest) (*SessionsGetClientMetadataResult, error) {
 	if params != nil {
 		request := *params
-		if request.SessionIDs == nil {
-			request.SessionIDs = []string{}
-		}
+		request.SessionIDs = requiredList(request.SessionIDs)
 		params = &request
 	}
 	return requestRPCResult[SessionsGetClientMetadataResult](ctx, a.client, "sessions.getClientMetadata", params)
@@ -60721,9 +60695,7 @@ func (a *ServerSessionsAPI) Save(ctx context.Context, params *SessionsSaveReques
 func (a *ServerSessionsAPI) SetAdditionalPlugins(ctx context.Context, params *SessionsSetAdditionalPluginsRequest) (*SessionsSetAdditionalPluginsResult, error) {
 	if params != nil {
 		request := *params
-		if request.Plugins == nil {
-			request.Plugins = []InstalledPlugin{}
-		}
+		request.Plugins = requiredList(request.Plugins)
 		params = &request
 	}
 	return requestRPCResult[SessionsSetAdditionalPluginsResult](ctx, a.client, "sessions.setAdditionalPlugins", params)
@@ -60807,9 +60779,7 @@ type ServerShellAPI serverAPI
 func (a *ServerShellAPI) BuildInteractiveEnvironment(ctx context.Context, params *ShellBuildInteractiveEnvironmentRequest) (*ShellBuildInteractiveEnvironmentResult, error) {
 	if params != nil {
 		request := *params
-		if request.AdditionalBlockedNames == nil {
-			request.AdditionalBlockedNames = []string{}
-		}
+		request.AdditionalBlockedNames = requiredList(request.AdditionalBlockedNames)
 		params = &request
 	}
 	return requestRPCResult[ShellBuildInteractiveEnvironmentResult](ctx, a.client, "shell.buildInteractiveEnvironment", params)
@@ -60941,9 +60911,7 @@ func (a *ServerSkillsAPI) GetDiscoveryPathsWithOptions(ctx context.Context, para
 func (a *ServerSkillsAPI) InstallSource(ctx context.Context, params *SkillsInstallSourceRequest) (*SkillsInstallSourceResult, error) {
 	if params != nil {
 		request := *params
-		if request.SkillDirectories == nil {
-			request.SkillDirectories = []string{}
-		}
+		request.SkillDirectories = requiredList(request.SkillDirectories)
 		params = &request
 	}
 	return requestRPCResult[SkillsInstallSourceResult](ctx, a.client, "skills.installSource", params)
@@ -61030,10 +60998,8 @@ func (a *ServerSkillsAPI) PlanUninstall(ctx context.Context, params *SkillPlanUn
 func (a *ServerSkillsAPI) RemoveSource(ctx context.Context, params *SkillsRemoveSourceRequest) (SkillsRemoveSourceOutcome, error) {
 	if params != nil {
 		request := *params
-		if request.SkillDirectories == nil {
-			request.SkillDirectories = []string{}
-		}
 		request.Inventory = withEmptyRequiredListsInPointer(request.Inventory, withEmptyRequiredListsSkillsRemoveSourceInventory)
+		request.SkillDirectories = requiredList(request.SkillDirectories)
 		params = &request
 	}
 	return requestRPCUnion(ctx, a.client, "skills.removeSource", params, unmarshalSkillsRemoveSourceOutcome)
@@ -61052,9 +61018,7 @@ type ServerSkillsConfigAPI serverAPI
 func (a *ServerSkillsConfigAPI) SetDisabledSkills(ctx context.Context, params *SkillsConfigSetDisabledSkillsRequest) (*SkillsConfigSetDisabledSkillsResult, error) {
 	if params != nil {
 		request := *params
-		if request.DisabledSkills == nil {
-			request.DisabledSkills = []string{}
-		}
+		request.DisabledSkills = requiredList(request.DisabledSkills)
 		params = &request
 	}
 	return requestRPCResult[SkillsConfigSetDisabledSkillsResult](ctx, a.client, "skills.config.setDisabledSkills", params)
@@ -61218,9 +61182,7 @@ type ServerTaskAnalyticsAPI serverAPI
 func (a *ServerTaskAnalyticsAPI) ClassifyTrajectory(ctx context.Context, params *TaskAnalyticsClassifyTrajectoryRequest) (*TaskAnalyticsClassifyTrajectoryResult, error) {
 	if params != nil {
 		request := *params
-		if request.Events == nil {
-			request.Events = []any{}
-		}
+		request.Events = requiredList(request.Events)
 		request.PreviousResult = withEmptyRequiredListsInPointer(request.PreviousResult, withEmptyRequiredListsTaskAnalyticsClassifyTrajectoryResult)
 		params = &request
 	}
@@ -62195,9 +62157,7 @@ type InternalServerCatalogAPI internalServerAPI
 func (a *InternalServerCatalogAPI) ReleaseHandles(ctx context.Context, params *CatalogReleaseHandlesRequest) (*CatalogReleaseHandlesResult, error) {
 	if params != nil {
 		request := *params
-		if request.Handles == nil {
-			request.Handles = []CatalogReleasableHandle{}
-		}
+		request.Handles = requiredList(request.Handles)
 		params = &request
 	}
 	return requestRPCResult[CatalogReleaseHandlesResult](ctx, a.client, "catalog.releaseHandles", params)
@@ -62223,9 +62183,7 @@ type InternalServerCloudTasksAPI internalServerAPI
 func (a *InternalServerCloudTasksAPI) AssembleSessionEvents(ctx context.Context, params *CloudTasksAssembleSessionEventsParams) (*CloudTasksAssembleSessionEventsResult, error) {
 	if params != nil {
 		request := *params
-		if request.Sessions == nil {
-			request.Sessions = []CloudTasksSessionLogsInput{}
-		}
+		request.Sessions = requiredList(request.Sessions)
 		params = &request
 	}
 	return requestRPCResult[CloudTasksAssembleSessionEventsResult](ctx, a.client, "cloudTasks.assembleSessionEvents", params)
@@ -63824,9 +63782,7 @@ func (a *InternalServerHostAPI) GetOrCreateComputeId(ctx context.Context, params
 func (a *InternalServerHostAPI) PrepareMcpGithubAuth(ctx context.Context, params *HostPrepareMCPGitHubAuthRequest) (*HostPrepareMCPGitHubAuthResult, error) {
 	if params != nil {
 		request := *params
-		if request.Specifications == nil {
-			request.Specifications = []string{}
-		}
+		request.Specifications = requiredList(request.Specifications)
 		params = &request
 	}
 	return requestRPCResult[HostPrepareMCPGitHubAuthResult](ctx, a.client, "host.prepareMcpGithubAuth", params)
@@ -67316,8 +67272,7 @@ type AccountAPI sessionAPI
 //
 // Returns: The selected account, or null when none is active.
 func (a *AccountAPI) GetActive(ctx context.Context) (*Account, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestNullableRPCResult[*Account](ctx, a.client, "session.account.getActive", req)
+	return requestNullableRPCResult[*Account](ctx, a.client, "session.account.getActive", sessionRequest(a.sessionID))
 }
 
 // GetQuota gets quota for the session's current inference account, including credentials
@@ -67330,7 +67285,7 @@ func (a *AccountAPI) GetActive(ctx context.Context) (*Account, error) {
 // Returns: Current account quota, including the latest available readings from the provider.
 // Pass nil for params to use the default request options.
 func (a *AccountAPI) GetQuota(ctx context.Context, params *SessionAccountGetQuotaRequest) (*Quota, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cachePolicy", params.CachePolicy)
 	}
@@ -67344,8 +67299,7 @@ func (a *AccountAPI) GetQuota(ctx context.Context, params *SessionAccountGetQuot
 //
 // Returns: Validation errors from the most recent authentication attempt.
 func (a *AccountAPI) LastErrors(ctx context.Context) (*AuthValidationErrors, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[AuthValidationErrors](ctx, a.client, "session.account.lastErrors", req)
+	return requestRPCResult[AuthValidationErrors](ctx, a.client, "session.account.lastErrors", sessionRequest(a.sessionID))
 }
 
 // Logout logs out the session's active account without selecting a fallback. Removes
@@ -67354,8 +67308,7 @@ func (a *AccountAPI) LastErrors(ctx context.Context) (*AuthValidationErrors, err
 //
 // RPC method: session.account.logout.
 func (a *AccountAPI) Logout(ctx context.Context) (*SessionAccountLogoutResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionAccountLogoutResult](ctx, a.client, "session.account.logout", req)
+	return requestRPCResult[SessionAccountLogoutResult](ctx, a.client, "session.account.logout", sessionRequest(a.sessionID))
 }
 
 // SetActive switches to an available saved account by accountId using its saved
@@ -67365,7 +67318,7 @@ func (a *AccountAPI) Logout(ctx context.Context) (*SessionAccountLogoutResult, e
 //
 // Parameters: Select a signed-in account for this session.
 func (a *AccountAPI) SetActive(ctx context.Context, params *AccountSetActiveRequest) (*SessionAccountSetActiveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
@@ -67379,8 +67332,7 @@ type AgentAPI sessionAPI
 //
 // RPC method: session.agent.deselect.
 func (a *AgentAPI) Deselect(ctx context.Context) (*SessionAgentDeselectResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionAgentDeselectResult](ctx, a.client, "session.agent.deselect", req)
+	return requestRPCResult[SessionAgentDeselectResult](ctx, a.client, "session.agent.deselect", sessionRequest(a.sessionID))
 }
 
 // GetCurrent gets the currently selected custom agent for the session.
@@ -67389,8 +67341,7 @@ func (a *AgentAPI) Deselect(ctx context.Context) (*SessionAgentDeselectResult, e
 //
 // Returns: The currently selected custom agent, or null when using the default agent.
 func (a *AgentAPI) GetCurrent(ctx context.Context) (*AgentGetCurrentResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[AgentGetCurrentResult](ctx, a.client, "session.agent.getCurrent", req)
+	return requestRPCResult[AgentGetCurrentResult](ctx, a.client, "session.agent.getCurrent", sessionRequest(a.sessionID))
 }
 
 // Lists agents available to the session. Defaults to custom agents only; pass
@@ -67403,7 +67354,7 @@ func (a *AgentAPI) GetCurrent(ctx context.Context) (*AgentGetCurrentResult, erro
 // Returns: Agents available to the session.
 // Pass nil for params to use the default request options.
 func (a *AgentAPI) List(ctx context.Context, params *SessionAgentListRequest) (*AgentList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "includeBuiltInAgents", params.IncludeBuiltInAgents)
 		putOptional(req, "includePrompt", params.IncludePrompt)
@@ -67417,8 +67368,7 @@ func (a *AgentAPI) List(ctx context.Context, params *SessionAgentListRequest) (*
 //
 // Returns: Custom agents available to the session after reloading definitions from disk.
 func (a *AgentAPI) Reload(ctx context.Context) (*AgentReloadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[AgentReloadResult](ctx, a.client, "session.agent.reload", req)
+	return requestRPCResult[AgentReloadResult](ctx, a.client, "session.agent.reload", sessionRequest(a.sessionID))
 }
 
 // Selects a custom agent for subsequent turns in the session.
@@ -67429,7 +67379,7 @@ func (a *AgentAPI) Reload(ctx context.Context) (*AgentReloadResult, error) {
 //
 // Returns: The newly selected custom agent.
 func (a *AgentAPI) Select(ctx context.Context, params *AgentSelectRequest) (*AgentSelectResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 	}
@@ -67446,7 +67396,7 @@ func (a *AgentAPI) Select(ctx context.Context, params *AgentSelectRequest) (*Age
 //
 // Parameters: An in-memory authored prompt override for an available agent.
 func (a *AgentAPI) SetPrompt(ctx context.Context, params *AgentSetPromptRequest) (*SessionAgentSetPromptResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 		req["prompt"] = params.Prompt
@@ -67464,8 +67414,7 @@ type AutopilotObjectiveAPI sessionAPI
 //
 // Returns: Canonical runtime state for the session's current autopilot objective.
 func (a *AutopilotObjectiveAPI) GetState(ctx context.Context) (*AutopilotObjectiveGetStateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[AutopilotObjectiveGetStateResult](ctx, a.client, "session.autopilotObjective.getState", req)
+	return requestRPCResult[AutopilotObjectiveGetStateResult](ctx, a.client, "session.autopilotObjective.getState", sessionRequest(a.sessionID))
 }
 
 // SetStayInAutopilot sets whether completing or pausing this session's objective preserves
@@ -67477,7 +67426,7 @@ func (a *AutopilotObjectiveAPI) GetState(ctx context.Context) (*AutopilotObjecti
 // Parameters: Client-resolved preference for retaining autopilot mode after objective
 // completion or pause.
 func (a *AutopilotObjectiveAPI) SetStayInAutopilot(ctx context.Context, params *AutopilotObjectiveSetStayInAutopilotRequest) (*SessionAutopilotObjectiveSetStayInAutopilotResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["value"] = params.Value
 	}
@@ -67493,7 +67442,7 @@ type CanvasAPI sessionAPI
 //
 // Parameters: Canvas close parameters.
 func (a *CanvasAPI) Close(ctx context.Context, params *CanvasCloseRequest) (*SessionCanvasCloseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["instanceId"] = params.InstanceID
 	}
@@ -67506,8 +67455,7 @@ func (a *CanvasAPI) Close(ctx context.Context, params *CanvasCloseRequest) (*Ses
 //
 // Returns: Declared canvases available in this session.
 func (a *CanvasAPI) List(ctx context.Context) (*CanvasList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[CanvasList](ctx, a.client, "session.canvas.list", req)
+	return requestRPCResult[CanvasList](ctx, a.client, "session.canvas.list", sessionRequest(a.sessionID))
 }
 
 // ListOpen lists currently open canvas instances for the live session.
@@ -67516,8 +67464,7 @@ func (a *CanvasAPI) List(ctx context.Context) (*CanvasList, error) {
 //
 // Returns: Live open-canvas snapshot.
 func (a *CanvasAPI) ListOpen(ctx context.Context) (*CanvasListOpenResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[CanvasListOpenResult](ctx, a.client, "session.canvas.listOpen", req)
+	return requestRPCResult[CanvasListOpenResult](ctx, a.client, "session.canvas.listOpen", sessionRequest(a.sessionID))
 }
 
 // Opens or focuses a canvas instance.
@@ -67528,7 +67475,7 @@ func (a *CanvasAPI) ListOpen(ctx context.Context) (*CanvasListOpenResult, error)
 //
 // Returns: Open canvas instance snapshot.
 func (a *CanvasAPI) Open(ctx context.Context, params *CanvasOpenRequest) (*OpenCanvasInstance, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["canvasId"] = params.CanvasID
 		putOptional(req, "extensionId", params.ExtensionID)
@@ -67551,7 +67498,7 @@ type CanvasActionAPI sessionAPI
 //
 // Returns: Canvas action invocation result.
 func (a *CanvasActionAPI) Invoke(ctx context.Context, params *CanvasActionInvokeRequest) (*CanvasActionInvokeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["actionName"] = params.ActionName
 		if params.Input != nil {
@@ -67578,7 +67525,7 @@ type CommandsAPI sessionAPI
 //
 // Returns: Indicates whether the command was accepted into the local execution queue.
 func (a *CommandsAPI) Enqueue(ctx context.Context, params *EnqueueCommandParams) (EnqueueCommandResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["command"] = params.Command
 		putOptional(req, "displayText", params.DisplayText)
@@ -67594,7 +67541,7 @@ func (a *CommandsAPI) Enqueue(ctx context.Context, params *EnqueueCommandParams)
 //
 // Returns: Error message produced while executing the command, if any.
 func (a *CommandsAPI) Execute(ctx context.Context, params *ExecuteCommandParams) (*ExecuteCommandResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["args"] = params.Args
 		req["commandName"] = params.CommandName
@@ -67610,7 +67557,7 @@ func (a *CommandsAPI) Execute(ctx context.Context, params *ExecuteCommandParams)
 //
 // Returns: Indicates whether the pending client-handled command was completed successfully.
 func (a *CommandsAPI) HandlePendingCommand(ctx context.Context, params *CommandsHandlePendingCommandRequest) (*CommandsHandlePendingCommandResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "error", params.Error)
 		req["requestId"] = params.RequestID
@@ -67627,7 +67574,7 @@ func (a *CommandsAPI) HandlePendingCommand(ctx context.Context, params *Commands
 // Returns: Result of invoking the slash command (text output, prompt to send to the agent,
 // completion, or subcommand selection).
 func (a *CommandsAPI) Invoke(ctx context.Context, params *CommandsInvokeRequest) (SlashCommandInvocationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "input", params.Input)
 		req["name"] = params.Name
@@ -67646,7 +67593,7 @@ func (a *CommandsAPI) Invoke(ctx context.Context, params *CommandsInvokeRequest)
 // filters.
 // Pass nil for params to use the default request options.
 func (a *CommandsAPI) List(ctx context.Context, params *SessionCommandsListRequest) (*CommandList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "includeBuiltins", params.IncludeBuiltins)
 		putOptional(req, "includeClientCommands", params.IncludeClientCommands)
@@ -67665,7 +67612,7 @@ func (a *CommandsAPI) List(ctx context.Context, params *SessionCommandsListReque
 // filters.
 // Pass nil for params to use the default request options.
 func (a *CommandsAPI) ListWithMetadata(ctx context.Context, params *SessionCommandsListRequest) (*CommandListWithMetadata, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "includeBuiltins", params.IncludeBuiltins)
 		putOptional(req, "includeClientCommands", params.IncludeClientCommands)
@@ -67684,7 +67631,7 @@ func (a *CommandsAPI) ListWithMetadata(ctx context.Context, params *SessionComma
 //
 // Returns: Indicates whether the queued-command response was matched to a pending request.
 func (a *CommandsAPI) RespondToQueuedCommand(ctx context.Context, params *CommandsRespondToQueuedCommandRequest) (*CommandsRespondToQueuedCommandResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
@@ -67705,8 +67652,7 @@ type CompletionsAPI sessionAPI
 // `completions.request`. Empty when the session has no host-driven completions (e.g. local
 // sessions, or a relay host that does not advertise `completionTriggerCharacters`).
 func (a *CompletionsAPI) GetTriggerCharacters(ctx context.Context) (*CompletionsGetTriggerCharactersResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[CompletionsGetTriggerCharactersResult](ctx, a.client, "session.completions.getTriggerCharacters", req)
+	return requestRPCResult[CompletionsGetTriggerCharactersResult](ctx, a.client, "session.completions.getTriggerCharacters", sessionRequest(a.sessionID))
 }
 
 // Requests host-driven completion items for the current composer input. Returns an empty
@@ -67719,7 +67665,7 @@ func (a *CompletionsAPI) GetTriggerCharacters(ctx context.Context) (*Completions
 // Returns: Host-driven completion items for the current composer input. Empty when the host
 // returns no items or does not support completions.
 func (a *CompletionsAPI) Request(ctx context.Context, params *CompletionsRequestRequest) (*CompletionsRequestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["offset"] = params.Offset
 		req["text"] = params.Text
@@ -67741,7 +67687,7 @@ type ConnectorsAPI sessionAPI
 //
 // Returns: Typed result of initiating or continuing a Connector connection.
 func (a *ConnectorsAPI) Connect(ctx context.Context, params *ConnectorConnectRequest) (ConnectorConnectResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 		req["connectorName"] = params.ConnectorName
@@ -67758,7 +67704,7 @@ func (a *ConnectorsAPI) Connect(ctx context.Context, params *ConnectorConnectReq
 //
 // Returns: Typed result of initiating or continuing a Connector connection.
 func (a *ConnectorsAPI) ContinueConnection(ctx context.Context, params *ConnectorContinueRequest) (ConnectorConnectResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["continuationId"] = params.ContinuationID
 		req["deadlineMs"] = params.DeadlineMs
@@ -67778,7 +67724,7 @@ func (a *ConnectorsAPI) ContinueConnection(ctx context.Context, params *Connecto
 //
 // Returns: Authoritative result after disconnect and MCP reconciliation.
 func (a *ConnectorsAPI) Disconnect(ctx context.Context, params *ConnectorConnectRequest) (*ConnectorDisconnectResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 		req["connectorName"] = params.ConnectorName
@@ -67792,8 +67738,7 @@ func (a *ConnectorsAPI) Disconnect(ctx context.Context, params *ConnectorConnect
 //
 // Returns: Session account selection, or null.
 func (a *ConnectorsAPI) GetAccount(ctx context.Context) (*ConnectorSessionAccount, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestNullableRPCResult[*ConnectorSessionAccount](ctx, a.client, "session.connectors.getAccount", req)
+	return requestNullableRPCResult[*ConnectorSessionAccount](ctx, a.client, "session.connectors.getAccount", sessionRequest(a.sessionID))
 }
 
 // GetCapabilities returns feature availability and bounded polling limits for the
@@ -67805,8 +67750,7 @@ func (a *ConnectorsAPI) GetAccount(ctx context.Context) (*ConnectorSessionAccoun
 // Returns: Feature detection and hard polling limits for the EXPERIMENTAL session connector
 // API.
 func (a *ConnectorsAPI) GetCapabilities(ctx context.Context) (*ConnectorCapabilities, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ConnectorCapabilities](ctx, a.client, "session.connectors.getCapabilities", req)
+	return requestRPCResult[ConnectorCapabilities](ctx, a.client, "session.connectors.getCapabilities", sessionRequest(a.sessionID))
 }
 
 // GetStatus returns authoritative session Connector state from current availability, pinned
@@ -67818,8 +67762,7 @@ func (a *ConnectorsAPI) GetCapabilities(ctx context.Context) (*ConnectorCapabili
 // Returns: Authoritative session connector state. Account IDs are opaque routing
 // identifiers and credentials are never included.
 func (a *ConnectorsAPI) GetStatus(ctx context.Context) (*ConnectorStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.getStatus", req)
+	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.getStatus", sessionRequest(a.sessionID))
 }
 
 // List returns the cached Connector catalog for the pinned opaque account selection,
@@ -67832,7 +67775,7 @@ func (a *ConnectorsAPI) GetStatus(ctx context.Context) (*ConnectorStatus, error)
 //
 // Returns: Validated Connector catalog snapshot cached by the session.
 func (a *ConnectorsAPI) List(ctx context.Context, params *ConnectorAccountRequest) (*ConnectorCatalogResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
@@ -67849,7 +67792,7 @@ func (a *ConnectorsAPI) List(ctx context.Context, params *ConnectorAccountReques
 // Returns: Authoritative session connector state. Account IDs are opaque routing
 // identifiers and credentials are never included.
 func (a *ConnectorsAPI) Reconcile(ctx context.Context, params *ConnectorReconcileRequest) (*ConnectorStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 		putOptional(req, "forceConnectorName", params.ForceConnectorName)
@@ -67868,7 +67811,7 @@ func (a *ConnectorsAPI) Reconcile(ctx context.Context, params *ConnectorReconcil
 //
 // Returns: Typed result of initiating or continuing a Connector connection.
 func (a *ConnectorsAPI) Reconnect(ctx context.Context, params *ConnectorConnectRequest) (ConnectorConnectResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 		req["connectorName"] = params.ConnectorName
@@ -67885,7 +67828,7 @@ func (a *ConnectorsAPI) Reconnect(ctx context.Context, params *ConnectorConnectR
 //
 // Returns: Validated Connector catalog snapshot cached by the session.
 func (a *ConnectorsAPI) Refresh(ctx context.Context, params *ConnectorAccountRequest) (*ConnectorCatalogResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
@@ -67909,13 +67852,9 @@ type ContentExclusionAPI sessionAPI
 // Returns: Batch content-exclusion result. Callers must fail closed when policy evaluation
 // is unavailable.
 func (a *ContentExclusionAPI) CheckPaths(ctx context.Context, params *ContentExclusionCheckPathsRequest) (*ContentExclusionCheckPathsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Paths == nil {
-			req["paths"] = []string{}
-		} else {
-			req["paths"] = params.Paths
-		}
+		req["paths"] = requiredList(params.Paths)
 	}
 	return requestRPCResult[ContentExclusionCheckPathsResult](ctx, a.client, "session.contentExclusion.checkPaths", req)
 }
@@ -67935,8 +67874,7 @@ type CustomizationsAPI sessionAPI
 // reloaded, skipped, or failed subsystems; a rejection may follow partial mutation. Changes
 // to the model-facing prompt and tools apply on the next turn.
 func (a *CustomizationsAPI) Reload(ctx context.Context) (*CustomizationsReloadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[CustomizationsReloadResult](ctx, a.client, "session.customizations.reload", req)
+	return requestRPCResult[CustomizationsReloadResult](ctx, a.client, "session.customizations.reload", sessionRequest(a.sessionID))
 }
 
 // Experimental: DebugAPI contains experimental APIs that may change or be removed.
@@ -67954,11 +67892,9 @@ type DebugAPI sessionAPI
 //
 // Returns: Result of collecting a session debug bundle.
 func (a *DebugAPI) CollectLogs(ctx context.Context, params *DebugCollectLogsRequest) (*DebugCollectLogsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.AdditionalEntries != nil {
-			req["additionalEntries"] = params.AdditionalEntries
-		}
+		putOptionalSlice(req, "additionalEntries", params.AdditionalEntries)
 		req["destination"] = params.Destination
 		putOptional(req, "include", params.Include)
 	}
@@ -67978,7 +67914,7 @@ type DiagnosticsAPI sessionAPI
 //
 // Returns: Per-source session diagnostics configuration.
 func (a *DiagnosticsAPI) Configure(ctx context.Context, params *DiagnosticsConfigureRequest) (*DiagnosticsConfiguration, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["sources"] = params.Sources
 	}
@@ -67995,15 +67931,11 @@ func (a *DiagnosticsAPI) Configure(ctx context.Context, params *DiagnosticsConfi
 //
 // Returns: One cursor-addressed page of retained session diagnostics.
 func (a *DiagnosticsAPI) Read(ctx context.Context, params *DiagnosticsReadRequest) (*DiagnosticsReadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cursor", params.Cursor)
 		putOptional(req, "max", params.Max)
-		if params.Sources == nil {
-			req["sources"] = []DiagnosticSource{}
-		} else {
-			req["sources"] = params.Sources
-		}
+		req["sources"] = requiredList(params.Sources)
 		putOptional(req, "waitMs", params.WaitMs)
 	}
 	return requestRPCResult[DiagnosticsReadResult](ctx, a.client, "session.diagnostics.read", req)
@@ -68019,8 +67951,7 @@ type DynamicContextAPI sessionAPI
 //
 // Returns: Current context-board metadata, with an explicit null when absent or incomplete.
 func (a *DynamicContextAPI) GetConfig(ctx context.Context) (*SessionDynamicContextGetConfigResponse, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionDynamicContextGetConfigResponse](ctx, a.client, "session.dynamicContext.getConfig", req)
+	return requestRPCResult[SessionDynamicContextGetConfigResponse](ctx, a.client, "session.dynamicContext.getConfig", sessionRequest(a.sessionID))
 }
 
 // SetConfig sets this session's context-board metadata and its internal default-agent tool
@@ -68032,7 +67963,7 @@ func (a *DynamicContextAPI) GetConfig(ctx context.Context) (*SessionDynamicConte
 // Parameters: Context-board configuration for the bound session. This operation does not
 // open the store.
 func (a *DynamicContextAPI) SetConfig(ctx context.Context, params *SessionDynamicContextSetConfigRequest) (*SessionDynamicContextSetConfigResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["branch"] = params.Branch
 		req["repository"] = params.Repository
@@ -68050,8 +67981,7 @@ type EventLogAPI sessionAPI
 //
 // RPC method: session.eventLog.evict.
 func (a *EventLogAPI) Evict(ctx context.Context) (*SessionEventLogEvictResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionEventLogEvictResult](ctx, a.client, "session.eventLog.evict", req)
+	return requestRPCResult[SessionEventLogEvictResult](ctx, a.client, "session.eventLog.evict", sessionRequest(a.sessionID))
 }
 
 // Reads a batch of session events from a cursor, optionally waiting for new events.
@@ -68066,11 +67996,9 @@ func (a *EventLogAPI) Evict(ctx context.Context) (*SessionEventLogEvictResult, e
 // metadata.
 // Pass nil for params to use the default request options.
 func (a *EventLogAPI) Read(ctx context.Context, params *EventLogReadRequest) (*EventsReadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.AgentIDs != nil {
-			req["agentIds"] = params.AgentIDs
-		}
+		putOptionalSlice(req, "agentIds", params.AgentIDs)
 		putOptional(req, "agentScope", params.AgentScope)
 		putOptional(req, "binaryReferences", params.BinaryReferences)
 		putOptional(req, "cursor", params.Cursor)
@@ -68092,7 +68020,7 @@ func (a *EventLogAPI) Read(ctx context.Context, params *EventLogReadRequest) (*E
 //
 // Returns: Opaque handle representing an event-type interest registration.
 func (a *EventLogAPI) RegisterInterest(ctx context.Context, params *RegisterEventInterestParams) (*RegisterEventInterestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["eventType"] = params.EventType
 	}
@@ -68107,7 +68035,7 @@ func (a *EventLogAPI) RegisterInterest(ctx context.Context, params *RegisterEven
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *EventLogAPI) ReleaseInterest(ctx context.Context, params *ReleaseEventInterestParams) (*EventLogReleaseInterestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["handle"] = params.Handle
 	}
@@ -68123,8 +68051,7 @@ func (a *EventLogAPI) ReleaseInterest(ctx context.Context, params *ReleaseEventI
 // through the entire persisted history (which would happen if `read` were called without a
 // cursor on a long-lived session).
 func (a *EventLogAPI) Tail(ctx context.Context) (*EventLogTailResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[EventLogTailResult](ctx, a.client, "session.eventLog.tail", req)
+	return requestRPCResult[EventLogTailResult](ctx, a.client, "session.eventLog.tail", sessionRequest(a.sessionID))
 }
 
 // Experimental: ExtensionsAPI contains experimental APIs that may change or be removed.
@@ -68138,7 +68065,7 @@ type ExtensionsAPI sessionAPI
 //
 // Parameters: Source-qualified extension identifier to disable for the session.
 func (a *ExtensionsAPI) Disable(ctx context.Context, params *ExtensionsDisableRequest) (*SessionExtensionsDisableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -68153,7 +68080,7 @@ func (a *ExtensionsAPI) Disable(ctx context.Context, params *ExtensionsDisableRe
 //
 // Parameters: Source-qualified extension identifier to enable for the session.
 func (a *ExtensionsAPI) Enable(ctx context.Context, params *ExtensionsEnableRequest) (*SessionExtensionsEnableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -68177,8 +68104,7 @@ func (a *ExtensionsAPI) Enable(ctx context.Context, params *ExtensionsEnableRequ
 //
 // Returns: Runtime support and session-context standalone executable extension policy.
 func (a *ExtensionsAPI) GetPolicy(ctx context.Context) (*ExtensionManagedPolicy, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ExtensionManagedPolicy](ctx, a.client, "session.extensions.getPolicy", req)
+	return requestRPCResult[ExtensionManagedPolicy](ctx, a.client, "session.extensions.getPolicy", sessionRequest(a.sessionID))
 }
 
 // Lists extensions discovered for the session and their current status.
@@ -68187,8 +68113,7 @@ func (a *ExtensionsAPI) GetPolicy(ctx context.Context) (*ExtensionManagedPolicy,
 //
 // Returns: Extensions discovered for the session, with their current status.
 func (a *ExtensionsAPI) List(ctx context.Context) (*ExtensionList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.list", req)
+	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.list", sessionRequest(a.sessionID))
 }
 
 // Reconcile host-only reconciliation of authoritative session-effective extension
@@ -68215,16 +68140,14 @@ func (a *ExtensionsAPI) List(ctx context.Context) (*ExtensionList, error) {
 //
 // Returns: Extensions discovered for the session, with their current status.
 func (a *ExtensionsAPI) Reconcile(ctx context.Context) (*ExtensionList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.reconcile", req)
+	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.reconcile", sessionRequest(a.sessionID))
 }
 
 // Reloads extension definitions and processes for the session.
 //
 // RPC method: session.extensions.reload.
 func (a *ExtensionsAPI) Reload(ctx context.Context) (*SessionExtensionsReloadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionExtensionsReloadResult](ctx, a.client, "session.extensions.reload", req)
+	return requestRPCResult[SessionExtensionsReloadResult](ctx, a.client, "session.extensions.reload", sessionRequest(a.sessionID))
 }
 
 // SendAttachmentsToMessage push attachments into the next user-message turn from an
@@ -68235,13 +68158,9 @@ func (a *ExtensionsAPI) Reload(ctx context.Context) (*SessionExtensionsReloadRes
 //
 // Parameters: Parameters for session.extensions.sendAttachmentsToMessage.
 func (a *ExtensionsAPI) SendAttachmentsToMessage(ctx context.Context, params *SendAttachmentsToMessageParams) (*SessionExtensionsSendAttachmentsToMessageResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Attachments == nil {
-			req["attachments"] = []PushAttachment{}
-		} else {
-			req["attachments"] = params.Attachments
-		}
+		req["attachments"] = requiredList(params.Attachments)
 		putOptional(req, "instanceId", params.InstanceID)
 	}
 	return requestRPCResult[SessionExtensionsSendAttachmentsToMessageResult](ctx, a.client, "session.extensions.sendAttachmentsToMessage", req)
@@ -68261,13 +68180,9 @@ func (a *ExtensionsAPI) SendAttachmentsToMessage(ctx context.Context, params *Se
 //
 // Returns: Extensions discovered for the session, with their current status.
 func (a *ExtensionsAPI) SetDisabled(ctx context.Context, params *ExtensionsSetDisabledRequest) (*ExtensionList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.IDs == nil {
-			req["ids"] = []string{}
-		} else {
-			req["ids"] = params.IDs
-		}
+		req["ids"] = requiredList(params.IDs)
 	}
 	return requestRPCResult[ExtensionList](ctx, a.client, "session.extensions.setDisabled", req)
 }
@@ -68286,25 +68201,17 @@ type FeatureFlagsAPI sessionAPI
 //
 // Returns: Current service state, without configuration documents or credentials.
 func (a *FeatureFlagsAPI) Configure(ctx context.Context, params *SessionFeatureFlagsConfigureRequest) (*SessionFeatureFlagsConfigureResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "assignments", params.Assignments)
 		if params.Config != nil {
 			req["config"] = params.Config
 		}
-		if params.Environment != nil {
-			req["environment"] = params.Environment
-		}
-		if params.ExpFlagOverrides != nil {
-			req["expFlagOverrides"] = params.ExpFlagOverrides
-		}
+		putOptionalMap(req, "environment", params.Environment)
+		putOptionalMap(req, "expFlagOverrides", params.ExpFlagOverrides)
 		putOptional(req, "firstLaunchAtMillis", params.FirstLaunchAtMillis)
-		if params.FlagOverrides != nil {
-			req["flagOverrides"] = params.FlagOverrides
-		}
-		if params.InitialSessionFlags != nil {
-			req["initialSessionFlags"] = params.InitialSessionFlags
-		}
+		putOptionalMap(req, "flagOverrides", params.FlagOverrides)
+		putOptionalMap(req, "initialSessionFlags", params.InitialSessionFlags)
 		req["isExperimental"] = params.IsExperimental
 		req["isStaff"] = params.IsStaff
 		putOptional(req, "isStaffGithub", params.IsStaffGitHub)
@@ -68330,16 +68237,12 @@ func (a *FeatureFlagsAPI) Configure(ctx context.Context, params *SessionFeatureF
 // Returns: One authoritative snapshot and the requested evaluations.
 // Pass nil for params to use the default request options.
 func (a *FeatureFlagsAPI) Read(ctx context.Context, params *SessionFeatureFlagsReadRequest) (*SessionFeatureFlagsReadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "afterRevision", params.AfterRevision)
 		putOptional(req, "displayOnly", params.DisplayOnly)
-		if params.Flags != nil {
-			req["flags"] = params.Flags
-		}
-		if params.Overrides != nil {
-			req["overrides"] = params.Overrides
-		}
+		putOptionalSlice(req, "flags", params.Flags)
+		putOptionalSlice(req, "overrides", params.Overrides)
 		putOptional(req, "serviceId", params.ServiceID)
 		putOptional(req, "waitForExpResponse", params.WaitForExpResponse)
 	}
@@ -68358,7 +68261,7 @@ func (a *FeatureFlagsAPI) Read(ctx context.Context, params *SessionFeatureFlagsR
 // Returns: Current service state, without configuration documents or credentials.
 // Pass nil for params to use the default request options.
 func (a *FeatureFlagsAPI) Update(ctx context.Context, params *SessionFeatureFlagsUpdateRequest) (*SessionFeatureFlagsUpdateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "assignments", params.Assignments)
 		if params.ConfigPatch != nil {
@@ -68383,11 +68286,9 @@ type FleetAPI sessionAPI
 // Returns: Indicates whether fleet mode was successfully activated.
 // Pass nil for params to use the default request options.
 func (a *FleetAPI) Start(ctx context.Context, params *FleetStartRequest) (*FleetStartResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Attachments != nil {
-			req["attachments"] = params.Attachments
-		}
+		putOptionalSlice(req, "attachments", params.Attachments)
 		putOptional(req, "billable", params.Billable)
 		putOptional(req, "prompt", params.Prompt)
 		putOptional(req, "wait", params.Wait)
@@ -68404,8 +68305,7 @@ type GitHubAuthAPI sessionAPI
 //
 // Returns: Authentication status and account metadata for the session.
 func (a *GitHubAuthAPI) GetStatus(ctx context.Context) (*SessionAuthStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionAuthStatus](ctx, a.client, "session.gitHubAuth.getStatus", req)
+	return requestRPCResult[SessionAuthStatus](ctx, a.client, "session.gitHubAuth.getStatus", sessionRequest(a.sessionID))
 }
 
 // GetStatusWithDetails gets authentication status and account metadata for the session.
@@ -68416,8 +68316,7 @@ func (a *GitHubAuthAPI) GetStatus(ctx context.Context) (*SessionAuthStatus, erro
 //
 // Returns: Authentication status and account metadata for the session.
 func (a *GitHubAuthAPI) GetStatusWithDetails(ctx context.Context) (*SessionAuthStatusDetails, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionAuthStatusDetails](ctx, a.client, "session.gitHubAuth.getStatus", req)
+	return requestRPCResult[SessionAuthStatusDetails](ctx, a.client, "session.gitHubAuth.getStatus", sessionRequest(a.sessionID))
 }
 
 // SetCredentials updates the session's auth credentials used for outbound model and API
@@ -68431,7 +68330,7 @@ func (a *GitHubAuthAPI) GetStatusWithDetails(ctx context.Context) (*SessionAuthS
 // Returns: Indicates whether the credential update succeeded.
 // Pass nil for params to use the default request options.
 func (a *GitHubAuthAPI) SetCredentials(ctx context.Context, params *SessionSetCredentialsParams) (*SessionSetCredentialsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.Credentials != nil {
 			req["credentials"] = params.Credentials
@@ -68449,8 +68348,7 @@ type HistoryAPI sessionAPI
 //
 // Returns: Indicates whether an in-progress manual compaction was aborted.
 func (a *HistoryAPI) AbortManualCompaction(ctx context.Context) (*HistoryAbortManualCompactionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[HistoryAbortManualCompactionResult](ctx, a.client, "session.history.abortManualCompaction", req)
+	return requestRPCResult[HistoryAbortManualCompactionResult](ctx, a.client, "session.history.abortManualCompaction", sessionRequest(a.sessionID))
 }
 
 // CancelBackgroundCompaction cancels any in-progress background compaction on a local
@@ -68460,8 +68358,7 @@ func (a *HistoryAPI) AbortManualCompaction(ctx context.Context) (*HistoryAbortMa
 //
 // Returns: Indicates whether an in-progress background compaction was cancelled.
 func (a *HistoryAPI) CancelBackgroundCompaction(ctx context.Context) (*HistoryCancelBackgroundCompactionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[HistoryCancelBackgroundCompactionResult](ctx, a.client, "session.history.cancelBackgroundCompaction", req)
+	return requestRPCResult[HistoryCancelBackgroundCompactionResult](ctx, a.client, "session.history.cancelBackgroundCompaction", sessionRequest(a.sessionID))
 }
 
 // ClearContext clears the session's conversation history, keeping only system and developer
@@ -68477,7 +68374,7 @@ func (a *HistoryAPI) CancelBackgroundCompaction(ctx context.Context) (*HistoryCa
 // Returns: What a successful clear removed. A clear that could not be applied rejects
 // instead of reporting a count.
 func (a *HistoryAPI) ClearContext(ctx context.Context, params *HistoryClearContextRequest) (*HistoryClearContextResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["prompt"] = params.Prompt
 	}
@@ -68494,7 +68391,7 @@ func (a *HistoryAPI) ClearContext(ctx context.Context, params *HistoryClearConte
 // and the resulting context window breakdown.
 // Pass nil for params to use the default request options.
 func (a *HistoryAPI) Compact(ctx context.Context, params *SessionHistoryCompactRequest) (*HistoryCompactResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "customInstructions", params.CustomInstructions)
 		putOptional(req, "tokenLimit", params.TokenLimit)
@@ -68512,13 +68409,9 @@ func (a *HistoryAPI) Compact(ctx context.Context, params *SessionHistoryCompactR
 //
 // Parameters: Conversation history to append through the session's canonical event writer.
 func (a *HistoryAPI) ImportConversation(ctx context.Context, params *SessionHistoryImportConversationRequest) (*SessionHistoryImportConversationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Events == nil {
-			req["events"] = []HistoryImportConversationEvent{}
-		} else {
-			req["events"] = params.Events
-		}
+		req["events"] = requiredList(params.Events)
 	}
 	return requestRPCResult[SessionHistoryImportConversationResult](ctx, a.client, "session.history.importConversation", req)
 }
@@ -68532,8 +68425,7 @@ func (a *HistoryAPI) ImportConversation(ctx context.Context, params *SessionHist
 //
 // Returns: Rewind points and file-change-tracking availability for the session.
 func (a *HistoryAPI) ListRewindPoints(ctx context.Context) (*HistoryListRewindPointsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[HistoryListRewindPointsResult](ctx, a.client, "session.history.listRewindPoints", req)
+	return requestRPCResult[HistoryListRewindPointsResult](ctx, a.client, "session.history.listRewindPoints", sessionRequest(a.sessionID))
 }
 
 // PreviewRewind previews the files that a conversation-and-files rewind would restore.
@@ -68544,7 +68436,7 @@ func (a *HistoryAPI) ListRewindPoints(ctx context.Context) (*HistoryListRewindPo
 //
 // Returns: Files and aggregate changes for a prospective rewind.
 func (a *HistoryAPI) PreviewRewind(ctx context.Context, params *HistoryPreviewRewindRequest) (*HistoryPreviewRewindResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["eventId"] = params.EventID
 	}
@@ -68569,7 +68461,7 @@ func (a *HistoryAPI) PreviewRewind(ctx context.Context, params *HistoryPreviewRe
 //
 // Returns: Structured outcome of a rewind request.
 func (a *HistoryAPI) Rewind(ctx context.Context, params *HistoryRewindRequest) (*HistoryRewindResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["eventId"] = params.EventID
 		req["mode"] = params.Mode
@@ -68592,7 +68484,7 @@ func (a *HistoryAPI) Rewind(ctx context.Context, params *HistoryRewindRequest) (
 // session ends; re-apply them after resuming a session in a new process.
 // Pass nil for params to use the default request options.
 func (a *HistoryAPI) SetCompactionConfig(ctx context.Context, params *HistorySetCompactionConfigRequest) (*SessionHistorySetCompactionConfigResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "model", params.Model)
 		putOptional(req, "prompt", params.Prompt)
@@ -68608,8 +68500,7 @@ func (a *HistoryAPI) SetCompactionConfig(ctx context.Context, params *HistorySet
 //
 // Returns: Markdown summary of the conversation context (empty when not available).
 func (a *HistoryAPI) SummarizeForHandoff(ctx context.Context) (*HistorySummarizeForHandoffResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[HistorySummarizeForHandoffResult](ctx, a.client, "session.history.summarizeForHandoff", req)
+	return requestRPCResult[HistorySummarizeForHandoffResult](ctx, a.client, "session.history.summarizeForHandoff", sessionRequest(a.sessionID))
 }
 
 // Truncates persisted session history to a specific event.
@@ -68621,7 +68512,7 @@ func (a *HistoryAPI) SummarizeForHandoff(ctx context.Context) (*HistorySummarize
 //
 // Returns: Number of events that were removed by the truncation.
 func (a *HistoryAPI) Truncate(ctx context.Context, params *HistoryTruncateRequest) (*HistoryTruncateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["eventId"] = params.EventID
 	}
@@ -68644,7 +68535,7 @@ type IndexAPI sessionAPI
 // Returns: Result of asking for the session's repository to be indexed. Describes the
 // repository as a whole.
 func (a *IndexAPI) Request(ctx context.Context, params *SessionIndexRequestRequest) (*SessionIndexRequestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["index"] = params.Index
 	}
@@ -68660,8 +68551,7 @@ type InstructionsAPI sessionAPI
 //
 // Returns: Instruction sources loaded for the session, in merge order.
 func (a *InstructionsAPI) GetSources(ctx context.Context) (*InstructionsGetSourcesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[InstructionsGetSourcesResult](ctx, a.client, "session.instructions.getSources", req)
+	return requestRPCResult[InstructionsGetSourcesResult](ctx, a.client, "session.instructions.getSources", sessionRequest(a.sessionID))
 }
 
 // Reload for local sessions, invalidates instruction discovery and the model-facing prompt,
@@ -68672,8 +68562,7 @@ func (a *InstructionsAPI) GetSources(ctx context.Context) (*InstructionsGetSourc
 //
 // Returns: Instruction sources loaded for the session, in merge order.
 func (a *InstructionsAPI) Reload(ctx context.Context) (*InstructionsGetSourcesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[InstructionsGetSourcesResult](ctx, a.client, "session.instructions.reload", req)
+	return requestRPCResult[InstructionsGetSourcesResult](ctx, a.client, "session.instructions.reload", sessionRequest(a.sessionID))
 }
 
 // Experimental: LimitPredictionAPI contains experimental APIs that may change or be removed.
@@ -68691,7 +68580,7 @@ type LimitPredictionAPI sessionAPI
 // results include an explicit reason.
 // Pass nil for params to use the default request options.
 func (a *LimitPredictionAPI) Predict(ctx context.Context, params *SessionLimitPredictionPredictRequest) (SessionLimitPredictionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "clientType", params.ClientType)
 		putOptional(req, "modelId", params.ModelID)
@@ -68711,7 +68600,7 @@ type LspAPI sessionAPI
 //
 // Returns: Result of a language-server startup probe.
 func (a *LspAPI) Diagnose(ctx context.Context, params *SessionLspDiagnoseRequest) (*SessionLspDiagnoseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverId"] = params.ServerID
 	}
@@ -68725,7 +68614,7 @@ func (a *LspAPI) Diagnose(ctx context.Context, params *SessionLspDiagnoseRequest
 // Parameters: Parameters for (re)loading the merged LSP configuration set.
 // Pass nil for params to use the default request options.
 func (a *LspAPI) Initialize(ctx context.Context, params *LspInitializeRequest) (*SessionLspInitializeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "force", params.Force)
 		putOptional(req, "gitRoot", params.GitRoot)
@@ -68744,7 +68633,7 @@ func (a *LspAPI) Initialize(ctx context.Context, params *LspInitializeRequest) (
 // Returns: Runtime-owned configuration inventory and configuration diagnostics.
 // Pass nil for params to use the default request options.
 func (a *LspAPI) List(ctx context.Context, params *LspInitializeRequest) (*SessionLspListResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "force", params.Force)
 		putOptional(req, "gitRoot", params.GitRoot)
@@ -68760,7 +68649,7 @@ func (a *LspAPI) List(ctx context.Context, params *LspInitializeRequest) (*Sessi
 //
 // Parameters: A persistent user-level server toggle.
 func (a *LspAPI) Set(ctx context.Context, params *SessionLspSetRequest) (*SessionLspSetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["enabled"] = params.Enabled
 		req["serverId"] = params.ServerID
@@ -68778,7 +68667,7 @@ func (a *LspAPI) Set(ctx context.Context, params *SessionLspSetRequest) (*Sessio
 // Returns: The servers retained by the session after warmup.
 // Pass nil for params to use the default request options.
 func (a *LspAPI) Start(ctx context.Context, params *LspInitializeRequest) (*SessionLspStartResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "force", params.Force)
 		putOptional(req, "gitRoot", params.GitRoot)
@@ -68792,8 +68681,7 @@ func (a *LspAPI) Start(ctx context.Context, params *LspInitializeRequest) (*Sess
 //
 // RPC method: session.lsp.stop.
 func (a *LspAPI) Stop(ctx context.Context) (*SessionLspStopResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionLspStopResult](ctx, a.client, "session.lsp.stop", req)
+	return requestRPCResult[SessionLspStopResult](ctx, a.client, "session.lsp.stop", sessionRequest(a.sessionID))
 }
 
 // Experimental: ManagedSettingsAPI contains experimental APIs that may change or be removed.
@@ -68805,8 +68693,7 @@ type ManagedSettingsAPI sessionAPI
 //
 // RPC method: session.managedSettings.awaitApplied.
 func (a *ManagedSettingsAPI) AwaitApplied(ctx context.Context) (*SessionManagedSettingsAwaitAppliedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionManagedSettingsAwaitAppliedResult](ctx, a.client, "session.managedSettings.awaitApplied", req)
+	return requestRPCResult[SessionManagedSettingsAwaitAppliedResult](ctx, a.client, "session.managedSettings.awaitApplied", sessionRequest(a.sessionID))
 }
 
 // AwaitPublished waits only for the existing policy commit, not enforcement or MCP startup.
@@ -68815,8 +68702,7 @@ func (a *ManagedSettingsAPI) AwaitApplied(ctx context.Context) (*SessionManagedS
 //
 // RPC method: session.managedSettings.awaitPublished.
 func (a *ManagedSettingsAPI) AwaitPublished(ctx context.Context) (*SessionManagedSettingsAwaitPublishedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionManagedSettingsAwaitPublishedResult](ctx, a.client, "session.managedSettings.awaitPublished", req)
+	return requestRPCResult[SessionManagedSettingsAwaitPublishedResult](ctx, a.client, "session.managedSettings.awaitPublished", sessionRequest(a.sessionID))
 }
 
 // Get waits for the live session's in-flight managed-settings application, then returns the
@@ -68833,8 +68719,7 @@ func (a *ManagedSettingsAPI) AwaitPublished(ctx context.Context) (*SessionManage
 // permissions compose restrictively. Session-local SDK-client policy is included only in
 // session results. Marked experimental while the managed-settings surface stabilizes.
 func (a *ManagedSettingsAPI) Get(ctx context.Context) (*ManagedSettingsResolvedData, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.get", req)
+	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.get", sessionRequest(a.sessionID))
 }
 
 // GetCurrentSnapshot reads the current retained managed-settings event payload without
@@ -68845,8 +68730,7 @@ func (a *ManagedSettingsAPI) Get(ctx context.Context) (*ManagedSettingsResolvedD
 //
 // Returns: Current retained policy event payload, or null before policy resolution.
 func (a *ManagedSettingsAPI) GetCurrentSnapshot(ctx context.Context) (*ManagedSettingsResolvedData, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestNullableRPCResult[*ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.getCurrentSnapshot", req)
+	return requestNullableRPCResult[*ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.getCurrentSnapshot", sessionRequest(a.sessionID))
 }
 
 // RecheckPolicyHelper runs a fresh Policy Helper evaluation for the live session's current
@@ -68865,8 +68749,7 @@ func (a *ManagedSettingsAPI) GetCurrentSnapshot(ctx context.Context) (*ManagedSe
 // permissions compose restrictively. Session-local SDK-client policy is included only in
 // session results. Marked experimental while the managed-settings surface stabilizes.
 func (a *ManagedSettingsAPI) RecheckPolicyHelper(ctx context.Context) (*ManagedSettingsResolvedData, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.recheckPolicyHelper", req)
+	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.recheckPolicyHelper", sessionRequest(a.sessionID))
 }
 
 // Refresh re-reads device policy and fetches fresh managed settings for a live session.
@@ -68884,8 +68767,7 @@ func (a *ManagedSettingsAPI) RecheckPolicyHelper(ctx context.Context) (*ManagedS
 // permissions compose restrictively. Session-local SDK-client policy is included only in
 // session results. Marked experimental while the managed-settings surface stabilizes.
 func (a *ManagedSettingsAPI) Refresh(ctx context.Context) (*ManagedSettingsResolvedData, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.refresh", req)
+	return requestRPCResult[ManagedSettingsResolvedData](ctx, a.client, "session.managedSettings.refresh", sessionRequest(a.sessionID))
 }
 
 // Experimental: ManagementAPI contains experimental APIs that may change or be removed.
@@ -68902,7 +68784,7 @@ type ManagementAPI sessionAPI
 //
 // Returns: Completion of the existing non-deleting close lifecycle.
 func (a *ManagementAPI) Close(ctx context.Context, params *SessionManagementCloseRequest) (*SessionManagementCloseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["targetSessionId"] = params.TargetSessionID
 	}
@@ -68920,7 +68802,7 @@ func (a *ManagementAPI) Close(ctx context.Context, params *SessionManagementClos
 // Returns: Opt-in policy for local session management.
 // Pass nil for params to use the default request options.
 func (a *ManagementAPI) Configure(ctx context.Context, params *SessionManagementConfigureRequest) (*SessionManagementPolicy, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cwd", params.Cwd)
 		putOptional(req, "enabled", params.Enabled)
@@ -68940,7 +68822,7 @@ func (a *ManagementAPI) Configure(ctx context.Context, params *SessionManagement
 // Returns: Eligible live peers reported by their owning runtimes.
 // Pass nil for params to use the default request options.
 func (a *ManagementAPI) List(ctx context.Context, params *SessionManagementListRequest) (*SessionManagementListResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cwd", params.Cwd)
 	}
@@ -68956,7 +68838,7 @@ func (a *ManagementAPI) List(ctx context.Context, params *SessionManagementListR
 //
 // Returns: Acceptance is not a completed turn or a reply.
 func (a *ManagementAPI) Message(ctx context.Context, params *SessionManagementMessageRequest) (*SessionManagementMessageResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["message"] = params.Message
 		req["targetSessionId"] = params.TargetSessionID
@@ -68978,7 +68860,7 @@ type MCPAPI sessionAPI
 //
 // Returns: A standard MCP tool result, or null when the IDE is disconnected.
 func (a *MCPAPI) CallTool(ctx context.Context, params *SessionMCPCallToolRequest) (*MCPToolResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["arguments"] = params.Arguments
 		req["serverName"] = params.ServerName
@@ -68996,7 +68878,7 @@ func (a *MCPAPI) CallTool(ctx context.Context, params *SessionMCPCallToolRequest
 // Returns: Indicates whether an in-flight sampling execution with the given requestId was
 // found and cancelled.
 func (a *MCPAPI) CancelSamplingExecution(ctx context.Context, params *MCPCancelSamplingExecutionParams) (*MCPCancelSamplingExecutionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
@@ -69009,7 +68891,7 @@ func (a *MCPAPI) CancelSamplingExecution(ctx context.Context, params *MCPCancelS
 //
 // Parameters: Name of the MCP server to disable for the session.
 func (a *MCPAPI) Disable(ctx context.Context, params *MCPDisableRequest) (*SessionMCPDisableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
@@ -69023,7 +68905,7 @@ func (a *MCPAPI) Disable(ctx context.Context, params *MCPDisableRequest) (*Sessi
 //
 // Parameters: Name of the MCP server to enable for the session.
 func (a *MCPAPI) Enable(ctx context.Context, params *MCPEnableRequest) (*SessionMCPEnableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
@@ -69041,7 +68923,7 @@ func (a *MCPAPI) Enable(ctx context.Context, params *MCPEnableRequest) (*Session
 // Returns: Outcome of an MCP sampling execution: success result, failure error, or
 // cancellation.
 func (a *MCPAPI) ExecuteSampling(ctx context.Context, params *MCPExecuteSamplingParams) (*MCPSamplingExecutionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["mcpRequestId"] = params.MCPRequestID
 		req["request"] = params.Request
@@ -69058,8 +68940,7 @@ func (a *MCPAPI) ExecuteSampling(ctx context.Context, params *MCPExecuteSampling
 //
 // Returns: Whether the session permits third-party MCP servers.
 func (a *MCPAPI) GetThirdPartyPolicy(ctx context.Context) (*SessionMCPGetThirdPartyPolicyResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionMCPGetThirdPartyPolicyResult](ctx, a.client, "session.mcp.getThirdPartyPolicy", req)
+	return requestRPCResult[SessionMCPGetThirdPartyPolicyResult](ctx, a.client, "session.mcp.getThirdPartyPolicy", sessionRequest(a.sessionID))
 }
 
 // GetToolTokenBreakdown reports how many context tokens each MCP server's tool definitions
@@ -69071,8 +68952,7 @@ func (a *MCPAPI) GetThirdPartyPolicy(ctx context.Context) (*SessionMCPGetThirdPa
 //
 // Returns: Per-server MCP tool definition token costs.
 func (a *MCPAPI) GetToolTokenBreakdown(ctx context.Context) (*MCPToolTokenBreakdownResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MCPToolTokenBreakdownResult](ctx, a.client, "session.mcp.getToolTokenBreakdown", req)
+	return requestRPCResult[MCPToolTokenBreakdownResult](ctx, a.client, "session.mcp.getToolTokenBreakdown", sessionRequest(a.sessionID))
 }
 
 // IsServerRunning checks whether a named MCP server is currently running on the session's
@@ -69084,7 +68964,7 @@ func (a *MCPAPI) GetToolTokenBreakdown(ctx context.Context) (*MCPToolTokenBreakd
 //
 // Returns: Whether the named MCP server is running.
 func (a *MCPAPI) IsServerRunning(ctx context.Context, params *MCPIsServerRunningRequest) (*MCPIsServerRunningResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
@@ -69099,8 +68979,7 @@ func (a *MCPAPI) IsServerRunning(ctx context.Context, params *MCPIsServerRunning
 // Returns: MCP servers configured for the session, with their connection status and
 // host-level state.
 func (a *MCPAPI) List(ctx context.Context) (*MCPServerList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MCPServerList](ctx, a.client, "session.mcp.list", req)
+	return requestRPCResult[MCPServerList](ctx, a.client, "session.mcp.list", sessionRequest(a.sessionID))
 }
 
 // ListConfigured lists effective MCP configuration without starting, restarting,
@@ -69112,8 +68991,7 @@ func (a *MCPAPI) List(ctx context.Context) (*MCPServerList, error) {
 // Returns: Effective MCP configuration with optional live observations from matching
 // already materialized servers.
 func (a *MCPAPI) ListConfigured(ctx context.Context) (*MCPConfiguredServerList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MCPConfiguredServerList](ctx, a.client, "session.mcp.listConfigured", req)
+	return requestRPCResult[MCPConfiguredServerList](ctx, a.client, "session.mcp.listConfigured", sessionRequest(a.sessionID))
 }
 
 // ListTools lists the tools exposed by a connected MCP server on this session's host. This
@@ -69127,7 +69005,7 @@ func (a *MCPAPI) ListConfigured(ctx context.Context) (*MCPConfiguredServerList, 
 // Returns: Tools exposed by the connected MCP server. Throws when the server is not
 // connected.
 func (a *MCPAPI) ListTools(ctx context.Context, params *MCPListToolsRequest) (*MCPListToolsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
@@ -69142,16 +69020,14 @@ func (a *MCPAPI) ListTools(ctx context.Context, params *MCPListToolsRequest) (*M
 //
 // Returns: Result of moving in-flight MCP loading to the background.
 func (a *MCPAPI) MoveLoadingToBackground(ctx context.Context) (*MoveMCPLoadingToBackgroundResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MoveMCPLoadingToBackgroundResult](ctx, a.client, "session.mcp.moveLoadingToBackground", req)
+	return requestRPCResult[MoveMCPLoadingToBackgroundResult](ctx, a.client, "session.mcp.moveLoadingToBackground", sessionRequest(a.sessionID))
 }
 
 // Reloads MCP server connections for the session.
 //
 // RPC method: session.mcp.reload.
 func (a *MCPAPI) Reload(ctx context.Context) (*SessionMCPReloadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionMCPReloadResult](ctx, a.client, "session.mcp.reload", req)
+	return requestRPCResult[SessionMCPReloadResult](ctx, a.client, "session.mcp.reload", sessionRequest(a.sessionID))
 }
 
 // RemoveGitHub removes the auto-managed `github` MCP server when present.
@@ -69161,8 +69037,7 @@ func (a *MCPAPI) Reload(ctx context.Context) (*SessionMCPReloadResult, error) {
 // Returns: Indicates whether the auto-managed `github` MCP server was removed (false when
 // nothing to remove).
 func (a *MCPAPI) RemoveGitHub(ctx context.Context) (*MCPRemoveGitHubResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MCPRemoveGitHubResult](ctx, a.client, "session.mcp.removeGitHub", req)
+	return requestRPCResult[MCPRemoveGitHubResult](ctx, a.client, "session.mcp.removeGitHub", sessionRequest(a.sessionID))
 }
 
 // RestartServer restarts an individual MCP server on the live session (stops then starts).
@@ -69176,7 +69051,7 @@ func (a *MCPAPI) RemoveGitHub(ctx context.Context) (*MCPRemoveGitHubResult, erro
 // server restart. Omit `config` for a config-free restart-by-name of an already-configured
 // server.
 func (a *MCPAPI) RestartServer(ctx context.Context, params *MCPRestartServerRequest) (*SessionMCPRestartServerResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.Config != nil {
 			req["config"] = params.Config
@@ -69197,7 +69072,7 @@ func (a *MCPAPI) RestartServer(ctx context.Context, params *MCPRestartServerRequ
 //
 // Returns: Env-value mode recorded on the session after the update.
 func (a *MCPAPI) SetEnvValueMode(ctx context.Context, params *MCPSetEnvValueModeParams) (*MCPSetEnvValueModeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["mode"] = params.Mode
 	}
@@ -69220,7 +69095,7 @@ func (a *MCPAPI) SetEnvValueMode(ctx context.Context, params *MCPSetEnvValueMode
 // Parameters: Server name and optional configuration for an individual MCP server start.
 // Omit `config` for a config-free start-by-name of an already-configured server.
 func (a *MCPAPI) StartServer(ctx context.Context, params *MCPStartServerRequest) (*SessionMCPStartServerResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.Config != nil {
 			req["config"] = params.Config
@@ -69241,7 +69116,7 @@ func (a *MCPAPI) StartServer(ctx context.Context, params *MCPStartServerRequest)
 // Parameters: Server name and optional transport selector for an individual MCP server
 // stop. Omit transport to stop the server by name.
 func (a *MCPAPI) StopServer(ctx context.Context, params *MCPStopServerRequest) (*SessionMCPStopServerResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
@@ -69263,14 +69138,10 @@ type MCPAppsAPI sessionAPI
 //
 // Returns: Standard MCP CallToolResult
 func (a *MCPAppsAPI) CallTool(ctx context.Context, params *MCPAppsCallToolRequest) (*SessionMCPAppsCallToolResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Arguments != nil {
-			req["arguments"] = params.Arguments
-		}
-		if params.Meta != nil {
-			req["_meta"] = params.Meta
-		}
+		putOptionalMap(req, "arguments", params.Arguments)
+		putOptionalMap(req, "_meta", params.Meta)
 		req["originServerName"] = params.OriginServerName
 		req["serverName"] = params.ServerName
 		req["toolName"] = params.ToolName
@@ -69287,7 +69158,7 @@ func (a *MCPAppsAPI) CallTool(ctx context.Context, params *MCPAppsCallToolReques
 //
 // Returns: Diagnostic snapshot of MCP Apps wiring for the named server.
 func (a *MCPAppsAPI) Diagnose(ctx context.Context, params *MCPAppsDiagnoseRequest) (*MCPAppsDiagnoseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
@@ -69300,8 +69171,7 @@ func (a *MCPAppsAPI) Diagnose(ctx context.Context, params *MCPAppsDiagnoseReques
 //
 // Returns: Current host context advertised to MCP App guests.
 func (a *MCPAppsAPI) GetHostContext(ctx context.Context) (*MCPAppsHostContext, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MCPAppsHostContext](ctx, a.client, "session.mcp.apps.getHostContext", req)
+	return requestRPCResult[MCPAppsHostContext](ctx, a.client, "session.mcp.apps.getHostContext", sessionRequest(a.sessionID))
 }
 
 // ListTools list tools that an MCP App view is allowed to call (SEP-1865 visibility
@@ -69314,7 +69184,7 @@ func (a *MCPAppsAPI) GetHostContext(ctx context.Context) (*MCPAppsHostContext, e
 //
 // Returns: App-callable tools from the named MCP server.
 func (a *MCPAppsAPI) ListTools(ctx context.Context, params *MCPAppsListToolsRequest) (*MCPAppsListToolsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["originServerName"] = params.OriginServerName
 		req["serverName"] = params.ServerName
@@ -69331,7 +69201,7 @@ func (a *MCPAppsAPI) ListTools(ctx context.Context, params *MCPAppsListToolsRequ
 //
 // Returns: Resource contents returned by the MCP server.
 func (a *MCPAppsAPI) ReadResource(ctx context.Context, params *MCPAppsReadResourceRequest) (*MCPAppsReadResourceResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 		req["uri"] = params.URI
@@ -69346,7 +69216,7 @@ func (a *MCPAppsAPI) ReadResource(ctx context.Context, params *MCPAppsReadResour
 //
 // Parameters: Host context to advertise to MCP App guests.
 func (a *MCPAppsAPI) SetHostContext(ctx context.Context, params *MCPAppsSetHostContextRequest) (*SessionMCPAppsSetHostContextResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["context"] = params.Context
 	}
@@ -69372,7 +69242,7 @@ type MCPHeadersAPI sessionAPI
 //
 // Returns: Indicates whether the pending MCP headers refresh response was accepted.
 func (a *MCPHeadersAPI) HandlePendingHeadersRefreshRequest(ctx context.Context, params *MCPHeadersHandlePendingHeadersRefreshRequestRequest) (*MCPHeadersHandlePendingHeadersRefreshRequestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
@@ -69395,8 +69265,7 @@ type MCPIdeAPI sessionAPI
 //
 // Returns: Live IDE state. This state never restores a connection from session history.
 func (a *MCPIdeAPI) State(ctx context.Context) (*SessionMCPIdeStateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionMCPIdeStateResult](ctx, a.client, "session.mcp.ide.state", req)
+	return requestRPCResult[SessionMCPIdeStateResult](ctx, a.client, "session.mcp.ide.state", sessionRequest(a.sessionID))
 }
 
 // Experimental: Ide returns experimental APIs that may change or be removed.
@@ -69415,7 +69284,7 @@ type MCPOauthAPI sessionAPI
 // Parameters: Identifies the MCP server whose persisted OAuth credentials were updated.
 // Pass nil for params to use the default request options.
 func (a *MCPOauthAPI) AuthenticationStateChanged(ctx context.Context, params *MCPOauthAuthenticationStateChangedRequest) (*SessionMCPOauthAuthenticationStateChangedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "refreshSessionToken", params.RefreshSessionToken)
 		putOptional(req, "serverName", params.ServerName)
@@ -69434,7 +69303,7 @@ func (a *MCPOauthAPI) AuthenticationStateChanged(ctx context.Context, params *MC
 // Returns: Honest terminal cancellation result; persistence or recovery failures remain RPC
 // errors.
 func (a *MCPOauthAPI) CancelLogin(ctx context.Context, params *SessionMCPOauthCancelLoginRequest) (*SessionMCPOauthCancelLoginResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["expectedInstallationId"] = params.ExpectedInstallationID
 		req["loginId"] = params.LoginID
@@ -69449,7 +69318,7 @@ func (a *MCPOauthAPI) CancelLogin(ctx context.Context, params *SessionMCPOauthCa
 //
 // Parameters: Host-delivered callback for a runtime-managed MCP OAuth login.
 func (a *MCPOauthAPI) Complete(ctx context.Context, params *MCPOauthCompleteRequest) (*SessionMCPOauthCompleteResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["authorizationId"] = params.AuthorizationID
 		req["callbackUrl"] = params.CallbackURL
@@ -69469,7 +69338,7 @@ func (a *MCPOauthAPI) Complete(ctx context.Context, params *MCPOauthCompleteRequ
 //
 // Returns: Indicates whether the pending MCP OAuth response was accepted.
 func (a *MCPOauthAPI) HandlePendingRequest(ctx context.Context, params *MCPOauthHandlePendingRequest) (*MCPOauthHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 		req["result"] = params.Result
@@ -69489,7 +69358,7 @@ func (a *MCPOauthAPI) HandlePendingRequest(ctx context.Context, params *MCPOauth
 // Returns: OAuth authorization URL the caller should open, or empty when cached tokens
 // already authenticated the server.
 func (a *MCPOauthAPI) Login(ctx context.Context, params *MCPOauthLoginRequest) (*MCPOauthLoginResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "callbackSuccessMessage", params.CallbackSuccessMessage)
 		putOptional(req, "clientId", params.ClientID)
@@ -69518,7 +69387,7 @@ func (a *MCPOauthAPI) Login(ctx context.Context, params *MCPOauthLoginRequest) (
 // Returns: An inert runtime-issued login handle. Preparation alone performs no activation
 // or OAuth work.
 func (a *MCPOauthAPI) PrepareLogin(ctx context.Context, params *SessionMCPOauthPrepareLoginRequest) (*SessionMCPOauthPrepareLoginResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "callbackSuccessMessage", params.CallbackSuccessMessage)
 		putOptional(req, "clientName", params.ClientName)
@@ -69543,7 +69412,7 @@ func (a *MCPOauthAPI) PrepareLogin(ctx context.Context, params *SessionMCPOauthP
 // unauthenticated request. Failed is an expected probe-domain outcome; JSON-RPC errors are
 // reserved for API-call failures.
 func (a *MCPOauthAPI) Probe(ctx context.Context, params *MCPOauthProbeRequest) (MCPOauthProbeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "expectedInstallationId", params.ExpectedInstallationID)
 		req["serverName"] = params.ServerName
@@ -69559,7 +69428,7 @@ func (a *MCPOauthAPI) Probe(ctx context.Context, params *MCPOauthProbeRequest) (
 //
 // Returns: Indicates whether the pending MCP OAuth response was accepted.
 func (a *MCPOauthAPI) Respond(ctx context.Context, params *MCPOauthRespondRequest) (*MCPOauthRespondResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
@@ -69584,11 +69453,9 @@ type MCPPromptsAPI sessionAPI
 //
 // Returns: Prompt messages returned by the MCP server without sending them to the model.
 func (a *MCPPromptsAPI) Get(ctx context.Context, params *MCPPromptsGetRequest) (*MCPPromptsGetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Arguments != nil {
-			req["arguments"] = params.Arguments
-		}
+		putOptionalMap(req, "arguments", params.Arguments)
 		req["promptName"] = params.PromptName
 		req["serverName"] = params.ServerName
 	}
@@ -69604,7 +69471,7 @@ func (a *MCPPromptsAPI) Get(ctx context.Context, params *MCPPromptsGetRequest) (
 //
 // Returns: One page of prompts advertised by the named MCP server.
 func (a *MCPPromptsAPI) List(ctx context.Context, params *MCPPromptsListRequest) (*MCPPromptsListResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cursor", params.Cursor)
 		req["serverName"] = params.ServerName
@@ -69629,7 +69496,7 @@ type MCPResourcesAPI sessionAPI
 //
 // Returns: One page of resources advertised by the named MCP server.
 func (a *MCPResourcesAPI) List(ctx context.Context, params *MCPResourcesListRequest) (*MCPResourcesListResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cursor", params.Cursor)
 		req["serverName"] = params.ServerName
@@ -69647,7 +69514,7 @@ func (a *MCPResourcesAPI) List(ctx context.Context, params *MCPResourcesListRequ
 //
 // Returns: One page of resource templates advertised by the named MCP server.
 func (a *MCPResourcesAPI) ListTemplates(ctx context.Context, params *MCPResourcesListTemplatesRequest) (*MCPResourcesListTemplatesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cursor", params.Cursor)
 		req["serverName"] = params.ServerName
@@ -69663,7 +69530,7 @@ func (a *MCPResourcesAPI) ListTemplates(ctx context.Context, params *MCPResource
 //
 // Returns: Resource contents returned by the MCP server.
 func (a *MCPResourcesAPI) Read(ctx context.Context, params *MCPResourcesReadRequest) (*MCPResourcesReadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 		req["uri"] = params.URI
@@ -69690,7 +69557,7 @@ type MemoryAPI sessionAPI
 //
 // Returns: Result from the session's cloud memory service, without a local fallback.
 func (a *MemoryAPI) ImportRecord(ctx context.Context, params *SessionMemoryImportRecordRequest) (*SessionMemoryImportRecordResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["citations"] = params.Citations
 		req["fact"] = params.Fact
@@ -69710,8 +69577,7 @@ type MetadataAPI sessionAPI
 //
 // Returns: Current activity flags for the session.
 func (a *MetadataAPI) Activity(ctx context.Context) (*SessionActivity, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionActivity](ctx, a.client, "session.metadata.activity", req)
+	return requestRPCResult[SessionActivity](ctx, a.client, "session.metadata.activity", sessionRequest(a.sessionID))
 }
 
 // ContextInfo returns the token breakdown for the session's current context window for a
@@ -69724,7 +69590,7 @@ func (a *MetadataAPI) Activity(ctx context.Context) (*SessionActivity, error) {
 // Returns: Token breakdown for the session's current context window, or null if
 // uninitialized.
 func (a *MetadataAPI) ContextInfo(ctx context.Context, params *MetadataContextInfoRequest) (*MetadataContextInfoResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["outputTokenLimit"] = params.OutputTokenLimit
 		req["promptTokenLimit"] = params.PromptTokenLimit
@@ -69747,8 +69613,7 @@ func (a *MetadataAPI) ContextInfo(ctx context.Context, params *MetadataContextIn
 // KiB of UTF-8 data. A bag may contain at most 128 entries and its serialized sidecar may
 // contain at most 64 KiB. The runtime stores but never interprets these values.
 func (a *MetadataAPI) GetClientMetadata(ctx context.Context) (*ClientMetadata, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ClientMetadata](ctx, a.client, "session.metadata.getClientMetadata", req)
+	return requestRPCResult[ClientMetadata](ctx, a.client, "session.metadata.getClientMetadata", sessionRequest(a.sessionID))
 }
 
 // GetContextAttribution returns the experimental per-source attribution breakdown of the
@@ -69763,8 +69628,7 @@ func (a *MetadataAPI) GetClientMetadata(ctx context.Context) (*ClientMetadata, e
 // Returns: Per-source attribution breakdown for the session's current context window, or
 // null if uninitialized.
 func (a *MetadataAPI) GetContextAttribution(ctx context.Context) (*MetadataContextAttributionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MetadataContextAttributionResult](ctx, a.client, "session.metadata.getContextAttribution", req)
+	return requestRPCResult[MetadataContextAttributionResult](ctx, a.client, "session.metadata.getContextAttribution", sessionRequest(a.sessionID))
 }
 
 // GetContextHeaviestMessages returns the largest individual messages currently in the
@@ -69779,7 +69643,7 @@ func (a *MetadataAPI) GetContextAttribution(ctx context.Context) (*MetadataConte
 // first.
 // Pass nil for params to use the default request options.
 func (a *MetadataAPI) GetContextHeaviestMessages(ctx context.Context, params *MetadataContextHeaviestMessagesRequest) (*MetadataContextHeaviestMessagesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "limit", params.Limit)
 	}
@@ -69796,7 +69660,7 @@ func (a *MetadataAPI) GetContextHeaviestMessages(ctx context.Context, params *Me
 //
 // Returns: Session host's working directory and optional repository context.
 func (a *MetadataAPI) GetWorkingDirectoryContext(ctx context.Context, params *SessionMetadataGetWorkingDirectoryContextRequest) (*SessionMetadataGetWorkingDirectoryContextResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["cwd"] = params.Cwd
 		putOptional(req, "includeDefaultBranch", params.IncludeDefaultBranch)
@@ -69812,8 +69676,7 @@ func (a *MetadataAPI) GetWorkingDirectoryContext(ctx context.Context, params *Se
 // Returns: Indicates whether the local session is currently processing a turn or background
 // continuation.
 func (a *MetadataAPI) IsProcessing(ctx context.Context) (*MetadataIsProcessingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MetadataIsProcessingResult](ctx, a.client, "session.metadata.isProcessing", req)
+	return requestRPCResult[MetadataIsProcessingResult](ctx, a.client, "session.metadata.isProcessing", sessionRequest(a.sessionID))
 }
 
 // RecomputeContextTokens re-tokenizes the session's existing messages against a model and
@@ -69828,7 +69691,7 @@ func (a *MetadataAPI) IsProcessing(ctx context.Context) (*MetadataIsProcessingRe
 // resume, before the next agent turn fires `session.usage_info` events. Returns zeros for
 // an empty session.
 func (a *MetadataAPI) RecomputeContextTokens(ctx context.Context, params *MetadataRecomputeContextTokensRequest) (*MetadataRecomputeContextTokensResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["modelId"] = params.ModelID
 	}
@@ -69854,7 +69717,7 @@ func (a *MetadataAPI) RecomputeContextTokens(ctx context.Context, params *Metada
 // ignored (the call still succeeds but records nothing and emits no event); move a local
 // session's working directory via `metadata.setWorkingDirectory` instead.
 func (a *MetadataAPI) RecordContextChange(ctx context.Context, params *MetadataRecordContextChangeRequest) (*MetadataRecordContextChangeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["context"] = params.Context
 	}
@@ -69882,7 +69745,7 @@ func (a *MetadataAPI) RecordContextChange(ctx context.Context, params *MetadataR
 // mutated, persisted, or emitted. Location-scoped permission rules are then re-keyed to the
 // new directory (best-effort). Remote sessions only record the path.
 func (a *MetadataAPI) SetWorkingDirectory(ctx context.Context, params *MetadataSetWorkingDirectoryRequest) (*MetadataSetWorkingDirectoryResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["workingDirectory"] = params.WorkingDirectory
 	}
@@ -69896,8 +69759,7 @@ func (a *MetadataAPI) SetWorkingDirectory(ctx context.Context, params *MetadataS
 //
 // Returns: Point-in-time snapshot of slow-changing session identifier and state fields
 func (a *MetadataAPI) Snapshot(ctx context.Context) (*SessionMetadataSnapshot, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionMetadataSnapshot](ctx, a.client, "session.metadata.snapshot", req)
+	return requestRPCResult[SessionMetadataSnapshot](ctx, a.client, "session.metadata.snapshot", sessionRequest(a.sessionID))
 }
 
 // UpdateClientMetadata atomically patches the client-owned string metadata persisted with
@@ -69918,15 +69780,11 @@ func (a *MetadataAPI) Snapshot(ctx context.Context) (*SessionMetadataSnapshot, e
 // contain at most 64 KiB. The runtime stores but never interprets these values.
 // Pass nil for params to use the default request options.
 func (a *MetadataAPI) UpdateClientMetadata(ctx context.Context, params *MetadataUpdateClientMetadataRequest) (*ClientMetadata, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "clear", params.Clear)
-		if params.Remove != nil {
-			req["remove"] = params.Remove
-		}
-		if params.Set != nil {
-			req["set"] = params.Set
-		}
+		putOptionalSlice(req, "remove", params.Remove)
+		putOptionalMap(req, "set", params.Set)
 	}
 	return requestRPCResult[ClientMetadata](ctx, a.client, "session.metadata.updateClientMetadata", req)
 }
@@ -69940,8 +69798,7 @@ type ModeAPI sessionAPI
 //
 // Returns: The session mode the agent is operating in
 func (a *ModeAPI) Get(ctx context.Context) (*SessionMode, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionMode](ctx, a.client, "session.mode.get", req)
+	return requestRPCResult[SessionMode](ctx, a.client, "session.mode.get", sessionRequest(a.sessionID))
 }
 
 // Sets the current agent interaction mode.
@@ -69953,7 +69810,7 @@ func (a *ModeAPI) Get(ctx context.Context) (*SessionMode, error) {
 // Returns: Outcome of a session mode change, including any model switch it triggered and
 // follow-up the host must perform.
 func (a *ModeAPI) Set(ctx context.Context, params *ModeSetRequest) (*ModeSetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "compactionDecision", params.CompactionDecision)
 		putOptional(req, "expectedMode", params.ExpectedMode)
@@ -69984,8 +69841,7 @@ type ModelAPI sessionAPI
 // configuration for the virtual `auto` model and do not change the selected model
 // identifier. The context tier is restored from the session journal on resume.
 func (a *ModelAPI) GetCurrent(ctx context.Context) (*CurrentModel, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[CurrentModel](ctx, a.client, "session.model.getCurrent", req)
+	return requestRPCResult[CurrentModel](ctx, a.client, "session.model.getCurrent", sessionRequest(a.sessionID))
 }
 
 // GetReasoningSummaries computes whether the session's current model shows reasoning
@@ -70006,7 +69862,7 @@ func (a *ModelAPI) GetCurrent(ctx context.Context) (*CurrentModel, error) {
 // Returns: Reasoning-summaries presentation policy for the session's current model.
 // Pass nil for params to use the default request options.
 func (a *ModelAPI) GetReasoningSummaries(ctx context.Context, params *ModelGetReasoningSummariesRequest) (*ModelGetReasoningSummariesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "persistedShowReasoning", params.PersistedShowReasoning)
 		putOptional(req, "summariesVisible", params.SummariesVisible)
@@ -70024,8 +69880,7 @@ func (a *ModelAPI) GetReasoningSummaries(ctx context.Context, params *ModelGetRe
 //
 // Returns: Policy from cached and registered models without a network request.
 func (a *ModelAPI) GetSelectionPolicy(ctx context.Context) (*SessionModelGetSelectionPolicyResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionModelGetSelectionPolicyResult](ctx, a.client, "session.model.getSelectionPolicy", req)
+	return requestRPCResult[SessionModelGetSelectionPolicyResult](ctx, a.client, "session.model.getSelectionPolicy", sessionRequest(a.sessionID))
 }
 
 // Lists models available to this session using its own auth and integration context.
@@ -70039,7 +69894,7 @@ func (a *ModelAPI) GetSelectionPolicy(ctx context.Context) (*SessionModelGetSele
 // Returns: The list of models available to this session.
 // Pass nil for params to use the default request options.
 func (a *ModelAPI) List(ctx context.Context, params *SessionModelListRequest) (*SessionModelList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "skipCache", params.SkipCache)
 	}
@@ -70063,11 +69918,9 @@ func (a *ModelAPI) List(ctx context.Context, params *SessionModelListRequest) (*
 // Returns: The applied host allowlist and effective session model policy after intersection.
 // Pass nil for params to use the default request options.
 func (a *ModelAPI) SetAllowedModels(ctx context.Context, params *ModelSetAllowedModelsRequest) (*ModelSetAllowedModelsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.AllowedModels != nil {
-			req["allowedModels"] = params.AllowedModels
-		}
+		putOptionalSlice(req, "allowedModels", params.AllowedModels)
 	}
 	return requestRPCResult[ModelSetAllowedModelsResult](ctx, a.client, "session.model.setAllowedModels", req)
 }
@@ -70084,7 +69937,7 @@ func (a *ModelAPI) SetAllowedModels(ctx context.Context, params *ModelSetAllowed
 // to the next new model request, including tool continuations, without changing retries of
 // an already-started request.
 func (a *ModelAPI) SetReasoningEffort(ctx context.Context, params *ModelSetReasoningEffortRequest) (*ModelSetReasoningEffortResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["reasoningEffort"] = params.ReasoningEffort
 	}
@@ -70101,7 +69954,7 @@ func (a *ModelAPI) SetReasoningEffort(ctx context.Context, params *ModelSetReaso
 // Returns: The service tier preference recorded on the session. The runtime applies it from
 // the next model request, including tool continuations and retries in the current turn.
 func (a *ModelAPI) SetServiceTier(ctx context.Context, params *ModelSetServiceTierRequest) (*ModelSetServiceTierResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serviceTier"] = params.ServiceTier
 	}
@@ -70121,7 +69974,7 @@ func (a *ModelAPI) SetServiceTier(ctx context.Context, params *ModelSetServiceTi
 // check never resolves credentials or fetches a catalog.
 // Pass nil for params to use the default request options.
 func (a *ModelAPI) StartupAdmission(ctx context.Context, params *ModelStartupAdmissionRequest) (*ModelStartupAdmissionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "claimEnablement", params.ClaimEnablement)
 	}
@@ -70144,7 +69997,7 @@ func (a *ModelAPI) StartupAdmission(ctx context.Context, params *ModelStartupAdm
 // Returns: Immediate acknowledgement and Auto preference snapshot after a switch request.
 // This result never implies that a pending preference committed.
 func (a *ModelAPI) SwitchAutoTier(ctx context.Context, params *ModelSwitchAutoTierRequest) (*ModelSwitchAutoTierResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["autoTier"] = params.AutoTier
 		putOptional(req, "source", params.Source)
@@ -70168,7 +70021,7 @@ func (a *ModelAPI) SwitchAutoTier(ctx context.Context, params *ModelSwitchAutoTi
 // Returns: Immediate acknowledgement and Auto preference snapshot after a switch request.
 // This result never implies that a pending preference committed.
 func (a *ModelAPI) SwitchFusionTier(ctx context.Context, params *ModelSwitchFusionTierRequest) (*ModelSwitchAutoTierResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["fusionTier"] = params.FusionTier
 		putOptional(req, "source", params.Source)
@@ -70185,7 +70038,7 @@ func (a *ModelAPI) SwitchFusionTier(ctx context.Context, params *ModelSwitchFusi
 //
 // Returns: The model identifier active on the session after the switch.
 func (a *ModelAPI) SwitchTo(ctx context.Context, params *ModelSwitchToRequest) (*ModelSwitchToResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "autoTier", params.AutoTier)
 		putOptional(req, "compactionDecision", params.CompactionDecision)
@@ -70217,8 +70070,7 @@ type NameAPI sessionAPI
 //
 // Returns: The session's friendly name, or null when not yet set.
 func (a *NameAPI) Get(ctx context.Context) (*NameGetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[NameGetResult](ctx, a.client, "session.name.get", req)
+	return requestRPCResult[NameGetResult](ctx, a.client, "session.name.get", sessionRequest(a.sessionID))
 }
 
 // Sets the session's friendly name.
@@ -70227,7 +70079,7 @@ func (a *NameAPI) Get(ctx context.Context) (*NameGetResult, error) {
 //
 // Parameters: New friendly name to apply to the session.
 func (a *NameAPI) Set(ctx context.Context, params *NameSetRequest) (*SessionNameSetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 	}
@@ -70244,7 +70096,7 @@ func (a *NameAPI) Set(ctx context.Context, params *NameSetRequest) (*SessionName
 //
 // Returns: Indicates whether the auto-generated summary was applied as the session's name.
 func (a *NameAPI) SetAuto(ctx context.Context, params *NameSetAutoRequest) (*NameSetAutoResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["summary"] = params.Summary
 	}
@@ -70261,7 +70113,7 @@ type NextActionPredictionAPI sessionAPI
 //
 // Parameters: What the user did with a Next Action Prediction suggestion.
 func (a *NextActionPredictionAPI) ReportInteraction(ctx context.Context, params *NextActionPredictionReportInteractionRequest) (*SessionNextActionPredictionReportInteractionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["action"] = params.Action
 		putOptional(req, "messageId", params.MessageID)
@@ -70282,13 +70134,9 @@ func (a *NextActionPredictionAPI) ReportInteraction(ctx context.Context, params 
 // Parameters: The user's sessions the client lists that the runtime doesn't run. This
 // session keeps them in memory only.
 func (a *NextActionPredictionAPI) ReportSessions(ctx context.Context, params *NextActionPredictionReportSessionsRequest) (*SessionNextActionPredictionReportSessionsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Sessions == nil {
-			req["sessions"] = []NextActionReportedSession{}
-		} else {
-			req["sessions"] = withEmptyRequiredListsInSlice(params.Sessions, withEmptyRequiredListsNextActionReportedSession)
-		}
+		req["sessions"] = requiredList(withEmptyRequiredListsInSlice(params.Sessions, withEmptyRequiredListsNextActionReportedSession))
 	}
 	return requestRPCResult[SessionNextActionPredictionReportSessionsResult](ctx, a.client, "session.nextActionPrediction.reportSessions", req)
 }
@@ -70303,8 +70151,7 @@ func (a *NextActionPredictionAPI) ReportSessions(ctx context.Context, params *Ne
 // Returns: What came of a `suggest` request: a suggestion's `id`, or why there is none. The
 // suggestion is also in `next_action_prediction.changed`.
 func (a *NextActionPredictionAPI) Suggest(ctx context.Context) (*NextActionPredictionSuggestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[NextActionPredictionSuggestResult](ctx, a.client, "session.nextActionPrediction.suggest", req)
+	return requestRPCResult[NextActionPredictionSuggestResult](ctx, a.client, "session.nextActionPrediction.suggest", sessionRequest(a.sessionID))
 }
 
 // UpdateInput reports the state of this connection's chat composer or a question's answer
@@ -70315,7 +70162,7 @@ func (a *NextActionPredictionAPI) Suggest(ctx context.Context) (*NextActionPredi
 // Parameters: The state of one of the client's inputs, keyed by connection and `inputId`;
 // debounce updates to about 0.4 s.
 func (a *NextActionPredictionAPI) UpdateInput(ctx context.Context, params *NextActionPredictionUpdateInputRequest) (*SessionNextActionPredictionUpdateInputResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["focused"] = params.Focused
 		req["inputId"] = params.InputID
@@ -70340,7 +70187,7 @@ type OptionsAPI sessionAPI
 // Returns: Indicates whether the session options patch was applied successfully.
 // Pass nil for params to use the default request options.
 func (a *OptionsAPI) Update(ctx context.Context, params *SessionUpdateOptionsParams) (*SessionUpdateOptionsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "agents", params.Agents)
 		putOptional(req, "clientName", params.ClientName)
@@ -70365,9 +70212,7 @@ func (a *OptionsAPI) Update(ctx context.Context, params *SessionUpdateOptionsPar
 		if params.Policy != nil {
 			req["policy"] = withEmptyRequiredListsSessionUpdatePolicyOptions(*params.Policy)
 		}
-		if params.SessionCapabilities != nil {
-			req["sessionCapabilities"] = params.SessionCapabilities
-		}
+		putOptionalSlice(req, "sessionCapabilities", params.SessionCapabilities)
 		putOptional(req, "settings", params.Settings)
 		putOptional(req, "skills", params.Skills)
 		putOptional(req, "state", params.State)
@@ -70390,7 +70235,7 @@ type PermissionsAPI sessionAPI
 //
 // Returns: Standing sampling approval under the session's current permission policy.
 func (a *PermissionsAPI) CheckSamplingApproval(ctx context.Context, params *SessionPermissionsCheckSamplingApprovalRequest) (*SessionPermissionsCheckSamplingApprovalResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
@@ -70406,8 +70251,7 @@ func (a *PermissionsAPI) CheckSamplingApproval(ctx context.Context, params *Sess
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsAPI) ClearResumeEscalation(ctx context.Context) (*PermissionsClearResumeEscalationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PermissionsClearResumeEscalationResult](ctx, a.client, "session.permissions.clearResumeEscalation", req)
+	return requestRPCResult[PermissionsClearResumeEscalationResult](ctx, a.client, "session.permissions.clearResumeEscalation", sessionRequest(a.sessionID))
 }
 
 // Configure replaces selected session permission fields, including rules, paths, URLs,
@@ -70424,7 +70268,7 @@ func (a *PermissionsAPI) ClearResumeEscalation(ctx context.Context) (*Permission
 // Returns: Indicates whether the operation succeeded.
 // Pass nil for params to use the default request options.
 func (a *PermissionsAPI) Configure(ctx context.Context, params *PermissionsConfigureParams) (*PermissionsConfigureResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.AdditionalContentExclusionPolicies != nil {
 			req["additionalContentExclusionPolicies"] = withEmptyRequiredListsInSlice(params.AdditionalContentExclusionPolicies, withEmptyRequiredListsPermissionsConfigureAdditionalContentExclusionPolicy)
@@ -70462,8 +70306,7 @@ func (a *PermissionsAPI) Configure(ctx context.Context, params *PermissionsConfi
 //
 // Returns: Effective permission escalation and the original launch baseline.
 func (a *PermissionsAPI) GetAllowAll(ctx context.Context) (*SessionPermissionsGetAllowAllResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionPermissionsGetAllowAllResult](ctx, a.client, "session.permissions.getAllowAll", req)
+	return requestRPCResult[SessionPermissionsGetAllowAllResult](ctx, a.client, "session.permissions.getAllowAll", sessionRequest(a.sessionID))
 }
 
 // GetCapabilities returns the approval modes currently available under the session's
@@ -70474,8 +70317,7 @@ func (a *PermissionsAPI) GetAllowAll(ctx context.Context) (*SessionPermissionsGe
 //
 // Returns: Available permission modes, derived from current session policy.
 func (a *PermissionsAPI) GetCapabilities(ctx context.Context) (*PermissionsCapabilities, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PermissionsCapabilities](ctx, a.client, "session.permissions.getCapabilities", req)
+	return requestRPCResult[PermissionsCapabilities](ctx, a.client, "session.permissions.getCapabilities", sessionRequest(a.sessionID))
 }
 
 // GetMode returns the current permission mode for the session.
@@ -70484,8 +70326,7 @@ func (a *PermissionsAPI) GetCapabilities(ctx context.Context) (*PermissionsCapab
 //
 // Returns: Current permission mode.
 func (a *PermissionsAPI) GetMode(ctx context.Context) (*PermissionsGetModeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PermissionsGetModeResult](ctx, a.client, "session.permissions.getMode", req)
+	return requestRPCResult[PermissionsGetModeResult](ctx, a.client, "session.permissions.getMode", sessionRequest(a.sessionID))
 }
 
 // GetRequired reads whether permission prompts must produce session events after pending
@@ -70496,8 +70337,7 @@ func (a *PermissionsAPI) GetMode(ctx context.Context) (*PermissionsGetModeResult
 //
 // Returns: Whether permission prompts must produce session events.
 func (a *PermissionsAPI) GetRequired(ctx context.Context) (*SessionPermissionsGetRequiredResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionPermissionsGetRequiredResult](ctx, a.client, "session.permissions.getRequired", req)
+	return requestRPCResult[SessionPermissionsGetRequiredResult](ctx, a.client, "session.permissions.getRequired", sessionRequest(a.sessionID))
 }
 
 // HandlePendingPermissionRequest provides a decision for a pending tool permission request.
@@ -70510,7 +70350,7 @@ func (a *PermissionsAPI) GetRequired(ctx context.Context) (*SessionPermissionsGe
 // Returns: Indicates whether the permission decision was applied; false when the request
 // was already resolved.
 func (a *PermissionsAPI) HandlePendingPermissionRequest(ctx context.Context, params *PermissionDecisionRequest) (*PermissionRequestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -70528,7 +70368,7 @@ func (a *PermissionsAPI) HandlePendingPermissionRequest(ctx context.Context, par
 //
 // Returns: True when the session's current managed policy requires review.
 func (a *PermissionsAPI) ManagedReviewRequired(ctx context.Context, params *SessionPermissionsManagedReviewRequiredRequest) (*SessionPermissionsManagedReviewRequiredResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["request"] = params.Request
 	}
@@ -70544,14 +70384,10 @@ func (a *PermissionsAPI) ManagedReviewRequired(ctx context.Context, params *Sess
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsAPI) ModifyRules(ctx context.Context, params *PermissionsModifyRulesParams) (*PermissionsModifyRulesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Add != nil {
-			req["add"] = params.Add
-		}
-		if params.Remove != nil {
-			req["remove"] = params.Remove
-		}
+		putOptionalSlice(req, "add", params.Add)
+		putOptionalSlice(req, "remove", params.Remove)
 		putOptional(req, "removeAll", params.RemoveAll)
 		req["scope"] = params.Scope
 	}
@@ -70568,7 +70404,7 @@ func (a *PermissionsAPI) ModifyRules(ctx context.Context, params *PermissionsMod
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsAPI) NotifyPendingPromptShown(ctx context.Context, params *SessionPermissionsNotifyPendingPromptShownRequest) (*PermissionsNotifyPromptShownResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
@@ -70585,7 +70421,7 @@ func (a *PermissionsAPI) NotifyPendingPromptShown(ctx context.Context, params *S
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsAPI) NotifyPromptShown(ctx context.Context, params *PermissionPromptShownNotification) (*PermissionsNotifyPromptShownResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["message"] = params.Message
 	}
@@ -70599,8 +70435,7 @@ func (a *PermissionsAPI) NotifyPromptShown(ctx context.Context, params *Permissi
 //
 // Returns: List of pending permission requests reconstructed from event history.
 func (a *PermissionsAPI) PendingRequests(ctx context.Context) (*PendingPermissionRequestList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PendingPermissionRequestList](ctx, a.client, "session.permissions.pendingRequests", req)
+	return requestRPCResult[PendingPermissionRequestList](ctx, a.client, "session.permissions.pendingRequests", sessionRequest(a.sessionID))
 }
 
 // ResetSessionApprovals clears session-scoped tool approvals and, for full resets, exact
@@ -70614,7 +70449,7 @@ func (a *PermissionsAPI) PendingRequests(ctx context.Context) (*PendingPermissio
 // Returns: Indicates whether the operation succeeded.
 // Pass nil for params to use the default request options.
 func (a *PermissionsAPI) ResetSessionApprovals(ctx context.Context, params *PermissionsResetSessionApprovalsRequest) (*PermissionsResetSessionApprovalsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "includeLocation", params.IncludeLocation)
 	}
@@ -70631,7 +70466,7 @@ func (a *PermissionsAPI) ResetSessionApprovals(ctx context.Context, params *Perm
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsAPI) SetApproveAll(ctx context.Context, params *PermissionsSetApproveAllRequest) (*PermissionsSetApproveAllResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["enabled"] = params.Enabled
 		putOptional(req, "source", params.Source)
@@ -70652,7 +70487,7 @@ func (a *PermissionsAPI) SetApproveAll(ctx context.Context, params *PermissionsS
 // Returns: Indicates whether the requested permission mode was applied and reports the
 // authoritative post-mutation mode.
 func (a *PermissionsAPI) SetMode(ctx context.Context, params *PermissionsSetModeRequest) (*PermissionsSetModeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "assistedApprovalModel", params.AssistedApprovalModel)
 		req["mode"] = params.Mode
@@ -70671,7 +70506,7 @@ func (a *PermissionsAPI) SetMode(ctx context.Context, params *PermissionsSetMode
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsAPI) SetRequired(ctx context.Context, params *PermissionsSetRequiredRequest) (*PermissionsSetRequiredResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "providerId", params.ProviderID)
 		req["required"] = params.Required
@@ -70691,8 +70526,7 @@ type PermissionsAdditionalDirectoriesAPI sessionAPI
 // Returns: The session's model-facing additional directory ledger, separate from its
 // tool-access grants.
 func (a *PermissionsAdditionalDirectoriesAPI) List(ctx context.Context) (*PermissionsAdditionalDirectoriesListResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PermissionsAdditionalDirectoriesListResult](ctx, a.client, "session.permissions.additionalDirectories.list", req)
+	return requestRPCResult[PermissionsAdditionalDirectoriesListResult](ctx, a.client, "session.permissions.additionalDirectories.list", sessionRequest(a.sessionID))
 }
 
 // Experimental: AdditionalDirectories returns experimental APIs that may change or be
@@ -70715,7 +70549,7 @@ type PermissionsFolderTrustAPI sessionAPI
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsFolderTrustAPI) AddSessionTrusted(ctx context.Context, params *FolderTrustAddParams) (*PermissionsFolderTrustAddTrustedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -70730,7 +70564,7 @@ func (a *PermissionsFolderTrustAPI) AddSessionTrusted(ctx context.Context, param
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsFolderTrustAPI) AddTrusted(ctx context.Context, params *FolderTrustAddParams) (*PermissionsFolderTrustAddTrustedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -70745,7 +70579,7 @@ func (a *PermissionsFolderTrustAPI) AddTrusted(ctx context.Context, params *Fold
 //
 // Returns: Folder trust check result.
 func (a *PermissionsFolderTrustAPI) IsTrusted(ctx context.Context, params *FolderTrustCheckParams) (*FolderTrustCheckResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -70770,7 +70604,7 @@ type PermissionsLocationsAPI sessionAPI
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsLocationsAPI) AddToolApproval(ctx context.Context, params *PermissionLocationAddToolApprovalParams) (*PermissionsLocationsAddToolApprovalResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["approval"] = withEmptyRequiredListsPermissionsLocationsAddToolApprovalDetails(params.Approval)
 		req["locationKey"] = params.LocationKey
@@ -70788,7 +70622,7 @@ func (a *PermissionsLocationsAPI) AddToolApproval(ctx context.Context, params *P
 //
 // Returns: Summary of persisted location permissions applied to the session.
 func (a *PermissionsLocationsAPI) Apply(ctx context.Context, params *PermissionLocationApplyParams) (*PermissionLocationApplyResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["workingDirectory"] = params.WorkingDirectory
 	}
@@ -70804,7 +70638,7 @@ func (a *PermissionsLocationsAPI) Apply(ctx context.Context, params *PermissionL
 //
 // Returns: Resolved location-permissions key and type.
 func (a *PermissionsLocationsAPI) Resolve(ctx context.Context, params *PermissionLocationResolveParams) (*PermissionLocationResolveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["workingDirectory"] = params.WorkingDirectory
 	}
@@ -70829,7 +70663,7 @@ type PermissionsPathsAPI sessionAPI
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsPathsAPI) Add(ctx context.Context, params *PermissionPathsAddParams) (*PermissionsPathsAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -70845,7 +70679,7 @@ func (a *PermissionsPathsAPI) Add(ctx context.Context, params *PermissionPathsAd
 //
 // Returns: Indicates whether the supplied path is within the session's allowed directories.
 func (a *PermissionsPathsAPI) IsPathWithinAllowedDirectories(ctx context.Context, params *PermissionPathsAllowedCheckParams) (*PermissionPathsAllowedCheckResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -70861,7 +70695,7 @@ func (a *PermissionsPathsAPI) IsPathWithinAllowedDirectories(ctx context.Context
 //
 // Returns: Indicates whether the supplied path is within the session's workspace directory.
 func (a *PermissionsPathsAPI) IsPathWithinWorkspace(ctx context.Context, params *PermissionPathsWorkspaceCheckParams) (*PermissionPathsWorkspaceCheckResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -70876,8 +70710,7 @@ func (a *PermissionsPathsAPI) IsPathWithinWorkspace(ctx context.Context, params 
 // Returns: Snapshot of the session's recursive directory grants, exact session-approved
 // paths, and primary working directory.
 func (a *PermissionsPathsAPI) List(ctx context.Context) (*PermissionPathsList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PermissionPathsList](ctx, a.client, "session.permissions.paths.list", req)
+	return requestRPCResult[PermissionPathsList](ctx, a.client, "session.permissions.paths.list", sessionRequest(a.sessionID))
 }
 
 // UpdatePrimary updates the session's primary working directory used by the permission
@@ -70889,7 +70722,7 @@ func (a *PermissionsPathsAPI) List(ctx context.Context) (*PermissionPathsList, e
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsPathsAPI) UpdatePrimary(ctx context.Context, params *PermissionPathsUpdatePrimaryParams) (*PermissionsPathsUpdatePrimaryResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -70913,7 +70746,7 @@ type PermissionsURLsAPI sessionAPI
 //
 // Returns: Indicates whether the operation succeeded.
 func (a *PermissionsURLsAPI) SetUnrestrictedMode(ctx context.Context, params *PermissionURLsSetUnrestrictedModeParams) (*PermissionsURLsSetUnrestrictedModeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
@@ -70932,8 +70765,7 @@ type PlanAPI sessionAPI
 //
 // RPC method: session.plan.delete.
 func (a *PlanAPI) Delete(ctx context.Context) (*SessionPlanDeleteResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionPlanDeleteResult](ctx, a.client, "session.plan.delete", req)
+	return requestRPCResult[SessionPlanDeleteResult](ctx, a.client, "session.plan.delete", sessionRequest(a.sessionID))
 }
 
 // Reads the session plan file from the workspace.
@@ -70942,8 +70774,7 @@ func (a *PlanAPI) Delete(ctx context.Context) (*SessionPlanDeleteResult, error) 
 //
 // Returns: Existence, contents, and resolved path of the session plan file.
 func (a *PlanAPI) Read(ctx context.Context) (*PlanReadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PlanReadResult](ctx, a.client, "session.plan.read", req)
+	return requestRPCResult[PlanReadResult](ctx, a.client, "session.plan.read", sessionRequest(a.sessionID))
 }
 
 // ReadSqlTodos reads todo rows from the session SQL database for plan rendering.
@@ -70953,8 +70784,7 @@ func (a *PlanAPI) Read(ctx context.Context) (*PlanReadResult, error) {
 // Returns: Todo rows read from the session SQL database. Empty when no session database is
 // available.
 func (a *PlanAPI) ReadSqlTodos(ctx context.Context) (*PlanReadSQLTodosResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PlanReadSQLTodosResult](ctx, a.client, "session.plan.readSqlTodos", req)
+	return requestRPCResult[PlanReadSQLTodosResult](ctx, a.client, "session.plan.readSqlTodos", sessionRequest(a.sessionID))
 }
 
 // ReadSqlTodosWithDependencies reads todo rows AND dependency edges from the session SQL
@@ -70967,8 +70797,7 @@ func (a *PlanAPI) ReadSqlTodos(ctx context.Context) (*PlanReadSQLTodosResult, er
 //
 // Returns: Todo rows + dependency edges read from the session SQL database.
 func (a *PlanAPI) ReadSqlTodosWithDependencies(ctx context.Context) (*PlanReadSQLTodosWithDependenciesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PlanReadSQLTodosWithDependenciesResult](ctx, a.client, "session.plan.readSqlTodosWithDependencies", req)
+	return requestRPCResult[PlanReadSQLTodosWithDependenciesResult](ctx, a.client, "session.plan.readSqlTodosWithDependencies", sessionRequest(a.sessionID))
 }
 
 // Update writes new content to the session plan file.
@@ -70977,7 +70806,7 @@ func (a *PlanAPI) ReadSqlTodosWithDependencies(ctx context.Context) (*PlanReadSQ
 //
 // Parameters: Replacement contents to write to the session plan file.
 func (a *PlanAPI) Update(ctx context.Context, params *PlanUpdateRequest) (*SessionPlanUpdateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["content"] = params.Content
 	}
@@ -70998,7 +70827,7 @@ type PluginsAPI sessionAPI
 // Returns: Update availability without installation or checkout mutation. An error means
 // availability is unknown.
 func (a *PluginsAPI) CheckUpdate(ctx context.Context, params *PluginCheckUpdateRequest) (*PluginUpdateCheckResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["marketplace"] = params.Marketplace
 		req["name"] = params.Name
@@ -71013,13 +70842,9 @@ func (a *PluginsAPI) CheckUpdate(ctx context.Context, params *PluginCheckUpdateR
 // Parameters: Plugin names (or specs) to disable in the session's authoritative working
 // directory.
 func (a *PluginsAPI) Disable(ctx context.Context, params *SessionPluginsDisableRequest) (*SessionPluginsDisableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Names == nil {
-			req["names"] = []string{}
-		} else {
-			req["names"] = params.Names
-		}
+		req["names"] = requiredList(params.Names)
 	}
 	return requestRPCResult[SessionPluginsDisableResult](ctx, a.client, "session.plugins.disable", req)
 }
@@ -71031,13 +70856,9 @@ func (a *PluginsAPI) Disable(ctx context.Context, params *SessionPluginsDisableR
 // Parameters: Plugin names (or specs) to enable in the session's authoritative working
 // directory.
 func (a *PluginsAPI) Enable(ctx context.Context, params *SessionPluginsEnableRequest) (*SessionPluginsEnableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Names == nil {
-			req["names"] = []string{}
-		} else {
-			req["names"] = params.Names
-		}
+		req["names"] = requiredList(params.Names)
 	}
 	return requestRPCResult[SessionPluginsEnableResult](ctx, a.client, "session.plugins.enable", req)
 }
@@ -71050,8 +70871,7 @@ func (a *PluginsAPI) Enable(ctx context.Context, params *SessionPluginsEnableReq
 // Returns: Soft plugin defaults for this session, without persistent user preferences or
 // hard policy.
 func (a *PluginsAPI) GetDefaults(ctx context.Context) (*SessionPluginDefaults, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionPluginDefaults](ctx, a.client, "session.plugins.getDefaults", req)
+	return requestRPCResult[SessionPluginDefaults](ctx, a.client, "session.plugins.getDefaults", sessionRequest(a.sessionID))
 }
 
 // Installs a plugin using the live session's authoritative account, working directory, and
@@ -71064,7 +70884,7 @@ func (a *PluginsAPI) GetDefaults(ctx context.Context) (*SessionPluginDefaults, e
 //
 // Returns: Result of installing a plugin.
 func (a *PluginsAPI) Install(ctx context.Context, params *SessionPluginsInstallRequest) (*PluginInstallResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["source"] = params.Source
 	}
@@ -71078,8 +70898,7 @@ func (a *PluginsAPI) Install(ctx context.Context, params *SessionPluginsInstallR
 //
 // Returns: Plugins installed for the session, with their enabled state and version metadata.
 func (a *PluginsAPI) List(ctx context.Context) (*PluginList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PluginList](ctx, a.client, "session.plugins.list", req)
+	return requestRPCResult[PluginList](ctx, a.client, "session.plugins.list", sessionRequest(a.sessionID))
 }
 
 // Reloads the session's plugin set, refreshing MCP servers, custom agents, hooks, and
@@ -71090,7 +70909,7 @@ func (a *PluginsAPI) List(ctx context.Context) (*PluginList, error) {
 // Parameters: Optional flags controlling which side effects the reload performs.
 // Pass nil for params to use the default request options.
 func (a *PluginsAPI) Reload(ctx context.Context, params *SessionPluginsReloadRequest) (*SessionPluginsReloadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "deferRepoHooks", params.DeferRepoHooks)
 		putOptional(req, "reloadCustomAgents", params.ReloadCustomAgents)
@@ -71115,11 +70934,9 @@ func (a *PluginsAPI) Reload(ctx context.Context, params *SessionPluginsReloadReq
 // settings.
 // Pass nil for params to use the default request options.
 func (a *PluginsAPI) RetryManaged(ctx context.Context, params *SessionPluginsRetryManagedRequest) (*SessionPluginsRetryManagedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Plugins != nil {
-			req["plugins"] = params.Plugins
-		}
+		putOptionalSlice(req, "plugins", params.Plugins)
 	}
 	return requestRPCResult[SessionPluginsRetryManagedResult](ctx, a.client, "session.plugins.retryManaged", req)
 }
@@ -71130,7 +70947,7 @@ func (a *PluginsAPI) RetryManaged(ctx context.Context, params *SessionPluginsRet
 //
 // Parameters: Name (or spec) of the plugin to uninstall.
 func (a *PluginsAPI) Uninstall(ctx context.Context, params *PluginsUninstallRequest) (*SessionPluginsUninstallResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "directSourceId", params.DirectSourceID)
 		req["name"] = params.Name
@@ -71147,7 +70964,7 @@ func (a *PluginsAPI) Uninstall(ctx context.Context, params *PluginsUninstallRequ
 //
 // Returns: Result of updating a single plugin.
 func (a *PluginsAPI) Update(ctx context.Context, params *PluginsUpdateRequest) (*PluginUpdateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 	}
@@ -71167,7 +70984,7 @@ type PluginsMarketplacesAPI sessionAPI
 //
 // Returns: Result of registering a new marketplace.
 func (a *PluginsMarketplacesAPI) Add(ctx context.Context, params *PluginsMarketplacesAddRequest) (*MarketplaceAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["source"] = params.Source
 		putOptional(req, "workingDirectory", params.WorkingDirectory)
@@ -71184,7 +71001,7 @@ func (a *PluginsMarketplacesAPI) Add(ctx context.Context, params *PluginsMarketp
 //
 // Returns: Plugins advertised by the marketplace.
 func (a *PluginsMarketplacesAPI) Browse(ctx context.Context, params *PluginsMarketplacesBrowseRequest) (*MarketplaceBrowseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 	}
@@ -71201,7 +71018,7 @@ func (a *PluginsMarketplacesAPI) Browse(ctx context.Context, params *PluginsMark
 // Returns: Update availability without installation or checkout mutation. An error means
 // availability is unknown.
 func (a *PluginsMarketplacesAPI) CheckUpdate(ctx context.Context, params *PluginMarketplaceCheckUpdateRequest) (*PluginUpdateCheckResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 	}
@@ -71215,8 +71032,7 @@ func (a *PluginsMarketplacesAPI) CheckUpdate(ctx context.Context, params *Plugin
 //
 // Returns: All registered marketplaces, including built-in defaults.
 func (a *PluginsMarketplacesAPI) List(ctx context.Context) (*MarketplaceListResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MarketplaceListResult](ctx, a.client, "session.plugins.marketplaces.list", req)
+	return requestRPCResult[MarketplaceListResult](ctx, a.client, "session.plugins.marketplaces.list", sessionRequest(a.sessionID))
 }
 
 // Refreshes marketplaces resolved through the live session's working directory and retained
@@ -71229,7 +71045,7 @@ func (a *PluginsMarketplacesAPI) List(ctx context.Context) (*MarketplaceListResu
 // Returns: Result of refreshing one or more marketplace catalogs.
 // Pass nil for params to use the default request options.
 func (a *PluginsMarketplacesAPI) Refresh(ctx context.Context, params *SessionPluginsMarketplacesRefreshRequest) (*MarketplaceRefreshResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "name", params.Name)
 	}
@@ -71244,7 +71060,7 @@ func (a *PluginsMarketplacesAPI) Refresh(ctx context.Context, params *SessionPlu
 //
 // Returns: Outcome of the remove attempt, including dependent-plugin info when applicable.
 func (a *PluginsMarketplacesAPI) Remove(ctx context.Context, params *PluginsMarketplacesRemoveRequest) (*MarketplaceRemoveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "force", params.Force)
 		req["name"] = params.Name
@@ -71262,7 +71078,7 @@ func (a *PluginsMarketplacesAPI) Remove(ctx context.Context, params *PluginsMark
 //
 // Returns: Matching plugins across configured marketplaces, with partial failures.
 func (a *PluginsMarketplacesAPI) Search(ctx context.Context, params *PluginMarketplaceSearchRequest) (*PluginMarketplaceSearchResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "forceRefresh", params.ForceRefresh)
 		req["query"] = params.Query
@@ -71299,14 +71115,10 @@ type ProviderAPI sessionAPI
 // Returns: The selectable model entries synthesized for the models added by this call.
 // Pass nil for params to use the default request options.
 func (a *ProviderAPI) Add(ctx context.Context, params *ProviderAddRequest) (*ProviderAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Models != nil {
-			req["models"] = params.Models
-		}
-		if params.Providers != nil {
-			req["providers"] = params.Providers
-		}
+		putOptionalSlice(req, "models", params.Models)
+		putOptionalSlice(req, "providers", params.Providers)
 	}
 	return requestRPCResult[ProviderAddResult](ctx, a.client, "session.provider.add", req)
 }
@@ -71323,7 +71135,7 @@ func (a *ProviderAPI) Add(ctx context.Context, params *ProviderAddRequest) (*Pro
 // to.
 // Pass nil for params to use the default request options.
 func (a *ProviderAPI) GetEndpoint(ctx context.Context, params *SessionProviderGetEndpointRequest) (*ProviderEndpoint, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "modelId", params.ModelID)
 	}
@@ -71337,8 +71149,7 @@ func (a *ProviderAPI) GetEndpoint(ctx context.Context, params *SessionProviderGe
 //
 // Returns: Credential-free provider configuration status for the selected model.
 func (a *ProviderAPI) GetStatus(ctx context.Context) (*ProviderStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ProviderStatus](ctx, a.client, "session.provider.getStatus", req)
+	return requestRPCResult[ProviderStatus](ctx, a.client, "session.provider.getStatus", sessionRequest(a.sessionID))
 }
 
 // Sync atomically updates the session's BYOK provider and model registry by applying the
@@ -71354,14 +71165,10 @@ func (a *ProviderAPI) GetStatus(ctx context.Context) (*ProviderStatus, error) {
 // BYOK models.
 // Pass nil for params to use the default request options.
 func (a *ProviderAPI) Sync(ctx context.Context, params *ProviderSyncRequest) (*ProviderSyncResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Models != nil {
-			req["models"] = params.Models
-		}
-		if params.Providers != nil {
-			req["providers"] = params.Providers
-		}
+		putOptionalSlice(req, "models", params.Models)
+		putOptionalSlice(req, "providers", params.Providers)
 	}
 	return requestRPCResult[ProviderSyncResult](ctx, a.client, "session.provider.sync", req)
 }
@@ -71373,7 +71180,7 @@ func (a *ProviderAPI) Sync(ctx context.Context, params *ProviderSyncRequest) (*P
 //
 // Parameters: Request to update one provider-local model in a single session.
 func (a *ProviderAPI) UpdateModel(ctx context.Context, params *SessionProviderUpdateModelRequest) (*SessionProviderUpdateModelResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["model"] = params.Model
 	}
@@ -71387,7 +71194,7 @@ func (a *ProviderAPI) UpdateModel(ctx context.Context, params *SessionProviderUp
 //
 // Parameters: Request to update one provider's connection settings in a single session.
 func (a *ProviderAPI) UpdateProvider(ctx context.Context, params *SessionProviderUpdateProviderRequest) (*SessionProviderUpdateProviderResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["provider"] = params.Provider
 	}
@@ -71410,13 +71217,9 @@ func (a *ProviderAPI) UpdateProvider(ctx context.Context, params *SessionProvide
 //
 // Returns: What the withdrawal actually removed from the registry.
 func (a *ProviderAPI) Withdraw(ctx context.Context, params *ProviderWithdrawRequest) (*ProviderWithdrawResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Models == nil {
-			req["models"] = []string{}
-		} else {
-			req["models"] = params.Models
-		}
+		req["models"] = requiredList(params.Models)
 	}
 	return requestRPCResult[ProviderWithdrawResult](ctx, a.client, "session.provider.withdraw", req)
 }
@@ -71433,7 +71236,7 @@ type ProvidersAPI sessionAPI
 //
 // Returns: Provider instances found by a discovery operation.
 func (a *ProvidersAPI) Discover(ctx context.Context, params *ModelProviderDiscoverRequest) (*ModelProviderDiscoverResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["adapterId"] = params.AdapterID
 		if params.Input != nil {
@@ -71452,8 +71255,7 @@ func (a *ProvidersAPI) Discover(ctx context.Context, params *ModelProviderDiscov
 // Returns: Normalized model-provider adapter definitions available to the session, not
 // discovered instances.
 func (a *ProvidersAPI) GetCatalog(ctx context.Context) (*ModelProviderAdapterCatalog, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ModelProviderAdapterCatalog](ctx, a.client, "session.providers.getCatalog", req)
+	return requestRPCResult[ModelProviderAdapterCatalog](ctx, a.client, "session.providers.getCatalog", sessionRequest(a.sessionID))
 }
 
 // GetStatus gets current health and version information for a discovered model-provider
@@ -71465,7 +71267,7 @@ func (a *ProvidersAPI) GetCatalog(ctx context.Context) (*ModelProviderAdapterCat
 //
 // Returns: Current health information for a provider instance.
 func (a *ProvidersAPI) GetStatus(ctx context.Context, params *ModelProviderGetStatusRequest) (*ModelProviderStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["instance"] = params.Instance
 	}
@@ -71485,7 +71287,7 @@ type ProvidersModelsAPI sessionAPI
 //
 // Returns: Action-boundary availability of a registered provider model.
 func (a *ProvidersModelsAPI) Diagnose(ctx context.Context, params *SessionProvidersModelsDiagnoseRequest) (*SessionProvidersModelsDiagnoseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "providerId", params.ProviderID)
 		req["selectionId"] = params.SelectionID
@@ -71503,7 +71305,7 @@ func (a *ProvidersModelsAPI) Diagnose(ctx context.Context, params *SessionProvid
 // exclude known-incompatible models, but retain candidates with unknown capabilities.
 // Listing does not guarantee compatibility.
 func (a *ProvidersModelsAPI) List(ctx context.Context, params *ModelProviderModelsListRequest) (*DiscoveredModelList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["instance"] = params.Instance
 	}
@@ -71518,8 +71320,7 @@ func (a *ProvidersModelsAPI) List(ctx context.Context, params *ModelProviderMode
 //
 // Returns: Selection IDs from the session's completed provider catalog discovery.
 func (a *ProvidersModelsAPI) ListDiscovered(ctx context.Context) (*ModelProviderDiscoveredModelsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ModelProviderDiscoveredModelsResult](ctx, a.client, "session.providers.models.listDiscovered", req)
+	return requestRPCResult[ModelProviderDiscoveredModelsResult](ctx, a.client, "session.providers.models.listDiscovered", sessionRequest(a.sessionID))
 }
 
 // PrepareConfiguration translates a discovered model into the provider and model
@@ -71538,7 +71339,7 @@ func (a *ProvidersModelsAPI) ListDiscovered(ctx context.Context) (*ModelProvider
 // configuration. To apply it, pass `provider` and `model` to `session.provider.add`,
 // omitting whichever the dispositions report as already configured.
 func (a *ProvidersModelsAPI) PrepareConfiguration(ctx context.Context, params *ModelProviderPrepareConfigurationRequest) (*ModelProviderConfigurationPlan, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["instance"] = params.Instance
 		req["model"] = withEmptyRequiredListsDiscoveredModel(params.Model)
@@ -71565,14 +71366,10 @@ type QueueAPI sessionAPI
 //
 // Returns: Result of editing a queued message.
 func (a *QueueAPI) AppendSteering(ctx context.Context, params *QueueAppendSteeringRequest) (*QueueUpdateTextResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["agentMode"] = params.AgentMode
-		if params.Attachments == nil {
-			req["attachments"] = []Attachment{}
-		} else {
-			req["attachments"] = params.Attachments
-		}
+		req["attachments"] = requiredList(params.Attachments)
 		req["displayPrompt"] = params.DisplayPrompt
 		req["expectedPrompt"] = params.ExpectedPrompt
 		req["messageId"] = params.MessageID
@@ -71585,8 +71382,7 @@ func (a *QueueAPI) AppendSteering(ctx context.Context, params *QueueAppendSteeri
 //
 // RPC method: session.queue.clear.
 func (a *QueueAPI) Clear(ctx context.Context) (*SessionQueueClearResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionQueueClearResult](ctx, a.client, "session.queue.clear", req)
+	return requestRPCResult[SessionQueueClearResult](ctx, a.client, "session.queue.clear", sessionRequest(a.sessionID))
 }
 
 // DuplicateAt duplicates an addressable queued item immediately after its source.
@@ -71597,7 +71393,7 @@ func (a *QueueAPI) Clear(ctx context.Context) (*SessionQueueClearResult, error) 
 //
 // Returns: Result of duplicating a queued item.
 func (a *QueueAPI) DuplicateAt(ctx context.Context, params *QueueDuplicateAtRequest) (*QueueDuplicateAtResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -71612,7 +71408,7 @@ func (a *QueueAPI) DuplicateAt(ctx context.Context, params *QueueDuplicateAtRequ
 //
 // Returns: Result of inserting a queued message.
 func (a *QueueAPI) InsertAt(ctx context.Context, params *QueueInsertAtRequest) (*QueueInsertAtResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["message"] = params.Message
 		req["position"] = params.Position
@@ -71628,7 +71424,7 @@ func (a *QueueAPI) InsertAt(ctx context.Context, params *QueueInsertAtRequest) (
 //
 // Returns: Result of moving a queued item.
 func (a *QueueAPI) MoveItem(ctx context.Context, params *QueueMoveItemRequest) (*QueueMoveItemResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 		req["toPosition"] = params.ToPosition
@@ -71643,8 +71439,7 @@ func (a *QueueAPI) MoveItem(ctx context.Context, params *QueueMoveItemRequest) (
 //
 // Returns: Snapshot of the session's pending queued items and immediate-steering messages.
 func (a *QueueAPI) PendingItems(ctx context.Context) (*QueuePendingItemsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[QueuePendingItemsResult](ctx, a.client, "session.queue.pendingItems", req)
+	return requestRPCResult[QueuePendingItemsResult](ctx, a.client, "session.queue.pendingItems", sessionRequest(a.sessionID))
 }
 
 // RemoveAt removes an addressable queued item by its stable id.
@@ -71655,7 +71450,7 @@ func (a *QueueAPI) PendingItems(ctx context.Context) (*QueuePendingItemsResult, 
 //
 // Returns: Result of removing a queued item.
 func (a *QueueAPI) RemoveAt(ctx context.Context, params *QueueRemoveAtRequest) (*QueueRemoveAtResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -71668,8 +71463,7 @@ func (a *QueueAPI) RemoveAt(ctx context.Context, params *QueueRemoveAtRequest) (
 //
 // Returns: Indicates whether a user-facing pending item was removed.
 func (a *QueueAPI) RemoveMostRecent(ctx context.Context) (*QueueRemoveMostRecentResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[QueueRemoveMostRecentResult](ctx, a.client, "session.queue.removeMostRecent", req)
+	return requestRPCResult[QueueRemoveMostRecentResult](ctx, a.client, "session.queue.removeMostRecent", sessionRequest(a.sessionID))
 }
 
 // SendNow moves an addressable queued message into the live turn's steering lane.
@@ -71680,7 +71474,7 @@ func (a *QueueAPI) RemoveMostRecent(ctx context.Context) (*QueueRemoveMostRecent
 //
 // Returns: Result of trying to steer a queued message into a live turn.
 func (a *QueueAPI) SendNow(ctx context.Context, params *QueueSendNowRequest) (*QueueSendNowResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -71698,7 +71492,7 @@ func (a *QueueAPI) SendNow(ctx context.Context, params *QueueSendNowRequest) (*Q
 // false` leaves the lane frozen. Release is unowned: `paused: false` clears the pause for
 // any caller, including one that never acquired it.
 func (a *QueueAPI) SetDrainPaused(ctx context.Context, params *QueueSetDrainPausedRequest) (*SessionQueueSetDrainPausedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["paused"] = params.Paused
 	}
@@ -71713,7 +71507,7 @@ func (a *QueueAPI) SetDrainPaused(ctx context.Context, params *QueueSetDrainPaus
 //
 // Returns: Result of editing a queued message.
 func (a *QueueAPI) UpdateText(ctx context.Context, params *QueueUpdateTextRequest) (*QueueUpdateTextResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["id"] = params.ID
@@ -71735,7 +71529,7 @@ func (a *QueueAPI) UpdateText(ctx context.Context, params *QueueUpdateTextReques
 //
 // Returns: Result of withdrawing a user message.
 func (a *QueueAPI) WithdrawMessage(ctx context.Context, params *QueueWithdrawMessageRequest) (*QueueWithdrawMessageResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["expectedPrompt"] = params.ExpectedPrompt
 		req["messageId"] = params.MessageID
@@ -71750,8 +71544,7 @@ type RemoteAPI sessionAPI
 //
 // RPC method: session.remote.disable.
 func (a *RemoteAPI) Disable(ctx context.Context) (*SessionRemoteDisableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionRemoteDisableResult](ctx, a.client, "session.remote.disable", req)
+	return requestRPCResult[SessionRemoteDisableResult](ctx, a.client, "session.remote.disable", sessionRequest(a.sessionID))
 }
 
 // Enables remote session export or steering.
@@ -71765,7 +71558,7 @@ func (a *RemoteAPI) Disable(ctx context.Context) (*SessionRemoteDisableResult, e
 // cloud session storage policy refuses export.
 // Pass nil for params to use the default request options.
 func (a *RemoteAPI) Enable(ctx context.Context, params *RemoteEnableRequest) (*RemoteEnableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "mode", params.Mode)
 	}
@@ -71785,7 +71578,7 @@ func (a *RemoteAPI) Enable(ctx context.Context, params *RemoteEnableRequest) (*R
 // Mission Control attachment exists.
 // Pass nil for params to use the default request options.
 func (a *RemoteAPI) GetFrontendUrl(ctx context.Context, params *RemoteGetFrontendURLRequest) (*RemoteGetFrontendURLResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "attachId", params.AttachID)
 	}
@@ -71804,7 +71597,7 @@ func (a *RemoteAPI) GetFrontendUrl(ctx context.Context, params *RemoteGetFronten
 // Used by the host (CLI / SDK consumer) when it has just finished enabling or disabling
 // steering on a remote exporter that the runtime does not directly own.
 func (a *RemoteAPI) NotifySteerableChanged(ctx context.Context, params *RemoteNotifySteerableChangedRequest) (*RemoteNotifySteerableChangedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["remoteSteerable"] = params.RemoteSteerable
 	}
@@ -71826,7 +71619,7 @@ type SandboxAPI sessionAPI
 //
 // Returns: Result of attempting to disable sandboxing for the current session.
 func (a *SandboxAPI) DisableForSession(ctx context.Context, params *SandboxDisableForSessionRequest) (*SandboxDisableForSessionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -71839,8 +71632,7 @@ func (a *SandboxAPI) DisableForSession(ctx context.Context, params *SandboxDisab
 //
 // RPC method: session.sandbox.ensureEnforcementAvailable.
 func (a *SandboxAPI) EnsureEnforcementAvailable(ctx context.Context) (*SessionSandboxEnsureEnforcementAvailableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSandboxEnsureEnforcementAvailableResult](ctx, a.client, "session.sandbox.ensureEnforcementAvailable", req)
+	return requestRPCResult[SessionSandboxEnsureEnforcementAvailableResult](ctx, a.client, "session.sandbox.ensureEnforcementAvailable", sessionRequest(a.sessionID))
 }
 
 // GetCredentialSuggestions lists possible secret-bearing environment variables available to
@@ -71854,8 +71646,7 @@ func (a *SandboxAPI) EnsureEnforcementAvailable(ctx context.Context) (*SessionSa
 // Returns: Possible unconfigured secrets in the sandbox shell environment, sorted by
 // variable name, with no secret values.
 func (a *SandboxAPI) GetCredentialSuggestions(ctx context.Context) (*SandboxCredentialSuggestionsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SandboxCredentialSuggestionsResult](ctx, a.client, "session.sandbox.getCredentialSuggestions", req)
+	return requestRPCResult[SandboxCredentialSuggestionsResult](ctx, a.client, "session.sandbox.getCredentialSuggestions", sessionRequest(a.sessionID))
 }
 
 // GetEnforcementStatus returns whether managed policy requires sandbox enforcement and
@@ -71865,8 +71656,7 @@ func (a *SandboxAPI) GetCredentialSuggestions(ctx context.Context) (*SandboxCred
 //
 // Returns: Managed sandbox enforcement state for a session.
 func (a *SandboxAPI) GetEnforcementStatus(ctx context.Context) (*SandboxEnforcementStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SandboxEnforcementStatus](ctx, a.client, "session.sandbox.getEnforcementStatus", req)
+	return requestRPCResult[SandboxEnforcementStatus](ctx, a.client, "session.sandbox.getEnforcementStatus", sessionRequest(a.sessionID))
 }
 
 // GetRemoteMcpEgress resolves endpoint-specific egress under the session sandbox and
@@ -71879,7 +71669,7 @@ func (a *SandboxAPI) GetEnforcementStatus(ctx context.Context) (*SandboxEnforcem
 // Returns: Session-owned remote MCP egress decision. A denial forbids connection.
 // Pass nil for params to use the default request options.
 func (a *SandboxAPI) GetRemoteMcpEgress(ctx context.Context, params *SessionSandboxGetRemoteMCPEgressRequest) (*SessionSandboxGetRemoteMCPEgressResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "secretConfigDir", params.SecretConfigDir)
 		putOptional(req, "url", params.URL)
@@ -71894,8 +71684,7 @@ func (a *SandboxAPI) GetRemoteMcpEgress(ctx context.Context, params *SessionSand
 //
 // Returns: Effective session policy and runtime-owned session choices.
 func (a *SandboxAPI) GetState(ctx context.Context) (*SessionSandboxGetStateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSandboxGetStateResult](ctx, a.client, "session.sandbox.getState", req)
+	return requestRPCResult[SessionSandboxGetStateResult](ctx, a.client, "session.sandbox.getState", sessionRequest(a.sessionID))
 }
 
 // GrantPathForRequest adds the path offered by a pending sandbox escalation permission
@@ -71913,7 +71702,7 @@ func (a *SandboxAPI) GetState(ctx context.Context) (*SessionSandboxGetStateResul
 //
 // Returns: Result of accepting a sandbox path grant.
 func (a *SandboxAPI) GrantPathForRequest(ctx context.Context, params *SandboxGrantPathForRequestRequest) (*SandboxGrantPathForRequestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -71940,7 +71729,7 @@ func (a *SandboxAPI) GrantPathForRequest(ctx context.Context, params *SandboxGra
 //
 // Returns: Result of accepting a sandbox path grant.
 func (a *SandboxAPI) GrantPathWithoutRerunForRequest(ctx context.Context, params *SandboxGrantPathForRequestRequest) (*SandboxGrantPathForRequestResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -71957,7 +71746,7 @@ func (a *SandboxAPI) GrantPathWithoutRerunForRequest(ctx context.Context, params
 //
 // Returns: Effective session policy and runtime-owned session choices.
 func (a *SandboxAPI) ResetSessionChoices(ctx context.Context, params *SessionSandboxResetSessionChoicesRequest) (*SessionSandboxResetSessionChoicesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["config"] = params.Config
 		req["configSource"] = params.ConfigSource
@@ -71975,8 +71764,7 @@ type ScheduleAPI sessionAPI
 //
 // Returns: Snapshot of the currently active recurring prompts for this session.
 func (a *ScheduleAPI) List(ctx context.Context) (*ScheduleList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ScheduleList](ctx, a.client, "session.schedule.list", req)
+	return requestRPCResult[ScheduleList](ctx, a.client, "session.schedule.list", sessionRequest(a.sessionID))
 }
 
 // Stop removes a scheduled prompt by id.
@@ -71988,7 +71776,7 @@ func (a *ScheduleAPI) List(ctx context.Context) (*ScheduleList, error) {
 // Returns: Remove a scheduled prompt by id. The result entry is omitted if the id was
 // unknown.
 func (a *ScheduleAPI) Stop(ctx context.Context, params *ScheduleStopRequest) (*ScheduleStopResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -72006,7 +71794,7 @@ type ShellAPI sessionAPI
 //
 // Returns: Cancellation result for a user-requested shell command.
 func (a *ShellAPI) CancelUserRequested(ctx context.Context, params *ShellCancelUserRequestedRequest) (*CancelUserRequestedShellCommandResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 	}
@@ -72030,7 +71818,7 @@ func (a *ShellAPI) CancelUserRequested(ctx context.Context, params *ShellCancelU
 // Returns: Identifier of the spawned shell process, usable with shell.kill while the
 // process is running.
 func (a *ShellAPI) Exec(ctx context.Context, params *ShellExecRequest) (*ShellExecResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["command"] = params.Command
 		putOptional(req, "cwd", params.Cwd)
@@ -72047,7 +71835,7 @@ func (a *ShellAPI) Exec(ctx context.Context, params *ShellExecRequest) (*ShellEx
 //
 // Returns: Result of a user-requested shell command.
 func (a *ShellAPI) ExecuteUserRequested(ctx context.Context, params *ShellExecuteUserRequestedRequest) (*UserRequestedShellCommandResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["command"] = params.Command
 		req["requestId"] = params.RequestID
@@ -72069,7 +71857,7 @@ func (a *ShellAPI) ExecuteUserRequested(ctx context.Context, params *ShellExecut
 // Returns: Indicates whether the signal was delivered; false if the process was unknown or
 // already exited.
 func (a *ShellAPI) Kill(ctx context.Context, params *ShellKillRequest) (*ShellKillResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["processId"] = params.ProcessID
 		putOptional(req, "signal", params.Signal)
@@ -72086,7 +71874,7 @@ type SkillsAPI sessionAPI
 //
 // Parameters: Name of the skill to disable for the session.
 func (a *SkillsAPI) Disable(ctx context.Context, params *SkillsDisableRequest) (*SessionSkillsDisableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 	}
@@ -72099,7 +71887,7 @@ func (a *SkillsAPI) Disable(ctx context.Context, params *SkillsDisableRequest) (
 //
 // Parameters: Name of the skill to enable for the session.
 func (a *SkillsAPI) Enable(ctx context.Context, params *SkillsEnableRequest) (*SessionSkillsEnableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 	}
@@ -72110,8 +71898,7 @@ func (a *SkillsAPI) Enable(ctx context.Context, params *SkillsEnableRequest) (*S
 //
 // RPC method: session.skills.ensureLoaded.
 func (a *SkillsAPI) EnsureLoaded(ctx context.Context) (*SessionSkillsEnsureLoadedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSkillsEnsureLoadedResult](ctx, a.client, "session.skills.ensureLoaded", req)
+	return requestRPCResult[SessionSkillsEnsureLoadedResult](ctx, a.client, "session.skills.ensureLoaded", sessionRequest(a.sessionID))
 }
 
 // GetDefinitions returns complete local skill definitions and load diagnostics from the
@@ -72122,8 +71909,7 @@ func (a *SkillsAPI) EnsureLoaded(ctx context.Context) (*SessionSkillsEnsureLoade
 //
 // Returns: Local definitions and diagnostics from an admitted runtime session.
 func (a *SkillsAPI) GetDefinitions(ctx context.Context) (*SessionSkillsGetDefinitionsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSkillsGetDefinitionsResult](ctx, a.client, "session.skills.getDefinitions", req)
+	return requestRPCResult[SessionSkillsGetDefinitionsResult](ctx, a.client, "session.skills.getDefinitions", sessionRequest(a.sessionID))
 }
 
 // GetDiagnostics returns diagnostics from the session's most recent skill load without
@@ -72134,8 +71920,7 @@ func (a *SkillsAPI) GetDefinitions(ctx context.Context) (*SessionSkillsGetDefini
 // Returns: Diagnostics from reloading skill definitions, with warnings and errors as
 // separate lists.
 func (a *SkillsAPI) GetDiagnostics(ctx context.Context) (*SkillsLoadDiagnostics, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SkillsLoadDiagnostics](ctx, a.client, "session.skills.getDiagnostics", req)
+	return requestRPCResult[SkillsLoadDiagnostics](ctx, a.client, "session.skills.getDiagnostics", sessionRequest(a.sessionID))
 }
 
 // GetInvoked returns the skills that have been invoked during this session.
@@ -72145,8 +71930,7 @@ func (a *SkillsAPI) GetDiagnostics(ctx context.Context) (*SkillsLoadDiagnostics,
 // Returns: Skills invoked during this session, ordered by invocation time (most recent
 // last).
 func (a *SkillsAPI) GetInvoked(ctx context.Context) (*SkillsGetInvokedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SkillsGetInvokedResult](ctx, a.client, "session.skills.getInvoked", req)
+	return requestRPCResult[SkillsGetInvokedResult](ctx, a.client, "session.skills.getInvoked", sessionRequest(a.sessionID))
 }
 
 // Lists skills available to the session.
@@ -72155,8 +71939,7 @@ func (a *SkillsAPI) GetInvoked(ctx context.Context) (*SkillsGetInvokedResult, er
 //
 // Returns: Skills available to the session, with their enabled state.
 func (a *SkillsAPI) List(ctx context.Context) (*SkillList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SkillList](ctx, a.client, "session.skills.list", req)
+	return requestRPCResult[SkillList](ctx, a.client, "session.skills.list", sessionRequest(a.sessionID))
 }
 
 // Reloads skill definitions for the session.
@@ -72166,8 +71949,7 @@ func (a *SkillsAPI) List(ctx context.Context) (*SkillList, error) {
 // Returns: Diagnostics from reloading skill definitions, with warnings and errors as
 // separate lists.
 func (a *SkillsAPI) Reload(ctx context.Context) (*SkillsLoadDiagnostics, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SkillsLoadDiagnostics](ctx, a.client, "session.skills.reload", req)
+	return requestRPCResult[SkillsLoadDiagnostics](ctx, a.client, "session.skills.reload", sessionRequest(a.sessionID))
 }
 
 // Experimental: TasksAPI contains experimental APIs that may change or be removed.
@@ -72181,7 +71963,7 @@ type TasksAPI sessionAPI
 //
 // Returns: Indicates whether the background task was successfully cancelled.
 func (a *TasksAPI) Cancel(ctx context.Context, params *TasksCancelRequest) (*TasksCancelResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -72195,8 +71977,7 @@ func (a *TasksAPI) Cancel(ctx context.Context, params *TasksCancelRequest) (*Tas
 //
 // Returns: The first sync-waiting task that can currently be promoted to background mode.
 func (a *TasksAPI) GetCurrentPromotable(ctx context.Context) (*TasksGetCurrentPromotableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[TasksGetCurrentPromotableResult](ctx, a.client, "session.tasks.getCurrentPromotable", req)
+	return requestRPCResult[TasksGetCurrentPromotableResult](ctx, a.client, "session.tasks.getCurrentPromotable", sessionRequest(a.sessionID))
 }
 
 // GetProgress returns progress information for a background task by ID.
@@ -72207,7 +71988,7 @@ func (a *TasksAPI) GetCurrentPromotable(ctx context.Context) (*TasksGetCurrentPr
 //
 // Returns: Progress information for the task, or null when no task with that ID is tracked.
 func (a *TasksAPI) GetProgress(ctx context.Context, params *TasksGetProgressRequest) (*TasksGetProgressResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -72220,8 +72001,7 @@ func (a *TasksAPI) GetProgress(ctx context.Context, params *TasksGetProgressRequ
 //
 // Returns: Background tasks currently tracked by the session.
 func (a *TasksAPI) List(ctx context.Context) (*TaskList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[TaskList](ctx, a.client, "session.tasks.list", req)
+	return requestRPCResult[TaskList](ctx, a.client, "session.tasks.list", sessionRequest(a.sessionID))
 }
 
 // PromoteCurrentToBackground atomically promotes the first promotable sync-waiting task to
@@ -72232,8 +72012,7 @@ func (a *TasksAPI) List(ctx context.Context) (*TaskList, error) {
 // Returns: The promoted task as it now exists in background mode, omitted if no promotable
 // task was waiting.
 func (a *TasksAPI) PromoteCurrentToBackground(ctx context.Context) (*TasksPromoteCurrentToBackgroundResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[TasksPromoteCurrentToBackgroundResult](ctx, a.client, "session.tasks.promoteCurrentToBackground", req)
+	return requestRPCResult[TasksPromoteCurrentToBackgroundResult](ctx, a.client, "session.tasks.promoteCurrentToBackground", sessionRequest(a.sessionID))
 }
 
 // PromoteToBackground promotes an eligible synchronously-waited task so it continues
@@ -72245,7 +72024,7 @@ func (a *TasksAPI) PromoteCurrentToBackground(ctx context.Context) (*TasksPromot
 //
 // Returns: Indicates whether the task was successfully promoted to background mode.
 func (a *TasksAPI) PromoteToBackground(ctx context.Context, params *TasksPromoteToBackgroundRequest) (*TasksPromoteToBackgroundResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -72263,7 +72042,7 @@ func (a *TasksAPI) PromoteToBackground(ctx context.Context, params *TasksPromote
 // Returns: Output a detached shell task wrote after the request cursor, with the cursor for
 // the next read.
 func (a *TasksAPI) ReadOutput(ctx context.Context, params *TasksReadOutputRequest) (*TasksReadOutputResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cursor", params.Cursor)
 		req["id"] = params.ID
@@ -72279,8 +72058,7 @@ func (a *TasksAPI) ReadOutput(ctx context.Context, params *TasksReadOutputReques
 // Returns: Refresh metadata for any detached background shells the runtime knows about. Use
 // after a long pause to pick up exit/output state for shells running outside the agent loop.
 func (a *TasksAPI) Refresh(ctx context.Context) (*TasksRefreshResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[TasksRefreshResult](ctx, a.client, "session.tasks.refresh", req)
+	return requestRPCResult[TasksRefreshResult](ctx, a.client, "session.tasks.refresh", sessionRequest(a.sessionID))
 }
 
 // Registers a client-owned task, or reclaims an orphaned task belonging to the same
@@ -72292,7 +72070,7 @@ func (a *TasksAPI) Refresh(ctx context.Context) (*TasksRefreshResult, error) {
 //
 // Returns: Result of registering or reclaiming a client-owned task.
 func (a *TasksAPI) Register(ctx context.Context, params *TasksRegisterRequest) (*TasksRegisterResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["cancellable"] = params.Cancellable
 		req["clientTaskId"] = params.ClientTaskID
@@ -72313,7 +72091,7 @@ func (a *TasksAPI) Register(ctx context.Context, params *TasksRegisterRequest) (
 // Returns: Indicates whether the task was removed. False when the task does not exist or is
 // still running/idle.
 func (a *TasksAPI) Remove(ctx context.Context, params *TasksRemoveRequest) (*TasksRemoveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 	}
@@ -72330,7 +72108,7 @@ func (a *TasksAPI) Remove(ctx context.Context, params *TasksRemoveRequest) (*Tas
 // Returns: Indicates whether the message was delivered, with an error message when delivery
 // failed.
 func (a *TasksAPI) SendMessage(ctx context.Context, params *TasksSendMessageRequest) (*TasksSendMessageResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "fromAgentId", params.FromAgentID)
 		req["id"] = params.ID
@@ -72348,7 +72126,7 @@ func (a *TasksAPI) SendMessage(ctx context.Context, params *TasksSendMessageRequ
 //
 // Returns: Identifier assigned to the newly started background agent task.
 func (a *TasksAPI) StartAgent(ctx context.Context, params *TasksStartAgentRequest) (*TasksStartAgentResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["agentType"] = params.AgentType
 		putOptional(req, "description", params.Description)
@@ -72367,7 +72145,7 @@ func (a *TasksAPI) StartAgent(ctx context.Context, params *TasksStartAgentReques
 //
 // Returns: Result of publishing a client-owned task update.
 func (a *TasksAPI) Update(ctx context.Context, params *TasksUpdateRequest) (*TasksUpdateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["id"] = params.ID
 		req["sequence"] = params.Sequence
@@ -72385,8 +72163,7 @@ func (a *TasksAPI) Update(ctx context.Context, params *TasksUpdateRequest) (*Tas
 // drained or after an internal timeout (default 10 minutes; configurable via
 // COPILOT_TASK_WAIT_TIMEOUT_SECONDS).
 func (a *TasksAPI) WaitForPending(ctx context.Context) (*TasksWaitForPendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[TasksWaitForPendingResult](ctx, a.client, "session.tasks.waitForPending", req)
+	return requestRPCResult[TasksWaitForPendingResult](ctx, a.client, "session.tasks.waitForPending", sessionRequest(a.sessionID))
 }
 
 // Experimental: TelemetryAPI contains experimental APIs that may change or be removed.
@@ -72399,8 +72176,7 @@ type TelemetryAPI sessionAPI
 //
 // Returns: Telemetry engagement ID for the session, when available.
 func (a *TelemetryAPI) GetEngagementId(ctx context.Context) (*SessionTelemetryEngagement, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionTelemetryEngagement](ctx, a.client, "session.telemetry.getEngagementId", req)
+	return requestRPCResult[SessionTelemetryEngagement](ctx, a.client, "session.telemetry.getEngagementId", sessionRequest(a.sessionID))
 }
 
 // Reloads local OpenTelemetry settings from this session's configuration directory. Retains
@@ -72410,8 +72186,7 @@ func (a *TelemetryAPI) GetEngagementId(ctx context.Context) (*SessionTelemetryEn
 //
 // RPC method: session.telemetry.reload.
 func (a *TelemetryAPI) Reload(ctx context.Context) (*SessionTelemetryReloadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionTelemetryReloadResult](ctx, a.client, "session.telemetry.reload", req)
+	return requestRPCResult[SessionTelemetryReloadResult](ctx, a.client, "session.telemetry.reload", sessionRequest(a.sessionID))
 }
 
 // SetFeatureOverrides sets feature override key/value pairs to attach to subsequent
@@ -72422,7 +72197,7 @@ func (a *TelemetryAPI) Reload(ctx context.Context) (*SessionTelemetryReloadResul
 // Parameters: Feature override key/value pairs to attach to subsequent telemetry events
 // from this session.
 func (a *TelemetryAPI) SetFeatureOverrides(ctx context.Context, params *TelemetrySetFeatureOverridesRequest) (*SessionTelemetrySetFeatureOverridesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["features"] = params.Features
 	}
@@ -72442,7 +72217,7 @@ type ToolsAPI sessionAPI
 //
 // Returns: Canonical result returned by a session tool.
 func (a *ToolsAPI) Execute(ctx context.Context, params *ToolsExecuteRequest) (ToolResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["arguments"] = params.Arguments
 		req["name"] = params.Name
@@ -72461,7 +72236,7 @@ func (a *ToolsAPI) Execute(ctx context.Context, params *ToolsExecuteRequest) (To
 // Returns: Rust-owned built-in tool descriptors for the session.
 // Pass nil for params to use the default request options.
 func (a *ToolsAPI) GetBuiltinDescriptors(ctx context.Context, params *ToolsGetBuiltinDescriptorsRequest) (*ToolsGetBuiltinDescriptorsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "backgroundTaskNotificationsEnabled", params.BackgroundTaskNotificationsEnabled)
 		putOptional(req, "includeAuthor", params.IncludeAuthor)
@@ -72483,8 +72258,7 @@ func (a *ToolsAPI) GetBuiltinDescriptors(ctx context.Context, params *ToolsGetBu
 //
 // Returns: Current lightweight tool metadata snapshot for the session.
 func (a *ToolsAPI) GetCurrentMetadata(ctx context.Context) (*ToolsGetCurrentMetadataResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ToolsGetCurrentMetadataResult](ctx, a.client, "session.tools.getCurrentMetadata", req)
+	return requestRPCResult[ToolsGetCurrentMetadataResult](ctx, a.client, "session.tools.getCurrentMetadata", sessionRequest(a.sessionID))
 }
 
 // GetSubagentSettings returns the session's live subagent settings override, or the current
@@ -72500,8 +72274,7 @@ func (a *ToolsAPI) GetCurrentMetadata(ctx context.Context) (*ToolsGetCurrentMeta
 // Returns: Current configured subagent settings for the session, before resolving defaults
 // or inheritance.
 func (a *ToolsAPI) GetSubagentSettings(ctx context.Context) (*ToolsGetSubagentSettingsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ToolsGetSubagentSettingsResult](ctx, a.client, "session.tools.getSubagentSettings", req)
+	return requestRPCResult[ToolsGetSubagentSettingsResult](ctx, a.client, "session.tools.getSubagentSettings", sessionRequest(a.sessionID))
 }
 
 // HandlePendingToolCall provides the result for a pending external tool call.
@@ -72513,7 +72286,7 @@ func (a *ToolsAPI) GetSubagentSettings(ctx context.Context) (*ToolsGetSubagentSe
 //
 // Returns: Indicates whether the external tool call result was handled successfully.
 func (a *ToolsAPI) HandlePendingToolCall(ctx context.Context, params *HandlePendingToolCallRequest) (*HandlePendingToolCallResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "error", params.Error)
 		req["requestId"] = params.RequestID
@@ -72534,8 +72307,7 @@ func (a *ToolsAPI) HandlePendingToolCall(ctx context.Context, params *HandlePend
 // Default base-class implementation is a no-op for sessions that don't support tool
 // validation.
 func (a *ToolsAPI) InitializeAndValidate(ctx context.Context) (*ToolsInitializeAndValidateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ToolsInitializeAndValidateResult](ctx, a.client, "session.tools.initializeAndValidate", req)
+	return requestRPCResult[ToolsInitializeAndValidateResult](ctx, a.client, "session.tools.initializeAndValidate", sessionRequest(a.sessionID))
 }
 
 // ListPendingRequests lists the external tool calls of the session and its sub-agents that
@@ -72545,8 +72317,7 @@ func (a *ToolsAPI) InitializeAndValidate(ctx context.Context) (*ToolsInitializeA
 //
 // Returns: External tool calls still waiting for a result.
 func (a *ToolsAPI) ListPendingRequests(ctx context.Context) (*PendingExternalToolRequestList, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PendingExternalToolRequestList](ctx, a.client, "session.tools.listPendingRequests", req)
+	return requestRPCResult[PendingExternalToolRequestList](ctx, a.client, "session.tools.listPendingRequests", sessionRequest(a.sessionID))
 }
 
 // ReportProgress reports progress for a pending external tool call as a
@@ -72558,7 +72329,7 @@ func (a *ToolsAPI) ListPendingRequests(ctx context.Context) (*PendingExternalToo
 // Parameters: Pending external tool call request ID and a progress message for its running
 // tool call.
 func (a *ToolsAPI) ReportProgress(ctx context.Context, params *ToolsReportProgressRequest) (*SessionToolsReportProgressResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["message"] = params.Message
 		req["requestId"] = params.RequestID
@@ -72578,13 +72349,9 @@ func (a *ToolsAPI) ReportProgress(ctx context.Context, params *ToolsReportProgre
 // Returns: Empty result after replacing the calling connection's externally implemented
 // tools.
 func (a *ToolsAPI) Set(ctx context.Context, params *ToolsSetRequest) (*ToolsSetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Tools == nil {
-			req["tools"] = []ProtocolExternalToolDefinition{}
-		} else {
-			req["tools"] = params.Tools
-		}
+		req["tools"] = requiredList(params.Tools)
 	}
 	return requestRPCResult[ToolsSetResult](ctx, a.client, "session.tools.set", req)
 }
@@ -72599,7 +72366,7 @@ func (a *ToolsAPI) Set(ctx context.Context, params *ToolsSetRequest) (*ToolsSetR
 //
 // Returns: Task completion notification with summary from the agent
 func (a *ToolsAPI) TaskCompleteEventData(ctx context.Context, params *ToolsTaskCompleteEventDataRequest) (*TaskCompleteData, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["finalResult"] = params.FinalResult
 		req["toolArgs"] = params.ToolArgs
@@ -72619,7 +72386,7 @@ func (a *ToolsAPI) TaskCompleteEventData(ctx context.Context, params *ToolsTaskC
 // Returns: Empty result after applying subagent settings
 // Pass nil for params to use the default request options.
 func (a *ToolsAPI) UpdateSubagentSettings(ctx context.Context, params *UpdateSubagentSettingsRequest) (*ToolsUpdateSubagentSettingsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["subagents"] = params.Subagents
 	}
@@ -72638,12 +72405,10 @@ type UIAPI sessionAPI
 //
 // Returns: The elicitation response (accept with form values, decline, or cancel)
 func (a *UIAPI) Elicitation(ctx context.Context, params *UIElicitationRequest) (*UIElicitationResponse, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["message"] = params.Message
-		if params.Meta != nil {
-			req["_meta"] = params.Meta
-		}
+		putOptionalMap(req, "_meta", params.Meta)
 		putOptional(req, "mode", params.Mode)
 		req["requestedSchema"] = withEmptyRequiredListsUIElicitationSchema(params.RequestedSchema)
 		putOptional(req, "task", params.Task)
@@ -72661,7 +72426,7 @@ func (a *UIAPI) Elicitation(ctx context.Context, params *UIElicitationRequest) (
 // Returns: Completed transient query. Ordered chunks and the terminal outcome are also
 // delivered through `ui.ephemeral_query` session events while it runs.
 func (a *UIAPI) EphemeralQuery(ctx context.Context, params *UIEphemeralQueryRequest) (*UIEphemeralQueryResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.AbortSignal != nil {
 			req["abortSignal"] = params.AbortSignal
@@ -72684,7 +72449,7 @@ func (a *UIAPI) EphemeralQuery(ctx context.Context, params *UIEphemeralQueryRequ
 //
 // Returns: Indicates whether the pending UI request was resolved by this call.
 func (a *UIAPI) HandlePendingAutoModeSwitch(ctx context.Context, params *UIHandlePendingAutoModeSwitchRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
@@ -72702,7 +72467,7 @@ func (a *UIAPI) HandlePendingAutoModeSwitch(ctx context.Context, params *UIHandl
 // Returns: Indicates whether the elicitation response was accepted; false if it was already
 // resolved by another client.
 func (a *UIAPI) HandlePendingElicitation(ctx context.Context, params *UIHandlePendingElicitationRequest) (*UIElicitationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -72721,7 +72486,7 @@ func (a *UIAPI) HandlePendingElicitation(ctx context.Context, params *UIHandlePe
 //
 // Returns: Indicates whether the pending UI request was resolved by this call.
 func (a *UIAPI) HandlePendingExitPlanMode(ctx context.Context, params *UIHandlePendingExitPlanModeRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -72740,7 +72505,7 @@ func (a *UIAPI) HandlePendingExitPlanMode(ctx context.Context, params *UIHandleP
 // Parameters: Rate one live Fusion feedback request. Invalid, unknown, and duplicate
 // submissions return RPC errors.
 func (a *UIAPI) HandlePendingFusionFeedback(ctx context.Context, params *SessionUIHandlePendingFusionFeedbackRequest) (*SessionUIHandlePendingFusionFeedbackResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "detail", params.Detail)
 		req["requestId"] = params.RequestID
@@ -72759,7 +72524,7 @@ func (a *UIAPI) HandlePendingFusionFeedback(ctx context.Context, params *Session
 //
 // Returns: Indicates whether the pending UI request was resolved by this call.
 func (a *UIAPI) HandlePendingSampling(ctx context.Context, params *UIHandlePendingSamplingRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 		putOptional(req, "response", params.Response)
@@ -72777,7 +72542,7 @@ func (a *UIAPI) HandlePendingSampling(ctx context.Context, params *UIHandlePendi
 //
 // Returns: Indicates whether the pending UI request was resolved by this call.
 func (a *UIAPI) HandlePendingSessionLimitsExhausted(ctx context.Context, params *UIHandlePendingSessionLimitsExhaustedRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["requestId"] = params.RequestID
 		req["response"] = params.Response
@@ -72794,7 +72559,7 @@ func (a *UIAPI) HandlePendingSessionLimitsExhausted(ctx context.Context, params 
 //
 // Returns: Indicates whether the pending UI request was resolved by this call.
 func (a *UIAPI) HandlePendingUserInput(ctx context.Context, params *UIHandlePendingUserInputRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -72812,7 +72577,7 @@ func (a *UIAPI) HandlePendingUserInput(ctx context.Context, params *UIHandlePend
 //
 // Returns: Indicates whether the pending UI request was resolved by this call.
 func (a *UIAPI) HandlePendingUserInputWithImages(ctx context.Context, params *UIHandlePendingUserInputWithImagesRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -72836,7 +72601,7 @@ func (a *UIAPI) HandlePendingUserInputWithImages(ctx context.Context, params *UI
 // turn, and release the handle when the responder is removed.
 // Pass nil for params to use the default request options.
 func (a *UIAPI) RegisterDirectAutoModeSwitchHandler(ctx context.Context, params *SessionUIRegisterDirectAutoModeSwitchHandlerRequest) (*UIRegisterDirectAutoModeSwitchHandlerResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "autoModeRecovery", params.AutoModeRecovery)
 	}
@@ -72851,8 +72616,7 @@ func (a *UIAPI) RegisterDirectAutoModeSwitchHandler(ctx context.Context, params 
 // Returns: Current transient prompts and native service state for an attached conversation
 // view.
 func (a *UIAPI) Snapshot(ctx context.Context) (*UISnapshot, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[UISnapshot](ctx, a.client, "session.ui.snapshot", req)
+	return requestRPCResult[UISnapshot](ctx, a.client, "session.ui.snapshot", sessionRequest(a.sessionID))
 }
 
 // SubmitFusionFeedbackDetail adds nonempty written detail once to an already accepted
@@ -72863,7 +72627,7 @@ func (a *UIAPI) Snapshot(ctx context.Context) (*UISnapshot, error) {
 //
 // Parameters: Add written detail once to an already accepted negative Fusion rating.
 func (a *UIAPI) SubmitFusionFeedbackDetail(ctx context.Context, params *SessionUISubmitFusionFeedbackDetailRequest) (*SessionUISubmitFusionFeedbackDetailResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["detail"] = params.Detail
 		req["requestId"] = params.RequestID
@@ -72882,7 +72646,7 @@ func (a *UIAPI) SubmitFusionFeedbackDetail(ctx context.Context, params *SessionU
 // Returns: Indicates whether the handle was active and the registration count was
 // decremented.
 func (a *UIAPI) UnregisterDirectAutoModeSwitchHandler(ctx context.Context, params *UIUnregisterDirectAutoModeSwitchHandlerRequest) (*UIUnregisterDirectAutoModeSwitchHandlerResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["handle"] = params.Handle
 	}
@@ -72899,8 +72663,7 @@ type UsageAPI sessionAPI
 // Returns: Accumulated session usage metrics, including premium request cost, token counts,
 // model breakdown, and code-change totals.
 func (a *UsageAPI) GetMetrics(ctx context.Context) (*UsageGetMetricsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[UsageGetMetricsResult](ctx, a.client, "session.usage.getMetrics", req)
+	return requestRPCResult[UsageGetMetricsResult](ctx, a.client, "session.usage.getMetrics", sessionRequest(a.sessionID))
 }
 
 // Experimental: VisibilityAPI contains experimental APIs that may change or be removed.
@@ -72914,8 +72677,7 @@ type VisibilityAPI sessionAPI
 //
 // Returns: Current sharing status and shareable GitHub URL for a session.
 func (a *VisibilityAPI) Get(ctx context.Context) (*VisibilityGetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[VisibilityGetResult](ctx, a.client, "session.visibility.get", req)
+	return requestRPCResult[VisibilityGetResult](ctx, a.client, "session.visibility.get", sessionRequest(a.sessionID))
 }
 
 // Sets the session's Mission Control sharing status, controlling whether the synced session
@@ -72929,7 +72691,7 @@ func (a *VisibilityAPI) Get(ctx context.Context) (*VisibilityGetResult, error) {
 // Returns: Effective sharing status and shareable GitHub URL after updating session
 // visibility.
 func (a *VisibilityAPI) Set(ctx context.Context, params *VisibilitySetRequest) (*VisibilitySetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["status"] = params.Status
 	}
@@ -72947,7 +72709,7 @@ type WorkflowAPI sessionAPI
 //
 // Returns: Result of one workflow-scoped subagent call.
 func (a *WorkflowAPI) Agent(ctx context.Context, params *WorkflowAgentRequest) (*WorkflowAgentResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["executionToken"] = params.ExecutionToken
 		req["opts"] = params.Opts
@@ -72965,7 +72727,7 @@ func (a *WorkflowAPI) Agent(ctx context.Context, params *WorkflowAgentRequest) (
 //
 // Returns: Complete current or terminal workflow run envelope.
 func (a *WorkflowAPI) Cancel(ctx context.Context, params *WorkflowCancelRequest) (*WorkflowRunResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["runId"] = params.RunID
 	}
@@ -72980,7 +72742,7 @@ func (a *WorkflowAPI) Cancel(ctx context.Context, params *WorkflowCancelRequest)
 //
 // Returns: Complete current or terminal workflow run envelope.
 func (a *WorkflowAPI) GetRun(ctx context.Context, params *WorkflowGetRunRequest) (*WorkflowRunResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["runId"] = params.RunID
 	}
@@ -72995,7 +72757,7 @@ func (a *WorkflowAPI) GetRun(ctx context.Context, params *WorkflowGetRunRequest)
 //
 // Returns: Full workflow run observability detail.
 func (a *WorkflowAPI) GetRunDetail(ctx context.Context, params *WorkflowGetRunRequest) (*WorkflowRunDetail, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["runId"] = params.RunID
 	}
@@ -73010,7 +72772,7 @@ func (a *WorkflowAPI) GetRunDetail(ctx context.Context, params *WorkflowGetRunRe
 //
 // Returns: A bidirectional page of workflow progress.
 func (a *WorkflowAPI) GetRunProgress(ctx context.Context, params *WorkflowGetRunProgressRequest) (*WorkflowProgressPage, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "afterSeq", params.AfterSeq)
 		putOptional(req, "beforeSeq", params.BeforeSeq)
@@ -73030,7 +72792,7 @@ func (a *WorkflowAPI) GetRunProgress(ctx context.Context, params *WorkflowGetRun
 // Returns: A page of workflow runs in durable creation order.
 // Pass nil for params to use the default request options.
 func (a *WorkflowAPI) ListRuns(ctx context.Context, params *WorkflowListRunsRequest) (*WorkflowListRunsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "afterSeq", params.AfterSeq)
 		putOptional(req, "beforeSeq", params.BeforeSeq)
@@ -73047,14 +72809,10 @@ func (a *WorkflowAPI) ListRuns(ctx context.Context, params *WorkflowListRunsRequ
 //
 // Returns: Acknowledgement that a workflow request was accepted.
 func (a *WorkflowAPI) Log(ctx context.Context, params *WorkflowLogRequest) (*WorkflowAckResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["executionToken"] = params.ExecutionToken
-		if params.Lines == nil {
-			req["lines"] = []WorkflowLogLine{}
-		} else {
-			req["lines"] = params.Lines
-		}
+		req["lines"] = requiredList(params.Lines)
 		req["runId"] = params.RunID
 	}
 	return requestRPCResult[WorkflowAckResult](ctx, a.client, "session.workflow.log", req)
@@ -73068,7 +72826,7 @@ func (a *WorkflowAPI) Log(ctx context.Context, params *WorkflowLogRequest) (*Wor
 //
 // Returns: Complete current or terminal workflow run envelope.
 func (a *WorkflowAPI) Pause(ctx context.Context, params *WorkflowPauseRequest) (*WorkflowRunResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["runId"] = params.RunID
 	}
@@ -73084,7 +72842,7 @@ func (a *WorkflowAPI) Pause(ctx context.Context, params *WorkflowPauseRequest) (
 //
 // Returns: Resolved persisted workflow identity and resumed run envelope.
 func (a *WorkflowAPI) Resume(ctx context.Context, params *WorkflowResumeRequest) (*WorkflowResumeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "limits", params.Limits)
 		putOptional(req, "logPhaseNames", params.LogPhaseNames)
@@ -73102,7 +72860,7 @@ func (a *WorkflowAPI) Resume(ctx context.Context, params *WorkflowResumeRequest)
 //
 // Returns: Complete current or terminal workflow run envelope.
 func (a *WorkflowAPI) Run(ctx context.Context, params *WorkflowRunRequest) (*WorkflowRunResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["args"] = params.Args
 		req["name"] = params.Name
@@ -73122,7 +72880,7 @@ type WorkflowJournalAPI sessionAPI
 //
 // Returns: Result of reading a workflow journal entry.
 func (a *WorkflowJournalAPI) Get(ctx context.Context, params *WorkflowJournalGetRequest) (*WorkflowJournalGetResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["executionToken"] = params.ExecutionToken
 		req["key"] = params.Key
@@ -73139,7 +72897,7 @@ func (a *WorkflowJournalAPI) Get(ctx context.Context, params *WorkflowJournalGet
 //
 // Returns: Acknowledgement that a workflow request was accepted.
 func (a *WorkflowJournalAPI) Put(ctx context.Context, params *WorkflowJournalPutRequest) (*WorkflowAckResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["executionToken"] = params.ExecutionToken
 		req["key"] = params.Key
@@ -73165,7 +72923,7 @@ type WorkspacesAPI sessionAPI
 //
 // Returns: Persisted summary metadata and refreshed workspace metadata.
 func (a *WorkspacesAPI) AddSummary(ctx context.Context, params *WorkspacesAddSummaryRequest) (*WorkspacesAddSummaryResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["content"] = params.Content
 		req["title"] = params.Title
@@ -73180,8 +72938,7 @@ func (a *WorkspacesAPI) AddSummary(ctx context.Context, params *WorkspacesAddSum
 //
 // Returns: Whether the autopilot objective file exists.
 func (a *WorkspacesAPI) AutopilotObjectiveExists(ctx context.Context) (*WorkspacesAutopilotObjectiveExistsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[WorkspacesAutopilotObjectiveExistsResult](ctx, a.client, "session.workspaces.autopilotObjectiveExists", req)
+	return requestRPCResult[WorkspacesAutopilotObjectiveExistsResult](ctx, a.client, "session.workspaces.autopilotObjectiveExists", sessionRequest(a.sessionID))
 }
 
 // CreateDirectory creates a directory in the session workspace files directory.
@@ -73190,7 +72947,7 @@ func (a *WorkspacesAPI) AutopilotObjectiveExists(ctx context.Context) (*Workspac
 //
 // Parameters: Directory to create within the session workspace files directory.
 func (a *WorkspacesAPI) CreateDirectory(ctx context.Context, params *WorkspacesCreateDirectoryRequest) (*SessionWorkspacesCreateDirectoryResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 		putOptional(req, "recursive", params.Recursive)
@@ -73204,7 +72961,7 @@ func (a *WorkspacesAPI) CreateDirectory(ctx context.Context, params *WorkspacesC
 //
 // Parameters: Relative path and UTF-8 content for the workspace file to create or overwrite.
 func (a *WorkspacesAPI) CreateFile(ctx context.Context, params *WorkspacesCreateFileRequest) (*SessionWorkspacesCreateFileResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["content"] = params.Content
 		req["path"] = params.Path
@@ -73219,8 +72976,7 @@ func (a *WorkspacesAPI) CreateFile(ctx context.Context, params *WorkspacesCreate
 //
 // Returns: Result of deleting the autopilot objective file.
 func (a *WorkspacesAPI) DeleteAutopilotObjective(ctx context.Context) (*WorkspacesDeleteAutopilotObjectiveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[WorkspacesDeleteAutopilotObjectiveResult](ctx, a.client, "session.workspaces.deleteAutopilotObjective", req)
+	return requestRPCResult[WorkspacesDeleteAutopilotObjectiveResult](ctx, a.client, "session.workspaces.deleteAutopilotObjective", sessionRequest(a.sessionID))
 }
 
 // Diff computes a diff for the session workspace. Never rejects for a busy session: a
@@ -73233,7 +72989,7 @@ func (a *WorkspacesAPI) DeleteAutopilotObjective(ctx context.Context) (*Workspac
 //
 // Returns: Workspace diff result for the requested mode.
 func (a *WorkspacesAPI) Diff(ctx context.Context, params *WorkspacesDiffRequest) (*WorkspaceDiffResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "ignoreWhitespace", params.IgnoreWhitespace)
 		putOptional(req, "includeContents", params.IncludeContents)
@@ -73252,7 +73008,7 @@ func (a *WorkspacesAPI) Diff(ctx context.Context, params *WorkspacesDiffRequest)
 // path when available.
 // Pass nil for params to use the default request options.
 func (a *WorkspacesAPI) Ensure(ctx context.Context, params *WorkspacesEnsureRequest) (*WorkspacesGetWorkspaceResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.Context != nil {
 			req["context"] = params.Context
@@ -73268,8 +73024,7 @@ func (a *WorkspacesAPI) Ensure(ctx context.Context, params *WorkspacesEnsureRequ
 // Returns: Current workspace metadata for the session, including its absolute filesystem
 // path when available.
 func (a *WorkspacesAPI) GetWorkspace(ctx context.Context) (*WorkspacesGetWorkspaceResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[WorkspacesGetWorkspaceResult](ctx, a.client, "session.workspaces.getWorkspace", req)
+	return requestRPCResult[WorkspacesGetWorkspaceResult](ctx, a.client, "session.workspaces.getWorkspace", sessionRequest(a.sessionID))
 }
 
 // ListCheckpoints lists workspace checkpoints in chronological order.
@@ -73279,8 +73034,7 @@ func (a *WorkspacesAPI) GetWorkspace(ctx context.Context) (*WorkspacesGetWorkspa
 // Returns: Workspace checkpoints in chronological order; empty when the workspace is not
 // enabled.
 func (a *WorkspacesAPI) ListCheckpoints(ctx context.Context) (*WorkspacesListCheckpointsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[WorkspacesListCheckpointsResult](ctx, a.client, "session.workspaces.listCheckpoints", req)
+	return requestRPCResult[WorkspacesListCheckpointsResult](ctx, a.client, "session.workspaces.listCheckpoints", sessionRequest(a.sessionID))
 }
 
 // ListFiles lists files stored in the session workspace files directory.
@@ -73289,8 +73043,7 @@ func (a *WorkspacesAPI) ListCheckpoints(ctx context.Context) (*WorkspacesListChe
 //
 // Returns: Relative paths of files stored in the session workspace files directory.
 func (a *WorkspacesAPI) ListFiles(ctx context.Context) (*WorkspacesListFilesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[WorkspacesListFilesResult](ctx, a.client, "session.workspaces.listFiles", req)
+	return requestRPCResult[WorkspacesListFilesResult](ctx, a.client, "session.workspaces.listFiles", sessionRequest(a.sessionID))
 }
 
 // ReadAutopilotObjective reads the autopilot objective state file from the local session
@@ -73300,8 +73053,7 @@ func (a *WorkspacesAPI) ListFiles(ctx context.Context) (*WorkspacesListFilesResu
 //
 // Returns: Autopilot objective file content, or null when missing.
 func (a *WorkspacesAPI) ReadAutopilotObjective(ctx context.Context) (*WorkspacesReadAutopilotObjectiveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[WorkspacesReadAutopilotObjectiveResult](ctx, a.client, "session.workspaces.readAutopilotObjective", req)
+	return requestRPCResult[WorkspacesReadAutopilotObjectiveResult](ctx, a.client, "session.workspaces.readAutopilotObjective", sessionRequest(a.sessionID))
 }
 
 // ReadCheckpoint reads the content of a workspace checkpoint by number.
@@ -73313,7 +73065,7 @@ func (a *WorkspacesAPI) ReadAutopilotObjective(ctx context.Context) (*Workspaces
 // Returns: Checkpoint content as a UTF-8 string, or null when the checkpoint or workspace
 // is missing.
 func (a *WorkspacesAPI) ReadCheckpoint(ctx context.Context, params *WorkspacesReadCheckpointRequest) (*WorkspacesReadCheckpointResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["number"] = params.Number
 	}
@@ -73328,7 +73080,7 @@ func (a *WorkspacesAPI) ReadCheckpoint(ctx context.Context, params *WorkspacesRe
 //
 // Returns: Contents of the requested workspace file as a UTF-8 string.
 func (a *WorkspacesAPI) ReadFile(ctx context.Context, params *WorkspacesReadFileRequest) (*WorkspacesReadFileResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -73341,7 +73093,7 @@ func (a *WorkspacesAPI) ReadFile(ctx context.Context, params *WorkspacesReadFile
 //
 // Parameters: File or directory to remove from the session workspace files directory.
 func (a *WorkspacesAPI) RemovePath(ctx context.Context, params *WorkspacesRemovePathRequest) (*SessionWorkspacesRemovePathResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "force", params.Force)
 		req["path"] = params.Path
@@ -73357,7 +73109,7 @@ func (a *WorkspacesAPI) RemovePath(ctx context.Context, params *WorkspacesRemove
 // Parameters: Source and destination paths for a rename within the session workspace files
 // directory.
 func (a *WorkspacesAPI) RenamePath(ctx context.Context, params *WorkspacesRenamePathRequest) (*SessionWorkspacesRenamePathResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["destination"] = params.Destination
 		req["source"] = params.Source
@@ -73373,7 +73125,7 @@ func (a *WorkspacesAPI) RenamePath(ctx context.Context, params *WorkspacesRename
 //
 // Returns: Descriptor for the saved paste file, or null when the workspace is unavailable.
 func (a *WorkspacesAPI) SaveLargePaste(ctx context.Context, params *WorkspacesSaveLargePasteRequest) (*WorkspacesSaveLargePasteResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["content"] = params.Content
 	}
@@ -73389,7 +73141,7 @@ func (a *WorkspacesAPI) SaveLargePaste(ctx context.Context, params *WorkspacesSa
 //
 // Returns: Filesystem metadata for a path in the session workspace files directory.
 func (a *WorkspacesAPI) StatFile(ctx context.Context, params *WorkspacesStatFileRequest) (*WorkspacesStatFileResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["path"] = params.Path
 	}
@@ -73405,7 +73157,7 @@ func (a *WorkspacesAPI) StatFile(ctx context.Context, params *WorkspacesStatFile
 // Returns: Current workspace metadata for the session, including its absolute filesystem
 // path when available.
 func (a *WorkspacesAPI) TruncateSummaries(ctx context.Context, params *WorkspacesTruncateSummariesRequest) (*WorkspacesGetWorkspaceResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["keepCount"] = params.KeepCount
 	}
@@ -73423,7 +73175,7 @@ func (a *WorkspacesAPI) TruncateSummaries(ctx context.Context, params *Workspace
 // path when available.
 // Pass nil for params to use the default request options.
 func (a *WorkspacesAPI) UpdateMetadata(ctx context.Context, params *WorkspacesUpdateMetadataRequest) (*WorkspacesGetWorkspaceResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.Context != nil {
 			req["context"] = params.Context
@@ -73442,7 +73194,7 @@ func (a *WorkspacesAPI) UpdateMetadata(ctx context.Context, params *WorkspacesUp
 //
 // Returns: Result of writing the autopilot objective file.
 func (a *WorkspacesAPI) WriteAutopilotObjective(ctx context.Context, params *WorkspacesWriteAutopilotObjectiveRequest) (*WorkspacesWriteAutopilotObjectiveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["content"] = params.Content
 	}
@@ -73518,7 +73270,7 @@ type SessionRPC struct {
 // Experimental: Abort is an experimental API and may change or be removed in future
 // versions.
 func (a *SessionRPC) Abort(ctx context.Context, params *AbortRequest) (*AbortResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "reason", params.Reason)
 	}
@@ -73537,8 +73289,7 @@ func (a *SessionRPC) Abort(ctx context.Context, params *AbortRequest) (*AbortRes
 // Experimental: CancelAllBackgroundAgents is an experimental API and may change or be
 // removed in future versions.
 func (a *SessionRPC) CancelAllBackgroundAgents(ctx context.Context) (*SessionCancelAllBackgroundAgentsResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
-	return requestRPCResult[SessionCancelAllBackgroundAgentsResult](ctx, a.common.client, "session.cancelAllBackgroundAgents", req)
+	return requestRPCResult[SessionCancelAllBackgroundAgentsResult](ctx, a.common.client, "session.cancelAllBackgroundAgents", sessionRequest(a.common.sessionID))
 }
 
 // Escalates the current or most recent Auto/Fusion turn to a stronger pre-minted model or
@@ -73555,7 +73306,7 @@ func (a *SessionRPC) CancelAllBackgroundAgents(ctx context.Context) (*SessionCan
 // Experimental: Escalate is an experimental API and may change or be removed in future
 // versions.
 func (a *SessionRPC) Escalate(ctx context.Context, params *EscalateRequest) (*EscalateResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "userMessage", params.UserMessage)
 	}
@@ -73575,7 +73326,7 @@ func (a *SessionRPC) Escalate(ctx context.Context, params *EscalateRequest) (*Es
 // Experimental: InterruptMainTurn is an experimental API and may change or be removed in
 // future versions.
 func (a *SessionRPC) InterruptMainTurn(ctx context.Context, params *InterruptMainTurnRequest) (*InterruptMainTurnResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "flushQueued", params.FlushQueued)
 	}
@@ -73592,7 +73343,7 @@ func (a *SessionRPC) InterruptMainTurn(ctx context.Context, params *InterruptMai
 // Returns: Identifier of the session event that was emitted for the log message.
 // Experimental: Log is an experimental API and may change or be removed in future versions.
 func (a *SessionRPC) Log(ctx context.Context, params *LogRequest) (*LogResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "ephemeral", params.Ephemeral)
 		putOptional(req, "level", params.Level)
@@ -73613,13 +73364,11 @@ func (a *SessionRPC) Log(ctx context.Context, params *LogRequest) (*LogResult, e
 // Returns: Result of sending a user message
 // Experimental: Send is an experimental API and may change or be removed in future versions.
 func (a *SessionRPC) Send(ctx context.Context, params *SendRequest) (*SendResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "agentAuthored", params.AgentAuthored)
 		putOptional(req, "agentMode", params.AgentMode)
-		if params.Attachments != nil {
-			req["attachments"] = params.Attachments
-		}
+		putOptionalSlice(req, "attachments", params.Attachments)
 		putOptional(req, "billable", params.Billable)
 		putOptional(req, "clientTurnId", params.ClientTurnID)
 		putOptional(req, "displayPrompt", params.DisplayPrompt)
@@ -73627,9 +73376,7 @@ func (a *SessionRPC) Send(ctx context.Context, params *SendRequest) (*SendResult
 		putOptional(req, "mode", params.Mode)
 		putOptional(req, "prepend", params.Prepend)
 		req["prompt"] = params.Prompt
-		if params.RequestHeaders != nil {
-			req["requestHeaders"] = params.RequestHeaders
-		}
+		putOptionalMap(req, "requestHeaders", params.RequestHeaders)
 		putOptional(req, "requiredTool", params.RequiredTool)
 		putOptional(req, "responseFormat", params.ResponseFormat)
 		putOptional(req, "sendAdmissionId", params.SendAdmissionID)
@@ -73659,21 +73406,15 @@ func (a *SessionRPC) Send(ctx context.Context, params *SendRequest) (*SendResult
 // Experimental: SendMessages is an experimental API and may change or be removed in future
 // versions.
 func (a *SessionRPC) SendMessages(ctx context.Context, params *SendMessagesRequest) (*SendMessagesResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "agentMode", params.AgentMode)
 		putOptional(req, "clientTurnId", params.ClientTurnID)
 		putOptional(req, "maxToolTurns", params.MaxToolTurns)
-		if params.Messages == nil {
-			req["messages"] = []SendMessageItem{}
-		} else {
-			req["messages"] = params.Messages
-		}
+		req["messages"] = requiredList(params.Messages)
 		putOptional(req, "mode", params.Mode)
 		putOptional(req, "prepend", params.Prepend)
-		if params.RequestHeaders != nil {
-			req["requestHeaders"] = params.RequestHeaders
-		}
+		putOptionalMap(req, "requestHeaders", params.RequestHeaders)
 		putOptional(req, "responseFormat", params.ResponseFormat)
 		putOptional(req, "traceparent", params.Traceparent)
 		putOptional(req, "tracestate", params.Tracestate)
@@ -73693,7 +73434,7 @@ func (a *SessionRPC) SendMessages(ctx context.Context, params *SendMessagesReque
 // Experimental: Shutdown is an experimental API and may change or be removed in future
 // versions.
 func (a *SessionRPC) Shutdown(ctx context.Context, params *ShutdownRequest) (*SessionShutdownResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "detachSessionEndHooks", params.DetachSessionEndHooks)
 		putOptional(req, "reason", params.Reason)
@@ -73711,7 +73452,7 @@ func (a *SessionRPC) Shutdown(ctx context.Context, params *ShutdownRequest) (*Se
 // Experimental: Suspend is an experimental API and may change or be removed in future
 // versions.
 func (a *SessionRPC) Suspend(ctx context.Context, params *SessionSuspendRequest) (*SessionSuspendResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "preservePendingPermissions", params.PreservePendingPermissions)
 	}
@@ -73795,7 +73536,7 @@ type InternalAgentAPI internalSessionAPI
 // Internal: cancelMetadataGeneration is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalAgentAPI) cancelMetadataGeneration(ctx context.Context, params *agentMetadataGenerationRequest) (*sessionAgentCancelMetadataGenerationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["generationId"] = params.GenerationID
 	}
@@ -73814,7 +73555,7 @@ func (a *InternalAgentAPI) cancelMetadataGeneration(ctx context.Context, params 
 // Internal: FetchRemotePrompt is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalAgentAPI) FetchRemotePrompt(ctx context.Context, params *AgentFetchRemotePromptRequest) (*AgentFetchRemotePromptResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["agentName"] = params.AgentName
 		req["repoName"] = params.RepoName
@@ -73835,8 +73576,7 @@ func (a *InternalAgentAPI) FetchRemotePrompt(ctx context.Context, params *AgentF
 // Internal: GetAvailableSnapshot is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalAgentAPI) GetAvailableSnapshot(ctx context.Context) (*AgentAvailableSnapshotResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[AgentAvailableSnapshotResult](ctx, a.client, "session.agent.getAvailableSnapshot", req)
+	return requestRPCResult[AgentAvailableSnapshotResult](ctx, a.client, "session.agent.getAvailableSnapshot", sessionRequest(a.sessionID))
 }
 
 // getMetadataGenerationResult waits for the accepted metadata execution, then consumes its
@@ -73852,7 +73592,7 @@ func (a *InternalAgentAPI) GetAvailableSnapshot(ctx context.Context) (*AgentAvai
 // Internal: getMetadataGenerationResult is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalAgentAPI) getMetadataGenerationResult(ctx context.Context, params *agentMetadataGenerationRequest) (agentMetadataGenerationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["generationId"] = params.GenerationID
 	}
@@ -73874,11 +73614,9 @@ func (a *InternalAgentAPI) getMetadataGenerationResult(ctx context.Context, para
 // Internal: startMetadataGeneration is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalAgentAPI) startMetadataGeneration(ctx context.Context, params *agentStartMetadataGenerationRequest) (*agentMetadataGeneration, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.AvailableModels != nil {
-			req["availableModels"] = params.AvailableModels
-		}
+		putOptionalSlice(req, "availableModels", params.AvailableModels)
 		req["description"] = params.Description
 	}
 	return requestRPCResult[agentMetadataGeneration](ctx, a.client, "session.agent.startMetadataGeneration", req)
@@ -73899,8 +73637,7 @@ type InternalAutopilotAPI internalSessionAPI
 // Internal: EvaluateIdleContinuation is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalAutopilotAPI) EvaluateIdleContinuation(ctx context.Context) (*AutopilotEvaluateIdleContinuationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[AutopilotEvaluateIdleContinuationResult](ctx, a.client, "session.autopilot.evaluateIdleContinuation", req)
+	return requestRPCResult[AutopilotEvaluateIdleContinuationResult](ctx, a.client, "session.autopilot.evaluateIdleContinuation", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalCafeMetricsAPI contains experimental APIs that may change or be
@@ -73914,8 +73651,7 @@ type InternalCafeMetricsAPI internalSessionAPI
 // Internal: Attach is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalCafeMetricsAPI) Attach(ctx context.Context) (*SessionCafeMetricsAttachResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionCafeMetricsAttachResult](ctx, a.client, "session.cafeMetrics.attach", req)
+	return requestRPCResult[SessionCafeMetricsAttachResult](ctx, a.client, "session.cafeMetrics.attach", sessionRequest(a.sessionID))
 }
 
 // Detach stops recording this session. Does nothing if it has no recorder. Requires the
@@ -73925,8 +73661,7 @@ func (a *InternalCafeMetricsAPI) Attach(ctx context.Context) (*SessionCafeMetric
 // Internal: Detach is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalCafeMetricsAPI) Detach(ctx context.Context) (*SessionCafeMetricsDetachResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionCafeMetricsDetachResult](ctx, a.client, "session.cafeMetrics.detach", req)
+	return requestRPCResult[SessionCafeMetricsDetachResult](ctx, a.client, "session.cafeMetrics.detach", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalCanvasAPI contains experimental APIs that may change or be removed.
@@ -73944,7 +73679,7 @@ type InternalCanvasProviderAPI internalSessionAPI
 // Internal: Register is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalCanvasProviderAPI) Register(ctx context.Context, params *CanvasProviderRegisterRequest) (*SessionCanvasProviderRegisterResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["canvases"] = params.Canvases
 		req["connectionId"] = params.ConnectionID
@@ -73961,7 +73696,7 @@ func (a *InternalCanvasProviderAPI) Register(ctx context.Context, params *Canvas
 // Internal: Unregister is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalCanvasProviderAPI) Unregister(ctx context.Context, params *CanvasProviderUnregisterRequest) (*SessionCanvasProviderUnregisterResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["connectionId"] = params.ConnectionID
 	}
@@ -73986,7 +73721,7 @@ type InternalCanvasSourceAPI internalSessionAPI
 // Internal: Close is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalCanvasSourceAPI) Close(ctx context.Context, params *CanvasSourceCloseRequest) (*SessionCanvasSourceCloseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "attachId", params.AttachID)
 		req["instanceId"] = params.InstanceID
@@ -74010,8 +73745,7 @@ type InternalCapabilitiesAPI internalSessionAPI
 // Internal: GetLocal is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalCapabilitiesAPI) GetLocal(ctx context.Context) (*SessionCapabilitiesGetLocalResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionCapabilitiesGetLocalResult](ctx, a.client, "session.capabilities.getLocal", req)
+	return requestRPCResult[SessionCapabilitiesGetLocalResult](ctx, a.client, "session.capabilities.getLocal", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalCommandsAPI contains experimental APIs that may change or be
@@ -74031,7 +73765,7 @@ type InternalCommandsAPI internalSessionAPI
 // Internal: FinalizeInvocationEffect is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalCommandsAPI) FinalizeInvocationEffect(ctx context.Context, params *CommandsFinalizeInvocationEffectRequest) (*CommandsFinalizeInvocationEffectResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["effect"] = params.Effect
 		req["outcome"] = params.Outcome
@@ -74052,7 +73786,7 @@ func (a *InternalCommandsAPI) FinalizeInvocationEffect(ctx context.Context, para
 // Internal: ReportQueuedCommandWait is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalCommandsAPI) ReportQueuedCommandWait(ctx context.Context, params *CommandsReportQueuedCommandWaitRequest) (*CommandsReportQueuedCommandWaitResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountIdentity"] = params.AccountIdentity
 		req["requestId"] = params.RequestID
@@ -74080,7 +73814,7 @@ type InternalConnectorsAPI internalSessionAPI
 // Internal: ReconcileForStartup is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalConnectorsAPI) ReconcileForStartup(ctx context.Context, params *ConnectorAccountRequest) (*ConnectorStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["accountId"] = params.AccountID
 	}
@@ -74097,8 +73831,7 @@ func (a *InternalConnectorsAPI) ReconcileForStartup(ctx context.Context, params 
 // Internal: WithdrawProjection is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalConnectorsAPI) WithdrawProjection(ctx context.Context) (*ConnectorStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.withdrawProjection", req)
+	return requestRPCResult[ConnectorStatus](ctx, a.client, "session.connectors.withdrawProjection", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalConnectorsGitHubCLIAuthorizationAPI contains experimental APIs that
@@ -74117,7 +73850,7 @@ type InternalConnectorsGitHubCLIAuthorizationAPI internalSessionAPI
 // Internal: Abandon is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Abandon(ctx context.Context, params *ConnectorGitHubCLIAuthorizationRequest) (*SessionAuthState, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
@@ -74133,7 +73866,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Abandon(ctx context.Contex
 // Internal: Apply is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Apply(ctx context.Context, params *ConnectorGitHubCLIAuthorizationRequest) (*SessionConnectorsGitHubCLIAuthorizationApplyResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
@@ -74153,7 +73886,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Apply(ctx context.Context,
 // Internal: Begin is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Begin(ctx context.Context, params *ConnectorGitHubCLIAuthorizationBeginRequest) (*ConnectorGitHubCLIAuthorizationBegun, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["selectionId"] = params.SelectionID
 	}
@@ -74169,7 +73902,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Begin(ctx context.Context,
 // Internal: Cancel is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Cancel(ctx context.Context, params *ConnectorGitHubCLIAuthorizationRequest) (*SessionConnectorsGitHubCLIAuthorizationCancelResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
@@ -74188,7 +73921,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Cancel(ctx context.Context
 // Internal: Complete is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Complete(ctx context.Context, params *ConnectorGitHubCLIAuthorizationRequest) (*SessionConnectorsGitHubCLIAuthorizationCompleteResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
@@ -74206,7 +73939,7 @@ func (a *InternalConnectorsGitHubCLIAuthorizationAPI) Complete(ctx context.Conte
 // Internal: ReadOutput is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalConnectorsGitHubCLIAuthorizationAPI) ReadOutput(ctx context.Context, params *ConnectorGitHubCLIAuthorizationRequest) (*ConnectorGitHubCLIAuthorizationOutput, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
@@ -74235,8 +73968,7 @@ type InternalCustomizationsAPI internalSessionAPI
 // Internal: GetPolicy is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalCustomizationsAPI) GetPolicy(ctx context.Context) (*CustomizationPolicy, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[CustomizationPolicy](ctx, a.client, "session.customizations.getPolicy", req)
+	return requestRPCResult[CustomizationPolicy](ctx, a.client, "session.customizations.getPolicy", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalDiagnosticsAPI contains experimental APIs that may change or be
@@ -74261,7 +73993,7 @@ type InternalDiagnosticsLifecycleAPI internalSessionAPI
 // Internal: Read is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalDiagnosticsLifecycleAPI) Read(ctx context.Context, params *LifecycleDiagnosticsReadRequest) (*LifecycleDiagnosticsReadResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cursor", params.Cursor)
 		putOptional(req, "max", params.Max)
@@ -74290,7 +74022,7 @@ type InternalEventLogAPI internalSessionAPI
 // Internal: Publish is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalEventLogAPI) Publish(ctx context.Context, params *SessionEventLogPublishRequest) (*SessionEventLogPublishResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "agentId", params.AgentID)
 		req["dataJson"] = params.DataJSON
@@ -74318,24 +74050,14 @@ type InternalExtensionsAPI internalSessionAPI
 // Internal: Configure is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalExtensionsAPI) Configure(ctx context.Context, params *ExtensionsConfigureRequest) (*SessionExtensionsConfigureResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.BlockedEnv == nil {
-			req["blockedEnv"] = []string{}
-		} else {
-			req["blockedEnv"] = params.BlockedEnv
-		}
-		if params.DisabledIDs == nil {
-			req["disabledIds"] = []string{}
-		} else {
-			req["disabledIds"] = params.DisabledIDs
-		}
+		req["blockedEnv"] = requiredList(params.BlockedEnv)
+		req["disabledIds"] = requiredList(params.DisabledIDs)
 		req["disabledIdsFromSettings"] = params.DisabledIDsFromSettings
 		putOptional(req, "exposeManagementTools", params.ExposeManagementTools)
 		req["homeDirectory"] = params.HomeDirectory
-		if params.IncludeSources != nil {
-			req["includeSources"] = params.IncludeSources
-		}
+		putOptionalSlice(req, "includeSources", params.IncludeSources)
 		putOptional(req, "initialStartupToken", params.InitialStartupToken)
 		req["launchProcesses"] = params.LaunchProcesses
 		req["managementToolsEnabled"] = params.ManagementToolsEnabled
@@ -74363,24 +74085,18 @@ func (a *InternalExtensionsAPI) Configure(ctx context.Context, params *Extension
 // Internal: ConfigureHost is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalExtensionsAPI) ConfigureHost(ctx context.Context, params *SessionExtensionsConfigureHostRequest) (*SessionExtensionsInspectServiceResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["cliDistDir"] = params.CLIDistDir
-		if params.DisabledIDs != nil {
-			req["disabledIds"] = params.DisabledIDs
-		}
+		putOptionalSlice(req, "disabledIds", params.DisabledIDs)
 		req["hostServerId"] = params.HostServerID
 		putOptional(req, "hostValidationToken", params.HostValidationToken)
-		if params.IncludeSources != nil {
-			req["includeSources"] = params.IncludeSources
-		}
+		putOptionalSlice(req, "includeSources", params.IncludeSources)
 		putOptional(req, "initialStartupToken", params.InitialStartupToken)
 		req["launcherProgram"] = params.LauncherProgram
 		req["launchProcesses"] = params.LaunchProcesses
 		req["managementToolsEnabled"] = params.ManagementToolsEnabled
-		if params.MountedPlugins != nil {
-			req["mountedPlugins"] = params.MountedPlugins
-		}
+		putOptionalSlice(req, "mountedPlugins", params.MountedPlugins)
 		req["retainProcessesIfUnchanged"] = params.RetainProcessesIfUnchanged
 		req["sdkPath"] = params.SDKPath
 		req["workingDirectory"] = params.WorkingDirectory
@@ -74398,8 +74114,7 @@ func (a *InternalExtensionsAPI) ConfigureHost(ctx context.Context, params *Sessi
 // Internal: GetHostState is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalExtensionsAPI) GetHostState(ctx context.Context) (*SessionExtensionsGetHostStateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionExtensionsGetHostStateResult](ctx, a.client, "session.extensions.getHostState", req)
+	return requestRPCResult[SessionExtensionsGetHostStateResult](ctx, a.client, "session.extensions.getHostState", sessionRequest(a.sessionID))
 }
 
 // InspectService inspects whether the selected session has an attached extension service
@@ -74412,8 +74127,7 @@ func (a *InternalExtensionsAPI) GetHostState(ctx context.Context) (*SessionExten
 // Internal: InspectService is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalExtensionsAPI) InspectService(ctx context.Context) (*SessionExtensionsInspectServiceResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionExtensionsInspectServiceResult](ctx, a.client, "session.extensions.inspectService", req)
+	return requestRPCResult[SessionExtensionsInspectServiceResult](ctx, a.client, "session.extensions.inspectService", sessionRequest(a.sessionID))
 }
 
 // SetManagementTools changes the live management gate on the canonical extension service
@@ -74427,7 +74141,7 @@ func (a *InternalExtensionsAPI) InspectService(ctx context.Context) (*SessionExt
 // Internal: SetManagementTools is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalExtensionsAPI) SetManagementTools(ctx context.Context, params *ExtensionsSetManagementToolsRequest) (*SessionExtensionsSetManagementToolsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
@@ -74444,7 +74158,7 @@ func (a *InternalExtensionsAPI) SetManagementTools(ctx context.Context, params *
 // Internal: SetManagementToolsEnabled is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalExtensionsAPI) SetManagementToolsEnabled(ctx context.Context, params *SessionExtensionsSetManagementToolsEnabledRequest) (*SessionExtensionsSetManagementToolsEnabledResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
@@ -74459,8 +74173,7 @@ func (a *InternalExtensionsAPI) SetManagementToolsEnabled(ctx context.Context, p
 // Internal: Shutdown is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalExtensionsAPI) Shutdown(ctx context.Context) (*SessionExtensionsShutdownResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionExtensionsShutdownResult](ctx, a.client, "session.extensions.shutdown", req)
+	return requestRPCResult[SessionExtensionsShutdownResult](ctx, a.client, "session.extensions.shutdown", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalGitHubAPI contains experimental APIs that may change or be removed.
@@ -74478,7 +74191,7 @@ type InternalGitHubAPI internalSessionAPI
 // Internal: CreateSecretGist is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAPI) CreateSecretGist(ctx context.Context, params *GitHubCreateSecretGistRequest) (*GitHubCreateSecretGistResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["description"] = params.Description
 		req["files"] = params.Files
@@ -74503,8 +74216,7 @@ type InternalGitHubAuthAPI internalSessionAPI
 // Internal: ApplyCurrentState is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) ApplyCurrentState(ctx context.Context) (*SessionAuthState, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestNullableRPCResult[*SessionAuthState](ctx, a.client, "session.gitHubAuth.applyCurrentState", req)
+	return requestNullableRPCResult[*SessionAuthState](ctx, a.client, "session.gitHubAuth.applyCurrentState", sessionRequest(a.sessionID))
 }
 
 // ApplySelection applies one account, resolved by the source session's credential manager,
@@ -74520,7 +74232,7 @@ func (a *InternalGitHubAuthAPI) ApplyCurrentState(ctx context.Context) (*Session
 // Internal: ApplySelection is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) ApplySelection(ctx context.Context, params *SessionGitHubAuthApplySelectionRequest) (*SessionGitHubAuthApplySelectionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["selectionId"] = params.SelectionID
 		req["sourceSessionId"] = params.SourceSessionID
@@ -74536,8 +74248,7 @@ func (a *InternalGitHubAuthAPI) ApplySelection(ctx context.Context, params *Sess
 // Internal: ClearCredentials is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) ClearCredentials(ctx context.Context) (*SessionGitHubAuthClearCredentialsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionGitHubAuthClearCredentialsResult](ctx, a.client, "session.gitHubAuth.clearCredentials", req)
+	return requestRPCResult[SessionGitHubAuthClearCredentialsResult](ctx, a.client, "session.gitHubAuth.clearCredentials", sessionRequest(a.sessionID))
 }
 
 // GetAllAuthAvailable gets all authentication accounts available to the internal session
@@ -74549,8 +74260,7 @@ func (a *InternalGitHubAuthAPI) ClearCredentials(ctx context.Context) (*SessionG
 // Internal: GetAllAuthAvailable is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) GetAllAuthAvailable(ctx context.Context) (*SessionGitHubAuthGetAllAuthAvailableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionGitHubAuthGetAllAuthAvailableResult](ctx, a.client, "session.gitHubAuth.getAllAuthAvailable", req)
+	return requestRPCResult[SessionGitHubAuthGetAllAuthAvailableResult](ctx, a.client, "session.gitHubAuth.getAllAuthAvailable", sessionRequest(a.sessionID))
 }
 
 // GetCurrentAuthInfo gets the current authentication information for internal session hosts.
@@ -74561,8 +74271,7 @@ func (a *InternalGitHubAuthAPI) GetAllAuthAvailable(ctx context.Context) (*Sessi
 // Internal: GetCurrentAuthInfo is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) GetCurrentAuthInfo(ctx context.Context) (*AuthIdentity, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestNullableRPCResult[*AuthIdentity](ctx, a.client, "session.gitHubAuth.getCurrentAuthInfo", req)
+	return requestNullableRPCResult[*AuthIdentity](ctx, a.client, "session.gitHubAuth.getCurrentAuthInfo", sessionRequest(a.sessionID))
 }
 
 // Login logs in a GitHub user through the internal session host.
@@ -74576,7 +74285,7 @@ func (a *InternalGitHubAuthAPI) GetCurrentAuthInfo(ctx context.Context) (*AuthId
 // Internal: Login is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalGitHubAuthAPI) Login(ctx context.Context, params *SessionAuthLoginRequest) (AuthInfo, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["host"] = params.Host
 		req["login"] = params.Login
@@ -74596,7 +74305,7 @@ func (a *InternalGitHubAuthAPI) Login(ctx context.Context, params *SessionAuthLo
 // Internal: LogoutUser is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalGitHubAuthAPI) LogoutUser(ctx context.Context, params *SessionAuthLogoutUserRequest) (*SessionGitHubAuthLogoutUserResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["authInfo"] = params.AuthInfo
 	}
@@ -74626,7 +74335,7 @@ func (a *InternalGitHubAuthAPI) LogoutUser(ctx context.Context, params *SessionA
 // Internal: RefreshCopilotUser is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) RefreshCopilotUser(ctx context.Context, params *SessionGitHubAuthRefreshCopilotUserRequest) (SessionGitHubAuthRefreshCopilotUserResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "apply", params.Apply)
 		putOptional(req, "host", params.Host)
@@ -74647,8 +74356,7 @@ func (a *InternalGitHubAuthAPI) RefreshCopilotUser(ctx context.Context, params *
 // Internal: ResolveCurrentAuthInfo is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalGitHubAuthAPI) ResolveCurrentAuthInfo(ctx context.Context) (*AuthIdentity, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestNullableRPCResult[*AuthIdentity](ctx, a.client, "session.gitHubAuth.resolveCurrentAuthInfo", req)
+	return requestNullableRPCResult[*AuthIdentity](ctx, a.client, "session.gitHubAuth.resolveCurrentAuthInfo", sessionRequest(a.sessionID))
 }
 
 // ResolveCurrentState resolves the session's existing credential manager and frozen
@@ -74667,7 +74375,7 @@ func (a *InternalGitHubAuthAPI) ResolveCurrentAuthInfo(ctx context.Context) (*Au
 // Internal: ResolveCurrentState is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalGitHubAuthAPI) ResolveCurrentState(ctx context.Context, params *SessionGitHubAuthResolveCurrentStateRequest) (*SessionAuthState, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "timeoutMs", params.TimeoutMs)
 	}
@@ -74682,7 +74390,7 @@ func (a *InternalGitHubAuthAPI) ResolveCurrentState(ctx context.Context, params 
 // Internal: SwitchToAuth is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalGitHubAuthAPI) SwitchToAuth(ctx context.Context, params *SessionAuthSwitchRequest) (*SessionGitHubAuthSwitchToAuthResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["authInfo"] = params.AuthInfo
 		putOptional(req, "token", params.Token)
@@ -74701,8 +74409,7 @@ func (a *InternalGitHubAuthAPI) SwitchToAuth(ctx context.Context, params *Sessio
 // Internal: WaitForStaffModeActivation is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalGitHubAuthAPI) WaitForStaffModeActivation(ctx context.Context) (*SessionGitHubAuthWaitForStaffModeActivationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionGitHubAuthWaitForStaffModeActivationResult](ctx, a.client, "session.gitHubAuth.waitForStaffModeActivation", req)
+	return requestRPCResult[SessionGitHubAuthWaitForStaffModeActivationResult](ctx, a.client, "session.gitHubAuth.waitForStaffModeActivation", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalHistoryAPI contains experimental APIs that may change or be removed.
@@ -74717,8 +74424,7 @@ type InternalHistoryAPI internalSessionAPI
 // Internal: DisableFileChangeTracking is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalHistoryAPI) DisableFileChangeTracking(ctx context.Context) (*SessionHistoryDisableFileChangeTrackingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionHistoryDisableFileChangeTrackingResult](ctx, a.client, "session.history.disableFileChangeTracking", req)
+	return requestRPCResult[SessionHistoryDisableFileChangeTrackingResult](ctx, a.client, "session.history.disableFileChangeTracking", sessionRequest(a.sessionID))
 }
 
 // EnableFileChangeTracking enables rewind file-change tracking for a session with a local
@@ -74730,8 +74436,7 @@ func (a *InternalHistoryAPI) DisableFileChangeTracking(ctx context.Context) (*Se
 // Internal: EnableFileChangeTracking is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalHistoryAPI) EnableFileChangeTracking(ctx context.Context) (*SessionHistoryEnableFileChangeTrackingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionHistoryEnableFileChangeTrackingResult](ctx, a.client, "session.history.enableFileChangeTracking", req)
+	return requestRPCResult[SessionHistoryEnableFileChangeTrackingResult](ctx, a.client, "session.history.enableFileChangeTracking", sessionRequest(a.sessionID))
 }
 
 // GetChatMessages returns the session's chat history in conversation order. Deferred shell
@@ -74746,7 +74451,7 @@ func (a *InternalHistoryAPI) EnableFileChangeTracking(ctx context.Context) (*Ses
 // Internal: GetChatMessages is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalHistoryAPI) GetChatMessages(ctx context.Context, params *HistoryGetChatMessagesRequest) (*HistoryGetChatMessagesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["outputDir"] = params.OutputDir
 		req["pathSeparator"] = params.PathSeparator
@@ -74766,8 +74471,7 @@ func (a *InternalHistoryAPI) GetChatMessages(ctx context.Context, params *Histor
 // Internal: WasFileChangeTrackingActive is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalHistoryAPI) WasFileChangeTrackingActive(ctx context.Context) (*HistoryWasFileChangeTrackingActiveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[HistoryWasFileChangeTrackingActiveResult](ctx, a.client, "session.history.wasFileChangeTrackingActive", req)
+	return requestRPCResult[HistoryWasFileChangeTrackingActiveResult](ctx, a.client, "session.history.wasFileChangeTrackingActive", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalHostAPI contains experimental APIs that may change or be removed.
@@ -74782,8 +74486,7 @@ type InternalHostAPI internalSessionAPI
 // Internal: GetCallbackFileSinks is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalHostAPI) GetCallbackFileSinks(ctx context.Context) (*SessionHostGetCallbackFileSinksResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionHostGetCallbackFileSinksResult](ctx, a.client, "session.host.getCallbackFileSinks", req)
+	return requestRPCResult[SessionHostGetCallbackFileSinksResult](ctx, a.client, "session.host.getCallbackFileSinks", sessionRequest(a.sessionID))
 }
 
 // UpdateControls updates transient callback and queue controls owned by the original
@@ -74798,7 +74501,7 @@ func (a *InternalHostAPI) GetCallbackFileSinks(ctx context.Context) (*SessionHos
 // Internal: UpdateControls is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalHostAPI) UpdateControls(ctx context.Context, params *SessionHostUpdateControlsRequest) (*SessionHostUpdateControlsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "exitPlanModeCallbackEnabled", params.ExitPlanModeCallbackEnabled)
 		putOptional(req, "managedPolicyQueueDrainPaused", params.ManagedPolicyQueueDrainPaused)
@@ -74815,8 +74518,7 @@ func (a *InternalHostAPI) UpdateControls(ctx context.Context, params *SessionHos
 // Internal: WatchClose is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalHostAPI) WatchClose(ctx context.Context) (*SessionHostWatchCloseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionHostWatchCloseResult](ctx, a.client, "session.host.watchClose", req)
+	return requestRPCResult[SessionHostWatchCloseResult](ctx, a.client, "session.host.watchClose", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalManagedSettingsAPI contains experimental APIs that may change or be
@@ -74831,8 +74533,7 @@ type InternalManagedSettingsAPI internalSessionAPI
 // Internal: EmitResolvedSnapshot is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalManagedSettingsAPI) EmitResolvedSnapshot(ctx context.Context) (*SessionManagedSettingsEmitResolvedSnapshotResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionManagedSettingsEmitResolvedSnapshotResult](ctx, a.client, "session.managedSettings.emitResolvedSnapshot", req)
+	return requestRPCResult[SessionManagedSettingsEmitResolvedSnapshotResult](ctx, a.client, "session.managedSettings.emitResolvedSnapshot", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalMCPAPI contains experimental APIs that may change or be removed.
@@ -74849,7 +74550,7 @@ type InternalMCPAPI internalSessionAPI
 // Internal: ConfigureGitHub is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPAPI) ConfigureGitHub(ctx context.Context, params *MCPConfigureGitHubRequest) (*MCPConfigureGitHubResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["authInfo"] = params.AuthInfo
 	}
@@ -74869,7 +74570,7 @@ func (a *InternalMCPAPI) ConfigureGitHub(ctx context.Context, params *MCPConfigu
 // Internal: GetConfigState is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPAPI) GetConfigState(ctx context.Context, params *MCPGetConfigStateRequest) (*MCPConfigState, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "awaitReload", params.AwaitReload)
 	}
@@ -74889,14 +74590,12 @@ func (a *InternalMCPAPI) GetConfigState(ctx context.Context, params *MCPGetConfi
 // Internal: InspectConfiguration is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPAPI) InspectConfiguration(ctx context.Context, params *SessionMCPInspectConfigurationRequest) (*MCPConfigMergeSourcesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.AdditionalConfig != nil {
 			req["additionalConfig"] = params.AdditionalConfig
 		}
-		if params.ExplicitPlugins != nil {
-			req["explicitPlugins"] = params.ExplicitPlugins
-		}
+		putOptionalSlice(req, "explicitPlugins", params.ExplicitPlugins)
 		putOptional(req, "includeSessionSources", params.IncludeSessionSources)
 		req["workingDirectory"] = params.WorkingDirectory
 	}
@@ -74916,7 +74615,7 @@ func (a *InternalMCPAPI) InspectConfiguration(ctx context.Context, params *Sessi
 // Internal: RegisterExternalClient is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalMCPAPI) RegisterExternalClient(ctx context.Context, params *MCPRegisterExternalClientRequest) (*SessionMCPRegisterExternalClientResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["client"] = params.Client
 		req["config"] = params.Config
@@ -74936,7 +74635,7 @@ func (a *InternalMCPAPI) RegisterExternalClient(ctx context.Context, params *MCP
 // Internal: ReleaseSessionDisable is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalMCPAPI) ReleaseSessionDisable(ctx context.Context, params *MCPReleaseSessionDisableRequest) (*SessionMCPReleaseSessionDisableResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
@@ -74954,7 +74653,7 @@ func (a *InternalMCPAPI) ReleaseSessionDisable(ctx context.Context, params *MCPR
 // Internal: ReloadWithConfig is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPAPI) ReloadWithConfig(ctx context.Context, params *MCPReloadWithConfigRequest) (*MCPStartServersResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["config"] = params.Config
 	}
@@ -74974,7 +74673,7 @@ func (a *InternalMCPAPI) ReloadWithConfig(ctx context.Context, params *MCPReload
 // Internal: SetConnectedIdeInfo is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPAPI) SetConnectedIdeInfo(ctx context.Context, params *SessionMCPSetConnectedIdeInfoParams) (*SessionMCPSetConnectedIdeInfoResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "ide", params.Ide)
 	}
@@ -74992,7 +74691,7 @@ func (a *InternalMCPAPI) SetConnectedIdeInfo(ctx context.Context, params *Sessio
 // Internal: StopPluginServers is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPAPI) StopPluginServers(ctx context.Context, params *SessionMCPStopPluginServersRequest) (*SessionMCPStopPluginServersResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["pluginName"] = params.PluginName
 	}
@@ -75012,7 +74711,7 @@ func (a *InternalMCPAPI) StopPluginServers(ctx context.Context, params *SessionM
 // Internal: UnregisterExternalClient is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalMCPAPI) UnregisterExternalClient(ctx context.Context, params *MCPUnregisterExternalClientRequest) (*SessionMCPUnregisterExternalClientResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
@@ -75036,7 +74735,7 @@ type InternalMCPExternalClientAPI internalSessionAPI
 // Internal: Exchange is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalMCPExternalClientAPI) Exchange(ctx context.Context, params *SessionMCPExternalClientExchangeRequest) (*SessionMCPExternalClientExchangeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["request"] = params.Request
 	}
@@ -75063,7 +74762,7 @@ type InternalMCPOauthAPI internalSessionAPI
 // Internal: Authenticate is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalMCPOauthAPI) Authenticate(ctx context.Context, params *SessionMCPOauthAuthenticateRequest) (*SessionMCPOauthAuthenticateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "authorizationTimeoutMs", params.AuthorizationTimeoutMs)
 		putOptional(req, "browserless", params.Browserless)
@@ -75104,7 +74803,7 @@ func (a *InternalMCPOauthAPI) Authenticate(ctx context.Context, params *SessionM
 // Internal: CancelFlow is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalMCPOauthAPI) CancelFlow(ctx context.Context, params *SessionMCPOauthCancelFlowRequest) (*SessionMCPOauthCancelFlowResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
@@ -75121,7 +74820,7 @@ func (a *InternalMCPOauthAPI) CancelFlow(ctx context.Context, params *SessionMCP
 // Internal: DisposeStore is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalMCPOauthAPI) DisposeStore(ctx context.Context, params *SessionMCPOauthDisposeStoreRequest) (*SessionMCPOauthDisposeStoreResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["storeId"] = params.StoreID
 	}
@@ -75138,7 +74837,7 @@ func (a *InternalMCPOauthAPI) DisposeStore(ctx context.Context, params *SessionM
 // Internal: HasValidTokens is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPOauthAPI) HasValidTokens(ctx context.Context, params *SessionMCPOauthHasValidTokensRequest) (*SessionMCPOauthHasValidTokensResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "sessionless", params.Sessionless)
 		putOptional(req, "staticClientConfig", params.StaticClientConfig)
@@ -75159,7 +74858,7 @@ func (a *InternalMCPOauthAPI) HasValidTokens(ctx context.Context, params *Sessio
 // Internal: PrepareFlow is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalMCPOauthAPI) PrepareFlow(ctx context.Context, params *SessionMCPOauthPrepareFlowRequest) (*SessionMCPOauthPrepareFlowResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["flowId"] = params.FlowID
 	}
@@ -75176,7 +74875,7 @@ func (a *InternalMCPOauthAPI) PrepareFlow(ctx context.Context, params *SessionMC
 // Internal: SaveStaticClientSecret is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalMCPOauthAPI) SaveStaticClientSecret(ctx context.Context, params *SessionMCPOauthSaveStaticClientSecretRequest) (*SessionMCPOauthSaveStaticClientSecretResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["secret"] = params.Secret
 		putOptional(req, "sessionless", params.Sessionless)
@@ -75199,7 +74898,7 @@ func (a *InternalMCPOauthAPI) SaveStaticClientSecret(ctx context.Context, params
 // Internal: StoreKey is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalMCPOauthAPI) StoreKey(ctx context.Context, params *SessionMCPOauthStoreKeyRequest) (*SessionMCPOauthStoreKeyResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "clientId", params.ClientID)
 		putOptional(req, "clientIdMetadataUrl", params.ClientIDMetadataURL)
@@ -75223,11 +74922,9 @@ func (a *InternalMCPOauthAPI) StoreKey(ctx context.Context, params *SessionMCPOa
 // Internal: TestConnection is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPOauthAPI) TestConnection(ctx context.Context, params *SessionMCPOauthTestConnectionRequest) (SessionMCPOauthTestConnectionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
-		if params.Headers != nil {
-			req["headers"] = params.Headers
-		}
+		putOptionalMap(req, "headers", params.Headers)
 		putOptional(req, "sandboxProxy", params.SandboxProxy)
 		putOptional(req, "type", params.Type)
 		req["url"] = params.URL
@@ -75245,7 +74942,7 @@ func (a *InternalMCPOauthAPI) TestConnection(ctx context.Context, params *Sessio
 // Internal: TryRefreshTokens is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMCPOauthAPI) TryRefreshTokens(ctx context.Context, params *SessionMCPOauthTryRefreshTokensRequest) (*SessionMCPOauthTryRefreshTokensResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "sessionless", params.Sessionless)
 		putOptional(req, "staticClientConfig", params.StaticClientConfig)
@@ -75278,7 +74975,7 @@ type InternalMCPSourceAPI internalSessionAPI
 // Internal: IdeClient is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalMCPSourceAPI) IdeClient(ctx context.Context, params *SessionMCPSourceIdeClientRequest) (*SessionMCPSourceIdeClientResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["operation"] = params.Operation
 	}
@@ -75299,8 +74996,7 @@ type InternalMetadataAPI internalSessionAPI
 // Internal: GetLiveMetadata is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalMetadataAPI) GetLiveMetadata(ctx context.Context) (*MetadataGetLiveMetadataResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[MetadataGetLiveMetadataResult](ctx, a.client, "session.metadata.getLiveMetadata", req)
+	return requestRPCResult[MetadataGetLiveMetadataResult](ctx, a.client, "session.metadata.getLiveMetadata", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalModelAPI contains experimental APIs that may change or be removed.
@@ -75315,7 +75011,7 @@ type InternalModelAPI internalSessionAPI
 // Internal: ApplyRequestedSessionLimits is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalModelAPI) ApplyRequestedSessionLimits(ctx context.Context, params *SessionModelApplyRequestedSessionLimitsRequest) (*SessionModelApplyRequestedSessionLimitsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["maxAiCredits"] = params.MaxAiCredits
 	}
@@ -75335,7 +75031,7 @@ func (a *InternalModelAPI) ApplyRequestedSessionLimits(ctx context.Context, para
 // Internal: ApplyStartupOverlay is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) ApplyStartupOverlay(ctx context.Context, params *ModelApplyStartupOverlayRequest) (*ModelSwitchToResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "autoTier", params.AutoTier)
 		putOptional(req, "cliModel", params.CLIModel)
@@ -75372,8 +75068,7 @@ func (a *InternalModelAPI) ApplyStartupOverlay(ctx context.Context, params *Mode
 // Internal: ClaimStartupDeprecationWarnings is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalModelAPI) ClaimStartupDeprecationWarnings(ctx context.Context) (*ModelClaimStartupDeprecationWarningsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ModelClaimStartupDeprecationWarningsResult](ctx, a.client, "session.model.claimStartupDeprecationWarnings", req)
+	return requestRPCResult[ModelClaimStartupDeprecationWarningsResult](ctx, a.client, "session.model.claimStartupDeprecationWarnings", sessionRequest(a.sessionID))
 }
 
 // ClearStartupSeed clears an unchanged startup model/provider seed before default-model
@@ -75384,7 +75079,7 @@ func (a *InternalModelAPI) ClaimStartupDeprecationWarnings(ctx context.Context) 
 // Internal: ClearStartupSeed is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) ClearStartupSeed(ctx context.Context, params *SessionModelClearStartupSeedRequest) (*SessionModelClearStartupSeedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "configProviderId", params.ConfigProviderID)
 		req["expectedModel"] = params.ExpectedModel
@@ -75415,7 +75110,7 @@ func (a *InternalModelAPI) ClearStartupSeed(ctx context.Context, params *Session
 // Internal: DescribeClientCatalog is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalModelAPI) DescribeClientCatalog(ctx context.Context, params *SessionModelDescribeClientCatalogRequest) (*SessionModelDescribeClientCatalogResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "skipCache", params.SkipCache)
 	}
@@ -75436,7 +75131,7 @@ func (a *InternalModelAPI) DescribeClientCatalog(ctx context.Context, params *Se
 // Internal: DescribeLoadError is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) DescribeLoadError(ctx context.Context, params *SessionModelDescribeLoadErrorRequest) (*SessionModelDescribeLoadErrorResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "wireErrorJson", params.WireErrorJSON)
 	}
@@ -75454,7 +75149,7 @@ func (a *InternalModelAPI) DescribeLoadError(ctx context.Context, params *Sessio
 // Internal: EnablePolicy is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalModelAPI) EnablePolicy(ctx context.Context, params *SessionModelEnablePolicyRequest) (*SessionModelEnablePolicyResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["modelId"] = params.ModelID
 	}
@@ -75472,7 +75167,7 @@ func (a *InternalModelAPI) EnablePolicy(ctx context.Context, params *SessionMode
 // Internal: GenerateBranchSlug is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) GenerateBranchSlug(ctx context.Context, params *SessionModelGenerateBranchSlugRequest) (*SessionModelGenerateBranchSlugResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["changeSummary"] = params.ChangeSummary
 		req["conversation"] = params.Conversation
@@ -75495,8 +75190,7 @@ func (a *InternalModelAPI) GenerateBranchSlug(ctx context.Context, params *Sessi
 // Internal: GetComplementaryCritic is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalModelAPI) GetComplementaryCritic(ctx context.Context) (*SessionModelGetComplementaryCriticResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionModelGetComplementaryCriticResult](ctx, a.client, "session.model.getComplementaryCritic", req)
+	return requestRPCResult[SessionModelGetComplementaryCriticResult](ctx, a.client, "session.model.getComplementaryCritic", sessionRequest(a.sessionID))
 }
 
 // GetCurrent gets the session's authoritative model snapshot, including the committed Auto
@@ -75513,7 +75207,7 @@ func (a *InternalModelAPI) GetComplementaryCritic(ctx context.Context) (*Session
 // Internal: GetCurrent is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalModelAPI) GetCurrent(ctx context.Context, params *SessionModelGetCurrentRequest) (*CurrentModel, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "applyManagedDefaults", params.ApplyManagedDefaults)
 	}
@@ -75531,7 +75225,7 @@ func (a *InternalModelAPI) GetCurrent(ctx context.Context, params *SessionModelG
 // Internal: GetProviderReasoningDefault is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalModelAPI) GetProviderReasoningDefault(ctx context.Context, params *ModelGetProviderReasoningDefaultRequest) (*ModelGetProviderReasoningDefaultResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "agentModel", params.AgentModel)
 		req["altProvidersEnabled"] = params.AltProvidersEnabled
@@ -75556,7 +75250,7 @@ func (a *InternalModelAPI) GetProviderReasoningDefault(ctx context.Context, para
 // Internal: GetSelectionPolicy is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) GetSelectionPolicy(ctx context.Context, params *SessionModelGetSelectionPolicyRequest) (*SessionModelGetSelectionPolicyResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		if params.Snapshot != nil {
 			req["snapshot"] = withEmptyRequiredListsModelSelectionSnapshot(*params.Snapshot)
@@ -75578,7 +75272,7 @@ func (a *InternalModelAPI) GetSelectionPolicy(ctx context.Context, params *Sessi
 // Internal: GetStatus is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalModelAPI) GetStatus(ctx context.Context, params *SessionModelGetStatusRequest) (*SessionModelGetStatusResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "streamerMode", params.StreamerMode)
 	}
@@ -75602,7 +75296,7 @@ func (a *InternalModelAPI) GetStatus(ctx context.Context, params *SessionModelGe
 // Internal: InitializeReasoningSummaries is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalModelAPI) InitializeReasoningSummaries(ctx context.Context, params *ModelInitializeReasoningSummariesRequest) (*ModelInitializeReasoningSummariesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "persistedShowReasoning", params.PersistedShowReasoning)
 		req["settingsContext"] = params.SettingsContext
@@ -75624,7 +75318,7 @@ func (a *InternalModelAPI) InitializeReasoningSummaries(ctx context.Context, par
 // Internal: InitializeSelection is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) InitializeSelection(ctx context.Context, params *SessionModelInitializeSelectionRequest) (*SessionModelInitializeSelectionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cliContextTier", params.CLIContextTier)
 		putOptional(req, "cliModel", params.CLIModel)
@@ -75648,8 +75342,7 @@ func (a *InternalModelAPI) InitializeSelection(ctx context.Context, params *Sess
 // Internal: IsAutoAvailableForPicker is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalModelAPI) IsAutoAvailableForPicker(ctx context.Context) (*SessionModelIsAutoAvailableForPickerResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionModelIsAutoAvailableForPickerResult](ctx, a.client, "session.model.isAutoAvailableForPicker", req)
+	return requestRPCResult[SessionModelIsAutoAvailableForPickerResult](ctx, a.client, "session.model.isAutoAvailableForPicker", sessionRequest(a.sessionID))
 }
 
 // RefinePrompt refines draft text with the original session's utility-model policy and
@@ -75663,7 +75356,7 @@ func (a *InternalModelAPI) IsAutoAvailableForPicker(ctx context.Context) (*Sessi
 // Internal: RefinePrompt is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalModelAPI) RefinePrompt(ctx context.Context, params *SessionModelRefinePromptRequest) (*SessionModelRefinePromptResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "attachId", params.AttachID)
 		req["text"] = params.Text
@@ -75686,18 +75379,14 @@ func (a *InternalModelAPI) RefinePrompt(ctx context.Context, params *SessionMode
 // Internal: ResolveDefault is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) ResolveDefault(ctx context.Context, params *SessionModelResolveDefaultRequest) (*SessionModelResolveDefaultResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "attachId", params.AttachID)
 		req["autoAvailable"] = params.AutoAvailable
 		putOptional(req, "cliModel", params.CLIModel)
 		req["gptDefaultEnabled"] = params.GptDefaultEnabled
 		putOptional(req, "isStaff", params.IsStaff)
-		if params.Models == nil {
-			req["models"] = []ModelDefaultResolutionCatalogEntry{}
-		} else {
-			req["models"] = params.Models
-		}
+		req["models"] = requiredList(params.Models)
 		req["settingsContext"] = params.SettingsContext
 	}
 	return requestRPCResult[SessionModelResolveDefaultResult](ctx, a.client, "session.model.resolveDefault", req)
@@ -75714,7 +75403,7 @@ func (a *InternalModelAPI) ResolveDefault(ctx context.Context, params *SessionMo
 // Internal: ResolveSelection is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelAPI) ResolveSelection(ctx context.Context, params *SessionModelResolveSelectionRequest) (*SessionModelResolveSelectionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["autoAvailable"] = params.AutoAvailable
 		putOptional(req, "cliModel", params.CLIModel)
@@ -75723,13 +75412,9 @@ func (a *InternalModelAPI) ResolveSelection(ctx context.Context, params *Session
 		req["gptDefaultEnabled"] = params.GptDefaultEnabled
 		putOptional(req, "isStaff", params.IsStaff)
 		putOptional(req, "managedModelDefaultMode", params.ManagedModelDefaultMode)
-		if params.Models != nil {
-			req["models"] = params.Models
-		}
+		putOptionalSlice(req, "models", params.Models)
 		putOptional(req, "providerContextId", params.ProviderContextID)
-		if params.ProviderDiscoveredModelIDs != nil {
-			req["providerDiscoveredModelIds"] = params.ProviderDiscoveredModelIDs
-		}
+		putOptionalSlice(req, "providerDiscoveredModelIds", params.ProviderDiscoveredModelIDs)
 		putOptional(req, "sessionModelOverride", params.SessionModelOverride)
 		req["settings"] = params.Settings
 	}
@@ -75750,7 +75435,7 @@ type InternalModelListWatchAPI internalSessionAPI
 // Internal: Close is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalModelListWatchAPI) Close(ctx context.Context, params *SessionModelListWatchCloseRequest) (*SessionModelListWatchCloseResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
@@ -75768,7 +75453,7 @@ func (a *InternalModelListWatchAPI) Close(ctx context.Context, params *SessionMo
 // Internal: NextActivationStatus is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelListWatchAPI) NextActivationStatus(ctx context.Context, params *SessionModelListWatchNextActivationStatusRequest) (*SessionModelListWatchNextActivationStatusResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
@@ -75787,7 +75472,7 @@ func (a *InternalModelListWatchAPI) NextActivationStatus(ctx context.Context, pa
 // Internal: NextOutcome is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalModelListWatchAPI) NextOutcome(ctx context.Context, params *SessionModelListWatchNextOutcomeRequest) (*SessionModelListWatchNextOutcomeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
@@ -75806,8 +75491,7 @@ func (a *InternalModelListWatchAPI) NextOutcome(ctx context.Context, params *Ses
 // Internal: Open is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalModelListWatchAPI) Open(ctx context.Context) (*SessionModelListWatchOpenResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionModelListWatchOpenResult](ctx, a.client, "session.model.listWatch.open", req)
+	return requestRPCResult[SessionModelListWatchOpenResult](ctx, a.client, "session.model.listWatch.open", sessionRequest(a.sessionID))
 }
 
 // Refreshes the watch's catalog and returns the generation and the outcome it committed.
@@ -75823,7 +75507,7 @@ func (a *InternalModelListWatchAPI) Open(ctx context.Context) (*SessionModelList
 // Internal: Refresh is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalModelListWatchAPI) Refresh(ctx context.Context, params *SessionModelListWatchRefreshRequest) (*SessionModelListWatchRefreshResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "expectedSelectionId", params.ExpectedSelectionID)
 		putOptional(req, "preserveExistingOnFailure", params.PreserveExistingOnFailure)
@@ -75845,7 +75529,7 @@ func (a *InternalModelListWatchAPI) Refresh(ctx context.Context, params *Session
 // Internal: StartCopilotFreeActivation is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalModelListWatchAPI) StartCopilotFreeActivation(ctx context.Context, params *SessionModelListWatchStartCopilotFreeActivationRequest) (*SessionModelListWatchStartCopilotFreeActivationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["watchId"] = params.WatchID
 	}
@@ -75863,7 +75547,7 @@ func (a *InternalModelListWatchAPI) StartCopilotFreeActivation(ctx context.Conte
 // Internal: UpdateContext is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalModelListWatchAPI) UpdateContext(ctx context.Context, params *SessionModelListWatchUpdateContextRequest) (*SessionModelListWatchUpdateContextResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "cliModel", params.CLIModel)
 		putOptional(req, "providerContextId", params.ProviderContextID)
@@ -75891,7 +75575,7 @@ type InternalNameAPI internalSessionAPI
 // Internal: Generate is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalNameAPI) Generate(ctx context.Context, params *SessionNameGenerateRequest) (*SessionNameGenerateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "manual", params.Manual)
 		req["userMessage"] = params.UserMessage
@@ -75916,7 +75600,7 @@ type InternalPermissionsAPI internalSessionAPI
 // Internal: EvaluateManagedDenial is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalPermissionsAPI) EvaluateManagedDenial(ctx context.Context, params *SessionPermissionsEvaluateManagedDenialRequest) (*SessionPermissionsEvaluateManagedDenialResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["request"] = params.Request
 	}
@@ -75934,7 +75618,7 @@ func (a *InternalPermissionsAPI) EvaluateManagedDenial(ctx context.Context, para
 // Internal: RecordPreServiceDecision is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalPermissionsAPI) RecordPreServiceDecision(ctx context.Context, params *SessionPermissionsRecordPreServiceDecisionRequest) (*SessionPermissionsRecordPreServiceDecisionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "agentMode", params.AgentMode)
 		req["decidedBy"] = params.DecidedBy
@@ -75958,7 +75642,7 @@ func (a *InternalPermissionsAPI) RecordPreServiceDecision(ctx context.Context, p
 // Internal: RepositoryDisabledNames is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalPermissionsAPI) RepositoryDisabledNames(ctx context.Context, params *SessionRepositoryDisabledNamesRequest) (*RepositoryDisabledNamesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["key"] = params.Key
 		req["workingDirectory"] = params.WorkingDirectory
@@ -75978,7 +75662,7 @@ func (a *InternalPermissionsAPI) RepositoryDisabledNames(ctx context.Context, pa
 // Internal: SetRuntimeOwnedCustomTools is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalPermissionsAPI) SetRuntimeOwnedCustomTools(ctx context.Context, params *PermissionsSetRuntimeOwnedCustomToolsRequest) (*SessionPermissionsSetRuntimeOwnedCustomToolsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["enabled"] = params.Enabled
 	}
@@ -76008,7 +75692,7 @@ type InternalPermissionsLocationsAPI internalSessionAPI
 // Internal: CheckSamplingApproval is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalPermissionsLocationsAPI) CheckSamplingApproval(ctx context.Context, params *PermissionLocationCheckSamplingApprovalParams) (*SessionPermissionsLocationsCheckSamplingApprovalResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["serverName"] = params.ServerName
 	}
@@ -76034,7 +75718,7 @@ type InternalPersistenceAPI internalSessionAPI
 // Internal: Flush is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalPersistenceAPI) Flush(ctx context.Context, params *SessionPersistenceFlushRequest) (*SessionPersistenceFlushResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "force", params.Force)
 	}
@@ -76057,7 +75741,7 @@ type InternalPluginsAPI internalSessionAPI
 // Internal: InspectExtensionContributions is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalPluginsAPI) InspectExtensionContributions(ctx context.Context, params *SessionPluginInspectExtensionContributionsRequest) (*SessionPluginInspectExtensionContributionsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["changedPluginSpec"] = params.ChangedPluginSpec
 	}
@@ -76074,8 +75758,7 @@ func (a *InternalPluginsAPI) InspectExtensionContributions(ctx context.Context, 
 // Internal: InspectInventory is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalPluginsAPI) InspectInventory(ctx context.Context) (*SessionPluginInventoryResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionPluginInventoryResult](ctx, a.client, "session.plugins.inspectInventory", req)
+	return requestRPCResult[SessionPluginInventoryResult](ctx, a.client, "session.plugins.inspectInventory", sessionRequest(a.sessionID))
 }
 
 // ResolveActivation reconciles canonical workspace consent and plugin policy for the
@@ -76087,8 +75770,7 @@ func (a *InternalPluginsAPI) InspectInventory(ctx context.Context) (*SessionPlug
 // Internal: ResolveActivation is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalPluginsAPI) ResolveActivation(ctx context.Context) (*SessionPluginsResolveActivationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionPluginsResolveActivationResult](ctx, a.client, "session.plugins.resolveActivation", req)
+	return requestRPCResult[SessionPluginsResolveActivationResult](ctx, a.client, "session.plugins.resolveActivation", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalPrAutoAPI contains experimental APIs that may change or be removed.
@@ -76105,7 +75787,7 @@ type InternalPrAutoAPI internalSessionAPI
 // Internal: Start is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalPrAutoAPI) Start(ctx context.Context, params *PrAutoStartRequest) (*PrAutoStatusResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["goal"] = params.Goal
 		putOptional(req, "host", params.Host)
@@ -76126,8 +75808,7 @@ func (a *InternalPrAutoAPI) Start(ctx context.Context, params *PrAutoStartReques
 // Internal: Status is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalPrAutoAPI) Status(ctx context.Context) (*PrAutoStatusResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[PrAutoStatusResult](ctx, a.client, "session.prAuto.status", req)
+	return requestRPCResult[PrAutoStatusResult](ctx, a.client, "session.prAuto.status", sessionRequest(a.sessionID))
 }
 
 // Stops the session's runtime-owned pull request automation controller.
@@ -76142,7 +75823,7 @@ func (a *InternalPrAutoAPI) Status(ctx context.Context) (*PrAutoStatusResult, er
 // Internal: Stop is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalPrAutoAPI) Stop(ctx context.Context, params *PrAutoStopRequest) (*PrAutoStopResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "expectedGoal", params.ExpectedGoal)
 	}
@@ -76163,8 +75844,7 @@ type InternalProviderAPI internalSessionAPI
 // Internal: GetSelectedModelUsageStatus is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalProviderAPI) GetSelectedModelUsageStatus(ctx context.Context) (*ProviderStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ProviderStatus](ctx, a.client, "session.provider.getSelectedModelUsageStatus", req)
+	return requestRPCResult[ProviderStatus](ctx, a.client, "session.provider.getSelectedModelUsageStatus", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalQueueAPI contains experimental APIs that may change or be removed.
@@ -76181,7 +75861,7 @@ type InternalQueueAPI internalSessionAPI
 // Internal: BeginDeferredIdleDrain is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalQueueAPI) BeginDeferredIdleDrain(ctx context.Context, params *QueueBeginDeferredIdleDrainRequest) (*QueueBeginDeferredIdleDrainResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["activeBackgroundWork"] = params.ActiveBackgroundWork
 	}
@@ -76199,7 +75879,7 @@ func (a *InternalQueueAPI) BeginDeferredIdleDrain(ctx context.Context, params *Q
 // Internal: ConsumeSystemNotifications is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalQueueAPI) ConsumeSystemNotifications(ctx context.Context, params *QueueConsumeSystemNotificationsRequest) (*QueueRemoveMostRecentResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["filter"] = params.Filter
 	}
@@ -76214,7 +75894,7 @@ func (a *InternalQueueAPI) ConsumeSystemNotifications(ctx context.Context, param
 // Internal: DeferSessionIdle is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalQueueAPI) DeferSessionIdle(ctx context.Context, params *QueueDeferSessionIdleRequest) (*SessionQueueDeferSessionIdleResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["aborted"] = params.Aborted
 	}
@@ -76230,8 +75910,7 @@ func (a *InternalQueueAPI) DeferSessionIdle(ctx context.Context, params *QueueDe
 // Internal: EnqueueResumePending is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalQueueAPI) EnqueueResumePending(ctx context.Context) (*QueueEnqueueResumePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[QueueEnqueueResumePendingResult](ctx, a.client, "session.queue.enqueueResumePending", req)
+	return requestRPCResult[QueueEnqueueResumePendingResult](ctx, a.client, "session.queue.enqueueResumePending", sessionRequest(a.sessionID))
 }
 
 // FinishDeferredIdleDrain finishes a native deferred-idle drain and reports whether to
@@ -76245,7 +75924,7 @@ func (a *InternalQueueAPI) EnqueueResumePending(ctx context.Context) (*QueueEnqu
 // Internal: FinishDeferredIdleDrain is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalQueueAPI) FinishDeferredIdleDrain(ctx context.Context, params *QueueFinishDeferredIdleDrainRequest) (*QueueFinishDeferredIdleDrainResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["activeBackgroundWork"] = params.ActiveBackgroundWork
 		req["hasPending"] = params.HasPending
@@ -76261,8 +75940,7 @@ func (a *InternalQueueAPI) FinishDeferredIdleDrain(ctx context.Context, params *
 // Internal: HasPending is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalQueueAPI) HasPending(ctx context.Context) (*QueueHasPendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[QueueHasPendingResult](ctx, a.client, "session.queue.hasPending", req)
+	return requestRPCResult[QueueHasPendingResult](ctx, a.client, "session.queue.hasPending", sessionRequest(a.sessionID))
 }
 
 // Process drains the native local-session work queue for in-process session orchestration.
@@ -76271,8 +75949,7 @@ func (a *InternalQueueAPI) HasPending(ctx context.Context) (*QueueHasPendingResu
 // Internal: Process is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalQueueAPI) Process(ctx context.Context) (*SessionQueueProcessResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionQueueProcessResult](ctx, a.client, "session.queue.process", req)
+	return requestRPCResult[SessionQueueProcessResult](ctx, a.client, "session.queue.process", sessionRequest(a.sessionID))
 }
 
 // Snapshot returns the internal native queue snapshot for in-process session orchestration.
@@ -76283,8 +75960,7 @@ func (a *InternalQueueAPI) Process(ctx context.Context) (*SessionQueueProcessRes
 // Internal: Snapshot is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalQueueAPI) Snapshot(ctx context.Context) (*QueueSnapshotResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[QueueSnapshotResult](ctx, a.client, "session.queue.snapshot", req)
+	return requestRPCResult[QueueSnapshotResult](ctx, a.client, "session.queue.snapshot", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalRemoteAPI contains experimental APIs that may change or be removed.
@@ -76305,7 +75981,7 @@ type InternalRemoteAPI internalSessionAPI
 // Internal: AttachMissionControl is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalRemoteAPI) AttachMissionControl(ctx context.Context, params *RemoteAttachMissionControlRequest) (*RemoteAttachMissionControlResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "authContextId", params.AuthContextID)
 		req["authInfo"] = params.AuthInfo
@@ -76334,7 +76010,7 @@ func (a *InternalRemoteAPI) AttachMissionControl(ctx context.Context, params *Re
 // Internal: PublishState is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalRemoteAPI) PublishState(ctx context.Context, params *SessionRemotePublishStateRequest) (*SessionRemotePublishStateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "draftText", params.DraftText)
 		putOptional(req, "viewJson", params.ViewJSON)
@@ -76354,7 +76030,7 @@ func (a *InternalRemoteAPI) PublishState(ctx context.Context, params *SessionRem
 // Internal: ReadProjection is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalRemoteAPI) ReadProjection(ctx context.Context, params *SessionRemoteReadProjectionRequest) (*SessionRemoteReadProjectionResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "afterRevision", params.AfterRevision)
 	}
@@ -76374,7 +76050,7 @@ func (a *InternalRemoteAPI) ReadProjection(ctx context.Context, params *SessionR
 // Internal: Reattach is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalRemoteAPI) Reattach(ctx context.Context, params *SessionRemoteReattachRequest) (*SessionRemoteReattachResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["phase"] = params.Phase
 	}
@@ -76393,7 +76069,7 @@ func (a *InternalRemoteAPI) Reattach(ctx context.Context, params *SessionRemoteR
 // Internal: SendWithAdmission is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalRemoteAPI) SendWithAdmission(ctx context.Context, params *SessionRemoteSendWithAdmissionRequest) (*SendResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["admissionId"] = params.AdmissionID
 		req["requestJson"] = params.RequestJSON
@@ -76416,7 +76092,7 @@ func (a *InternalRemoteAPI) SendWithAdmission(ctx context.Context, params *Sessi
 // Internal: WaitForStart is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalRemoteAPI) WaitForStart(ctx context.Context, params *RemoteWaitForStartRequest) (*RemoteWaitForStartResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "timeoutMs", params.TimeoutMs)
 	}
@@ -76437,8 +76113,7 @@ type InternalResearchAPI internalSessionAPI
 // Internal: ListReports is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalResearchAPI) ListReports(ctx context.Context) (*ResearchListReportsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ResearchListReportsResult](ctx, a.client, "session.research.listReports", req)
+	return requestRPCResult[ResearchListReportsResult](ctx, a.client, "session.research.listReports", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalSandboxAPI contains experimental APIs that may change or be removed.
@@ -76454,8 +76129,7 @@ type InternalSandboxAPI internalSessionAPI
 // Internal: GetCachedEnforcementStatus is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalSandboxAPI) GetCachedEnforcementStatus(ctx context.Context) (*SandboxEnforcementStatus, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SandboxEnforcementStatus](ctx, a.client, "session.sandbox.getCachedEnforcementStatus", req)
+	return requestRPCResult[SandboxEnforcementStatus](ctx, a.client, "session.sandbox.getCachedEnforcementStatus", sessionRequest(a.sessionID))
 }
 
 // InvokeOwned invokes a closed sandbox operation through the session's original
@@ -76470,7 +76144,7 @@ func (a *InternalSandboxAPI) GetCachedEnforcementStatus(ctx context.Context) (*S
 // Internal: InvokeOwned is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalSandboxAPI) InvokeOwned(ctx context.Context, params *SessionSandboxInvokeOwnedRequest) (*SessionSandboxInvokeOwnedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["operation"] = params.Operation
 		req["owner"] = params.Owner
@@ -76487,8 +76161,7 @@ func (a *InternalSandboxAPI) InvokeOwned(ctx context.Context, params *SessionSan
 // Internal: RegisterProxySecrets is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalSandboxAPI) RegisterProxySecrets(ctx context.Context) (*SessionSandboxRegisterProxySecretsResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSandboxRegisterProxySecretsResult](ctx, a.client, "session.sandbox.registerProxySecrets", req)
+	return requestRPCResult[SessionSandboxRegisterProxySecretsResult](ctx, a.client, "session.sandbox.registerProxySecrets", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalScheduleAPI contains experimental APIs that may change or be
@@ -76505,7 +76178,7 @@ type InternalScheduleAPI internalSessionAPI
 // Internal: Add is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalScheduleAPI) Add(ctx context.Context, params *ScheduleAddRequest) (*ScheduleAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["interval"] = params.Interval
@@ -76525,7 +76198,7 @@ func (a *InternalScheduleAPI) Add(ctx context.Context, params *ScheduleAddReques
 // Internal: AddAt is part of the SDK's internal handshake/plumbing; external callers should
 // not use it.
 func (a *InternalScheduleAPI) AddAt(ctx context.Context, params *ScheduleAddAtRequest) (*ScheduleAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["at"] = params.At
 		putOptional(req, "displayPrompt", params.DisplayPrompt)
@@ -76545,7 +76218,7 @@ func (a *InternalScheduleAPI) AddAt(ctx context.Context, params *ScheduleAddAtRe
 // Internal: AddCron is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalScheduleAPI) AddCron(ctx context.Context, params *ScheduleAddCronRequest) (*ScheduleAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["cron"] = params.Cron
 		putOptional(req, "displayPrompt", params.DisplayPrompt)
@@ -76566,7 +76239,7 @@ func (a *InternalScheduleAPI) AddCron(ctx context.Context, params *ScheduleAddCr
 // Internal: AddSelfPaced is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalScheduleAPI) AddSelfPaced(ctx context.Context, params *ScheduleAddSelfPacedRequest) (*ScheduleAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "displayPrompt", params.DisplayPrompt)
 		req["prompt"] = params.Prompt
@@ -76582,8 +76255,7 @@ func (a *InternalScheduleAPI) AddSelfPaced(ctx context.Context, params *Schedule
 // Internal: HasSelfPaced is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalScheduleAPI) HasSelfPaced(ctx context.Context) (*ScheduleHasSelfPacedResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[ScheduleHasSelfPacedResult](ctx, a.client, "session.schedule.hasSelfPaced", req)
+	return requestRPCResult[ScheduleHasSelfPacedResult](ctx, a.client, "session.schedule.hasSelfPaced", sessionRequest(a.sessionID))
 }
 
 // Hydrates the native schedule registry from persisted session events.
@@ -76592,8 +76264,7 @@ func (a *InternalScheduleAPI) HasSelfPaced(ctx context.Context) (*ScheduleHasSel
 // Internal: Hydrate is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalScheduleAPI) Hydrate(ctx context.Context) (*SessionScheduleHydrateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionScheduleHydrateResult](ctx, a.client, "session.schedule.hydrate", req)
+	return requestRPCResult[SessionScheduleHydrateResult](ctx, a.client, "session.schedule.hydrate", sessionRequest(a.sessionID))
 }
 
 // RearmSelfPaced re-arms an active self-paced scheduled prompt.
@@ -76606,7 +76277,7 @@ func (a *InternalScheduleAPI) Hydrate(ctx context.Context) (*SessionScheduleHydr
 // Internal: RearmSelfPaced is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalScheduleAPI) RearmSelfPaced(ctx context.Context, params *ScheduleRearmSelfPacedRequest) (*ScheduleAddResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["at"] = params.At
 		req["id"] = params.ID
@@ -76631,7 +76302,7 @@ type InternalSettingsAPI internalSessionAPI
 // Internal: EvaluatePredicate is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalSettingsAPI) EvaluatePredicate(ctx context.Context, params *SessionSettingsEvaluatePredicateRequest) (*SessionSettingsEvaluatePredicateResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["name"] = params.Name
 		putOptional(req, "toolName", params.ToolName)
@@ -76652,8 +76323,7 @@ func (a *InternalSettingsAPI) EvaluatePredicate(ctx context.Context, params *Ses
 // Internal: Snapshot is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalSettingsAPI) Snapshot(ctx context.Context) (*SessionSettingsSnapshot, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSettingsSnapshot](ctx, a.client, "session.settings.snapshot", req)
+	return requestRPCResult[SessionSettingsSnapshot](ctx, a.client, "session.settings.snapshot", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalSkillsAPI contains experimental APIs that may change or be removed.
@@ -76670,8 +76340,7 @@ type InternalSkillsAPI internalSessionAPI
 // Internal: GetLoadedSnapshot is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalSkillsAPI) GetLoadedSnapshot(ctx context.Context) (*SessionSkillsLoadedSnapshotResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSkillsLoadedSnapshotResult](ctx, a.client, "session.skills.getLoadedSnapshot", req)
+	return requestRPCResult[SessionSkillsLoadedSnapshotResult](ctx, a.client, "session.skills.getLoadedSnapshot", sessionRequest(a.sessionID))
 }
 
 // InspectInventory inspects full local and provider skill records under the selected
@@ -76684,8 +76353,7 @@ func (a *InternalSkillsAPI) GetLoadedSnapshot(ctx context.Context) (*SessionSkil
 // Internal: InspectInventory is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalSkillsAPI) InspectInventory(ctx context.Context) (*SessionSkillsInspectInventoryResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionSkillsInspectInventoryResult](ctx, a.client, "session.skills.inspectInventory", req)
+	return requestRPCResult[SessionSkillsInspectInventoryResult](ctx, a.client, "session.skills.inspectInventory", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalSkillsResourcesAPI contains experimental APIs that may change or be
@@ -76704,7 +76372,7 @@ type InternalSkillsResourcesAPI internalSessionAPI
 // Internal: Install is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalSkillsResourcesAPI) Install(ctx context.Context, params *SessionSkillResourceInstallRequest) (*SkillResourceInstallResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "project", params.Project)
 		req["source"] = params.Source
@@ -76724,7 +76392,7 @@ func (a *InternalSkillsResourcesAPI) Install(ctx context.Context, params *Sessio
 // Internal: Remove is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalSkillsResourcesAPI) Remove(ctx context.Context, params *SessionSkillResourceRemoveRequest) (*SkillResourceRemoveResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["target"] = params.Target
 	}
@@ -76748,8 +76416,7 @@ type InternalTaskAnalyticsAPI internalSessionAPI
 // Internal: FlushBeforeExit is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalTaskAnalyticsAPI) FlushBeforeExit(ctx context.Context) (*SessionTaskAnalyticsFlushBeforeExitResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
-	return requestRPCResult[SessionTaskAnalyticsFlushBeforeExitResult](ctx, a.client, "session.taskAnalytics.flushBeforeExit", req)
+	return requestRPCResult[SessionTaskAnalyticsFlushBeforeExitResult](ctx, a.client, "session.taskAnalytics.flushBeforeExit", sessionRequest(a.sessionID))
 }
 
 // Experimental: InternalUIAPI contains experimental APIs that may change or be removed.
@@ -76770,7 +76437,7 @@ type InternalUIAPI internalSessionAPI
 // Internal: HandleHumanAskUser is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalUIAPI) HandleHumanAskUser(ctx context.Context, params *UIHandlePendingElicitationRequest) (*UIElicitationResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -76791,7 +76458,7 @@ func (a *InternalUIAPI) HandleHumanAskUser(ctx context.Context, params *UIHandle
 // Internal: HandleHumanExitPlanMode is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalUIAPI) HandleHumanExitPlanMode(ctx context.Context, params *UIHandlePendingExitPlanModeRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -76811,7 +76478,7 @@ func (a *InternalUIAPI) HandleHumanExitPlanMode(ctx context.Context, params *UIH
 // Internal: HandleHumanUserInput is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalUIAPI) HandleHumanUserInput(ctx context.Context, params *UIHandlePendingUserInputRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -76831,7 +76498,7 @@ func (a *InternalUIAPI) HandleHumanUserInput(ctx context.Context, params *UIHand
 // Internal: HandleHumanUserInputWithImages is part of the SDK's internal
 // handshake/plumbing; external callers should not use it.
 func (a *InternalUIAPI) HandleHumanUserInputWithImages(ctx context.Context, params *UIHandlePendingUserInputWithImagesRequest) (*UIHandlePendingResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "decisionContext", params.DecisionContext)
 		req["requestId"] = params.RequestID
@@ -76852,7 +76519,7 @@ type InternalUsageAPI internalSessionAPI
 // Internal: SetCodeChanges is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalUsageAPI) SetCodeChanges(ctx context.Context, params *SessionUsageSetCodeChangesRequest) (*SessionUsageSetCodeChangesResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "filesCount", params.FilesCount)
 		req["linesAdded"] = params.LinesAdded
@@ -76874,7 +76541,7 @@ type InternalWorkflowAPI internalSessionAPI
 // Internal: PauseAtCheckpoint is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalWorkflowAPI) PauseAtCheckpoint(ctx context.Context, params *WorkflowPauseCheckpointRequest) (*SessionWorkflowPauseAtCheckpointResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["executionToken"] = params.ExecutionToken
 		req["key"] = params.Key
@@ -76893,7 +76560,7 @@ func (a *InternalWorkflowAPI) PauseAtCheckpoint(ctx context.Context, params *Wor
 // Internal: ResumeFromTool is part of the SDK's internal handshake/plumbing; external
 // callers should not use it.
 func (a *InternalWorkflowAPI) ResumeFromTool(ctx context.Context, params *WorkflowToolResumeRequest) (*WorkflowResumeResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		putOptional(req, "limits", params.Limits)
 		req["runId"] = params.RunID
@@ -76912,7 +76579,7 @@ func (a *InternalWorkflowAPI) ResumeFromTool(ctx context.Context, params *Workfl
 // Internal: RunFromTool is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalWorkflowAPI) RunFromTool(ctx context.Context, params *WorkflowToolRunRequest) (*WorkflowRunResult, error) {
-	req := map[string]any{"sessionId": a.sessionID}
+	req := sessionRequest(a.sessionID)
 	if params != nil {
 		req["args"] = params.Args
 		req["name"] = params.Name
@@ -76984,7 +76651,7 @@ type InternalSessionRPC struct {
 // Internal: ReleaseView is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalSessionRPC) ReleaseView(ctx context.Context, params *SessionReleaseViewRequest) (*SessionReleaseViewResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		req["retentionId"] = params.RetentionID
 	}
@@ -77004,8 +76671,7 @@ func (a *InternalSessionRPC) ReleaseView(ctx context.Context, params *SessionRel
 // Internal: RetainView is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalSessionRPC) RetainView(ctx context.Context) (*SessionRetainViewResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
-	return requestRPCResult[SessionRetainViewResult](ctx, a.common.client, "session.retainView", req)
+	return requestRPCResult[SessionRetainViewResult](ctx, a.common.client, "session.retainView", sessionRequest(a.common.sessionID))
 }
 
 // SendAndWait submits one message through normal admission and waits for its request-owned
@@ -77023,13 +76689,11 @@ func (a *InternalSessionRPC) RetainView(ctx context.Context) (*SessionRetainView
 // Internal: SendAndWait is part of the SDK's internal handshake/plumbing; external callers
 // should not use it.
 func (a *InternalSessionRPC) SendAndWait(ctx context.Context, params *SendRequest) (*SendAndWaitResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		putOptional(req, "agentAuthored", params.AgentAuthored)
 		putOptional(req, "agentMode", params.AgentMode)
-		if params.Attachments != nil {
-			req["attachments"] = params.Attachments
-		}
+		putOptionalSlice(req, "attachments", params.Attachments)
 		putOptional(req, "billable", params.Billable)
 		putOptional(req, "clientTurnId", params.ClientTurnID)
 		putOptional(req, "displayPrompt", params.DisplayPrompt)
@@ -77037,9 +76701,7 @@ func (a *InternalSessionRPC) SendAndWait(ctx context.Context, params *SendReques
 		putOptional(req, "mode", params.Mode)
 		putOptional(req, "prepend", params.Prepend)
 		req["prompt"] = params.Prompt
-		if params.RequestHeaders != nil {
-			req["requestHeaders"] = params.RequestHeaders
-		}
+		putOptionalMap(req, "requestHeaders", params.RequestHeaders)
 		putOptional(req, "requiredTool", params.RequiredTool)
 		putOptional(req, "responseFormat", params.ResponseFormat)
 		putOptional(req, "sendAdmissionId", params.SendAdmissionID)
@@ -77062,7 +76724,7 @@ func (a *InternalSessionRPC) SendAndWait(ctx context.Context, params *SendReques
 // Internal: SendSystemNotification is part of the SDK's internal handshake/plumbing;
 // external callers should not use it.
 func (a *InternalSessionRPC) SendSystemNotification(ctx context.Context, params *SendSystemNotificationRequest) (*SessionSendSystemNotificationResult, error) {
-	req := map[string]any{"sessionId": a.common.sessionID}
+	req := sessionRequest(a.common.sessionID)
 	if params != nil {
 		if params.Kind != nil {
 			req["kind"] = params.Kind
@@ -77125,9 +76787,7 @@ func NewInternalSessionRPC(client *jsonrpc2.Client, sessionID string) *InternalS
 // required list replaced by an empty one and leave the caller's value unchanged.
 
 func withEmptyRequiredListsAuthenticatedAuthorityGrant(value AuthenticatedAuthorityGrant) AuthenticatedAuthorityGrant {
-	if value.Statements == nil {
-		value.Statements = []string{}
-	}
+	value.Statements = requiredList(value.Statements)
 	return value
 }
 
@@ -77142,17 +76802,12 @@ func withEmptyRequiredListsAuthorityGrant(value AuthorityGrant) AuthorityGrant {
 }
 
 func withEmptyRequiredListsAuthorityGrantsUpdate(value AuthorityGrantsUpdate) AuthorityGrantsUpdate {
-	if value.Grants == nil {
-		value.Grants = []AuthorityGrant{}
-	}
-	value.Grants = withEmptyRequiredListsInSlice(value.Grants, withEmptyRequiredListsAuthorityGrant)
+	value.Grants = requiredList(withEmptyRequiredListsInSlice(value.Grants, withEmptyRequiredListsAuthorityGrant))
 	return value
 }
 
 func withEmptyRequiredListsCatalogClientContract(value CatalogClientContract) CatalogClientContract {
-	if value.RequiredCapabilities == nil {
-		value.RequiredCapabilities = []string{}
-	}
+	value.RequiredCapabilities = requiredList(value.RequiredCapabilities)
 	return value
 }
 
@@ -77171,38 +76826,28 @@ func withEmptyRequiredListsDecisionQuestion(value DecisionQuestion) DecisionQues
 }
 
 func withEmptyRequiredListsDecisionQuestionChoice(value DecisionQuestionChoice) DecisionQuestionChoice {
-	if value.Options == nil {
-		value.Options = []DecisionOption{}
-	}
+	value.Options = requiredList(value.Options)
 	return value
 }
 
 func withEmptyRequiredListsDecisionQuestionScore(value DecisionQuestionScore) DecisionQuestionScore {
-	if value.Levels == nil {
-		value.Levels = []DecisionLevel{}
-	}
+	value.Levels = requiredList(value.Levels)
 	return value
 }
 
 func withEmptyRequiredListsDelegatedUserMessagesUpdate(value DelegatedUserMessagesUpdate) DelegatedUserMessagesUpdate {
-	if value.Messages == nil {
-		value.Messages = []string{}
-	}
+	value.Messages = requiredList(value.Messages)
 	return value
 }
 
 func withEmptyRequiredListsDiscoveredModel(value DiscoveredModel) DiscoveredModel {
 	value.Capabilities = withEmptyRequiredListsModelCapabilities(value.Capabilities)
-	if value.Warnings == nil {
-		value.Warnings = []ModelProviderWarning{}
-	}
+	value.Warnings = requiredList(value.Warnings)
 	return value
 }
 
 func withEmptyRequiredListsExtensionLaunchProfile(value ExtensionLaunchProfile) ExtensionLaunchProfile {
-	if value.Args == nil {
-		value.Args = []string{}
-	}
+	value.Args = requiredList(value.Args)
 	return value
 }
 
@@ -77212,9 +76857,7 @@ func withEmptyRequiredListsExtensionLaunchProviderResolveResult(value ExtensionL
 }
 
 func withEmptyRequiredListsFeatureFlagConfigPatch(value FeatureFlagConfigPatch) FeatureFlagConfigPatch {
-	if value.UndefinedKeys == nil {
-		value.UndefinedKeys = []string{}
-	}
+	value.UndefinedKeys = requiredList(value.UndefinedKeys)
 	return value
 }
 
@@ -77233,23 +76876,17 @@ func withEmptyRequiredListsGrantMatcher(value GrantMatcher) GrantMatcher {
 }
 
 func withEmptyRequiredListsGrantMatcherOpenCanvas(value GrantMatcherOpenCanvas) GrantMatcherOpenCanvas {
-	if value.CanvasIDs == nil {
-		value.CanvasIDs = []string{}
-	}
+	value.CanvasIDs = requiredList(value.CanvasIDs)
 	return value
 }
 
 func withEmptyRequiredListsGrantMatcherShellPrograms(value GrantMatcherShellPrograms) GrantMatcherShellPrograms {
-	if value.Programs == nil {
-		value.Programs = []string{}
-	}
+	value.Programs = requiredList(value.Programs)
 	return value
 }
 
 func withEmptyRequiredListsHostAcpTransportOptions(value HostAcpTransportOptions) HostAcpTransportOptions {
-	if value.LoginArgs == nil {
-		value.LoginArgs = []string{}
-	}
+	value.LoginArgs = requiredList(value.LoginArgs)
 	return value
 }
 
@@ -77264,38 +76901,27 @@ func withEmptyRequiredListsModelCapabilitiesLimits(value ModelCapabilitiesLimits
 }
 
 func withEmptyRequiredListsModelCapabilitiesLimitsVision(value ModelCapabilitiesLimitsVision) ModelCapabilitiesLimitsVision {
-	if value.SupportedMediaTypes == nil {
-		value.SupportedMediaTypes = []string{}
-	}
+	value.SupportedMediaTypes = requiredList(value.SupportedMediaTypes)
 	return value
 }
 
 func withEmptyRequiredListsModelSelectionSnapshot(value ModelSelectionSnapshot) ModelSelectionSnapshot {
-	if value.Catalog == nil {
-		value.Catalog = []any{}
-	}
+	value.Catalog = requiredList(value.Catalog)
 	return value
 }
 
 func withEmptyRequiredListsNextActionReportedSession(value NextActionReportedSession) NextActionReportedSession {
-	if value.Turns == nil {
-		value.Turns = []NextActionReportedTurn{}
-	}
+	value.Turns = requiredList(value.Turns)
 	return value
 }
 
 func withEmptyRequiredListsOptionsUpdateAdditionalContentExclusionPolicy(value OptionsUpdateAdditionalContentExclusionPolicy) OptionsUpdateAdditionalContentExclusionPolicy {
-	if value.Rules == nil {
-		value.Rules = []OptionsUpdateAdditionalContentExclusionPolicyRule{}
-	}
-	value.Rules = withEmptyRequiredListsInSlice(value.Rules, withEmptyRequiredListsOptionsUpdateAdditionalContentExclusionPolicyRule)
+	value.Rules = requiredList(withEmptyRequiredListsInSlice(value.Rules, withEmptyRequiredListsOptionsUpdateAdditionalContentExclusionPolicyRule))
 	return value
 }
 
 func withEmptyRequiredListsOptionsUpdateAdditionalContentExclusionPolicyRule(value OptionsUpdateAdditionalContentExclusionPolicyRule) OptionsUpdateAdditionalContentExclusionPolicyRule {
-	if value.Paths == nil {
-		value.Paths = []string{}
-	}
+	value.Paths = requiredList(value.Paths)
 	return value
 }
 
@@ -77349,16 +76975,12 @@ func withEmptyRequiredListsPermissionDecisionApproveForLocationApproval(value Pe
 }
 
 func withEmptyRequiredListsPermissionDecisionApproveForLocationApprovalCommands(value PermissionDecisionApproveForLocationApprovalCommands) PermissionDecisionApproveForLocationApprovalCommands {
-	if value.CommandIdentifiers == nil {
-		value.CommandIdentifiers = []string{}
-	}
+	value.CommandIdentifiers = requiredList(value.CommandIdentifiers)
 	return value
 }
 
 func withEmptyRequiredListsPermissionDecisionApproveForLocationApprovalExtensionEnvAccess(value PermissionDecisionApproveForLocationApprovalExtensionEnvAccess) PermissionDecisionApproveForLocationApprovalExtensionEnvAccess {
-	if value.EnvironmentVariables == nil {
-		value.EnvironmentVariables = []string{}
-	}
+	value.EnvironmentVariables = requiredList(value.EnvironmentVariables)
 	return value
 }
 
@@ -77382,23 +77004,17 @@ func withEmptyRequiredListsPermissionDecisionApproveForSessionApproval(value Per
 }
 
 func withEmptyRequiredListsPermissionDecisionApproveForSessionApprovalCommands(value PermissionDecisionApproveForSessionApprovalCommands) PermissionDecisionApproveForSessionApprovalCommands {
-	if value.CommandIdentifiers == nil {
-		value.CommandIdentifiers = []string{}
-	}
+	value.CommandIdentifiers = requiredList(value.CommandIdentifiers)
 	return value
 }
 
 func withEmptyRequiredListsPermissionDecisionApproveForSessionApprovalExtensionEnvAccess(value PermissionDecisionApproveForSessionApprovalExtensionEnvAccess) PermissionDecisionApproveForSessionApprovalExtensionEnvAccess {
-	if value.EnvironmentVariables == nil {
-		value.EnvironmentVariables = []string{}
-	}
+	value.EnvironmentVariables = requiredList(value.EnvironmentVariables)
 	return value
 }
 
 func withEmptyRequiredListsPermissionDecisionApproveReadOnlyForSession(value PermissionDecisionApproveReadOnlyForSession) PermissionDecisionApproveReadOnlyForSession {
-	if value.Directories == nil {
-		value.Directories = []string{}
-	}
+	value.Directories = requiredList(value.Directories)
 	return value
 }
 
@@ -77413,34 +77029,23 @@ func withEmptyRequiredListsPermissionDecisionApprovedForSession(value Permission
 }
 
 func withEmptyRequiredListsPermissionDecisionDeniedByRules(value PermissionDecisionDeniedByRules) PermissionDecisionDeniedByRules {
-	if value.Rules == nil {
-		value.Rules = []PermissionRule{}
-	}
+	value.Rules = requiredList(value.Rules)
 	return value
 }
 
 func withEmptyRequiredListsPermissionRulesSet(value PermissionRulesSet) PermissionRulesSet {
-	if value.Approved == nil {
-		value.Approved = []PermissionRule{}
-	}
-	if value.Denied == nil {
-		value.Denied = []PermissionRule{}
-	}
+	value.Approved = requiredList(value.Approved)
+	value.Denied = requiredList(value.Denied)
 	return value
 }
 
 func withEmptyRequiredListsPermissionsConfigureAdditionalContentExclusionPolicy(value PermissionsConfigureAdditionalContentExclusionPolicy) PermissionsConfigureAdditionalContentExclusionPolicy {
-	if value.Rules == nil {
-		value.Rules = []PermissionsConfigureAdditionalContentExclusionPolicyRule{}
-	}
-	value.Rules = withEmptyRequiredListsInSlice(value.Rules, withEmptyRequiredListsPermissionsConfigureAdditionalContentExclusionPolicyRule)
+	value.Rules = requiredList(withEmptyRequiredListsInSlice(value.Rules, withEmptyRequiredListsPermissionsConfigureAdditionalContentExclusionPolicyRule))
 	return value
 }
 
 func withEmptyRequiredListsPermissionsConfigureAdditionalContentExclusionPolicyRule(value PermissionsConfigureAdditionalContentExclusionPolicyRule) PermissionsConfigureAdditionalContentExclusionPolicyRule {
-	if value.Paths == nil {
-		value.Paths = []string{}
-	}
+	value.Paths = requiredList(value.Paths)
 	return value
 }
 
@@ -77459,23 +77064,17 @@ func withEmptyRequiredListsPermissionsLocationsAddToolApprovalDetails(value Perm
 }
 
 func withEmptyRequiredListsPermissionsLocationsAddToolApprovalDetailsCommands(value PermissionsLocationsAddToolApprovalDetailsCommands) PermissionsLocationsAddToolApprovalDetailsCommands {
-	if value.CommandIdentifiers == nil {
-		value.CommandIdentifiers = []string{}
-	}
+	value.CommandIdentifiers = requiredList(value.CommandIdentifiers)
 	return value
 }
 
 func withEmptyRequiredListsPermissionsLocationsAddToolApprovalDetailsExtensionEnvAccess(value PermissionsLocationsAddToolApprovalDetailsExtensionEnvAccess) PermissionsLocationsAddToolApprovalDetailsExtensionEnvAccess {
-	if value.EnvironmentVariables == nil {
-		value.EnvironmentVariables = []string{}
-	}
+	value.EnvironmentVariables = requiredList(value.EnvironmentVariables)
 	return value
 }
 
 func withEmptyRequiredListsRemoteSessionMetadataValue(value RemoteSessionMetadataValue) RemoteSessionMetadataValue {
-	if value.RemoteSessionIDs == nil {
-		value.RemoteSessionIDs = []string{}
-	}
+	value.RemoteSessionIDs = requiredList(value.RemoteSessionIDs)
 	return value
 }
 
@@ -77490,41 +77089,28 @@ func withEmptyRequiredListsSandboxCredentialsConfig(value SandboxCredentialsConf
 }
 
 func withEmptyRequiredListsSandboxMaskedEnvVar(value SandboxMaskedEnvVar) SandboxMaskedEnvVar {
-	if value.InjectHosts == nil {
-		value.InjectHosts = []string{}
-	}
+	value.InjectHosts = requiredList(value.InjectHosts)
 	return value
 }
 
 func withEmptyRequiredListsSessionFSReaddirResult(value SessionFSReaddirResult) SessionFSReaddirResult {
-	if value.Entries == nil {
-		value.Entries = []string{}
-	}
+	value.Entries = requiredList(value.Entries)
 	return value
 }
 
 func withEmptyRequiredListsSessionFSReaddirWithTypesResult(value SessionFSReaddirWithTypesResult) SessionFSReaddirWithTypesResult {
-	if value.Entries == nil {
-		value.Entries = []SessionFSReaddirWithTypesEntry{}
-	}
+	value.Entries = requiredList(value.Entries)
 	return value
 }
 
 func withEmptyRequiredListsSessionFSSqliteQueryResult(value SessionFSSqliteQueryResult) SessionFSSqliteQueryResult {
-	if value.Columns == nil {
-		value.Columns = []string{}
-	}
-	if value.Rows == nil {
-		value.Rows = []map[string]any{}
-	}
+	value.Columns = requiredList(value.Columns)
+	value.Rows = requiredList(value.Rows)
 	return value
 }
 
 func withEmptyRequiredListsSessionFSSqliteTransactionResult(value SessionFSSqliteTransactionResult) SessionFSSqliteTransactionResult {
-	if value.Results == nil {
-		value.Results = []SessionFSSqliteQueryResult{}
-	}
-	value.Results = withEmptyRequiredListsInSlice(value.Results, withEmptyRequiredListsSessionFSSqliteQueryResult)
+	value.Results = requiredList(withEmptyRequiredListsInSlice(value.Results, withEmptyRequiredListsSessionFSSqliteQueryResult))
 	return value
 }
 
@@ -77535,17 +77121,12 @@ func withEmptyRequiredListsSessionOpenOptions(value SessionOpenOptions) SessionO
 }
 
 func withEmptyRequiredListsSessionOpenOptionsAdditionalContentExclusionPolicy(value SessionOpenOptionsAdditionalContentExclusionPolicy) SessionOpenOptionsAdditionalContentExclusionPolicy {
-	if value.Rules == nil {
-		value.Rules = []SessionOpenOptionsAdditionalContentExclusionPolicyRule{}
-	}
-	value.Rules = withEmptyRequiredListsInSlice(value.Rules, withEmptyRequiredListsSessionOpenOptionsAdditionalContentExclusionPolicyRule)
+	value.Rules = requiredList(withEmptyRequiredListsInSlice(value.Rules, withEmptyRequiredListsSessionOpenOptionsAdditionalContentExclusionPolicyRule))
 	return value
 }
 
 func withEmptyRequiredListsSessionOpenOptionsAdditionalContentExclusionPolicyRule(value SessionOpenOptionsAdditionalContentExclusionPolicyRule) SessionOpenOptionsAdditionalContentExclusionPolicyRule {
-	if value.Paths == nil {
-		value.Paths = []string{}
-	}
+	value.Paths = requiredList(value.Paths)
 	return value
 }
 
@@ -77631,47 +77212,31 @@ func withEmptyRequiredListsSessionsOpenResumeLast(value SessionsOpenResumeLast) 
 }
 
 func withEmptyRequiredListsSkillScanInputs(value SkillScanInputs) SkillScanInputs {
-	if value.CommandSources == nil {
-		value.CommandSources = []SkillScanSource{}
-	}
-	if value.CustomDirectories == nil {
-		value.CustomDirectories = []string{}
-	}
-	if value.SkillSources == nil {
-		value.SkillSources = []SkillScanSource{}
-	}
+	value.CommandSources = requiredList(value.CommandSources)
+	value.CustomDirectories = requiredList(value.CustomDirectories)
+	value.SkillSources = requiredList(value.SkillSources)
 	return value
 }
 
 func withEmptyRequiredListsSkillsRemoveSourceInventory(value SkillsRemoveSourceInventory) SkillsRemoveSourceInventory {
-	if value.PersonalSkillsDirs == nil {
-		value.PersonalSkillsDirs = []string{}
-	}
-	if value.Skills == nil {
-		value.Skills = []SkillRemoveSourceEntry{}
-	}
+	value.PersonalSkillsDirs = requiredList(value.PersonalSkillsDirs)
+	value.Skills = requiredList(value.Skills)
 	return value
 }
 
 func withEmptyRequiredListsTaskAnalyticsClassifyTrajectoryResult(value TaskAnalyticsClassifyTrajectoryResult) TaskAnalyticsClassifyTrajectoryResult {
-	if value.Classifications == nil {
-		value.Classifications = []TaskAnalyticsTrajectoryClassification{}
-	}
+	value.Classifications = requiredList(value.Classifications)
 	value.Validation = withEmptyRequiredListsInPointer(value.Validation, withEmptyRequiredListsTaskAnalyticsTrajectoryValidation)
 	return value
 }
 
 func withEmptyRequiredListsTaskAnalyticsTrajectoryValidation(value TaskAnalyticsTrajectoryValidation) TaskAnalyticsTrajectoryValidation {
-	if value.Errors == nil {
-		value.Errors = []string{}
-	}
+	value.Errors = requiredList(value.Errors)
 	return value
 }
 
 func withEmptyRequiredListsToolsShellDescriptorConfig(value ToolsShellDescriptorConfig) ToolsShellDescriptorConfig {
-	if value.DescriptionLines == nil {
-		value.DescriptionLines = []string{}
-	}
+	value.DescriptionLines = requiredList(value.DescriptionLines)
 	return value
 }
 
@@ -77681,9 +77246,7 @@ func withEmptyRequiredListsUIElicitationArrayAnyOfField(value UIElicitationArray
 }
 
 func withEmptyRequiredListsUIElicitationArrayAnyOfFieldItems(value UIElicitationArrayAnyOfFieldItems) UIElicitationArrayAnyOfFieldItems {
-	if value.AnyOf == nil {
-		value.AnyOf = []UIElicitationArrayAnyOfFieldItemsAnyOf{}
-	}
+	value.AnyOf = requiredList(value.AnyOf)
 	return value
 }
 
@@ -77693,9 +77256,7 @@ func withEmptyRequiredListsUIElicitationArrayEnumField(value UIElicitationArrayE
 }
 
 func withEmptyRequiredListsUIElicitationArrayEnumFieldItems(value UIElicitationArrayEnumFieldItems) UIElicitationArrayEnumFieldItems {
-	if value.Enum == nil {
-		value.Enum = []string{}
-	}
+	value.Enum = requiredList(value.Enum)
 	return value
 }
 
@@ -77727,16 +77288,12 @@ func withEmptyRequiredListsUIElicitationSchemaProperty(value UIElicitationSchema
 }
 
 func withEmptyRequiredListsUIElicitationStringEnumField(value UIElicitationStringEnumField) UIElicitationStringEnumField {
-	if value.Enum == nil {
-		value.Enum = []string{}
-	}
+	value.Enum = requiredList(value.Enum)
 	return value
 }
 
 func withEmptyRequiredListsUIElicitationStringOneOfField(value UIElicitationStringOneOfField) UIElicitationStringOneOfField {
-	if value.OneOf == nil {
-		value.OneOf = []UIElicitationStringOneOfFieldOneOf{}
-	}
+	value.OneOf = requiredList(value.OneOf)
 	return value
 }
 
@@ -77755,16 +77312,12 @@ func withEmptyRequiredListsUserToolSessionApproval(value UserToolSessionApproval
 }
 
 func withEmptyRequiredListsUserToolSessionApprovalCommands(value UserToolSessionApprovalCommands) UserToolSessionApprovalCommands {
-	if value.CommandIdentifiers == nil {
-		value.CommandIdentifiers = []string{}
-	}
+	value.CommandIdentifiers = requiredList(value.CommandIdentifiers)
 	return value
 }
 
 func withEmptyRequiredListsUserToolSessionApprovalExtensionEnvAccess(value UserToolSessionApprovalExtensionEnvAccess) UserToolSessionApprovalExtensionEnvAccess {
-	if value.EnvironmentVariables == nil {
-		value.EnvironmentVariables = []string{}
-	}
+	value.EnvironmentVariables = requiredList(value.EnvironmentVariables)
 	return value
 }
 

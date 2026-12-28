@@ -29,13 +29,7 @@ record SessionFeatureFlagConfiguration(
 ) {
 
     /**
-     * Creates a record positionally.
-     * Use {@link #builder()} for named construction.
-     */
-    SessionFeatureFlagConfiguration {}
-
-    /**
-     * Returns a named builder.
+     * Returns a named builder as an alternative to the implicit positional constructor.
      * @return a new builder
      * @since 2.0.0
      */
@@ -119,5 +113,22 @@ record SessionFeatureFlagConfiguration(
         public SessionFeatureFlagConfiguration build() {
             return new SessionFeatureFlagConfiguration(WireJson.required(initOptions, "initOptions", $presence0), WireJson.required(mode, "mode"), streamerMode, firstLaunchAtMillis, settingsAreLive);
         }
+    }
+}
+
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+enum SessionFeatureFlagsMode {
+    /** The {@code local} variant. */
+    LOCAL("local"),
+    /** The {@code cli} variant. */
+    CLI("cli");
+
+    private final String value;
+    SessionFeatureFlagsMode(String value) { this.value = value; }
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String getValue() { return value; }
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static SessionFeatureFlagsMode fromValue(String value) {
+        return WireJson.enumValue(values(), SessionFeatureFlagsMode::getValue, value, "SessionFeatureFlagsMode");
     }
 }

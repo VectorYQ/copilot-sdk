@@ -395,14 +395,14 @@ _NORMAL_DEV_DEPENDENCIES = {
             "tempfile": Label("@sdk_vendor//tempfile-3.27.0"),
         },
         "cfg(not(target_os = \"macos\"))": {
-            "ureq": Label("@sdk_vendor//ureq-3.6.0"),
+            "ureq": Label("@sdk_vendor//ureq-3.6.1"),
         },
         "cfg(target_os = \"linux\")": {
             "openssl": Label("@sdk_vendor//openssl-0.10.83"),
         },
         "cfg(target_os = \"macos\")": {
             "rustls": Label("@sdk_vendor//rustls-0.23.49"),
-            "ureq": Label("@sdk_vendor//ureq-3.6.0"),
+            "ureq": Label("@sdk_vendor//ureq-3.6.1"),
         },
     },
 }
@@ -423,7 +423,7 @@ _NORMAL_DEV_ALIASES = {
 _PROC_MACRO_DEPENDENCIES = {
     "src/sdk/rust": {
         _COMMON_CONDITION: {
-            "async-trait": Label("@sdk_vendor//async-trait-0.1.92"),
+            "async-trait": Label("@sdk_vendor//async-trait-0.1.95"),
         },
     },
 }
@@ -581,10 +581,10 @@ _ARCHIVE_BUILDS = {
         ],
         edition = "2021",
     ),
-    "async-trait-0.1.92": dict(
+    "async-trait-0.1.95": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -674,7 +674,7 @@ _ARCHIVE_BUILDS = {
     ),
     "cmake-0.1.58": dict(
         deps = [
-            "@sdk_vendor__cc-1.15.0//:cc",
+            "@sdk_vendor__cc-1.16.0//:cc",
         ],
         edition = "2021",
     ),
@@ -769,7 +769,7 @@ _ARCHIVE_BUILDS = {
     "curve25519-dalek-derive-0.1.1": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-2.0.119//:syn",
         ],
@@ -832,7 +832,7 @@ _ARCHIVE_BUILDS = {
     "displaydoc-0.2.7": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -951,7 +951,7 @@ _ARCHIVE_BUILDS = {
     "futures-macro-0.3.34": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -1064,7 +1064,7 @@ _ARCHIVE_BUILDS = {
         deps = [
             "@sdk_vendor__aead-0.6.1//:aead",
             "@sdk_vendor__aes-gcm-0.11.1//:aes_gcm",
-            "@sdk_vendor__curve25519-dalek-5.1.0//:curve25519_dalek",
+            "@sdk_vendor__curve25519-dalek-5.1.1//:curve25519_dalek",
             "@sdk_vendor__hkdf-0.13.0//:hkdf",
             "@sdk_vendor__hybrid-array-0.4.16//:hybrid_array",
             "@sdk_vendor__rand_core-0.10.1//:rand_core",
@@ -1385,7 +1385,7 @@ _ARCHIVE_BUILDS = {
         proc_macro = True,
         deps = [
             "@sdk_vendor__jiff-core-0.1.8//:jiff_core",
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-2.0.119//:syn",
         ],
@@ -1398,7 +1398,7 @@ _ARCHIVE_BUILDS = {
         proc_macro = True,
         deps = [
             ":build_script_build",
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__simd_cesu8-1.2.1//:simd_cesu8",
             "@sdk_vendor__syn-2.0.119//:syn",
@@ -1424,10 +1424,10 @@ _ARCHIVE_BUILDS = {
         ],
         edition = "2021",
     ),
-    "js-sys-0.3.107": dict(
+    "js-sys-0.3.108": dict(
         deps = [
             "@sdk_vendor__cfg-if-1.0.5//:cfg_if",
-            "@sdk_vendor__wasm-bindgen-0.2.130//:wasm_bindgen",
+            "@sdk_vendor__wasm-bindgen-0.2.131//:wasm_bindgen",
         ],
         edition = "2021",
     ),
@@ -1448,7 +1448,7 @@ _ARCHIVE_BUILDS = {
         edition = "2024",
         build_script = dict(
             deps = [
-                "@sdk_vendor__cc-1.15.0//:cc",
+                "@sdk_vendor__cc-1.16.0//:cc",
                 "@sdk_vendor__pkg-config-0.3.34//:pkg_config",
                 "@sdk_vendor__vcpkg-0.2.15//:vcpkg",
             ],
@@ -1556,7 +1556,7 @@ _ARCHIVE_BUILDS = {
     "openssl-macros-0.1.2": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -1632,7 +1632,7 @@ _ARCHIVE_BUILDS = {
         ],
         edition = "2021",
     ),
-    "proc-macro2-1.0.107": dict(
+    "proc-macro2-1.0.112": dict(
         deps = [
             ":build_script_build",
             "@sdk_vendor__unicode-ident-1.0.27//:unicode_ident",
@@ -1647,7 +1647,7 @@ _ARCHIVE_BUILDS = {
     "quote-1.0.47": dict(
         deps = [
             ":build_script_build",
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
         ],
         crate_features = [
             "default",
@@ -1737,7 +1737,7 @@ _ARCHIVE_BUILDS = {
     "ref-cast-impl-1.0.27": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -1926,7 +1926,7 @@ _ARCHIVE_BUILDS = {
     "schemars_derive-1.2.3": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__serde_derive_internals-0.30.0//:serde_derive_internals",
             "@sdk_vendor__syn-3.0.10//:syn",
@@ -2003,7 +2003,7 @@ _ARCHIVE_BUILDS = {
     "serde_derive-1.0.230": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2014,7 +2014,7 @@ _ARCHIVE_BUILDS = {
     ),
     "serde_derive_internals-0.30.0": dict(
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2045,7 +2045,7 @@ _ARCHIVE_BUILDS = {
     "serde_repr-0.1.21": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2072,7 +2072,7 @@ _ARCHIVE_BUILDS = {
     "serial_test_derive-4.0.1": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2137,7 +2137,7 @@ _ARCHIVE_BUILDS = {
         edition = "2021",
         build_script = dict(
             deps = [
-                "@sdk_vendor__cc-1.15.0//:cc",
+                "@sdk_vendor__cc-1.16.0//:cc",
             ],
             links = "wsqlite3",
         ),
@@ -2153,7 +2153,7 @@ _ARCHIVE_BUILDS = {
     ),
     "syn-2.0.119": dict(
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__unicode-ident-1.0.27//:unicode_ident",
         ],
@@ -2172,7 +2172,7 @@ _ARCHIVE_BUILDS = {
     ),
     "syn-3.0.10": dict(
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__unicode-ident-1.0.27//:unicode_ident",
         ],
@@ -2203,7 +2203,7 @@ _ARCHIVE_BUILDS = {
     ),
     "synstructure-0.14.0": dict(
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2230,7 +2230,7 @@ _ARCHIVE_BUILDS = {
     "thiserror-impl-2.0.24": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2251,7 +2251,7 @@ _ARCHIVE_BUILDS = {
     "tokio-macros-2.7.2": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2371,7 +2371,7 @@ _ARCHIVE_BUILDS = {
     "tracing-attributes-0.1.32": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2431,7 +2431,7 @@ _ARCHIVE_BUILDS = {
     "untrusted-0.9.0": dict(
         edition = "2018",
     ),
-    "ureq-proto-0.7.2": dict(
+    "ureq-proto-0.7.3": dict(
         deps = [
             "@sdk_vendor__base64-0.23.1//:base64",
             "@sdk_vendor__http-1.6.0//:http",
@@ -2493,14 +2493,14 @@ _ARCHIVE_BUILDS = {
         ],
         edition = "2018",
     ),
-    "wasm-bindgen-0.2.130": dict(
+    "wasm-bindgen-0.2.131": dict(
         deps = [
             ":build_script_build",
             "@sdk_vendor__cfg-if-1.0.5//:cfg_if",
-            "@sdk_vendor__wasm-bindgen-shared-0.2.130//:wasm_bindgen_shared",
+            "@sdk_vendor__wasm-bindgen-shared-0.2.131//:wasm_bindgen_shared",
         ],
         proc_macro_deps = [
-            "@sdk_vendor__wasm-bindgen-macro-0.2.130//:wasm_bindgen_macro",
+            "@sdk_vendor__wasm-bindgen-macro-0.2.131//:wasm_bindgen_macro",
         ],
         edition = "2021",
         build_script = dict(
@@ -2508,39 +2508,39 @@ _ARCHIVE_BUILDS = {
                 "@sdk_vendor__rustversion-1.0.23//:rustversion": "rustversion_compat",
             },
             link_deps = [
-                "@sdk_vendor__wasm-bindgen-shared-0.2.130//:wasm_bindgen_shared",
+                "@sdk_vendor__wasm-bindgen-shared-0.2.131//:wasm_bindgen_shared",
             ],
             proc_macro_deps = [
                 "@sdk_vendor__rustversion-1.0.23//:rustversion",
             ],
         ),
     ),
-    "wasm-bindgen-futures-0.4.80": dict(
+    "wasm-bindgen-futures-0.4.81": dict(
         deps = [
-            "@sdk_vendor__js-sys-0.3.107//:js_sys",
-            "@sdk_vendor__wasm-bindgen-0.2.130//:wasm_bindgen",
+            "@sdk_vendor__js-sys-0.3.108//:js_sys",
+            "@sdk_vendor__wasm-bindgen-0.2.131//:wasm_bindgen",
         ],
         edition = "2021",
     ),
-    "wasm-bindgen-macro-0.2.130": dict(
+    "wasm-bindgen-macro-0.2.131": dict(
         proc_macro = True,
         deps = [
             "@sdk_vendor__quote-1.0.47//:quote",
-            "@sdk_vendor__wasm-bindgen-macro-support-0.2.130//:wasm_bindgen_macro_support",
+            "@sdk_vendor__wasm-bindgen-macro-support-0.2.131//:wasm_bindgen_macro_support",
         ],
         edition = "2021",
     ),
-    "wasm-bindgen-macro-support-0.2.130": dict(
+    "wasm-bindgen-macro-support-0.2.131": dict(
         deps = [
             "@sdk_vendor__bumpalo-3.20.4//:bumpalo",
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
-            "@sdk_vendor__wasm-bindgen-shared-0.2.130//:wasm_bindgen_shared",
+            "@sdk_vendor__wasm-bindgen-shared-0.2.131//:wasm_bindgen_shared",
         ],
         edition = "2021",
     ),
-    "wasm-bindgen-shared-0.2.130": dict(
+    "wasm-bindgen-shared-0.2.131": dict(
         deps = [
             ":build_script_build",
             "@sdk_vendor__unicode-ident-1.0.27//:unicode_ident",
@@ -2553,17 +2553,17 @@ _ARCHIVE_BUILDS = {
     "wasm-streams-0.5.0": dict(
         deps = [
             "@sdk_vendor__futures-util-0.3.34//:futures_util",
-            "@sdk_vendor__js-sys-0.3.107//:js_sys",
-            "@sdk_vendor__wasm-bindgen-0.2.130//:wasm_bindgen",
-            "@sdk_vendor__wasm-bindgen-futures-0.4.80//:wasm_bindgen_futures",
-            "@sdk_vendor__web-sys-0.3.107//:web_sys",
+            "@sdk_vendor__js-sys-0.3.108//:js_sys",
+            "@sdk_vendor__wasm-bindgen-0.2.131//:wasm_bindgen",
+            "@sdk_vendor__wasm-bindgen-futures-0.4.81//:wasm_bindgen_futures",
+            "@sdk_vendor__web-sys-0.3.108//:web_sys",
         ],
         edition = "2021",
     ),
-    "web-sys-0.3.107": dict(
+    "web-sys-0.3.108": dict(
         deps = [
-            "@sdk_vendor__js-sys-0.3.107//:js_sys",
-            "@sdk_vendor__wasm-bindgen-0.2.130//:wasm_bindgen",
+            "@sdk_vendor__js-sys-0.3.108//:js_sys",
+            "@sdk_vendor__wasm-bindgen-0.2.131//:wasm_bindgen",
         ],
         edition = "2021",
     ),
@@ -2692,7 +2692,7 @@ _ARCHIVE_BUILDS = {
     ),
     "x25519-dalek-3.0.0": dict(
         deps = [
-            "@sdk_vendor__curve25519-dalek-5.1.0//:curve25519_dalek",
+            "@sdk_vendor__curve25519-dalek-5.1.1//:curve25519_dalek",
             "@sdk_vendor__rand_core-0.10.1//:rand_core",
             "@sdk_vendor__zeroize-1.9.2//:zeroize",
         ],
@@ -2719,7 +2719,7 @@ _ARCHIVE_BUILDS = {
     "yoke-derive-0.8.4": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
             "@sdk_vendor__synstructure-0.14.0//:synstructure",
@@ -2739,7 +2739,7 @@ _ARCHIVE_BUILDS = {
     "zerocopy-derive-0.8.66": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-2.0.119//:syn",
         ],
@@ -2757,7 +2757,7 @@ _ARCHIVE_BUILDS = {
     "zerofrom-derive-0.1.8": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
             "@sdk_vendor__synstructure-0.14.0//:synstructure",
@@ -2779,7 +2779,7 @@ _ARCHIVE_BUILDS = {
     "zeroize_derive-1.5.0": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-2.0.119//:syn",
         ],
@@ -2816,7 +2816,7 @@ _ARCHIVE_BUILDS = {
     "zerovec-derive-0.11.7": dict(
         proc_macro = True,
         deps = [
-            "@sdk_vendor__proc-macro2-1.0.107//:proc_macro2",
+            "@sdk_vendor__proc-macro2-1.0.112//:proc_macro2",
             "@sdk_vendor__quote-1.0.47//:quote",
             "@sdk_vendor__syn-3.0.10//:syn",
         ],
@@ -2906,7 +2906,7 @@ def crate_repositories():
         strip_prefix = "clients/rust/crates/ahp-ws",
     )
 
-    _crates_io_archive("async-trait", "0.1.92", "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667")
+    _crates_io_archive("async-trait", "0.1.95", "1e479a42d1e9018dfd6bc42c7c719078ec5a9f697a53520cbdf076569af6fcf9")
     _crates_io_archive("atomic-waker", "1.1.2", "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0")
     _crates_io_archive("aws-lc-rs", "1.20.0", "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8")
     maybe(
@@ -2933,7 +2933,7 @@ def crate_repositories():
     _crates_io_archive("block-buffer", "0.12.3", "43e7eabd7bc4da18c621ff9b7b3c6709f373bc4894616cdc37a72d4cf98b5e88")
     _crates_io_archive("bumpalo", "3.20.4", "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db")
     _crates_io_archive("bytes", "1.12.2", "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c")
-    _crates_io_archive("cc", "1.15.0", "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915")
+    _crates_io_archive("cc", "1.16.0", "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4")
     _crates_io_archive("cfg-if", "1.0.5", "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600")
     _crates_io_archive("cfg_aliases", "0.2.2", "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527")
     _crates_io_archive("chacha20", "0.10.2", "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06")
@@ -2953,7 +2953,7 @@ def crate_repositories():
     _crates_io_archive("crypto-common", "0.2.2", "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453")
     _crates_io_archive("ctr", "0.10.1", "baaca1c4b237092596f64d571e9db6ce4109c4ef9742e27590f1709594461f21")
     _crates_io_archive("ctutils", "0.4.9", "46e5308b8efe0682b61acf9a49226e64aadfad52dfe9d6e21566550b0bc3ae13")
-    _crates_io_archive("curve25519-dalek", "5.1.0", "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f")
+    _crates_io_archive("curve25519-dalek", "5.1.1", "6c9d0676e79dd3ef3a892be92b0f85c903a7a26b8ddd51f6af3eee884bfcdb57")
     _crates_io_archive("curve25519-dalek-derive", "0.1.1", "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3")
     _crates_io_archive("data-encoding", "2.11.1", "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06")
     _crates_io_archive("der", "0.8.3", "6a996a108feb8b427a6e12fcf6af4aa83409b79d72c15337d7741368131ee004")
@@ -3025,7 +3025,7 @@ def crate_repositories():
     _crates_io_archive("jni-sys", "0.4.1", "c6377a88cb3910bee9b0fa88d4f42e1d2da8e79915598f65fb0c7ee14c878af2")
     _crates_io_archive("jni-sys-macros", "0.4.1", "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264")
     _crates_io_archive("jobserver", "0.1.36", "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2")
-    _crates_io_archive("js-sys", "0.3.107", "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a")
+    _crates_io_archive("js-sys", "0.3.108", "33915f1f0a132c7128a9498205a2a52446ad796544e3e3b95dda059c48b7a849")
     _crates_io_archive("libc", "0.2.192", "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308")
     _crates_io_archive("libloading", "0.9.1", "a1832accd5a4ca2795ace4d05d15c4039be15b62d3b950eff99746a990e3cc10")
     _crates_io_archive("libsqlite3-sys", "0.41.0", "7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa")
@@ -3054,7 +3054,7 @@ def crate_repositories():
     _crates_io_archive("portable-atomic-util", "0.2.8", "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715")
     _crates_io_archive("potential_utf", "0.1.6", "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661")
     _crates_io_archive("ppv-lite86", "0.2.21", "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9")
-    _crates_io_archive("proc-macro2", "1.0.107", "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9")
+    _crates_io_archive("proc-macro2", "1.0.112", "98498feb02bb59e43915480cf71e8e2f2fa2e787c29705f563aab7b4a7916263")
     _crates_io_archive("quote", "1.0.47", "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001")
     _crates_io_archive("r-efi", "5.3.0", "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f")
     _crates_io_archive("r-efi", "7.2.0", "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4")
@@ -3145,8 +3145,8 @@ def crate_repositories():
     _crates_io_archive("unicode-ident", "1.0.27", "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563")
     _crates_io_archive("universal-hash", "0.6.1", "f4987bdc12753382e0bec4a65c50738ffaabc998b9cdd1f952fb5f39b0048a96")
     _crates_io_archive("untrusted", "0.9.0", "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1")
-    _crates_io_archive("ureq", "3.6.0", "d14ef2a0a9a4a8ae4425f87bf7e33a29dcbb7ccfa382d5becaae62dca7e588a4")
-    _crates_io_archive("ureq-proto", "0.7.2", "cab9375d563e483ef4fa1268fbd7c0fefc0e39598920872e1e7eff4f05210b57")
+    _crates_io_archive("ureq", "3.6.1", "b019e091c7f0b7d69ff216293c10bfaffc2073516b55ee4bb38e897fbed17559")
+    _crates_io_archive("ureq-proto", "0.7.3", "c52bf72dd94070b2931265ffa590a5a6db92a6878e1795ce0c5591196edb0704")
     _crates_io_archive("url", "2.5.9", "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a")
     _crates_io_archive("utf8-zero", "0.8.1", "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e")
     _crates_io_archive("utf8_iter", "1.1.0", "af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0")
@@ -3176,13 +3176,13 @@ def crate_repositories():
         build_file = Label("//src/sdk/rust/bazel/crates:BUILD.wasip2-1.0.4+wasi-0.2.12.bazel"),
     )
 
-    _crates_io_archive("wasm-bindgen", "0.2.130", "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c")
-    _crates_io_archive("wasm-bindgen-futures", "0.4.80", "5e14e0327cb5368ad60ccb22d04a9827a693c95a926d8d125e9fa39e0baec501")
-    _crates_io_archive("wasm-bindgen-macro", "0.2.130", "6e931a02a39abdbf66966fc35902b5ed58344750a70885bed4ebb3d8eaf28ed9")
-    _crates_io_archive("wasm-bindgen-macro-support", "0.2.130", "2ca4b54280e455bd831e33a6b8e734baf432fe63fbc35c42ac14ce67a043a53a")
-    _crates_io_archive("wasm-bindgen-shared", "0.2.130", "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e")
+    _crates_io_archive("wasm-bindgen", "0.2.131", "18e5f814917065b8ddd19846d13f505774b4a5467eecb0bbe8d4b09212855868")
+    _crates_io_archive("wasm-bindgen-futures", "0.4.81", "251b574f4957d9436b8af2536b4a26570593b4d752187881b07d9e231d5e608c")
+    _crates_io_archive("wasm-bindgen-macro", "0.2.131", "d872aa2e0562d356030319721e531a8ed7d9a5993665fdbec34164f39b91b1a8")
+    _crates_io_archive("wasm-bindgen-macro-support", "0.2.131", "7ee02243e690d838d8614750216a99a50c90d06273916bfe0fc863c708b95fe1")
+    _crates_io_archive("wasm-bindgen-shared", "0.2.131", "dade1fafdb9d96e4fe7a4797eab844745770c213fed7782d44f9315167bc87b4")
     _crates_io_archive("wasm-streams", "0.5.0", "9d1ec4f6517c9e11ae630e200b2b65d193279042e28edd4a2cda233e46670bbb")
-    _crates_io_archive("web-sys", "0.3.107", "d7d179596ff5ec0f6de4db64d54011bde6289cc49603d3a6e4ce3f329207ab88")
+    _crates_io_archive("web-sys", "0.3.108", "9c9d4be7b2cd23cc3846041f92aad9858065ac34a8c384770c82e5f6a5a2f937")
     _crates_io_archive("webpki-root-certs", "1.0.12", "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585")
     _crates_io_archive("winapi-util", "0.1.11", "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22")
     _crates_io_archive("windows-link", "0.2.1", "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5")
@@ -3217,7 +3217,7 @@ def crate_repositories():
     _crates_io_archive("zmij", "1.0.23", "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b")
     return [
         struct(repo = "sdk_vendor", is_dev_dep = False),
-        struct(repo = "sdk_vendor__async-trait-0.1.92", is_dev_dep = False),
+        struct(repo = "sdk_vendor__async-trait-0.1.95", is_dev_dep = False),
         struct(repo = "sdk_vendor__base64-0.23.1", is_dev_dep = False),
         struct(repo = "sdk_vendor__bytes-1.12.2", is_dev_dep = False),
         struct(repo = "sdk_vendor__flate2-1.1.11", is_dev_dep = False),
@@ -3258,5 +3258,5 @@ def crate_repositories():
         struct(repo = "sdk_vendor__serial_test-4.0.1", is_dev_dep = True),
         struct(repo = "sdk_vendor__sha2-0.11.3", is_dev_dep = True),
         struct(repo = "sdk_vendor__tempfile-3.27.0", is_dev_dep = True),
-        struct(repo = "sdk_vendor__ureq-3.6.0", is_dev_dep = True),
+        struct(repo = "sdk_vendor__ureq-3.6.1", is_dev_dep = True),
     ]

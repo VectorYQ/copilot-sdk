@@ -446,6 +446,22 @@ func (r *SessionIndexedSearchData) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &r.Raw)
 }
 
+func decodeSessionUnionSlice[T any](raw []json.RawMessage, decode func([]byte) (T, error), destination func() *[]T) error {
+	if raw == nil {
+		return nil
+	}
+	dst := destination()
+	*dst = make([]T, 0, len(raw))
+	for _, item := range raw {
+		value, err := decode(item)
+		if err != nil {
+			return err
+		}
+		*dst = append(*dst, value)
+	}
+	return nil
+}
+
 func (r *UserMessageData) UnmarshalJSON(data []byte) error {
 	type rawUserMessageData struct {
 		ActorLogin                       *string               `json:"actorLogin,omitempty"`
@@ -476,15 +492,8 @@ func (r *UserMessageData) UnmarshalJSON(data []byte) error {
 	}
 	r.ActorLogin = raw.ActorLogin
 	r.AgentMode = raw.AgentMode
-	if raw.Attachments != nil {
-		r.Attachments = make([]Attachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
+	if err := decodeSessionUnionSlice(raw.Attachments, unmarshalAttachment, func() *[]Attachment { return &r.Attachments }); err != nil {
+		return err
 	}
 	r.CausalDependencies = raw.CausalDependencies
 	r.ClientTurnID = raw.ClientTurnID
@@ -507,6 +516,17 @@ func (r *UserMessageData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+func readSessionUnionTag[T any](data []byte) (*T, error) {
+	if string(data) == "null" {
+		return nil, nil
+	}
+	var raw T
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	return &raw, nil
+}
+
 // T is the union interface, so a failed decode returns nil rather than a typed nil pointer.
 func unmarshalSessionUnionVariant[T any](data []byte, target T) (T, error) {
 	if err := json.Unmarshal(data, target); err != nil {
@@ -517,14 +537,11 @@ func unmarshalSessionUnionVariant[T any](data []byte, target T) (T, error) {
 }
 
 func unmarshalCitationLocation(data []byte) (CitationLocation, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type CitationLocationType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -584,6 +601,18 @@ func (r CitationLocationPage) MarshalJSON() ([]byte, error) {
 	})
 }
 
+func decodeSessionUnionField[T any](raw json.RawMessage, decode func([]byte) (T, error), destination func() *T) error {
+	if raw == nil {
+		return nil
+	}
+	value, err := decode(raw)
+	if err != nil {
+		return err
+	}
+	*destination() = value
+	return nil
+}
+
 func (r *CitationReference) UnmarshalJSON(data []byte) error {
 	type rawCitationReference struct {
 		CitedText        *string         `json:"citedText,omitempty"`
@@ -596,12 +625,8 @@ func (r *CitationReference) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.CitedText = raw.CitedText
-	if raw.Location != nil {
-		value, err := unmarshalCitationLocation(raw.Location)
-		if err != nil {
-			return err
-		}
-		r.Location = value
+	if err := decodeSessionUnionField(raw.Location, unmarshalCitationLocation, func() *CitationLocation { return &r.Location }); err != nil {
+		return err
 	}
 	r.ProviderMetadata = raw.ProviderMetadata
 	r.SourceID = raw.SourceID
@@ -618,16 +643,10 @@ func matchesPersistedBinaryResultBinaryAssetReference(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.AssetID == nil {
-		return false
-	}
-	if rawGroup0.ByteLength == nil {
-		return false
-	}
-	if rawGroup0.Data != nil {
-		return false
-	}
-	return rawGroup0.OmittedReason == nil
+	return rawGroup0.AssetID != nil &&
+		rawGroup0.ByteLength != nil &&
+		rawGroup0.Data == nil &&
+		rawGroup0.OmittedReason == nil
 }
 
 func matchesPersistedBinaryResultOmittedBinaryResult(data []byte) bool {
@@ -640,16 +659,10 @@ func matchesPersistedBinaryResultOmittedBinaryResult(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.ByteLength == nil {
-		return false
-	}
-	if rawGroup0.OmittedReason == nil {
-		return false
-	}
-	if rawGroup0.AssetID != nil {
-		return false
-	}
-	return rawGroup0.Data == nil
+	return rawGroup0.ByteLength != nil &&
+		rawGroup0.OmittedReason != nil &&
+		rawGroup0.AssetID == nil &&
+		rawGroup0.Data == nil
 }
 
 func matchesPersistedBinaryResultPersistedBinaryImage(data []byte) bool {
@@ -662,27 +675,18 @@ func matchesPersistedBinaryResultPersistedBinaryImage(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Data == nil {
-		return false
-	}
-	if rawGroup0.AssetID != nil {
-		return false
-	}
-	if rawGroup0.ByteLength != nil {
-		return false
-	}
-	return rawGroup0.OmittedReason == nil
+	return rawGroup0.Data != nil &&
+		rawGroup0.AssetID == nil &&
+		rawGroup0.ByteLength == nil &&
+		rawGroup0.OmittedReason == nil
 }
 
 func unmarshalPersistedBinaryResult(data []byte) (PersistedBinaryResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type PersistedBinaryResultType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -752,14 +756,11 @@ func (r PersistedBinaryImage) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalToolExecutionCompleteContent(data []byte) (ToolExecutionCompleteContent, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type ToolExecutionCompleteContentType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -815,10 +816,8 @@ func matchesToolExecutionCompleteContentResourceDetailsEmbeddedBlobResourceConte
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Blob == nil {
-		return false
-	}
-	return rawGroup0.Text == nil
+	return rawGroup0.Blob != nil &&
+		rawGroup0.Text == nil
 }
 
 func matchesToolExecutionCompleteContentResourceDetailsEmbeddedTextResourceContents(data []byte) bool {
@@ -829,10 +828,8 @@ func matchesToolExecutionCompleteContentResourceDetailsEmbeddedTextResourceConte
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Text == nil {
-		return false
-	}
-	return rawGroup0.Blob == nil
+	return rawGroup0.Text != nil &&
+		rawGroup0.Blob == nil
 }
 
 func (r ToolExecutionCompleteContentResourceDetails) MarshalJSON() ([]byte, error) {
@@ -931,27 +928,13 @@ func (r *ToolExecutionCompleteResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.BinaryResultsForLlm != nil {
-		r.BinaryResultsForLlm = make([]PersistedBinaryResult, 0, len(raw.BinaryResultsForLlm))
-		for _, rawItem := range raw.BinaryResultsForLlm {
-			value, err := unmarshalPersistedBinaryResult(rawItem)
-			if err != nil {
-				return err
-			}
-			r.BinaryResultsForLlm = append(r.BinaryResultsForLlm, value)
-		}
+	if err := decodeSessionUnionSlice(raw.BinaryResultsForLlm, unmarshalPersistedBinaryResult, func() *[]PersistedBinaryResult { return &r.BinaryResultsForLlm }); err != nil {
+		return err
 	}
 	r.CitableSources = raw.CitableSources
 	r.Content = raw.Content
-	if raw.Contents != nil {
-		r.Contents = make([]ToolExecutionCompleteContent, 0, len(raw.Contents))
-		for _, rawItem := range raw.Contents {
-			value, err := unmarshalToolExecutionCompleteContent(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Contents = append(r.Contents, value)
-		}
+	if err := decodeSessionUnionSlice(raw.Contents, unmarshalToolExecutionCompleteContent, func() *[]ToolExecutionCompleteContent { return &r.Contents }); err != nil {
+		return err
 	}
 	r.DetailedContent = raw.DetailedContent
 	r.MCPMeta = raw.MCPMeta
@@ -972,14 +955,11 @@ func (r *SandboxDecisionData) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalSystemNotification(data []byte) (SystemNotification, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type SystemNotificationType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1087,14 +1067,11 @@ func (r SystemNotificationUnclassified) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalSystemNotificationWorkflowPauseInfo(data []byte) (SystemNotificationWorkflowPauseInfo, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type SystemNotificationWorkflowPauseInfoType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1124,14 +1101,9 @@ func (r SystemNotificationWorkflowPauseInfoCheckpoint) MarshalJSON() ([]byte, er
 }
 
 func (r SystemNotificationWorkflowPauseInfoUser) MarshalJSON() ([]byte, error) {
-	type alias SystemNotificationWorkflowPauseInfoUser
 	return json.Marshal(struct {
 		Type SystemNotificationWorkflowPauseInfoType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r *SystemNotificationWorkflowCompleted) UnmarshalJSON(data []byte) error {
@@ -1157,12 +1129,8 @@ func (r *SystemNotificationWorkflowCompleted) UnmarshalJSON(data []byte) error {
 	r.ConsumedSubagents = raw.ConsumedSubagents
 	r.ElapsedMs = raw.ElapsedMs
 	r.Failure = raw.Failure
-	if raw.PauseInfo != nil {
-		value, err := unmarshalSystemNotificationWorkflowPauseInfo(raw.PauseInfo)
-		if err != nil {
-			return err
-		}
-		r.PauseInfo = value
+	if err := decodeSessionUnionField(raw.PauseInfo, unmarshalSystemNotificationWorkflowPauseInfo, func() *SystemNotificationWorkflowPauseInfo { return &r.PauseInfo }); err != nil {
+		return err
 	}
 	r.ResultPreview = raw.ResultPreview
 	r.RetryGuidance = raw.RetryGuidance
@@ -1197,12 +1165,8 @@ func (r *SystemNotificationData) UnmarshalJSON(data []byte) error {
 	}
 	r.CausalDependencies = raw.CausalDependencies
 	r.Content = raw.Content
-	if raw.Kind != nil {
-		value, err := unmarshalSystemNotification(raw.Kind)
-		if err != nil {
-			return err
-		}
-		r.Kind = value
+	if err := decodeSessionUnionField(raw.Kind, unmarshalSystemNotification, func() *SystemNotification { return &r.Kind }); err != nil {
+		return err
 	}
 	r.ResponsesReasoning = raw.ResponsesReasoning
 	r.ResponsesTextFormat = raw.ResponsesTextFormat
@@ -1210,14 +1174,11 @@ func (r *SystemNotificationData) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalAssistedApprovalAssessment(data []byte) (AssistedApprovalAssessment, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Status AssistedApprovalAssessmentStatus `json:"status"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1286,25 +1247,17 @@ func (r AssistedApprovalAssessmentNotRun) MarshalJSON() ([]byte, error) {
 }
 
 func (r AssistedApprovalAssessmentUnavailable) MarshalJSON() ([]byte, error) {
-	type alias AssistedApprovalAssessmentUnavailable
 	return json.Marshal(struct {
 		Status AssistedApprovalAssessmentStatus `json:"status"`
-		alias
-	}{
-		Status: r.Status(),
-		alias:  alias(r),
-	})
+	}{r.Status()})
 }
 
 func unmarshalPermissionRequest(data []byte) (PermissionRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PermissionRequestKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1570,14 +1523,11 @@ func (r PermissionRequestWrite) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalPermissionPromptRequest(data []byte) (PermissionPromptRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PermissionPromptRequestKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1784,32 +1734,20 @@ func (r *PermissionRequestedData) UnmarshalJSON(data []byte) error {
 	}
 	r.AgentMode = raw.AgentMode
 	r.ApprovalPolicy = raw.ApprovalPolicy
-	if raw.AssistedApprovalAssessment != nil {
-		value, err := unmarshalAssistedApprovalAssessment(raw.AssistedApprovalAssessment)
-		if err != nil {
-			return err
-		}
-		r.AssistedApprovalAssessment = value
+	if err := decodeSessionUnionField(raw.AssistedApprovalAssessment, unmarshalAssistedApprovalAssessment, func() *AssistedApprovalAssessment { return &r.AssistedApprovalAssessment }); err != nil {
+		return err
 	}
 	r.CommandSummary = raw.CommandSummary
 	r.Fusion = raw.Fusion
 	r.OwnerAgentID = raw.OwnerAgentID
 	r.OwnerSessionID = raw.OwnerSessionID
 	r.PermissionMode = raw.PermissionMode
-	if raw.PermissionRequest != nil {
-		value, err := unmarshalPermissionRequest(raw.PermissionRequest)
-		if err != nil {
-			return err
-		}
-		r.PermissionRequest = value
+	if err := decodeSessionUnionField(raw.PermissionRequest, unmarshalPermissionRequest, func() *PermissionRequest { return &r.PermissionRequest }); err != nil {
+		return err
 	}
 	r.ProgramToolCallID = raw.ProgramToolCallID
-	if raw.PromptRequest != nil {
-		value, err := unmarshalPermissionPromptRequest(raw.PromptRequest)
-		if err != nil {
-			return err
-		}
-		r.PromptRequest = value
+	if err := decodeSessionUnionField(raw.PromptRequest, unmarshalPermissionPromptRequest, func() *PermissionPromptRequest { return &r.PromptRequest }); err != nil {
+		return err
 	}
 	r.RecoveryEpisodeID = raw.RecoveryEpisodeID
 	r.RequestID = raw.RequestID
@@ -1819,14 +1757,11 @@ func (r *PermissionRequestedData) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalPermissionResult(data []byte) (PermissionResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PermissionResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1881,12 +1816,8 @@ func (r *PermissionApprovedForLocation) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Approval != nil {
-		value, err := unmarshalUserToolSessionApproval(raw.Approval)
-		if err != nil {
-			return err
-		}
-		r.Approval = value
+	if err := decodeSessionUnionField(raw.Approval, unmarshalUserToolSessionApproval, func() *UserToolSessionApproval { return &r.Approval }); err != nil {
+		return err
 	}
 	r.LocationKey = raw.LocationKey
 	r.ManagedApprovalHandled = raw.ManagedApprovalHandled
@@ -1913,12 +1844,8 @@ func (r *PermissionApprovedForSession) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Approval != nil {
-		value, err := unmarshalUserToolSessionApproval(raw.Approval)
-		if err != nil {
-			return err
-		}
-		r.Approval = value
+	if err := decodeSessionUnionField(raw.Approval, unmarshalUserToolSessionApproval, func() *UserToolSessionApproval { return &r.Approval }); err != nil {
+		return err
 	}
 	r.ManagedApprovalHandled = raw.ManagedApprovalHandled
 	return nil
@@ -2002,14 +1929,9 @@ func (r PermissionDeniedInteractivelyByUser) MarshalJSON() ([]byte, error) {
 }
 
 func (r PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser) MarshalJSON() ([]byte, error) {
-	type alias PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser
 	return json.Marshal(struct {
 		Kind PermissionResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *PermissionCompletedData) UnmarshalJSON(data []byte) error {
@@ -2029,26 +1951,19 @@ func (r *PermissionCompletedData) UnmarshalJSON(data []byte) error {
 	r.DecisionSource = raw.DecisionSource
 	r.RecoveryEpisodeID = raw.RecoveryEpisodeID
 	r.RequestID = raw.RequestID
-	if raw.Result != nil {
-		value, err := unmarshalPermissionResult(raw.Result)
-		if err != nil {
-			return err
-		}
-		r.Result = value
+	if err := decodeSessionUnionField(raw.Result, unmarshalPermissionResult, func() *PermissionResult { return &r.Result }); err != nil {
+		return err
 	}
 	r.ToolCallID = raw.ToolCallID
 	return nil
 }
 
 func unmarshalHumanResponseRecordedResponse(data []byte) (HumanResponseRecordedResponse, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		ResponseKind HumanResponseRecordedResponseResponseKind `json:"responseKind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readSessionUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2116,12 +2031,8 @@ func (r *HumanResponseRecordedData) UnmarshalJSON(data []byte) error {
 	r.Actor = raw.Actor
 	r.Predicted = raw.Predicted
 	r.RequestID = raw.RequestID
-	if raw.Response != nil {
-		value, err := unmarshalHumanResponseRecordedResponse(raw.Response)
-		if err != nil {
-			return err
-		}
-		r.Response = value
+	if err := decodeSessionUnionField(raw.Response, unmarshalHumanResponseRecordedResponse, func() *HumanResponseRecordedResponse { return &r.Response }); err != nil {
+		return err
 	}
 	r.ToolCallID = raw.ToolCallID
 	return nil
@@ -2135,15 +2046,5 @@ func (r *SessionExtensionsAttachmentsPushedData) UnmarshalJSON(data []byte) erro
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Attachments != nil {
-		r.Attachments = make([]Attachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
-	}
-	return nil
+	return decodeSessionUnionSlice(raw.Attachments, unmarshalAttachment, func() *[]Attachment { return &r.Attachments })
 }

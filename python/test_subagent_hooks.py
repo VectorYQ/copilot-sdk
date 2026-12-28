@@ -16,7 +16,6 @@ from copilot import session as session_types
 from copilot.session import CopilotSession
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("hook", "handler", "input_type"),
     [
@@ -64,7 +63,6 @@ async def test_typed_hook_identity_retention_and_optional_declarations(
             assert get_origin(get_type_hints(declaration, include_extras=True)[key]) is NotRequired
 
 
-@pytest.mark.asyncio
 async def test_subagent_start_dispatches_normalized_input_and_context():
     captured: list[tuple[SubagentStartHookInput, dict[str, str]]] = []
 
@@ -108,7 +106,6 @@ async def test_subagent_start_dispatches_normalized_input_and_context():
     ]
 
 
-@pytest.mark.asyncio
 async def test_subagent_stop_dispatches_normalized_input_and_verdict():
     hook_output: SubagentStopHookOutput = {
         "decision": "block",
@@ -158,7 +155,6 @@ async def test_subagent_stop_dispatches_normalized_input_and_verdict():
     ]
 
 
-@pytest.mark.asyncio
 async def test_subagent_stop_without_handler_returns_none():
     session = CopilotSession("parent", None)
     session._register_hooks({"on_subagent_start": lambda _input, _invocation: None})

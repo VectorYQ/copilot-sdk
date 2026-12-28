@@ -166,7 +166,6 @@ def test_ui_actions_are_synchronous_connection_scoped_and_reject_after_disposal(
     assert library.ui_calls == [(21, True), (21, 42), (21, 42)]
 
 
-@pytest.mark.asyncio
 async def test_rejected_controller_admission_fails_client_start_and_releases_native_host():
     library = _OpeningLibrary(connection_id=21)
     library.allow_close = True
@@ -192,7 +191,6 @@ async def test_rejected_controller_admission_fails_client_start_and_releases_nat
             await client.force_stop()
 
 
-@pytest.mark.asyncio
 async def test_graceful_stop_settles_pending_rpc(monkeypatch):
     written = threading.Event()
 
@@ -256,7 +254,6 @@ async def test_graceful_stop_settles_pending_rpc(monkeypatch):
         await rpc.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("cancel_stop", [False, True])
 async def test_graceful_stop_keeps_runtime_owned_until_native_cleanup_finishes(
     monkeypatch, cancel_stop
@@ -354,7 +351,6 @@ async def test_graceful_stop_keeps_runtime_owned_until_native_cleanup_finishes(
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("method", ["stop", "force_stop"])
 async def test_client_shutdown_keeps_event_loop_responsive_until_native_cleanup_finishes(method):
     loop = asyncio.get_running_loop()

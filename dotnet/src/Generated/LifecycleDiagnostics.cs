@@ -285,24 +285,21 @@ internal sealed partial class RuntimeLifecycleProgressTiming
 }
 
 /// <summary>How a settled lifecycle operation or progress record ended.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-internal readonly struct RuntimeLifecycleDisposition : IEquatable<RuntimeLifecycleDisposition>
+internal readonly record struct RuntimeLifecycleDisposition
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="RuntimeLifecycleDisposition"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="RuntimeLifecycleDisposition"/>.</param>
     [JsonConstructor]
-    public RuntimeLifecycleDisposition(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public RuntimeLifecycleDisposition(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="RuntimeLifecycleDisposition"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The work completed.</summary>
     public static RuntimeLifecycleDisposition Succeeded { get; } = new("succeeded");
@@ -321,21 +318,6 @@ internal readonly struct RuntimeLifecycleDisposition : IEquatable<RuntimeLifecyc
 
     /// <summary>The owner stopped observing the work without settling it.</summary>
     public static RuntimeLifecycleDisposition Abandoned { get; } = new("abandoned");
-
-    /// <summary>Returns a value indicating whether two <see cref="RuntimeLifecycleDisposition"/> instances are equivalent.</summary>
-    public static bool operator ==(RuntimeLifecycleDisposition left, RuntimeLifecycleDisposition right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="RuntimeLifecycleDisposition"/> instances are not equivalent.</summary>
-    public static bool operator !=(RuntimeLifecycleDisposition left, RuntimeLifecycleDisposition right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is RuntimeLifecycleDisposition other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(RuntimeLifecycleDisposition other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;

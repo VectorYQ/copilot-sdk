@@ -33,7 +33,6 @@ def test_listed_model_limits_round_trip_max_output_tokens():
 
 
 @pytest.mark.parametrize("operation", ["create", "resume", "set_model"])
-@pytest.mark.asyncio
 async def test_session_operations_forward_capability_limits(operation):
     async def request(method, params, **kwargs):
         response = (
@@ -81,7 +80,6 @@ async def test_session_operations_forward_capability_limits(operation):
 
 @pytest.mark.parametrize("operation", ["create", "resume"])
 @pytest.mark.parametrize("context_limit", [None, 0, 1_048_576])
-@pytest.mark.asyncio
 async def test_session_operations_forward_provider_context_limit(operation, context_limit):
     async def request(method, params, **kwargs):
         response = {"sessionId": params["sessionId"]}
@@ -143,7 +141,6 @@ def test_named_model_capabilities_use_the_same_wire_contract():
 
 
 @pytest.mark.parametrize("operation", ["create", "resume"])
-@pytest.mark.asyncio
 async def test_session_operations_preserve_local_model_metadata(operation):
     async def request(method, params, **kwargs):
         response = {"sessionId": params["sessionId"]}

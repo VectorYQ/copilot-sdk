@@ -7,7 +7,11 @@
 
 package com.microsoft.copilot.generated.rpc;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -286,4 +290,644 @@ public final class SessionQueueApi {
         return caller.invoke("session.queue.process", java.util.Map.of("sessionId", this.sessionId), Void.class);
     }
 
+}
+
+/**
+ * Whether a deferred-idle drain should run.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record QueueBeginDeferredIdleDrainResult(
+    /** True when the host should run finishDeferredIdleDrain asynchronously. */
+    @JsonProperty("shouldDrain") Boolean shouldDrain
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private Boolean shouldDrain;
+
+        /**
+         * Sets the {@code shouldDrain} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder shouldDrain(Boolean value) {
+            this.shouldDrain = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public QueueBeginDeferredIdleDrainResult build() {
+            return new QueueBeginDeferredIdleDrainResult(WireJson.required(shouldDrain, "shouldDrain"));
+        }
+    }
+}
+
+/**
+ * Result of enqueueing the resume-pending wake item.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record QueueEnqueueResumePendingResult(
+    /** True when a wake item was newly queued. */
+    @JsonProperty("queued") Boolean queued
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    public static final class Builder {
+        private Builder() {}
+        private Boolean queued;
+
+        /**
+         * Sets the {@code queued} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder queued(Boolean value) {
+            this.queued = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public QueueEnqueueResumePendingResult build() {
+            return new QueueEnqueueResumePendingResult(WireJson.required(queued, "queued"));
+        }
+    }
+}
+
+/**
+ * Action selected by the native deferred-idle drain.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record QueueFinishDeferredIdleDrainResult(
+    /** One of none, processQueue, or emitSessionIdle. */
+    @JsonProperty("action") String action,
+    /** Whether the deferred idle was caused by an aborted foreground turn. */
+    @JsonProperty("aborted") Boolean aborted
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String action;
+        private Boolean aborted;
+
+        /**
+         * Sets the {@code action} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder action(String value) {
+            this.action = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code aborted} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder aborted(Boolean value) {
+            this.aborted = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public QueueFinishDeferredIdleDrainResult build() {
+            return new QueueFinishDeferredIdleDrainResult(WireJson.required(action, "action"), WireJson.required(aborted, "aborted"));
+        }
+    }
+}
+
+/**
+ * Whether the native queue has pending work.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record QueueHasPendingResult(
+    /** True when queued or immediate native work is pending. */
+    @JsonProperty("hasPending") Boolean hasPending
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    public static final class Builder {
+        private Builder() {}
+        private Boolean hasPending;
+
+        /**
+         * Sets the {@code hasPending} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder hasPending(Boolean value) {
+            this.hasPending = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public QueueHasPendingResult build() {
+            return new QueueHasPendingResult(WireJson.required(hasPending, "hasPending"));
+        }
+    }
+}
+
+/**
+ * Internal snapshot of native queue state for local session orchestration.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record QueueSnapshotResult(
+    /** Queue item identifier of a model switch that has been dequeued but not yet applied. */
+    @JsonProperty("inFlightModelChangeId") String inFlightModelChangeId,
+    /** User-facing pending items in FIFO order. */
+    @JsonProperty("items") List<QueuePendingItems> items,
+    /** Immediate steering messages waiting for an active turn. */
+    @JsonProperty("steeringMessages") List<String> steeringMessages,
+    /** Insertion orders for queued items, aligned with `items`. */
+    @JsonProperty("itemOrders") List<Long> itemOrders,
+    /** Insertion orders for immediate steering messages, aligned with `steeringMessages`. */
+    @JsonProperty("steeringMessageOrders") List<Long> steeringMessageOrders
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    public static final class Builder {
+        private Builder() {}
+        private String inFlightModelChangeId;
+        private List<QueuePendingItems> items;
+        private List<String> steeringMessages;
+        private List<Long> itemOrders;
+        private List<Long> steeringMessageOrders;
+
+        /**
+         * Sets the {@code inFlightModelChangeId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder inFlightModelChangeId(String value) {
+            this.inFlightModelChangeId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code items} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder items(List<QueuePendingItems> value) {
+            this.items = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code steeringMessages} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder steeringMessages(List<String> value) {
+            this.steeringMessages = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code itemOrders} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder itemOrders(List<Long> value) {
+            this.itemOrders = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code steeringMessageOrders} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder steeringMessageOrders(List<Long> value) {
+            this.steeringMessageOrders = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public QueueSnapshotResult build() {
+            return new QueueSnapshotResult(inFlightModelChangeId, WireJson.required(items, "items"), WireJson.required(steeringMessages, "steeringMessages"), itemOrders, steeringMessageOrders);
+        }
+    }
+}
+
+/**
+ * Inputs for starting a deferred-idle drain.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionQueueBeginDeferredIdleDrainParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Whether the host still has active background work. */
+    @JsonProperty("activeBackgroundWork") Boolean activeBackgroundWork
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private Boolean activeBackgroundWork;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code activeBackgroundWork} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder activeBackgroundWork(Boolean value) {
+            this.activeBackgroundWork = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionQueueBeginDeferredIdleDrainParams build() {
+            return new SessionQueueBeginDeferredIdleDrainParams(sessionId, WireJson.required(activeBackgroundWork, "activeBackgroundWork"));
+        }
+    }
+}
+
+/**
+ * Internal filter for consuming queued system notifications.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionQueueConsumeSystemNotificationsParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Opaque runtime-owned filter object. */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    @JsonProperty("filter") Object filter
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private Object filter;
+        private boolean $presence1;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code filter} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder filter(Object value) {
+            this.filter = value;
+            this.$presence1 = true;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionQueueConsumeSystemNotificationsParams build() {
+            return new SessionQueueConsumeSystemNotificationsParams(sessionId, WireJson.required(filter, "filter", $presence1));
+        }
+    }
+}
+
+/**
+ * Inputs for marking session.idle deferred in native state.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionQueueDeferSessionIdleParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Whether the deferred idle was caused by an aborted foreground turn. */
+    @JsonProperty("aborted") Boolean aborted
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private Boolean aborted;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code aborted} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder aborted(Boolean value) {
+            this.aborted = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionQueueDeferSessionIdleParams build() {
+            return new SessionQueueDeferSessionIdleParams(sessionId, WireJson.required(aborted, "aborted"));
+        }
+    }
+}
+
+/**
+ * Inputs for completing a deferred-idle drain.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionQueueFinishDeferredIdleDrainParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Whether the host still has active background work. */
+    @JsonProperty("activeBackgroundWork") Boolean activeBackgroundWork,
+    /** Whether native queued work remains. */
+    @JsonProperty("hasPending") Boolean hasPending
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private Boolean activeBackgroundWork;
+        private Boolean hasPending;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code activeBackgroundWork} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder activeBackgroundWork(Boolean value) {
+            this.activeBackgroundWork = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code hasPending} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder hasPending(Boolean value) {
+            this.hasPending = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionQueueFinishDeferredIdleDrainParams build() {
+            return new SessionQueueFinishDeferredIdleDrainParams(sessionId, WireJson.required(activeBackgroundWork, "activeBackgroundWork"), WireJson.required(hasPending, "hasPending"));
+        }
+    }
 }

@@ -11,7 +11,6 @@ from copilot._jsonrpc import JsonRpcClient
 from copilot.session import CustomAgentConfig, _MCPRawServerConfig
 
 
-@pytest.mark.asyncio
 async def test_agent_raw_mcp_preserves_authored_fields_on_create_and_resume(monkeypatch):
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("127.0.0.1", 1234)
@@ -91,7 +90,6 @@ async def test_agent_raw_mcp_preserves_authored_fields_on_create_and_resume(monk
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("included_builtin_agents", [None, [], ["explore"]])
 async def test_create_and_resume_preserve_builtin_agent_allowlist(
     monkeypatch, included_builtin_agents
@@ -129,7 +127,6 @@ async def test_create_and_resume_preserve_builtin_agent_allowlist(
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("plugin_directories", [None, []])
 async def test_create_and_resume_preserve_explicit_empty_plugin_directories(
     monkeypatch, plugin_directories
@@ -164,7 +161,6 @@ async def test_create_and_resume_preserve_explicit_empty_plugin_directories(
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("disabled_skills", [None, [], ["foo"]])
 async def test_resume_sends_explicit_empty_disabled_skills(monkeypatch, disabled_skills):
     # The runtime replaces a loaded session's disabled skills whenever the key is
@@ -194,7 +190,6 @@ async def test_resume_sends_explicit_empty_disabled_skills(monkeypatch, disabled
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("roots", [None, [], ["relative-root", "other-root"]])
 async def test_customization_roots_preserved_on_create_and_resume(monkeypatch, roots):
     client = CopilotClient(

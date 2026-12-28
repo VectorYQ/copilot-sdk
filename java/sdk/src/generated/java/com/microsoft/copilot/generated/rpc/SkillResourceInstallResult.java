@@ -31,13 +31,7 @@ record SkillResourceInstallResult(
 ) {
 
     /**
-     * Creates a record positionally.
-     * Use {@link #builder()} for named construction.
-     */
-    SkillResourceInstallResult {}
-
-    /**
-     * Returns a named builder.
+     * Returns a named builder as an alternative to the implicit positional constructor.
      * @return a new builder
      * @since 2.0.0
      */
@@ -107,5 +101,51 @@ record SkillResourceInstallResult(
         public SkillResourceInstallResult build() {
             return new SkillResourceInstallResult(WireJson.required(kind, "kind"), WireJson.required(path, "path"), name, scope);
         }
+    }
+}
+
+/**
+ * The source of an installed or registered skill.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+enum SkillResourceInstallKind {
+    /** The {@code file} variant. */
+    FILE("file"),
+    /** The {@code url} variant. */
+    URL("url"),
+    /** The {@code directory} variant. */
+    DIRECTORY("directory");
+
+    private final String value;
+    SkillResourceInstallKind(String value) { this.value = value; }
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String getValue() { return value; }
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static SkillResourceInstallKind fromValue(String value) {
+        return WireJson.enumValue(values(), SkillResourceInstallKind::getValue, value, "SkillResourceInstallKind");
+    }
+}
+
+/**
+ * The personal or project destination of an installed skill.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+enum SkillResourceInstallScope {
+    /** The {@code personal} variant. */
+    PERSONAL("personal"),
+    /** The {@code project} variant. */
+    PROJECT("project");
+
+    private final String value;
+    SkillResourceInstallScope(String value) { this.value = value; }
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String getValue() { return value; }
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static SkillResourceInstallScope fromValue(String value) {
+        return WireJson.enumValue(values(), SkillResourceInstallScope::getValue, value, "SkillResourceInstallScope");
     }
 }

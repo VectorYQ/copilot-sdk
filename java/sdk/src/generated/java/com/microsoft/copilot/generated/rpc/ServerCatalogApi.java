@@ -7,6 +7,9 @@
 
 package com.microsoft.copilot.generated.rpc;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -103,4 +106,149 @@ public final class ServerCatalogApi {
         return caller.invoke("catalog.planInstallFromReference", params, CatalogReferenceInstallationResult.class);
     }
 
+}
+
+/**
+ * One unconsumed search candidate or installation plan to discard.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record CatalogReleasableHandle(
+    /** Kind of disposable handle. Selection references require catalog.select instead. */
+    @JsonProperty("kind") CatalogReleasableHandleKind kind,
+    /** Opaque handle returned by a catalog search or installation plan. Never log this value. */
+    @JsonProperty("handle") String handle
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    public static final class Builder {
+        private Builder() {}
+        private CatalogReleasableHandleKind kind;
+        private String handle;
+
+        /**
+         * Sets the {@code kind} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder kind(CatalogReleasableHandleKind value) {
+            this.kind = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code handle} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder handle(String value) {
+            this.handle = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public CatalogReleasableHandle build() {
+            return new CatalogReleasableHandle(WireJson.required(kind, "kind"), WireJson.required(handle, "handle"));
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "CatalogReleasableHandle[kind=" + kind + ", handle=" + (handle == null ? null : "<redacted>") + "]";
+    }
+}
+
+/**
+ * Kind of unconsumed catalog handle to discard.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+enum CatalogReleasableHandleKind {
+    /** The {@code candidate} variant. */
+    CANDIDATE("candidate"),
+    /** The {@code plan} variant. */
+    PLAN("plan");
+
+    private final String value;
+    CatalogReleasableHandleKind(String value) { this.value = value; }
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String getValue() { return value; }
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static CatalogReleasableHandleKind fromValue(String value) {
+        return WireJson.enumValue(values(), CatalogReleasableHandleKind::getValue, value, "CatalogReleasableHandleKind");
+    }
+}
+
+/**
+ * Discards unconsumed catalog handles in one collection without installing anything.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record CatalogReleaseHandlesParams(
+    /** Handles to discard. Results retain this order, including repeated handles. */
+    @JsonProperty("handles") List<CatalogReleasableHandle> handles
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    public static final class Builder {
+        private Builder() {}
+        private List<CatalogReleasableHandle> handles;
+
+        /**
+         * Sets the {@code handles} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder handles(List<CatalogReleasableHandle> value) {
+            this.handles = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public CatalogReleaseHandlesParams build() {
+            return new CatalogReleaseHandlesParams(WireJson.required(handles, "handles"));
+        }
+    }
 }

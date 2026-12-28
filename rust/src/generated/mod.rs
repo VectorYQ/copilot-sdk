@@ -31,6 +31,18 @@ macro_rules! wire_struct {
     )+};
 }
 
+// Each name still owns its struct and codec. Pass the common attributes and
+// fields as token trees so their repetition counts are independent of names.
+macro_rules! shared_wire_struct {
+    (@one [$($attrs:tt)*] $($item:tt)*) => { wire_struct! { $($attrs)* $($item)* } };
+    (@names $attrs:tt $fields:tt $($vis:vis struct $name:ident),+) => {
+        $(shared_wire_struct!(@one $attrs $vis struct $name $fields);)+
+    };
+    ($($(#[$attr:meta])* $($vis:vis struct $name:ident),+ { $($fields:tt)* })+) => {
+        $(shared_wire_struct!(@names [$(#[$attr])*] { $($fields)* } $($vis struct $name),+);)+
+    };
+}
+
 macro_rules! constant_enum {
     ($($(#[$attr:meta])* $vis:vis enum $name:ident { $variant:ident => $wire:literal })+) => {$(
         $(#[$attr])*
@@ -94,49 +106,70 @@ macro_rules! session_path {
     };
 }
 
+// Each accessor and its borrowed view share one visibility, field and namespace path.
 macro_rules! rpc_children {
-    ($holder:ident; $($vis:vis fn $name:ident(&self) -> $child:ident<$lt:lifetime> = $path:literal;)+) => {$(
-        #[doc = concat!(" `", $path, "` sub-namespace.")]
-        $vis fn $name(&self) -> $child<$lt> {
-            $child { $holder: self.$holder }
+    ($parent:ident<$lt:lifetime>, $holder:ident: $ty:ty;
+        $($vis:vis fn $name:ident(&self) -> $child:ident<$borrow:lifetime> = $path:literal;)+
+    ) => {
+        impl<$lt> $parent<$lt> {
+            $(
+                #[doc = concat!(" `", $path, "` sub-namespace.")]
+                $vis fn $name(&self) -> $child<$borrow> {
+                    $child { $holder: self.$holder }
+                }
+            )+
         }
-    )+};
+        $(
+            #[doc = concat!(" `", $path, "` RPCs.")]
+            #[derive(Clone, Copy)]
+            $vis struct $child<$borrow> {
+                pub(crate) $holder: &$borrow $ty,
+            }
+        )+
+    };
 }
 
-// The namespace supplies the signature and transport call. Cancellation helpers
-// have their own documentation rather than another wire-method section.
+// Use the same wire name for dispatch and rustdoc. Host transport helpers
+// supply their own call so cancellation still runs through the client.
 macro_rules! rpc_methods {
-    ($(
+    (@call $dispatch:ident $receiver:expr, [$arg:ident] => $wire:literal) => {
+        $dispatch($receiver, $wire, $arg)
+    };
+    (@call $dispatch:ident $receiver:expr, [] => $wire:literal) => {
+        $dispatch($receiver, $wire, EmptyParams {})
+    };
+    (@call $dispatch:ident $receiver:expr, $args:tt $(=> $wire:literal)? { $custom:expr }) => { $custom };
+    ($dispatch:ident($holder:ident); $(
         $(#[$summary:meta])*
-        $(
-            wire $wire:literal
-            $(params $params:literal)?
-            $(returns $returns:literal)?
-            $(#[$attr:meta])*
-        )?
+        $(params $params:literal)?
+        $(returns $returns:literal)?
+        $(notes { $(#[$note:meta])* })?
+        $(experimental($kind:ident))?
         pub $(($scope:ident))? async fn $name:ident(&$this:ident $(, $arg:ident: $ty:ty)*) -> $result:ty
-            => $call:expr $(, discard $ignored:ty)?;
+            $(=> $wire:literal)? $(, discard $ignored:ty)? $({ $custom:expr })?;
     )+) => {$(
         $(#[$summary])*
         $(
             ///
             #[doc = concat!(" Wire method: `", $wire, "`.")]
-            $(
-                ///
-                /// # Parameters
-                ///
-                #[doc = concat!(" * `params` - ", $params)]
-            )?
-            $(
-                ///
-                /// # Returns
-                ///
-                #[doc = concat!(" ", $returns)]
-            )?
-            $(#[$attr])*
         )?
+        $(
+            ///
+            /// # Parameters
+            ///
+            #[doc = concat!(" * `params` - ", $params)]
+        )?
+        $(
+            ///
+            /// # Returns
+            ///
+            #[doc = concat!(" ", $returns)]
+        )?
+        $(#[doc = experimental_api_docs!($kind)])?
+        $($(#[$note])*)?
         pub $(($scope))? async fn $name(&$this $(, $arg: $ty)*) -> $result {
-            $call.await$(.map(|_: $ignored| ()))?
+            rpc_methods!(@call $dispatch $this.$holder, [$($arg),*] $(=> $wire)? $({ $custom })?)
+                .await$(.map(|_: $ignored| ()))?
         }
     )+};
 }

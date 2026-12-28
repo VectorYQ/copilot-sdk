@@ -37,13 +37,7 @@ record SessionWorkflowRunFromToolParams(
 ) {
 
     /**
-     * Creates a record positionally.
-     * Use {@link #builder()} for named construction.
-     */
-    SessionWorkflowRunFromToolParams {}
-
-    /**
-     * Returns a named builder.
+     * Returns a named builder as an alternative to the implicit positional constructor.
      * @return a new builder
      * @since 2.0.0
      */
@@ -133,6 +127,78 @@ record SessionWorkflowRunFromToolParams(
          */
         public SessionWorkflowRunFromToolParams build() {
             return new SessionWorkflowRunFromToolParams(sessionId, WireJson.required(name, "name"), WireJson.required(args, "args", $presence2), options, toolCallId);
+        }
+    }
+}
+
+/**
+ * Options for an internal tool-originated workflow invocation.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record WorkflowToolRunOptions(
+    /** Per-invocation resource ceiling overrides. */
+    @JsonProperty("limits") WorkflowRunLimits limits,
+    /** Run identifier whose journal and progress should seed this resumed run. */
+    @JsonProperty("resumeFromRunId") String resumeFromRunId
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private WorkflowRunLimits limits;
+        private String resumeFromRunId;
+
+        /**
+         * Sets the {@code limits} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder limits(WorkflowRunLimits value) {
+            this.limits = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code resumeFromRunId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder resumeFromRunId(String value) {
+            this.resumeFromRunId = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public WorkflowToolRunOptions build() {
+            return new WorkflowToolRunOptions(limits, resumeFromRunId);
         }
     }
 }

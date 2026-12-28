@@ -5400,7 +5400,7 @@ public sealed partial class UserMessageData
     [JsonPropertyName("actorLogin")]
     public string? ActorLogin { get; set; }
 
-    /// <summary>True when the host marked this message as written by an agent and delivered in the user role, such as the kickoff of a session another agent created. Only automatic permission decisions read it; absent in other messages and in older events.</summary>
+    /// <summary>True when the host marked this message as written by an agent, not the user, such as the kickoff of a session another agent created. Automatic permission decisions never treat it as the user's own words. Compaction gives the user's own messages priority over it, unless it is the conversation's first message. Absent in other messages and in older events.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonInclude]
     [JsonPropertyName("agentAuthored")]
@@ -16690,7 +16690,7 @@ public sealed partial class HeaderEntry
 /// <remarks>Nested data type for <c>McpOauthHttpResponse</c>.</remarks>
 public sealed partial class McpOauthHttpResponse
 {
-    /// <summary>Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8; body read failures fail the HTTP operation rather than exposing a partial response.</summary>
+    /// <summary>Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8 or is larger than 1 MiB; body read failures fail the HTTP operation rather than exposing a partial response.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("body")]
     public string? Body { get; set; }
@@ -17480,24 +17480,38 @@ public sealed partial class NextActionSuggestion
     public required string Text { get; set; }
 }
 
-/// <summary>Extensible routing preference for the virtual `auto` model. New identifiers must be advertised and enabled by the provider. `fast` is an integrator-only latency preset.</summary>
-[JsonConverter(typeof(Converter))]
-[DebuggerDisplay("{Value,nq}")]
-public readonly struct AutoTier : IEquatable<AutoTier>
+internal readonly record struct GeneratedStringEnumValue
 {
     private readonly string? _value;
 
-    /// <summary>Initializes a new instance of the <see cref="AutoTier"/> struct.</summary>
-    /// <param name="value">The value to associate with this <see cref="AutoTier"/>.</param>
-    [JsonConstructor]
-    public AutoTier(string value)
+    internal GeneratedStringEnumValue(string value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         _value = value;
     }
 
+    internal string Value => _value ?? string.Empty;
+
+    public bool Equals(GeneratedStringEnumValue other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+
+    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
+}
+
+/// <summary>Extensible routing preference for the virtual `auto` model. New identifiers must be advertised and enabled by the provider. `fast` is an integrator-only latency preset.</summary>
+/// <remarks>Equality operators compare values using case-sensitive ordinal comparison.</remarks>
+[JsonConverter(typeof(Converter))]
+[DebuggerDisplay("{Value,nq}")]
+public readonly record struct AutoTier
+{
+    private readonly GeneratedStringEnumValue _value;
+
+    /// <summary>Initializes a new instance of the <see cref="AutoTier"/> struct.</summary>
+    /// <param name="value">The value to associate with this <see cref="AutoTier"/>.</param>
+    [JsonConstructor]
+    public AutoTier(string value) => _value = new(value);
+
     /// <summary>Gets the value associated with this <see cref="AutoTier"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Optimize for efficiency.</summary>
     public static AutoTier Efficiency { get; } = new("efficiency");
@@ -17510,15 +17524,6 @@ public readonly struct AutoTier : IEquatable<AutoTier>
 
     /// <summary>Integrator-only preset that optimizes for latency.</summary>
     public static AutoTier Fast { get; } = new("fast");
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoTier"/> instances are equivalent.</summary>
-    public static bool operator ==(AutoTier left, AutoTier right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoTier"/> instances are not equivalent.</summary>
-    public static bool operator !=(AutoTier left, AutoTier right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AutoTier other && Equals(other);
 
     /// <inheritdoc />
     public bool Equals(AutoTier other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
@@ -17548,44 +17553,26 @@ public readonly struct AutoTier : IEquatable<AutoTier>
 }
 
 /// <summary>Hosting platform type of the repository (github or ado).</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct WorkingDirectoryContextHostType : IEquatable<WorkingDirectoryContextHostType>
+public readonly record struct WorkingDirectoryContextHostType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="WorkingDirectoryContextHostType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="WorkingDirectoryContextHostType"/>.</param>
     [JsonConstructor]
-    public WorkingDirectoryContextHostType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public WorkingDirectoryContextHostType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="WorkingDirectoryContextHostType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Repository is hosted on GitHub.</summary>
     public static WorkingDirectoryContextHostType GitHub { get; } = new("github");
 
     /// <summary>Repository is hosted on Azure DevOps.</summary>
     public static WorkingDirectoryContextHostType Ado { get; } = new("ado");
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkingDirectoryContextHostType"/> instances are equivalent.</summary>
-    public static bool operator ==(WorkingDirectoryContextHostType left, WorkingDirectoryContextHostType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkingDirectoryContextHostType"/> instances are not equivalent.</summary>
-    public static bool operator !=(WorkingDirectoryContextHostType left, WorkingDirectoryContextHostType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is WorkingDirectoryContextHostType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(WorkingDirectoryContextHostType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -17609,44 +17596,26 @@ public readonly struct WorkingDirectoryContextHostType : IEquatable<WorkingDirec
 }
 
 /// <summary>Allowed values for the `ContextTier` enumeration.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ContextTier : IEquatable<ContextTier>
+public readonly record struct ContextTier
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ContextTier"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ContextTier"/>.</param>
     [JsonConstructor]
-    public ContextTier(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ContextTier(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ContextTier"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Default context tier with standard context window size.</summary>
     public static ContextTier Default { get; } = new("default");
 
     /// <summary>Extended context tier with a larger context window.</summary>
     public static ContextTier LongContext { get; } = new("long_context");
-
-    /// <summary>Returns a value indicating whether two <see cref="ContextTier"/> instances are equivalent.</summary>
-    public static bool operator ==(ContextTier left, ContextTier right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ContextTier"/> instances are not equivalent.</summary>
-    public static bool operator !=(ContextTier left, ContextTier right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ContextTier other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ContextTier other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -17670,23 +17639,20 @@ public readonly struct ContextTier : IEquatable<ContextTier>
 }
 
 /// <summary>Reasoning summary mode used for model calls, if applicable (e.g. "none", "concise", "detailed").</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ReasoningSummary : IEquatable<ReasoningSummary>
+public readonly record struct ReasoningSummary
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ReasoningSummary"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ReasoningSummary"/>.</param>
     [JsonConstructor]
-    public ReasoningSummary(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ReasoningSummary(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ReasoningSummary"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Do not request reasoning summaries from the model.</summary>
     public static ReasoningSummary None { get; } = new("none");
@@ -17696,21 +17662,6 @@ public readonly struct ReasoningSummary : IEquatable<ReasoningSummary>
 
     /// <summary>Request a detailed summary of the model's reasoning.</summary>
     public static ReasoningSummary Detailed { get; } = new("detailed");
-
-    /// <summary>Returns a value indicating whether two <see cref="ReasoningSummary"/> instances are equivalent.</summary>
-    public static bool operator ==(ReasoningSummary left, ReasoningSummary right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ReasoningSummary"/> instances are not equivalent.</summary>
-    public static bool operator !=(ReasoningSummary left, ReasoningSummary right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ReasoningSummary other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ReasoningSummary other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -17734,38 +17685,26 @@ public readonly struct ReasoningSummary : IEquatable<ReasoningSummary>
 }
 
 /// <summary>Extensible model service tier. A tier the runtime does not recognize is kept as the session preference, but requests use the standard tier and the session emits a `service_tier_unsupported` warning.</summary>
+/// <remarks>Equality operators compare values using case-sensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ServiceTier : IEquatable<ServiceTier>
+public readonly record struct ServiceTier
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ServiceTier"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ServiceTier"/>.</param>
     [JsonConstructor]
-    public ServiceTier(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ServiceTier(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ServiceTier"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The standard service tier.</summary>
     public static ServiceTier Default { get; } = new("default");
 
     /// <summary>Lower-priority processing that can take longer to start and complete. Used only when the resolved model advertises `flex` in `supportedServiceTiers`.</summary>
     public static ServiceTier Flex { get; } = new("flex");
-
-    /// <summary>Returns a value indicating whether two <see cref="ServiceTier"/> instances are equivalent.</summary>
-    public static bool operator ==(ServiceTier left, ServiceTier right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ServiceTier"/> instances are not equivalent.</summary>
-    public static bool operator !=(ServiceTier left, ServiceTier right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ServiceTier other && Equals(other);
 
     /// <inheritdoc />
     public bool Equals(ServiceTier other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
@@ -17795,23 +17734,20 @@ public readonly struct ServiceTier : IEquatable<ServiceTier>
 }
 
 /// <summary>Output verbosity level used for supported model calls (e.g. "low", "medium", "high").</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct Verbosity : IEquatable<Verbosity>
+public readonly record struct Verbosity
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="Verbosity"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="Verbosity"/>.</param>
     [JsonConstructor]
-    public Verbosity(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public Verbosity(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="Verbosity"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A terse response was requested.</summary>
     public static Verbosity Low { get; } = new("low");
@@ -17821,21 +17757,6 @@ public readonly struct Verbosity : IEquatable<Verbosity>
 
     /// <summary>A more detailed response was requested.</summary>
     public static Verbosity High { get; } = new("high");
-
-    /// <summary>Returns a value indicating whether two <see cref="Verbosity"/> instances are equivalent.</summary>
-    public static bool operator ==(Verbosity left, Verbosity right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="Verbosity"/> instances are not equivalent.</summary>
-    public static bool operator !=(Verbosity left, Verbosity right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is Verbosity other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(Verbosity other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -17859,44 +17780,26 @@ public readonly struct Verbosity : IEquatable<Verbosity>
 }
 
 /// <summary>Data loss prevention (DLP) block reported by the model provider's exact error code. Resending the same conversation is blocked again; rewind to the user.message whose messageId equals the error's originatingMessageId.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct DlpBlockKind : IEquatable<DlpBlockKind>
+public readonly record struct DlpBlockKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="DlpBlockKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="DlpBlockKind"/>.</param>
     [JsonConstructor]
-    public DlpBlockKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public DlpBlockKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="DlpBlockKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The provider's DLP policy blocked the prompt (provider code `prompt_dlp_blocked`).</summary>
     public static DlpBlockKind PromptDlpBlocked { get; } = new("prompt_dlp_blocked");
 
     /// <summary>The provider blocked restricted content included inline in the request (provider code `inline_restricted`).</summary>
     public static DlpBlockKind InlineRestricted { get; } = new("inline_restricted");
-
-    /// <summary>Returns a value indicating whether two <see cref="DlpBlockKind"/> instances are equivalent.</summary>
-    public static bool operator ==(DlpBlockKind left, DlpBlockKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="DlpBlockKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(DlpBlockKind left, DlpBlockKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is DlpBlockKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(DlpBlockKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -17920,23 +17823,20 @@ public readonly struct DlpBlockKind : IEquatable<DlpBlockKind>
 }
 
 /// <summary>What the user must do to recover from a failure, named as an action rather than as one client's affordance. The runtime cannot know which affordance a client offers — a slash command, a settings pane, a link — so the accompanying message stays host-agnostic and each client renders its own copy from this value. Absent when the runtime knows of no action the user can take.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct RemediationAction : IEquatable<RemediationAction>
+public readonly record struct RemediationAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="RemediationAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="RemediationAction"/>.</param>
     [JsonConstructor]
-    public RemediationAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public RemediationAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="RemediationAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Authenticate again with the Copilot backend. The current credential is absent, expired, or rejected.</summary>
     public static RemediationAction SignIn { get; } = new("sign_in");
@@ -17955,21 +17855,6 @@ public readonly struct RemediationAction : IEquatable<RemediationAction>
 
     /// <summary>Discard conversation history back through the blocked request before continuing.</summary>
     public static RemediationAction RewindConversation { get; } = new("rewind_conversation");
-
-    /// <summary>Returns a value indicating whether two <see cref="RemediationAction"/> instances are equivalent.</summary>
-    public static bool operator ==(RemediationAction left, RemediationAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="RemediationAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(RemediationAction left, RemediationAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is RemediationAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(RemediationAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -17993,23 +17878,20 @@ public readonly struct RemediationAction : IEquatable<RemediationAction>
 }
 
 /// <summary>The session mode the agent is operating in.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SessionMode : IEquatable<SessionMode>
+public readonly record struct SessionMode
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SessionMode"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SessionMode"/>.</param>
     [JsonConstructor]
-    public SessionMode(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SessionMode(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SessionMode"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The agent is responding interactively to the user.</summary>
     public static SessionMode Interactive { get; } = new("interactive");
@@ -18019,21 +17901,6 @@ public readonly struct SessionMode : IEquatable<SessionMode>
 
     /// <summary>The agent is working autonomously toward task completion.</summary>
     public static SessionMode Autopilot { get; } = new("autopilot");
-
-    /// <summary>Returns a value indicating whether two <see cref="SessionMode"/> instances are equivalent.</summary>
-    public static bool operator ==(SessionMode left, SessionMode right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SessionMode"/> instances are not equivalent.</summary>
-    public static bool operator !=(SessionMode left, SessionMode right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SessionMode other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SessionMode other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18057,44 +17924,26 @@ public readonly struct SessionMode : IEquatable<SessionMode>
 }
 
 /// <summary>Who created the schedule: `user` (an explicit user action such as `/every` or `/after`) or `model` (the agent via the `manage_schedule` tool). Gates whether a scheduled skill that opted out of model invocation may fire: only user-created schedules may.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ScheduleOrigin : IEquatable<ScheduleOrigin>
+public readonly record struct ScheduleOrigin
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ScheduleOrigin"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ScheduleOrigin"/>.</param>
     [JsonConstructor]
-    public ScheduleOrigin(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ScheduleOrigin(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ScheduleOrigin"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The schedule was created by an explicit user action, such as `/every` or `/after`.</summary>
     public static ScheduleOrigin User { get; } = new("user");
 
     /// <summary>The schedule was created by the agent via the `manage_schedule` tool.</summary>
     public static ScheduleOrigin Model { get; } = new("model");
-
-    /// <summary>Returns a value indicating whether two <see cref="ScheduleOrigin"/> instances are equivalent.</summary>
-    public static bool operator ==(ScheduleOrigin left, ScheduleOrigin right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ScheduleOrigin"/> instances are not equivalent.</summary>
-    public static bool operator !=(ScheduleOrigin left, ScheduleOrigin right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ScheduleOrigin other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ScheduleOrigin other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18118,23 +17967,20 @@ public readonly struct ScheduleOrigin : IEquatable<ScheduleOrigin>
 }
 
 /// <summary>The type of operation performed on the autopilot objective state file.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AutopilotObjectiveChangedOperation : IEquatable<AutopilotObjectiveChangedOperation>
+public readonly record struct AutopilotObjectiveChangedOperation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AutopilotObjectiveChangedOperation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AutopilotObjectiveChangedOperation"/>.</param>
     [JsonConstructor]
-    public AutopilotObjectiveChangedOperation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AutopilotObjectiveChangedOperation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AutopilotObjectiveChangedOperation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Autopilot objective state file was created for a new objective.</summary>
     public static AutopilotObjectiveChangedOperation Create { get; } = new("create");
@@ -18144,21 +17990,6 @@ public readonly struct AutopilotObjectiveChangedOperation : IEquatable<Autopilot
 
     /// <summary>Autopilot objective state file was deleted or cleared.</summary>
     public static AutopilotObjectiveChangedOperation Delete { get; } = new("delete");
-
-    /// <summary>Returns a value indicating whether two <see cref="AutopilotObjectiveChangedOperation"/> instances are equivalent.</summary>
-    public static bool operator ==(AutopilotObjectiveChangedOperation left, AutopilotObjectiveChangedOperation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AutopilotObjectiveChangedOperation"/> instances are not equivalent.</summary>
-    public static bool operator !=(AutopilotObjectiveChangedOperation left, AutopilotObjectiveChangedOperation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AutopilotObjectiveChangedOperation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AutopilotObjectiveChangedOperation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18182,23 +18013,20 @@ public readonly struct AutopilotObjectiveChangedOperation : IEquatable<Autopilot
 }
 
 /// <summary>Current autopilot objective status, if one exists.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AutopilotObjectiveChangedStatus : IEquatable<AutopilotObjectiveChangedStatus>
+public readonly record struct AutopilotObjectiveChangedStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AutopilotObjectiveChangedStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AutopilotObjectiveChangedStatus"/>.</param>
     [JsonConstructor]
-    public AutopilotObjectiveChangedStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AutopilotObjectiveChangedStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AutopilotObjectiveChangedStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Objective is active and can drive autopilot continuations.</summary>
     public static AutopilotObjectiveChangedStatus Active { get; } = new("active");
@@ -18211,21 +18039,6 @@ public readonly struct AutopilotObjectiveChangedStatus : IEquatable<AutopilotObj
 
     /// <summary>Objective was completed by the agent.</summary>
     public static AutopilotObjectiveChangedStatus Completed { get; } = new("completed");
-
-    /// <summary>Returns a value indicating whether two <see cref="AutopilotObjectiveChangedStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(AutopilotObjectiveChangedStatus left, AutopilotObjectiveChangedStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AutopilotObjectiveChangedStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(AutopilotObjectiveChangedStatus left, AutopilotObjectiveChangedStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AutopilotObjectiveChangedStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AutopilotObjectiveChangedStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18249,23 +18062,20 @@ public readonly struct AutopilotObjectiveChangedStatus : IEquatable<AutopilotObj
 }
 
 /// <summary>Live indexed-search state for this session activation, never inferred from persisted history.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct IndexedSearchState : IEquatable<IndexedSearchState>
+public readonly record struct IndexedSearchState
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="IndexedSearchState"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="IndexedSearchState"/>.</param>
     [JsonConstructor]
-    public IndexedSearchState(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public IndexedSearchState(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="IndexedSearchState"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Indexed search is not active for this session.</summary>
     public static IndexedSearchState Disabled { get; } = new("disabled");
@@ -18281,21 +18091,6 @@ public readonly struct IndexedSearchState : IEquatable<IndexedSearchState>
 
     /// <summary>Indexed-search startup or the active server failed.</summary>
     public static IndexedSearchState Failed { get; } = new("failed");
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchState"/> instances are equivalent.</summary>
-    public static bool operator ==(IndexedSearchState left, IndexedSearchState right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchState"/> instances are not equivalent.</summary>
-    public static bool operator !=(IndexedSearchState left, IndexedSearchState right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is IndexedSearchState other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(IndexedSearchState other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18319,23 +18114,20 @@ public readonly struct IndexedSearchState : IEquatable<IndexedSearchState>
 }
 
 /// <summary>Configuration, policy, or workspace condition that disabled indexed search.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct IndexedSearchDisabledReason : IEquatable<IndexedSearchDisabledReason>
+public readonly record struct IndexedSearchDisabledReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="IndexedSearchDisabledReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="IndexedSearchDisabledReason"/>.</param>
     [JsonConstructor]
-    public IndexedSearchDisabledReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public IndexedSearchDisabledReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="IndexedSearchDisabledReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Indexed search was explicitly disabled by the environment.</summary>
     public static IndexedSearchDisabledReason UseTgrepFalse { get; } = new("use_tgrep_false");
@@ -18376,21 +18168,6 @@ public readonly struct IndexedSearchDisabledReason : IEquatable<IndexedSearchDis
     /// <summary>The user's home directory could not be determined.</summary>
     public static IndexedSearchDisabledReason HomeDirectoryDetectionFailed { get; } = new("home_directory_detection_failed");
 
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchDisabledReason"/> instances are equivalent.</summary>
-    public static bool operator ==(IndexedSearchDisabledReason left, IndexedSearchDisabledReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchDisabledReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(IndexedSearchDisabledReason left, IndexedSearchDisabledReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is IndexedSearchDisabledReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(IndexedSearchDisabledReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -18413,23 +18190,20 @@ public readonly struct IndexedSearchDisabledReason : IEquatable<IndexedSearchDis
 }
 
 /// <summary>Result of an indexed-search startup attempt.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct IndexedSearchOutcome : IEquatable<IndexedSearchOutcome>
+public readonly record struct IndexedSearchOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="IndexedSearchOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="IndexedSearchOutcome"/>.</param>
     [JsonConstructor]
-    public IndexedSearchOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public IndexedSearchOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="IndexedSearchOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A new indexed-search server was started.</summary>
     public static IndexedSearchOutcome Started { get; } = new("started");
@@ -18448,21 +18222,6 @@ public readonly struct IndexedSearchOutcome : IEquatable<IndexedSearchOutcome>
 
     /// <summary>The startup attempt failed.</summary>
     public static IndexedSearchOutcome Failed { get; } = new("failed");
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(IndexedSearchOutcome left, IndexedSearchOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(IndexedSearchOutcome left, IndexedSearchOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is IndexedSearchOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(IndexedSearchOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18486,23 +18245,20 @@ public readonly struct IndexedSearchOutcome : IEquatable<IndexedSearchOutcome>
 }
 
 /// <summary>Category of an indexed-search server failure.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct IndexedSearchErrorType : IEquatable<IndexedSearchErrorType>
+public readonly record struct IndexedSearchErrorType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="IndexedSearchErrorType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="IndexedSearchErrorType"/>.</param>
     [JsonConstructor]
-    public IndexedSearchErrorType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public IndexedSearchErrorType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="IndexedSearchErrorType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The indexed-search server could not be spawned.</summary>
     public static IndexedSearchErrorType SpawnError { get; } = new("spawn_error");
@@ -18512,21 +18268,6 @@ public readonly struct IndexedSearchErrorType : IEquatable<IndexedSearchErrorTyp
 
     /// <summary>The indexed-search server was terminated by a signal.</summary>
     public static IndexedSearchErrorType KilledBySignal { get; } = new("killed_by_signal");
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchErrorType"/> instances are equivalent.</summary>
-    public static bool operator ==(IndexedSearchErrorType left, IndexedSearchErrorType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchErrorType"/> instances are not equivalent.</summary>
-    public static bool operator !=(IndexedSearchErrorType left, IndexedSearchErrorType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is IndexedSearchErrorType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(IndexedSearchErrorType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18550,44 +18291,26 @@ public readonly struct IndexedSearchErrorType : IEquatable<IndexedSearchErrorTyp
 }
 
 /// <summary>Phase of an incremental indexed-search update.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct IndexedSearchIncrementalPhase : IEquatable<IndexedSearchIncrementalPhase>
+public readonly record struct IndexedSearchIncrementalPhase
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="IndexedSearchIncrementalPhase"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="IndexedSearchIncrementalPhase"/>.</param>
     [JsonConstructor]
-    public IndexedSearchIncrementalPhase(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public IndexedSearchIncrementalPhase(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="IndexedSearchIncrementalPhase"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A workspace scan found changes to index.</summary>
     public static IndexedSearchIncrementalPhase ChangesDetected { get; } = new("changes_detected");
 
     /// <summary>The incremental index update completed.</summary>
     public static IndexedSearchIncrementalPhase Updated { get; } = new("updated");
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchIncrementalPhase"/> instances are equivalent.</summary>
-    public static bool operator ==(IndexedSearchIncrementalPhase left, IndexedSearchIncrementalPhase right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="IndexedSearchIncrementalPhase"/> instances are not equivalent.</summary>
-    public static bool operator !=(IndexedSearchIncrementalPhase left, IndexedSearchIncrementalPhase right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is IndexedSearchIncrementalPhase other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(IndexedSearchIncrementalPhase other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18611,23 +18334,20 @@ public readonly struct IndexedSearchIncrementalPhase : IEquatable<IndexedSearchI
 }
 
 /// <summary>Origin of an effective session model change.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelChangeSource : IEquatable<ModelChangeSource>
+public readonly record struct ModelChangeSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelChangeSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelChangeSource"/>.</param>
     [JsonConstructor]
-    public ModelChangeSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelChangeSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelChangeSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The user selected a model directly with `/model &lt;id&gt;`.</summary>
     public static ModelChangeSource ModelCommand { get; } = new("model_command");
@@ -18668,21 +18388,6 @@ public readonly struct ModelChangeSource : IEquatable<ModelChangeSource>
     /// <summary>The user accepted a CAPI-issued Auto tier recommendation.</summary>
     public static ModelChangeSource AutoTierRecommendation { get; } = new("auto_tier_recommendation");
 
-    /// <summary>Returns a value indicating whether two <see cref="ModelChangeSource"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelChangeSource left, ModelChangeSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelChangeSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelChangeSource left, ModelChangeSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelChangeSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelChangeSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -18705,41 +18410,23 @@ public readonly struct ModelChangeSource : IEquatable<ModelChangeSource>
 }
 
 /// <summary>Why the session no longer has an explicitly selected model.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelDeselectedReason : IEquatable<ModelDeselectedReason>
+public readonly record struct ModelDeselectedReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelDeselectedReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelDeselectedReason"/>.</param>
     [JsonConstructor]
-    public ModelDeselectedReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelDeselectedReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelDeselectedReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A host-managed provider snapshot no longer publishes the selected model.</summary>
     public static ModelDeselectedReason ProviderWithdrawn { get; } = new("provider_withdrawn");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelDeselectedReason"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelDeselectedReason left, ModelDeselectedReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelDeselectedReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelDeselectedReason left, ModelDeselectedReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelDeselectedReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelDeselectedReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18763,23 +18450,20 @@ public readonly struct ModelDeselectedReason : IEquatable<ModelDeselectedReason>
 }
 
 /// <summary>Enabled Auto preferences that Copilot API can recommend.</summary>
+/// <remarks>Equality operators compare values using case-sensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct RecommendedAutoTier : IEquatable<RecommendedAutoTier>
+public readonly record struct RecommendedAutoTier
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="RecommendedAutoTier"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="RecommendedAutoTier"/>.</param>
     [JsonConstructor]
-    public RecommendedAutoTier(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public RecommendedAutoTier(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="RecommendedAutoTier"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Optimize for efficiency.</summary>
     public static RecommendedAutoTier Efficiency { get; } = new("efficiency");
@@ -18789,15 +18473,6 @@ public readonly struct RecommendedAutoTier : IEquatable<RecommendedAutoTier>
 
     /// <summary>Optimize for intelligence.</summary>
     public static RecommendedAutoTier Intelligence { get; } = new("intelligence");
-
-    /// <summary>Returns a value indicating whether two <see cref="RecommendedAutoTier"/> instances are equivalent.</summary>
-    public static bool operator ==(RecommendedAutoTier left, RecommendedAutoTier right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="RecommendedAutoTier"/> instances are not equivalent.</summary>
-    public static bool operator !=(RecommendedAutoTier left, RecommendedAutoTier right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is RecommendedAutoTier other && Equals(other);
 
     /// <inheritdoc />
     public bool Equals(RecommendedAutoTier other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
@@ -18827,44 +18502,26 @@ public readonly struct RecommendedAutoTier : IEquatable<RecommendedAutoTier>
 }
 
 /// <summary>User-initiated change that prompted Fusion feedback.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionFeedbackReason : IEquatable<FusionFeedbackReason>
+public readonly record struct FusionFeedbackReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionFeedbackReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionFeedbackReason"/>.</param>
     [JsonConstructor]
-    public FusionFeedbackReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionFeedbackReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionFeedbackReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The user switched from Fusion to a concrete model.</summary>
     public static FusionFeedbackReason LeftFusion { get; } = new("left_fusion");
 
     /// <summary>The user changed Fusion tiers.</summary>
     public static FusionFeedbackReason SwitchedTier { get; } = new("switched_tier");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionFeedbackReason"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionFeedbackReason left, FusionFeedbackReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionFeedbackReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionFeedbackReason left, FusionFeedbackReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionFeedbackReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionFeedbackReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18888,44 +18545,26 @@ public readonly struct FusionFeedbackReason : IEquatable<FusionFeedbackReason>
 }
 
 /// <summary>User's rating of the Fusion experience.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionFeedbackResponse : IEquatable<FusionFeedbackResponse>
+public readonly record struct FusionFeedbackResponse
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionFeedbackResponse"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionFeedbackResponse"/>.</param>
     [JsonConstructor]
-    public FusionFeedbackResponse(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionFeedbackResponse(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionFeedbackResponse"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The experience was good.</summary>
     public static FusionFeedbackResponse Positive { get; } = new("positive");
 
     /// <summary>The experience was bad.</summary>
     public static FusionFeedbackResponse Negative { get; } = new("negative");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionFeedbackResponse"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionFeedbackResponse left, FusionFeedbackResponse right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionFeedbackResponse"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionFeedbackResponse left, FusionFeedbackResponse right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionFeedbackResponse other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionFeedbackResponse other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -18949,23 +18588,20 @@ public readonly struct FusionFeedbackResponse : IEquatable<FusionFeedbackRespons
 }
 
 /// <summary>Terminal reason an Auto preference activation failed.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AutoTierSwitchFailureReason : IEquatable<AutoTierSwitchFailureReason>
+public readonly record struct AutoTierSwitchFailureReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AutoTierSwitchFailureReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AutoTierSwitchFailureReason"/>.</param>
     [JsonConstructor]
-    public AutoTierSwitchFailureReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AutoTierSwitchFailureReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AutoTierSwitchFailureReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The candidate model was rejected by model policy.</summary>
     public static AutoTierSwitchFailureReason PolicyRejected { get; } = new("policy_rejected");
@@ -18978,21 +18614,6 @@ public readonly struct AutoTierSwitchFailureReason : IEquatable<AutoTierSwitchFa
 
     /// <summary>The provider does not support Auto routing.</summary>
     public static AutoTierSwitchFailureReason Unsupported { get; } = new("unsupported");
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoTierSwitchFailureReason"/> instances are equivalent.</summary>
-    public static bool operator ==(AutoTierSwitchFailureReason left, AutoTierSwitchFailureReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoTierSwitchFailureReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(AutoTierSwitchFailureReason left, AutoTierSwitchFailureReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AutoTierSwitchFailureReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AutoTierSwitchFailureReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19016,24 +18637,21 @@ public readonly struct AutoTierSwitchFailureReason : IEquatable<AutoTierSwitchFa
 }
 
 /// <summary>Permission mode for the session.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionMode : IEquatable<PermissionMode>
+public readonly record struct PermissionMode
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionMode"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionMode"/>.</param>
     [JsonConstructor]
-    public PermissionMode(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionMode(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionMode"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Permission requests follow the normal approval flow.</summary>
     public static PermissionMode Manual { get; } = new("manual");
@@ -19043,21 +18661,6 @@ public readonly struct PermissionMode : IEquatable<PermissionMode>
 
     /// <summary>Tool, path, and URL permission requests are automatically approved.</summary>
     public static PermissionMode AllowAll { get; } = new("allow-all");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionMode"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionMode left, PermissionMode right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionMode"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionMode left, PermissionMode right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionMode other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionMode other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19081,23 +18684,20 @@ public readonly struct PermissionMode : IEquatable<PermissionMode>
 }
 
 /// <summary>The type of operation performed on the plan file.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PlanChangedOperation : IEquatable<PlanChangedOperation>
+public readonly record struct PlanChangedOperation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PlanChangedOperation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PlanChangedOperation"/>.</param>
     [JsonConstructor]
-    public PlanChangedOperation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PlanChangedOperation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PlanChangedOperation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The plan file was created.</summary>
     public static PlanChangedOperation Create { get; } = new("create");
@@ -19107,21 +18707,6 @@ public readonly struct PlanChangedOperation : IEquatable<PlanChangedOperation>
 
     /// <summary>The plan file was deleted.</summary>
     public static PlanChangedOperation Delete { get; } = new("delete");
-
-    /// <summary>Returns a value indicating whether two <see cref="PlanChangedOperation"/> instances are equivalent.</summary>
-    public static bool operator ==(PlanChangedOperation left, PlanChangedOperation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PlanChangedOperation"/> instances are not equivalent.</summary>
-    public static bool operator !=(PlanChangedOperation left, PlanChangedOperation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PlanChangedOperation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PlanChangedOperation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19145,44 +18730,26 @@ public readonly struct PlanChangedOperation : IEquatable<PlanChangedOperation>
 }
 
 /// <summary>Whether the file was newly created or updated.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct WorkspaceFileChangedOperation : IEquatable<WorkspaceFileChangedOperation>
+public readonly record struct WorkspaceFileChangedOperation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="WorkspaceFileChangedOperation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="WorkspaceFileChangedOperation"/>.</param>
     [JsonConstructor]
-    public WorkspaceFileChangedOperation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public WorkspaceFileChangedOperation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="WorkspaceFileChangedOperation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The workspace file was created.</summary>
     public static WorkspaceFileChangedOperation Create { get; } = new("create");
 
     /// <summary>The workspace file was updated.</summary>
     public static WorkspaceFileChangedOperation Update { get; } = new("update");
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkspaceFileChangedOperation"/> instances are equivalent.</summary>
-    public static bool operator ==(WorkspaceFileChangedOperation left, WorkspaceFileChangedOperation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkspaceFileChangedOperation"/> instances are not equivalent.</summary>
-    public static bool operator !=(WorkspaceFileChangedOperation left, WorkspaceFileChangedOperation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is WorkspaceFileChangedOperation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(WorkspaceFileChangedOperation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19206,44 +18773,26 @@ public readonly struct WorkspaceFileChangedOperation : IEquatable<WorkspaceFileC
 }
 
 /// <summary>Origin type of the session being handed off.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct HandoffSourceType : IEquatable<HandoffSourceType>
+public readonly record struct HandoffSourceType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="HandoffSourceType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="HandoffSourceType"/>.</param>
     [JsonConstructor]
-    public HandoffSourceType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public HandoffSourceType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="HandoffSourceType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The handoff originated from a remote session.</summary>
     public static HandoffSourceType Remote { get; } = new("remote");
 
     /// <summary>The handoff originated from a local session.</summary>
     public static HandoffSourceType Local { get; } = new("local");
-
-    /// <summary>Returns a value indicating whether two <see cref="HandoffSourceType"/> instances are equivalent.</summary>
-    public static bool operator ==(HandoffSourceType left, HandoffSourceType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="HandoffSourceType"/> instances are not equivalent.</summary>
-    public static bool operator !=(HandoffSourceType left, HandoffSourceType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is HandoffSourceType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(HandoffSourceType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19267,23 +18816,20 @@ public readonly struct HandoffSourceType : IEquatable<HandoffSourceType>
 }
 
 /// <summary>Whether the accumulated numeric AI-credit subtotal covers the observed calls.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AiCreditsStatus : IEquatable<AiCreditsStatus>
+public readonly record struct AiCreditsStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AiCreditsStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AiCreditsStatus"/>.</param>
     [JsonConstructor]
-    public AiCreditsStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AiCreditsStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AiCreditsStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Every observed call supplied an AI-credit amount, including an explicit zero.</summary>
     public static AiCreditsStatus Complete { get; } = new("complete");
@@ -19293,21 +18839,6 @@ public readonly struct AiCreditsStatus : IEquatable<AiCreditsStatus>
 
     /// <summary>No AI-credit amount was reported for the observed calls. Numeric zero is not a zero-cost claim.</summary>
     public static AiCreditsStatus Unavailable { get; } = new("unavailable");
-
-    /// <summary>Returns a value indicating whether two <see cref="AiCreditsStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(AiCreditsStatus left, AiCreditsStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AiCreditsStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(AiCreditsStatus left, AiCreditsStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AiCreditsStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AiCreditsStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19331,45 +18862,27 @@ public readonly struct AiCreditsStatus : IEquatable<AiCreditsStatus>
 }
 
 /// <summary>The neutral kind of a model provider — the model analog of `AccountKind`. A model provider is the live, entitled source a model came from; central code never branches on this beyond a single dispatch.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelProviderKind : IEquatable<ModelProviderKind>
+public readonly record struct ModelProviderKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelProviderKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelProviderKind"/>.</param>
     [JsonConstructor]
-    public ModelProviderKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelProviderKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelProviderKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>GitHub Copilot / CAPI models, spawned by a github-resolving account that holds a Copilot seat.</summary>
     public static ModelProviderKind Copilot { get; } = new("copilot");
 
     /// <summary>Microsoft 365 Copilot (Loki) inference models, spawned by a resolvable Entra-derived Loki account.</summary>
     public static ModelProviderKind Loki { get; } = new("loki");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelProviderKind"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelProviderKind left, ModelProviderKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelProviderKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelProviderKind left, ModelProviderKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelProviderKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelProviderKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19393,44 +18906,26 @@ public readonly struct ModelProviderKind : IEquatable<ModelProviderKind>
 }
 
 /// <summary>Whether the session ended normally ("routine") or due to a crash/fatal error ("error").</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ShutdownType : IEquatable<ShutdownType>
+public readonly record struct ShutdownType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ShutdownType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ShutdownType"/>.</param>
     [JsonConstructor]
-    public ShutdownType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ShutdownType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ShutdownType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The session ended normally.</summary>
     public static ShutdownType Routine { get; } = new("routine");
 
     /// <summary>The session ended because of a crash or fatal error.</summary>
     public static ShutdownType Error { get; } = new("error");
-
-    /// <summary>Returns a value indicating whether two <see cref="ShutdownType"/> instances are equivalent.</summary>
-    public static bool operator ==(ShutdownType left, ShutdownType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ShutdownType"/> instances are not equivalent.</summary>
-    public static bool operator !=(ShutdownType left, ShutdownType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ShutdownType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ShutdownType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19454,24 +18949,21 @@ public readonly struct ShutdownType : IEquatable<ShutdownType>
 }
 
 /// <summary>How the provider resolved the sensitivity label for one model request.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SensitivityLabelOutcome : IEquatable<SensitivityLabelOutcome>
+public readonly record struct SensitivityLabelOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SensitivityLabelOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SensitivityLabelOutcome"/>.</param>
     [JsonConstructor]
-    public SensitivityLabelOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SensitivityLabelOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SensitivityLabelOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The request inherited the sensitivity label carried in `label`.</summary>
     public static SensitivityLabelOutcome Inherited { get; } = new("inherited");
@@ -19484,21 +18976,6 @@ public readonly struct SensitivityLabelOutcome : IEquatable<SensitivityLabelOutc
 
     /// <summary>The provider could not determine the label; `failure` may describe why.</summary>
     public static SensitivityLabelOutcome Indeterminate { get; } = new("indeterminate");
-
-    /// <summary>Returns a value indicating whether two <see cref="SensitivityLabelOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(SensitivityLabelOutcome left, SensitivityLabelOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SensitivityLabelOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(SensitivityLabelOutcome left, SensitivityLabelOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SensitivityLabelOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SensitivityLabelOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19522,23 +18999,20 @@ public readonly struct SensitivityLabelOutcome : IEquatable<SensitivityLabelOutc
 }
 
 /// <summary>What initiated a conversation compaction.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct CompactionTrigger : IEquatable<CompactionTrigger>
+public readonly record struct CompactionTrigger
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="CompactionTrigger"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="CompactionTrigger"/>.</param>
     [JsonConstructor]
-    public CompactionTrigger(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public CompactionTrigger(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="CompactionTrigger"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Background compaction started automatically because context utilization crossed the background threshold.</summary>
     public static CompactionTrigger Threshold { get; } = new("threshold");
@@ -19554,21 +19028,6 @@ public readonly struct CompactionTrigger : IEquatable<CompactionTrigger>
 
     /// <summary>Compaction requested while switching to a model with a smaller context window, including a HydraFusion turn's routed root model.</summary>
     public static CompactionTrigger ModelSwitch { get; } = new("model_switch");
-
-    /// <summary>Returns a value indicating whether two <see cref="CompactionTrigger"/> instances are equivalent.</summary>
-    public static bool operator ==(CompactionTrigger left, CompactionTrigger right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="CompactionTrigger"/> instances are not equivalent.</summary>
-    public static bool operator !=(CompactionTrigger left, CompactionTrigger right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is CompactionTrigger other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(CompactionTrigger other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19592,23 +19051,20 @@ public readonly struct CompactionTrigger : IEquatable<CompactionTrigger>
 }
 
 /// <summary>Controlled reason for a permission-recovery episode transition.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRecoveryReason : IEquatable<PermissionRecoveryReason>
+public readonly record struct PermissionRecoveryReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRecoveryReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRecoveryReason"/>.</param>
     [JsonConstructor]
-    public PermissionRecoveryReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRecoveryReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRecoveryReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>An action required permission that Assisted Permissions could not grant.</summary>
     public static PermissionRecoveryReason PermissionRequired { get; } = new("permission_required");
@@ -19630,21 +19086,6 @@ public readonly struct PermissionRecoveryReason : IEquatable<PermissionRecoveryR
 
     /// <summary>A later tool call succeeded without requiring the blocked permission.</summary>
     public static PermissionRecoveryReason EquivalentAlternativeSucceeded { get; } = new("equivalent_alternative_succeeded");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryReason"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRecoveryReason left, PermissionRecoveryReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRecoveryReason left, PermissionRecoveryReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRecoveryReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRecoveryReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19668,41 +19109,23 @@ public readonly struct PermissionRecoveryReason : IEquatable<PermissionRecoveryR
 }
 
 /// <summary>Category of structured task blocker.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct TaskBlockerKind : IEquatable<TaskBlockerKind>
+public readonly record struct TaskBlockerKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="TaskBlockerKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="TaskBlockerKind"/>.</param>
     [JsonConstructor]
-    public TaskBlockerKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public TaskBlockerKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="TaskBlockerKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Autopilot permission recovery requires intervention or has no safe autonomous path.</summary>
     public static TaskBlockerKind PermissionRecovery { get; } = new("permission_recovery");
-
-    /// <summary>Returns a value indicating whether two <see cref="TaskBlockerKind"/> instances are equivalent.</summary>
-    public static bool operator ==(TaskBlockerKind left, TaskBlockerKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="TaskBlockerKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(TaskBlockerKind left, TaskBlockerKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is TaskBlockerKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(TaskBlockerKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19726,23 +19149,20 @@ public readonly struct TaskBlockerKind : IEquatable<TaskBlockerKind>
 }
 
 /// <summary>Runtime handling applied to a recovery attempt.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRecoveryAttemptDisposition : IEquatable<PermissionRecoveryAttemptDisposition>
+public readonly record struct PermissionRecoveryAttemptDisposition
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRecoveryAttemptDisposition"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRecoveryAttemptDisposition"/>.</param>
     [JsonConstructor]
-    public PermissionRecoveryAttemptDisposition(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRecoveryAttemptDisposition(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRecoveryAttemptDisposition"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The request was denied without prompting so the agent could try an alternative.</summary>
     public static PermissionRecoveryAttemptDisposition Deferred { get; } = new("deferred");
@@ -19761,21 +19181,6 @@ public readonly struct PermissionRecoveryAttemptDisposition : IEquatable<Permiss
 
     /// <summary>A tool call succeeded as an equivalent alternative.</summary>
     public static PermissionRecoveryAttemptDisposition Succeeded { get; } = new("succeeded");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryAttemptDisposition"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRecoveryAttemptDisposition left, PermissionRecoveryAttemptDisposition right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryAttemptDisposition"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRecoveryAttemptDisposition left, PermissionRecoveryAttemptDisposition right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRecoveryAttemptDisposition other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRecoveryAttemptDisposition other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19799,23 +19204,20 @@ public readonly struct PermissionRecoveryAttemptDisposition : IEquatable<Permiss
 }
 
 /// <summary>Controlled reason for an individual attempt disposition.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRecoveryAttemptReason : IEquatable<PermissionRecoveryAttemptReason>
+public readonly record struct PermissionRecoveryAttemptReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRecoveryAttemptReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRecoveryAttemptReason"/>.</param>
     [JsonConstructor]
-    public PermissionRecoveryAttemptReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRecoveryAttemptReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRecoveryAttemptReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The attempt required permission that Assisted Permissions could not grant.</summary>
     public static PermissionRecoveryAttemptReason PermissionRequired { get; } = new("permission_required");
@@ -19837,21 +19239,6 @@ public readonly struct PermissionRecoveryAttemptReason : IEquatable<PermissionRe
 
     /// <summary>The tool call succeeded without the blocked permission.</summary>
     public static PermissionRecoveryAttemptReason EquivalentAlternativeSucceeded { get; } = new("equivalent_alternative_succeeded");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryAttemptReason"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRecoveryAttemptReason left, PermissionRecoveryAttemptReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryAttemptReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRecoveryAttemptReason left, PermissionRecoveryAttemptReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRecoveryAttemptReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRecoveryAttemptReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19875,23 +19262,20 @@ public readonly struct PermissionRecoveryAttemptReason : IEquatable<PermissionRe
 }
 
 /// <summary>Relationship of an attempt to earlier permission requests.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRecoveryAttemptRelation : IEquatable<PermissionRecoveryAttemptRelation>
+public readonly record struct PermissionRecoveryAttemptRelation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRecoveryAttemptRelation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRecoveryAttemptRelation"/>.</param>
     [JsonConstructor]
-    public PermissionRecoveryAttemptRelation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRecoveryAttemptRelation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRecoveryAttemptRelation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The first denied permission request in the episode.</summary>
     public static PermissionRecoveryAttemptRelation Initial { get; } = new("initial");
@@ -19901,21 +19285,6 @@ public readonly struct PermissionRecoveryAttemptRelation : IEquatable<Permission
 
     /// <summary>A distinct request or a successful alternative tool call.</summary>
     public static PermissionRecoveryAttemptRelation Alternative { get; } = new("alternative");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryAttemptRelation"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRecoveryAttemptRelation left, PermissionRecoveryAttemptRelation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryAttemptRelation"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRecoveryAttemptRelation left, PermissionRecoveryAttemptRelation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRecoveryAttemptRelation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRecoveryAttemptRelation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -19939,44 +19308,26 @@ public readonly struct PermissionRecoveryAttemptRelation : IEquatable<Permission
 }
 
 /// <summary>Action selected when autonomous recovery cannot continue.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRecoveryOnBlocked : IEquatable<PermissionRecoveryOnBlocked>
+public readonly record struct PermissionRecoveryOnBlocked
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRecoveryOnBlocked"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRecoveryOnBlocked"/>.</param>
     [JsonConstructor]
-    public PermissionRecoveryOnBlocked(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRecoveryOnBlocked(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRecoveryOnBlocked"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Surface the existing permission prompt to a response-capable client.</summary>
     public static PermissionRecoveryOnBlocked Ask { get; } = new("ask");
 
     /// <summary>Return a structured unsuccessful blocked outcome because no responder is available.</summary>
     public static PermissionRecoveryOnBlocked Fail { get; } = new("fail");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryOnBlocked"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRecoveryOnBlocked left, PermissionRecoveryOnBlocked right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryOnBlocked"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRecoveryOnBlocked left, PermissionRecoveryOnBlocked right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRecoveryOnBlocked other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRecoveryOnBlocked other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20000,23 +19351,20 @@ public readonly struct PermissionRecoveryOnBlocked : IEquatable<PermissionRecove
 }
 
 /// <summary>Lifecycle state of a permission-recovery episode.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRecoveryStatus : IEquatable<PermissionRecoveryStatus>
+public readonly record struct PermissionRecoveryStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRecoveryStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRecoveryStatus"/>.</param>
     [JsonConstructor]
-    public PermissionRecoveryStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRecoveryStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRecoveryStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Autopilot may try a bounded equivalent alternative.</summary>
     public static PermissionRecoveryStatus Recovering { get; } = new("recovering");
@@ -20029,21 +19377,6 @@ public readonly struct PermissionRecoveryStatus : IEquatable<PermissionRecoveryS
 
     /// <summary>No autonomous path remains and the task requires intervention.</summary>
     public static PermissionRecoveryStatus Blocked { get; } = new("blocked");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRecoveryStatus left, PermissionRecoveryStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecoveryStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRecoveryStatus left, PermissionRecoveryStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRecoveryStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRecoveryStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20067,23 +19400,20 @@ public readonly struct PermissionRecoveryStatus : IEquatable<PermissionRecoveryS
 }
 
 /// <summary>Controlled reason that a task is blocked by permission recovery.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct TaskBlockerReason : IEquatable<TaskBlockerReason>
+public readonly record struct TaskBlockerReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="TaskBlockerReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="TaskBlockerReason"/>.</param>
     [JsonConstructor]
-    public TaskBlockerReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public TaskBlockerReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="TaskBlockerReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A required action is waiting on or could not obtain permission.</summary>
     public static TaskBlockerReason PermissionRequired { get; } = new("permission_required");
@@ -20109,21 +19439,6 @@ public readonly struct TaskBlockerReason : IEquatable<TaskBlockerReason>
     /// <summary>The epoch-wide consecutive-block or rolling denial-rate limit was reached.</summary>
     public static TaskBlockerReason PermissionRecoveryRunLimit { get; } = new("permission_recovery_run_limit");
 
-    /// <summary>Returns a value indicating whether two <see cref="TaskBlockerReason"/> instances are equivalent.</summary>
-    public static bool operator ==(TaskBlockerReason left, TaskBlockerReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="TaskBlockerReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(TaskBlockerReason left, TaskBlockerReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is TaskBlockerReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(TaskBlockerReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -20146,23 +19461,20 @@ public readonly struct TaskBlockerReason : IEquatable<TaskBlockerReason>
 }
 
 /// <summary>Semantic result of evaluating a task completion request.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct TaskCompletionOutcome : IEquatable<TaskCompletionOutcome>
+public readonly record struct TaskCompletionOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="TaskCompletionOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="TaskCompletionOutcome"/>.</param>
     [JsonConstructor]
-    public TaskCompletionOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public TaskCompletionOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="TaskCompletionOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The completion request was accepted and the objective is complete.</summary>
     public static TaskCompletionOutcome Completed { get; } = new("completed");
@@ -20172,21 +19484,6 @@ public readonly struct TaskCompletionOutcome : IEquatable<TaskCompletionOutcome>
 
     /// <summary>Completion cannot proceed without intervention; the active objective is paused when one is identified.</summary>
     public static TaskCompletionOutcome Blocked { get; } = new("blocked");
-
-    /// <summary>Returns a value indicating whether two <see cref="TaskCompletionOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(TaskCompletionOutcome left, TaskCompletionOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="TaskCompletionOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(TaskCompletionOutcome left, TaskCompletionOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is TaskCompletionOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(TaskCompletionOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20210,23 +19507,20 @@ public readonly struct TaskCompletionOutcome : IEquatable<TaskCompletionOutcome>
 }
 
 /// <summary>Structured terminal status from a tool completion event.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct CompletionReceiptToolStatus : IEquatable<CompletionReceiptToolStatus>
+public readonly record struct CompletionReceiptToolStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="CompletionReceiptToolStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="CompletionReceiptToolStatus"/>.</param>
     [JsonConstructor]
-    public CompletionReceiptToolStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public CompletionReceiptToolStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="CompletionReceiptToolStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The tool completed successfully.</summary>
     public static CompletionReceiptToolStatus Success { get; } = new("success");
@@ -20242,21 +19536,6 @@ public readonly struct CompletionReceiptToolStatus : IEquatable<CompletionReceip
 
     /// <summary>The permissions service denied the tool call.</summary>
     public static CompletionReceiptToolStatus Denied { get; } = new("denied");
-
-    /// <summary>Returns a value indicating whether two <see cref="CompletionReceiptToolStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(CompletionReceiptToolStatus left, CompletionReceiptToolStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="CompletionReceiptToolStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(CompletionReceiptToolStatus left, CompletionReceiptToolStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is CompletionReceiptToolStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(CompletionReceiptToolStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20280,23 +19559,20 @@ public readonly struct CompletionReceiptToolStatus : IEquatable<CompletionReceip
 }
 
 /// <summary>Runtime reason the completion decision was accepted.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct CompletionReceiptStopReason : IEquatable<CompletionReceiptStopReason>
+public readonly record struct CompletionReceiptStopReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="CompletionReceiptStopReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="CompletionReceiptStopReason"/>.</param>
     [JsonConstructor]
-    public CompletionReceiptStopReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public CompletionReceiptStopReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="CompletionReceiptStopReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The model reached a natural terminal response.</summary>
     public static CompletionReceiptStopReason Natural { get; } = new("natural");
@@ -20306,21 +19582,6 @@ public readonly struct CompletionReceiptStopReason : IEquatable<CompletionReceip
 
     /// <summary>The configured agentStop continuation limit was reached.</summary>
     public static CompletionReceiptStopReason AgentStopBlockLimit { get; } = new("agent_stop_block_limit");
-
-    /// <summary>Returns a value indicating whether two <see cref="CompletionReceiptStopReason"/> instances are equivalent.</summary>
-    public static bool operator ==(CompletionReceiptStopReason left, CompletionReceiptStopReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="CompletionReceiptStopReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(CompletionReceiptStopReason left, CompletionReceiptStopReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is CompletionReceiptStopReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(CompletionReceiptStopReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20344,45 +19605,27 @@ public readonly struct CompletionReceiptStopReason : IEquatable<CompletionReceip
 }
 
 /// <summary>Kind of turn for which HydraFusion routing is running.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionTurnKind : IEquatable<FusionTurnKind>
+public readonly record struct FusionTurnKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionTurnKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionTurnKind"/>.</param>
     [JsonConstructor]
-    public FusionTurnKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionTurnKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionTurnKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A user-message turn.</summary>
     public static FusionTurnKind User { get; } = new("user");
 
     /// <summary>A conversation-compaction turn.</summary>
     public static FusionTurnKind Compaction { get; } = new("compaction");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionTurnKind"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionTurnKind left, FusionTurnKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionTurnKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionTurnKind left, FusionTurnKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionTurnKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionTurnKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20406,45 +19649,27 @@ public readonly struct FusionTurnKind : IEquatable<FusionTurnKind>
 }
 
 /// <summary>Server-recommended routing behavior for a later HydraFusion turn.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionFollowUpAction : IEquatable<FusionFollowUpAction>
+public readonly record struct FusionFollowUpAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionFollowUpAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionFollowUpAction"/>.</param>
     [JsonConstructor]
-    public FusionFollowUpAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionFollowUpAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionFollowUpAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Reuse the durable primary model without routing.</summary>
     public static FusionFollowUpAction ReusePrimary { get; } = new("reuse_primary");
 
     /// <summary>Request a new routing decision.</summary>
     public static FusionFollowUpAction Reroute { get; } = new("reroute");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionFollowUpAction"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionFollowUpAction left, FusionFollowUpAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionFollowUpAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionFollowUpAction left, FusionFollowUpAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionFollowUpAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionFollowUpAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20468,24 +19693,21 @@ public readonly struct FusionFollowUpAction : IEquatable<FusionFollowUpAction>
 }
 
 /// <summary>Validated HydraFusion execution pattern.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionPattern : IEquatable<FusionPattern>
+public readonly record struct FusionPattern
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionPattern"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionPattern"/>.</param>
     [JsonConstructor]
-    public FusionPattern(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionPattern(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionPattern"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Run one primary solver phase.</summary>
     public static FusionPattern Single { get; } = new("single");
@@ -20495,21 +19717,6 @@ public readonly struct FusionPattern : IEquatable<FusionPattern>
 
     /// <summary>Run a primary draft, a read-only critique, and a revision.</summary>
     public static FusionPattern Critique { get; } = new("critique");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPattern"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionPattern left, FusionPattern right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPattern"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionPattern left, FusionPattern right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionPattern other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionPattern other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20533,24 +19740,21 @@ public readonly struct FusionPattern : IEquatable<FusionPattern>
 }
 
 /// <summary>HydraFusion phase kind.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionPhaseKind : IEquatable<FusionPhaseKind>
+public readonly record struct FusionPhaseKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionPhaseKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionPhaseKind"/>.</param>
     [JsonConstructor]
-    public FusionPhaseKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionPhaseKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionPhaseKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Primary solver phase.</summary>
     public static FusionPhaseKind Primary { get; } = new("primary");
@@ -20572,21 +19776,6 @@ public readonly struct FusionPhaseKind : IEquatable<FusionPhaseKind>
 
     /// <summary>Follow-up phase continuing from the resolved model.</summary>
     public static FusionPhaseKind FollowUp { get; } = new("follow_up");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPhaseKind"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionPhaseKind left, FusionPhaseKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPhaseKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionPhaseKind left, FusionPhaseKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionPhaseKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionPhaseKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20610,45 +19799,27 @@ public readonly struct FusionPhaseKind : IEquatable<FusionPhaseKind>
 }
 
 /// <summary>Conversation scope in which a HydraFusion phase executes.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionConversationScope : IEquatable<FusionConversationScope>
+public readonly record struct FusionConversationScope
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionConversationScope"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionConversationScope"/>.</param>
     [JsonConstructor]
-    public FusionConversationScope(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionConversationScope(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionConversationScope"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Canonical root conversation history.</summary>
     public static FusionConversationScope Root { get; } = new("root");
 
     /// <summary>Isolated read-only review history that does not enter the root conversation.</summary>
     public static FusionConversationScope Review { get; } = new("review");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionConversationScope"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionConversationScope left, FusionConversationScope right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionConversationScope"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionConversationScope left, FusionConversationScope right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionConversationScope other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionConversationScope other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20672,23 +19843,20 @@ public readonly struct FusionConversationScope : IEquatable<FusionConversationSc
 }
 
 /// <summary>The agent mode that was active when this message was sent.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct UserMessageAgentMode : IEquatable<UserMessageAgentMode>
+public readonly record struct UserMessageAgentMode
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="UserMessageAgentMode"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="UserMessageAgentMode"/>.</param>
     [JsonConstructor]
-    public UserMessageAgentMode(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public UserMessageAgentMode(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="UserMessageAgentMode"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The agent is responding interactively to the user.</summary>
     public static UserMessageAgentMode Interactive { get; } = new("interactive");
@@ -20701,21 +19869,6 @@ public readonly struct UserMessageAgentMode : IEquatable<UserMessageAgentMode>
 
     /// <summary>The agent is in shell-focused UI mode.</summary>
     public static UserMessageAgentMode Shell { get; } = new("shell");
-
-    /// <summary>Returns a value indicating whether two <see cref="UserMessageAgentMode"/> instances are equivalent.</summary>
-    public static bool operator ==(UserMessageAgentMode left, UserMessageAgentMode right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="UserMessageAgentMode"/> instances are not equivalent.</summary>
-    public static bool operator !=(UserMessageAgentMode left, UserMessageAgentMode right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is UserMessageAgentMode other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(UserMessageAgentMode other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20739,23 +19892,20 @@ public readonly struct UserMessageAgentMode : IEquatable<UserMessageAgentMode>
 }
 
 /// <summary>Why the binary data is absent: it exceeded the inline size limit, its asset was unavailable, or its image format was unsupported.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct OmittedBinaryOmittedReason : IEquatable<OmittedBinaryOmittedReason>
+public readonly record struct OmittedBinaryOmittedReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="OmittedBinaryOmittedReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="OmittedBinaryOmittedReason"/>.</param>
     [JsonConstructor]
-    public OmittedBinaryOmittedReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public OmittedBinaryOmittedReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="OmittedBinaryOmittedReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Bytes exceeded the session's inline size limit.</summary>
     public static OmittedBinaryOmittedReason TooLarge { get; } = new("too_large");
@@ -20765,21 +19915,6 @@ public readonly struct OmittedBinaryOmittedReason : IEquatable<OmittedBinaryOmit
 
     /// <summary>The image format or MIME label is not accepted by the model.</summary>
     public static OmittedBinaryOmittedReason UnsupportedFormat { get; } = new("unsupported_format");
-
-    /// <summary>Returns a value indicating whether two <see cref="OmittedBinaryOmittedReason"/> instances are equivalent.</summary>
-    public static bool operator ==(OmittedBinaryOmittedReason left, OmittedBinaryOmittedReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="OmittedBinaryOmittedReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(OmittedBinaryOmittedReason left, OmittedBinaryOmittedReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is OmittedBinaryOmittedReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(OmittedBinaryOmittedReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20803,23 +19938,20 @@ public readonly struct OmittedBinaryOmittedReason : IEquatable<OmittedBinaryOmit
 }
 
 /// <summary>Type of GitHub reference.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AttachmentGitHubReferenceType : IEquatable<AttachmentGitHubReferenceType>
+public readonly record struct AttachmentGitHubReferenceType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AttachmentGitHubReferenceType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AttachmentGitHubReferenceType"/>.</param>
     [JsonConstructor]
-    public AttachmentGitHubReferenceType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AttachmentGitHubReferenceType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AttachmentGitHubReferenceType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>GitHub issue reference.</summary>
     public static AttachmentGitHubReferenceType Issue { get; } = new("issue");
@@ -20829,21 +19961,6 @@ public readonly struct AttachmentGitHubReferenceType : IEquatable<AttachmentGitH
 
     /// <summary>GitHub discussion reference.</summary>
     public static AttachmentGitHubReferenceType Discussion { get; } = new("discussion");
-
-    /// <summary>Returns a value indicating whether two <see cref="AttachmentGitHubReferenceType"/> instances are equivalent.</summary>
-    public static bool operator ==(AttachmentGitHubReferenceType left, AttachmentGitHubReferenceType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AttachmentGitHubReferenceType"/> instances are not equivalent.</summary>
-    public static bool operator !=(AttachmentGitHubReferenceType left, AttachmentGitHubReferenceType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AttachmentGitHubReferenceType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AttachmentGitHubReferenceType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20867,23 +19984,20 @@ public readonly struct AttachmentGitHubReferenceType : IEquatable<AttachmentGitH
 }
 
 /// <summary>How this user message was delivered to the agentic loop, relative to whether the loop was already running. This is the timing axis only; the message's origin (human vs. system/command/schedule/skill/etc.) is carried separately by `source`. A system-injected message has a delivery too — e.g. a background-task notification waking an idle agent is `idle`, the same mechanism as a human starting a fresh turn.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct UserMessageDelivery : IEquatable<UserMessageDelivery>
+public readonly record struct UserMessageDelivery
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="UserMessageDelivery"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="UserMessageDelivery"/>.</param>
     [JsonConstructor]
-    public UserMessageDelivery(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public UserMessageDelivery(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="UserMessageDelivery"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Delivered while the loop was idle; starts its own run immediately (a human's fresh turn, or a system notification waking an idle agent).</summary>
     public static UserMessageDelivery Idle { get; } = new("idle");
@@ -20893,21 +20007,6 @@ public readonly struct UserMessageDelivery : IEquatable<UserMessageDelivery>
 
     /// <summary>Enqueued while the agent was busy; processed as its own run afterward.</summary>
     public static UserMessageDelivery Queued { get; } = new("queued");
-
-    /// <summary>Returns a value indicating whether two <see cref="UserMessageDelivery"/> instances are equivalent.</summary>
-    public static bool operator ==(UserMessageDelivery left, UserMessageDelivery right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="UserMessageDelivery"/> instances are not equivalent.</summary>
-    public static bool operator !=(UserMessageDelivery left, UserMessageDelivery right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is UserMessageDelivery other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(UserMessageDelivery other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20931,44 +20030,26 @@ public readonly struct UserMessageDelivery : IEquatable<UserMessageDelivery>
 }
 
 /// <summary>Model-facing role of an instruction supplied by the owning host.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct HostInstructionRole : IEquatable<HostInstructionRole>
+public readonly record struct HostInstructionRole
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="HostInstructionRole"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="HostInstructionRole"/>.</param>
     [JsonConstructor]
-    public HostInstructionRole(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public HostInstructionRole(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="HostInstructionRole"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>System instruction supplied by the owning host.</summary>
     public static HostInstructionRole System { get; } = new("system");
 
     /// <summary>Developer instruction supplied by the owning host.</summary>
     public static HostInstructionRole Developer { get; } = new("developer");
-
-    /// <summary>Returns a value indicating whether two <see cref="HostInstructionRole"/> instances are equivalent.</summary>
-    public static bool operator ==(HostInstructionRole left, HostInstructionRole right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="HostInstructionRole"/> instances are not equivalent.</summary>
-    public static bool operator !=(HostInstructionRole left, HostInstructionRole right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is HostInstructionRole other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(HostInstructionRole other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -20992,23 +20073,20 @@ public readonly struct HostInstructionRole : IEquatable<HostInstructionRole>
 }
 
 /// <summary>What the agent was doing when the user interrupted it.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AgentInterruptedActivity : IEquatable<AgentInterruptedActivity>
+public readonly record struct AgentInterruptedActivity
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AgentInterruptedActivity"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AgentInterruptedActivity"/>.</param>
     [JsonConstructor]
-    public AgentInterruptedActivity(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AgentInterruptedActivity(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AgentInterruptedActivity"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A request to the model was open.</summary>
     public static AgentInterruptedActivity ModelCall { get; } = new("model_call");
@@ -21021,21 +20099,6 @@ public readonly struct AgentInterruptedActivity : IEquatable<AgentInterruptedAct
 
     /// <summary>Background sub-agents were running while the main loop was idle.</summary>
     public static AgentInterruptedActivity BackgroundAgent { get; } = new("background_agent");
-
-    /// <summary>Returns a value indicating whether two <see cref="AgentInterruptedActivity"/> instances are equivalent.</summary>
-    public static bool operator ==(AgentInterruptedActivity left, AgentInterruptedActivity right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AgentInterruptedActivity"/> instances are not equivalent.</summary>
-    public static bool operator !=(AgentInterruptedActivity left, AgentInterruptedActivity right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AgentInterruptedActivity other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AgentInterruptedActivity other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21059,44 +20122,26 @@ public readonly struct AgentInterruptedActivity : IEquatable<AgentInterruptedAct
 }
 
 /// <summary>Where the interruption landed relative to the first streamed token.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AgentInterruptedCancelPhase : IEquatable<AgentInterruptedCancelPhase>
+public readonly record struct AgentInterruptedCancelPhase
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AgentInterruptedCancelPhase"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AgentInterruptedCancelPhase"/>.</param>
     [JsonConstructor]
-    public AgentInterruptedCancelPhase(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AgentInterruptedCancelPhase(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AgentInterruptedCancelPhase"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>No output had been produced when the request was cancelled.</summary>
     public static AgentInterruptedCancelPhase PreFirstToken { get; } = new("pre_first_token");
 
     /// <summary>The response was already streaming when the request was cancelled.</summary>
     public static AgentInterruptedCancelPhase MidStream { get; } = new("mid_stream");
-
-    /// <summary>Returns a value indicating whether two <see cref="AgentInterruptedCancelPhase"/> instances are equivalent.</summary>
-    public static bool operator ==(AgentInterruptedCancelPhase left, AgentInterruptedCancelPhase right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AgentInterruptedCancelPhase"/> instances are not equivalent.</summary>
-    public static bool operator !=(AgentInterruptedCancelPhase left, AgentInterruptedCancelPhase right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AgentInterruptedCancelPhase other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AgentInterruptedCancelPhase other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21120,44 +20165,26 @@ public readonly struct AgentInterruptedCancelPhase : IEquatable<AgentInterrupted
 }
 
 /// <summary>Transport used for a failed model call.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallFailureTransport : IEquatable<ModelCallFailureTransport>
+public readonly record struct ModelCallFailureTransport
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallFailureTransport"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallFailureTransport"/>.</param>
     [JsonConstructor]
-    public ModelCallFailureTransport(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallFailureTransport(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallFailureTransport"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>HTTP transport, including SSE streams.</summary>
     public static ModelCallFailureTransport Http { get; } = new("http");
 
     /// <summary>WebSocket transport.</summary>
     public static ModelCallFailureTransport Websocket { get; } = new("websocket");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureTransport"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallFailureTransport left, ModelCallFailureTransport right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureTransport"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallFailureTransport left, ModelCallFailureTransport right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallFailureTransport other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallFailureTransport other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21181,24 +20208,21 @@ public readonly struct ModelCallFailureTransport : IEquatable<ModelCallFailureTr
 }
 
 /// <summary>Content-safe activity observed while a HydraFusion phase is running.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionPhaseActivityKind : IEquatable<FusionPhaseActivityKind>
+public readonly record struct FusionPhaseActivityKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionPhaseActivityKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionPhaseActivityKind"/>.</param>
     [JsonConstructor]
-    public FusionPhaseActivityKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionPhaseActivityKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionPhaseActivityKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The provider produced additional private output bytes.</summary>
     public static FusionPhaseActivityKind ModelOutput { get; } = new("model_output");
@@ -21208,21 +20232,6 @@ public readonly struct FusionPhaseActivityKind : IEquatable<FusionPhaseActivityK
 
     /// <summary>A tool finished executing inside the phase.</summary>
     public static FusionPhaseActivityKind ToolCompleted { get; } = new("tool_completed");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPhaseActivityKind"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionPhaseActivityKind left, FusionPhaseActivityKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPhaseActivityKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionPhaseActivityKind left, FusionPhaseActivityKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionPhaseActivityKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionPhaseActivityKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21246,24 +20255,21 @@ public readonly struct FusionPhaseActivityKind : IEquatable<FusionPhaseActivityK
 }
 
 /// <summary>How a durable phase checkpoint contributes its exact message to canonical root history.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-internal readonly struct FusionProjectionMode : IEquatable<FusionProjectionMode>
+internal readonly record struct FusionProjectionMode
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionProjectionMode"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionProjectionMode"/>.</param>
     [JsonConstructor]
-    public FusionProjectionMode(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionProjectionMode(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionProjectionMode"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Append the exact root message immediately.</summary>
     public static FusionProjectionMode Append { get; } = new("append");
@@ -21273,21 +20279,6 @@ internal readonly struct FusionProjectionMode : IEquatable<FusionProjectionMode>
 
     /// <summary>Do not project the checkpoint into root history.</summary>
     public static FusionProjectionMode None { get; } = new("none");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionProjectionMode"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionProjectionMode left, FusionProjectionMode right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionProjectionMode"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionProjectionMode left, FusionProjectionMode right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionProjectionMode other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionProjectionMode other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21311,24 +20302,21 @@ internal readonly struct FusionProjectionMode : IEquatable<FusionProjectionMode>
 }
 
 /// <summary>Durable outcome status of a HydraFusion phase.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct FusionPhaseStatus : IEquatable<FusionPhaseStatus>
+public readonly record struct FusionPhaseStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="FusionPhaseStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="FusionPhaseStatus"/>.</param>
     [JsonConstructor]
-    public FusionPhaseStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public FusionPhaseStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="FusionPhaseStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The phase completed successfully.</summary>
     public static FusionPhaseStatus Succeeded { get; } = new("succeeded");
@@ -21338,21 +20326,6 @@ public readonly struct FusionPhaseStatus : IEquatable<FusionPhaseStatus>
 
     /// <summary>The phase was cancelled.</summary>
     public static FusionPhaseStatus Cancelled { get; } = new("cancelled");
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPhaseStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(FusionPhaseStatus left, FusionPhaseStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="FusionPhaseStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(FusionPhaseStatus left, FusionPhaseStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is FusionPhaseStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(FusionPhaseStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21376,44 +20349,26 @@ public readonly struct FusionPhaseStatus : IEquatable<FusionPhaseStatus>
 }
 
 /// <summary>Tool call type: "function" for standard tool calls, "custom" for grammar-based tool calls. Defaults to "function" when absent.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AssistantMessageToolRequestType : IEquatable<AssistantMessageToolRequestType>
+public readonly record struct AssistantMessageToolRequestType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AssistantMessageToolRequestType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AssistantMessageToolRequestType"/>.</param>
     [JsonConstructor]
-    public AssistantMessageToolRequestType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AssistantMessageToolRequestType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AssistantMessageToolRequestType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Standard function-style tool call.</summary>
     public static AssistantMessageToolRequestType Function { get; } = new("function");
 
     /// <summary>Custom grammar-based tool call.</summary>
     public static AssistantMessageToolRequestType Custom { get; } = new("custom");
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantMessageToolRequestType"/> instances are equivalent.</summary>
-    public static bool operator ==(AssistantMessageToolRequestType left, AssistantMessageToolRequestType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantMessageToolRequestType"/> instances are not equivalent.</summary>
-    public static bool operator !=(AssistantMessageToolRequestType left, AssistantMessageToolRequestType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AssistantMessageToolRequestType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AssistantMessageToolRequestType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21437,24 +20392,21 @@ public readonly struct AssistantMessageToolRequestType : IEquatable<AssistantMes
 }
 
 /// <summary>The system that produced a citation.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct CitationProvider : IEquatable<CitationProvider>
+public readonly record struct CitationProvider
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="CitationProvider"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="CitationProvider"/>.</param>
     [JsonConstructor]
-    public CitationProvider(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public CitationProvider(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="CitationProvider"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Citation produced by an Anthropic (Claude) model response.</summary>
     public static CitationProvider Anthropic { get; } = new("anthropic");
@@ -21464,21 +20416,6 @@ public readonly struct CitationProvider : IEquatable<CitationProvider>
 
     /// <summary>Citation synthesized client-side by the runtime from tool output.</summary>
     public static CitationProvider Client { get; } = new("client");
-
-    /// <summary>Returns a value indicating whether two <see cref="CitationProvider"/> instances are equivalent.</summary>
-    public static bool operator ==(CitationProvider left, CitationProvider right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="CitationProvider"/> instances are not equivalent.</summary>
-    public static bool operator !=(CitationProvider left, CitationProvider right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is CitationProvider other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(CitationProvider other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21502,41 +20439,23 @@ public readonly struct CitationProvider : IEquatable<CitationProvider>
 }
 
 /// <summary>Hosted program caller type.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AssistantMessageToolRequestCallerType : IEquatable<AssistantMessageToolRequestCallerType>
+public readonly record struct AssistantMessageToolRequestCallerType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AssistantMessageToolRequestCallerType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AssistantMessageToolRequestCallerType"/>.</param>
     [JsonConstructor]
-    public AssistantMessageToolRequestCallerType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AssistantMessageToolRequestCallerType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AssistantMessageToolRequestCallerType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Gets the <c>program</c> value.</summary>
     public static AssistantMessageToolRequestCallerType Program { get; } = new("program");
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantMessageToolRequestCallerType"/> instances are equivalent.</summary>
-    public static bool operator ==(AssistantMessageToolRequestCallerType left, AssistantMessageToolRequestCallerType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantMessageToolRequestCallerType"/> instances are not equivalent.</summary>
-    public static bool operator !=(AssistantMessageToolRequestCallerType left, AssistantMessageToolRequestCallerType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AssistantMessageToolRequestCallerType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AssistantMessageToolRequestCallerType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21560,23 +20479,20 @@ public readonly struct AssistantMessageToolRequestCallerType : IEquatable<Assist
 }
 
 /// <summary>API endpoint used for this model call, matching CAPI supported_endpoints vocabulary.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AssistantUsageApiEndpoint : IEquatable<AssistantUsageApiEndpoint>
+public readonly record struct AssistantUsageApiEndpoint
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AssistantUsageApiEndpoint"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AssistantUsageApiEndpoint"/>.</param>
     [JsonConstructor]
-    public AssistantUsageApiEndpoint(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AssistantUsageApiEndpoint(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AssistantUsageApiEndpoint"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Chat Completions API endpoint.</summary>
     public static AssistantUsageApiEndpoint ChatCompletions { get; } = new("/chat/completions");
@@ -21592,21 +20508,6 @@ public readonly struct AssistantUsageApiEndpoint : IEquatable<AssistantUsageApiE
 
     /// <summary>Gemini Interactions API endpoint.</summary>
     public static AssistantUsageApiEndpoint Interactions { get; } = new("/interactions");
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantUsageApiEndpoint"/> instances are equivalent.</summary>
-    public static bool operator ==(AssistantUsageApiEndpoint left, AssistantUsageApiEndpoint right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantUsageApiEndpoint"/> instances are not equivalent.</summary>
-    public static bool operator !=(AssistantUsageApiEndpoint left, AssistantUsageApiEndpoint right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AssistantUsageApiEndpoint other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AssistantUsageApiEndpoint other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21630,23 +20531,20 @@ public readonly struct AssistantUsageApiEndpoint : IEquatable<AssistantUsageApiE
 }
 
 /// <summary>Outcome of the quota request, independent of the service's access and capacity decisions.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct M365QuotaAcquisitionStatus : IEquatable<M365QuotaAcquisitionStatus>
+public readonly record struct M365QuotaAcquisitionStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="M365QuotaAcquisitionStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="M365QuotaAcquisitionStatus"/>.</param>
     [JsonConstructor]
-    public M365QuotaAcquisitionStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public M365QuotaAcquisitionStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="M365QuotaAcquisitionStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A service quota observation was received.</summary>
     public static M365QuotaAcquisitionStatus Succeeded { get; } = new("succeeded");
@@ -21656,21 +20554,6 @@ public readonly struct M365QuotaAcquisitionStatus : IEquatable<M365QuotaAcquisit
 
     /// <summary>Acquisition failed; inspect httpStatus/acquisitionError without inferring a business verdict.</summary>
     public static M365QuotaAcquisitionStatus Failed { get; } = new("failed");
-
-    /// <summary>Returns a value indicating whether two <see cref="M365QuotaAcquisitionStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(M365QuotaAcquisitionStatus left, M365QuotaAcquisitionStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="M365QuotaAcquisitionStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(M365QuotaAcquisitionStatus left, M365QuotaAcquisitionStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is M365QuotaAcquisitionStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(M365QuotaAcquisitionStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21694,44 +20577,26 @@ public readonly struct M365QuotaAcquisitionStatus : IEquatable<M365QuotaAcquisit
 }
 
 /// <summary>How the runtime fell back to an uncompressed request body after a compressed body was rejected.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallRequestBodyCompressionFallback : IEquatable<ModelCallRequestBodyCompressionFallback>
+public readonly record struct ModelCallRequestBodyCompressionFallback
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallRequestBodyCompressionFallback"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallRequestBodyCompressionFallback"/>.</param>
     [JsonConstructor]
-    public ModelCallRequestBodyCompressionFallback(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallRequestBodyCompressionFallback(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallRequestBodyCompressionFallback"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A compressed body was rejected with HTTP 400 or 415 and this outcome comes from the single uncompressed resend.</summary>
     public static ModelCallRequestBodyCompressionFallback Retried { get; } = new("retried");
 
     /// <summary>Request body compression was already turned off for the session by an earlier rejection, so the body was sent uncompressed.</summary>
     public static ModelCallRequestBodyCompressionFallback Disabled { get; } = new("disabled");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallRequestBodyCompressionFallback"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallRequestBodyCompressionFallback left, ModelCallRequestBodyCompressionFallback right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallRequestBodyCompressionFallback"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallRequestBodyCompressionFallback left, ModelCallRequestBodyCompressionFallback right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallRequestBodyCompressionFallback other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallRequestBodyCompressionFallback other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21755,23 +20620,20 @@ public readonly struct ModelCallRequestBodyCompressionFallback : IEquatable<Mode
 }
 
 /// <summary>Content-Encoding applied to the request body sent on the wire.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallRequestBodyEncoding : IEquatable<ModelCallRequestBodyEncoding>
+public readonly record struct ModelCallRequestBodyEncoding
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallRequestBodyEncoding"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallRequestBodyEncoding"/>.</param>
     [JsonConstructor]
-    public ModelCallRequestBodyEncoding(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallRequestBodyEncoding(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallRequestBodyEncoding"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The request body was sent uncompressed (including every WebSocket request).</summary>
     public static ModelCallRequestBodyEncoding Identity { get; } = new("identity");
@@ -21781,21 +20643,6 @@ public readonly struct ModelCallRequestBodyEncoding : IEquatable<ModelCallReques
 
     /// <summary>The request body was sent zstd-compressed.</summary>
     public static ModelCallRequestBodyEncoding Zstd { get; } = new("zstd");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallRequestBodyEncoding"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallRequestBodyEncoding left, ModelCallRequestBodyEncoding right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallRequestBodyEncoding"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallRequestBodyEncoding left, ModelCallRequestBodyEncoding right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallRequestBodyEncoding other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallRequestBodyEncoding other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21819,44 +20666,26 @@ public readonly struct ModelCallRequestBodyEncoding : IEquatable<ModelCallReques
 }
 
 /// <summary>Transport used for a successful model call.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AssistantUsageTransport : IEquatable<AssistantUsageTransport>
+public readonly record struct AssistantUsageTransport
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AssistantUsageTransport"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AssistantUsageTransport"/>.</param>
     [JsonConstructor]
-    public AssistantUsageTransport(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AssistantUsageTransport(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AssistantUsageTransport"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>HTTP transport, including SSE streams.</summary>
     public static AssistantUsageTransport Http { get; } = new("http");
 
     /// <summary>WebSocket transport.</summary>
     public static AssistantUsageTransport Websocket { get; } = new("websocket");
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantUsageTransport"/> instances are equivalent.</summary>
-    public static bool operator ==(AssistantUsageTransport left, AssistantUsageTransport right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistantUsageTransport"/> instances are not equivalent.</summary>
-    public static bool operator !=(AssistantUsageTransport left, AssistantUsageTransport right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AssistantUsageTransport other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AssistantUsageTransport other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -21880,23 +20709,20 @@ public readonly struct AssistantUsageTransport : IEquatable<AssistantUsageTransp
 }
 
 /// <summary>Normalized cause of the WebSocket failure that triggered the HTTP fallback.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallWebSocketFallbackErrorKind : IEquatable<ModelCallWebSocketFallbackErrorKind>
+public readonly record struct ModelCallWebSocketFallbackErrorKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallWebSocketFallbackErrorKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallWebSocketFallbackErrorKind"/>.</param>
     [JsonConstructor]
-    public ModelCallWebSocketFallbackErrorKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallWebSocketFallbackErrorKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallWebSocketFallbackErrorKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>DNS resolution of the WebSocket host failed.</summary>
     public static ModelCallWebSocketFallbackErrorKind Dns { get; } = new("dns");
@@ -21934,21 +20760,6 @@ public readonly struct ModelCallWebSocketFallbackErrorKind : IEquatable<ModelCal
     /// <summary>A failure that maps onto none of the other kinds.</summary>
     public static ModelCallWebSocketFallbackErrorKind Other { get; } = new("other");
 
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallWebSocketFallbackErrorKind"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallWebSocketFallbackErrorKind left, ModelCallWebSocketFallbackErrorKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallWebSocketFallbackErrorKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallWebSocketFallbackErrorKind left, ModelCallWebSocketFallbackErrorKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallWebSocketFallbackErrorKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallWebSocketFallbackErrorKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -21971,23 +20782,20 @@ public readonly struct ModelCallWebSocketFallbackErrorKind : IEquatable<ModelCal
 }
 
 /// <summary>Why a WebSocket-capable model call was carried by the HTTP fallback.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallWebSocketFallbackReason : IEquatable<ModelCallWebSocketFallbackReason>
+public readonly record struct ModelCallWebSocketFallbackReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallWebSocketFallbackReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallWebSocketFallbackReason"/>.</param>
     [JsonConstructor]
-    public ModelCallWebSocketFallbackReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallWebSocketFallbackReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallWebSocketFallbackReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The WebSocket connection could not be established.</summary>
     public static ModelCallWebSocketFallbackReason ConnectFailed { get; } = new("connect_failed");
@@ -22003,21 +20811,6 @@ public readonly struct ModelCallWebSocketFallbackReason : IEquatable<ModelCallWe
 
     /// <summary>The WebSocket transport failed before any output reached the consumer.</summary>
     public static ModelCallWebSocketFallbackReason TransportFailed { get; } = new("transport_failed");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallWebSocketFallbackReason"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallWebSocketFallbackReason left, ModelCallWebSocketFallbackReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallWebSocketFallbackReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallWebSocketFallbackReason left, ModelCallWebSocketFallbackReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallWebSocketFallbackReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallWebSocketFallbackReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22041,44 +20834,26 @@ public readonly struct ModelCallWebSocketFallbackReason : IEquatable<ModelCallWe
 }
 
 /// <summary>For HTTP 400 failures only: whether the response carried a structured CAPI error envelope (structured_error, a deterministic validation failure) or no error body (bodyless, the transient gateway/proxy signature). Absent for non-400 failures.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallFailureBadRequestKind : IEquatable<ModelCallFailureBadRequestKind>
+public readonly record struct ModelCallFailureBadRequestKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallFailureBadRequestKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallFailureBadRequestKind"/>.</param>
     [JsonConstructor]
-    public ModelCallFailureBadRequestKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallFailureBadRequestKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallFailureBadRequestKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The 400 response carried no error body (transient gateway/proxy signature).</summary>
     public static ModelCallFailureBadRequestKind Bodyless { get; } = new("bodyless");
 
     /// <summary>The 400 response carried a structured CAPI error envelope (deterministic validation failure).</summary>
     public static ModelCallFailureBadRequestKind StructuredError { get; } = new("structured_error");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureBadRequestKind"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallFailureBadRequestKind left, ModelCallFailureBadRequestKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureBadRequestKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallFailureBadRequestKind left, ModelCallFailureBadRequestKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallFailureBadRequestKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallFailureBadRequestKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22102,44 +20877,26 @@ public readonly struct ModelCallFailureBadRequestKind : IEquatable<ModelCallFail
 }
 
 /// <summary>Boundary that produced a model call failure.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallFailureKind : IEquatable<ModelCallFailureKind>
+public readonly record struct ModelCallFailureKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallFailureKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallFailureKind"/>.</param>
     [JsonConstructor]
-    public ModelCallFailureKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallFailureKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallFailureKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The provider returned an API error response.</summary>
     public static ModelCallFailureKind Api { get; } = new("api");
 
     /// <summary>The request transport failed before a usable API response completed.</summary>
     public static ModelCallFailureKind Transport { get; } = new("transport");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureKind"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallFailureKind left, ModelCallFailureKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallFailureKind left, ModelCallFailureKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallFailureKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallFailureKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22163,41 +20920,23 @@ public readonly struct ModelCallFailureKind : IEquatable<ModelCallFailureKind>
 }
 
 /// <summary>Bounded product-state failure classified before telemetry projection.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-internal readonly struct ModelCallProductStateError : IEquatable<ModelCallProductStateError>
+internal readonly record struct ModelCallProductStateError
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallProductStateError"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallProductStateError"/>.</param>
     [JsonConstructor]
-    public ModelCallProductStateError(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallProductStateError(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallProductStateError"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A Responses input item belongs to a different transport connection.</summary>
     public static ModelCallProductStateError InputItemConnectionMismatch { get; } = new("input_item_connection_mismatch");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallProductStateError"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallProductStateError left, ModelCallProductStateError right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallProductStateError"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallProductStateError left, ModelCallProductStateError right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallProductStateError other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallProductStateError other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22221,23 +20960,20 @@ internal readonly struct ModelCallProductStateError : IEquatable<ModelCallProduc
 }
 
 /// <summary>Where the failed model call originated.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallFailureSource : IEquatable<ModelCallFailureSource>
+public readonly record struct ModelCallFailureSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallFailureSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallFailureSource"/>.</param>
     [JsonConstructor]
-    public ModelCallFailureSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallFailureSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallFailureSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Model call from the top-level agent.</summary>
     public static ModelCallFailureSource TopLevel { get; } = new("top_level");
@@ -22247,21 +20983,6 @@ public readonly struct ModelCallFailureSource : IEquatable<ModelCallFailureSourc
 
     /// <summary>Model call from MCP sampling.</summary>
     public static ModelCallFailureSource McpSampling { get; } = new("mcp_sampling");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureSource"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallFailureSource left, ModelCallFailureSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFailureSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallFailureSource left, ModelCallFailureSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallFailureSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallFailureSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22285,23 +21006,20 @@ public readonly struct ModelCallFailureSource : IEquatable<ModelCallFailureSourc
 }
 
 /// <summary>Final bounded result of one logical model operation after its internal retry loop settles.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallFinalResult : IEquatable<ModelCallFinalResult>
+public readonly record struct ModelCallFinalResult
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallFinalResult"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallFinalResult"/>.</param>
     [JsonConstructor]
-    public ModelCallFinalResult(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallFinalResult(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallFinalResult"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The final attempt succeeded.</summary>
     public static ModelCallFinalResult Success { get; } = new("success");
@@ -22327,21 +21045,6 @@ public readonly struct ModelCallFinalResult : IEquatable<ModelCallFinalResult>
     /// <summary>The final attempt failed without another bounded classification.</summary>
     public static ModelCallFinalResult OtherError { get; } = new("other_error");
 
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFinalResult"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallFinalResult left, ModelCallFinalResult right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFinalResult"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallFinalResult left, ModelCallFinalResult right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallFinalResult other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallFinalResult other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -22364,23 +21067,20 @@ public readonly struct ModelCallFinalResult : IEquatable<ModelCallFinalResult>
 }
 
 /// <summary>Final outcome of one logical model dispatch after response acceptance processing.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ModelCallFinishedOutcome : IEquatable<ModelCallFinishedOutcome>
+public readonly record struct ModelCallFinishedOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ModelCallFinishedOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ModelCallFinishedOutcome"/>.</param>
     [JsonConstructor]
-    public ModelCallFinishedOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ModelCallFinishedOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ModelCallFinishedOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The provider response was accepted for continued agent processing.</summary>
     public static ModelCallFinishedOutcome Success { get; } = new("success");
@@ -22393,21 +21093,6 @@ public readonly struct ModelCallFinishedOutcome : IEquatable<ModelCallFinishedOu
 
     /// <summary>The provider response was rejected during post-response acceptance processing.</summary>
     public static ModelCallFinishedOutcome Rejected { get; } = new("rejected");
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFinishedOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(ModelCallFinishedOutcome left, ModelCallFinishedOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ModelCallFinishedOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(ModelCallFinishedOutcome left, ModelCallFinishedOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ModelCallFinishedOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ModelCallFinishedOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22431,23 +21116,20 @@ public readonly struct ModelCallFinishedOutcome : IEquatable<ModelCallFinishedOu
 }
 
 /// <summary>Finite reason code describing why the current turn was aborted.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AbortReason : IEquatable<AbortReason>
+public readonly record struct AbortReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AbortReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AbortReason"/>.</param>
     [JsonConstructor]
-    public AbortReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AbortReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AbortReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The local user requested the abort, for example by pressing Ctrl+C in the CLI.</summary>
     public static AbortReason UserInitiated { get; } = new("user_initiated");
@@ -22460,21 +21142,6 @@ public readonly struct AbortReason : IEquatable<AbortReason>
 
     /// <summary>Autopilot stopped the run because the active objective reached its user-set --max-ai-credits limit.</summary>
     public static AbortReason AutopilotCreditLimit { get; } = new("autopilot_credit_limit");
-
-    /// <summary>Returns a value indicating whether two <see cref="AbortReason"/> instances are equivalent.</summary>
-    public static bool operator ==(AbortReason left, AbortReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AbortReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(AbortReason left, AbortReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AbortReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AbortReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22498,23 +21165,20 @@ public readonly struct AbortReason : IEquatable<AbortReason>
 }
 
 /// <summary>Configuration source: user, workspace, plugin, builtin, managed, or account.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpServerSource : IEquatable<McpServerSource>
+public readonly record struct McpServerSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpServerSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpServerSource"/>.</param>
     [JsonConstructor]
-    public McpServerSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpServerSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpServerSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Server configured in the user's global MCP configuration.</summary>
     public static McpServerSource User { get; } = new("user");
@@ -22533,21 +21197,6 @@ public readonly struct McpServerSource : IEquatable<McpServerSource>
 
     /// <summary>Server contributed by a signed-in account; enablement and organization policy still apply.</summary>
     public static McpServerSource Account { get; } = new("account");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpServerSource"/> instances are equivalent.</summary>
-    public static bool operator ==(McpServerSource left, McpServerSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpServerSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpServerSource left, McpServerSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpServerSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpServerSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22571,23 +21220,20 @@ public readonly struct McpServerSource : IEquatable<McpServerSource>
 }
 
 /// <summary>Transport mechanism: stdio, http, sse (deprecated), or memory (in-process MCP server).</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpServerTransport : IEquatable<McpServerTransport>
+public readonly record struct McpServerTransport
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpServerTransport"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpServerTransport"/>.</param>
     [JsonConstructor]
-    public McpServerTransport(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpServerTransport(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpServerTransport"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Server communicates over stdio with a local child process.</summary>
     public static McpServerTransport Stdio { get; } = new("stdio");
@@ -22600,21 +21246,6 @@ public readonly struct McpServerTransport : IEquatable<McpServerTransport>
 
     /// <summary>Server is backed by an in-memory runtime implementation.</summary>
     public static McpServerTransport Memory { get; } = new("memory");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpServerTransport"/> instances are equivalent.</summary>
-    public static bool operator ==(McpServerTransport left, McpServerTransport right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpServerTransport"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpServerTransport left, McpServerTransport right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpServerTransport other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpServerTransport other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22638,44 +21269,26 @@ public readonly struct McpServerTransport : IEquatable<McpServerTransport>
 }
 
 /// <summary>Allowed values for the `ToolExecutionStartToolDescriptionMetaUIVisibility` enumeration.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ToolExecutionStartToolDescriptionMetaUIVisibility : IEquatable<ToolExecutionStartToolDescriptionMetaUIVisibility>
+public readonly record struct ToolExecutionStartToolDescriptionMetaUIVisibility
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ToolExecutionStartToolDescriptionMetaUIVisibility"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ToolExecutionStartToolDescriptionMetaUIVisibility"/>.</param>
     [JsonConstructor]
-    public ToolExecutionStartToolDescriptionMetaUIVisibility(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ToolExecutionStartToolDescriptionMetaUIVisibility(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ToolExecutionStartToolDescriptionMetaUIVisibility"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Tool is callable by the model (LLM tool surface).</summary>
     public static ToolExecutionStartToolDescriptionMetaUIVisibility Model { get; } = new("model");
 
     /// <summary>Tool is callable by the MCP App view (iframe) via session.mcp.apps.callTool.</summary>
     public static ToolExecutionStartToolDescriptionMetaUIVisibility App { get; } = new("app");
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionStartToolDescriptionMetaUIVisibility"/> instances are equivalent.</summary>
-    public static bool operator ==(ToolExecutionStartToolDescriptionMetaUIVisibility left, ToolExecutionStartToolDescriptionMetaUIVisibility right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionStartToolDescriptionMetaUIVisibility"/> instances are not equivalent.</summary>
-    public static bool operator !=(ToolExecutionStartToolDescriptionMetaUIVisibility left, ToolExecutionStartToolDescriptionMetaUIVisibility right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ToolExecutionStartToolDescriptionMetaUIVisibility other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ToolExecutionStartToolDescriptionMetaUIVisibility other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22699,23 +21312,20 @@ public readonly struct ToolExecutionStartToolDescriptionMetaUIVisibility : IEqua
 }
 
 /// <summary>Shell output source. Terminal output has no separate stdout/stderr attribution.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ToolShellOutputStream : IEquatable<ToolShellOutputStream>
+public readonly record struct ToolShellOutputStream
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ToolShellOutputStream"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ToolShellOutputStream"/>.</param>
     [JsonConstructor]
-    public ToolShellOutputStream(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ToolShellOutputStream(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ToolShellOutputStream"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Output from the shell command's standard output stream. This is the default when stream is omitted.</summary>
     public static ToolShellOutputStream Stdout { get; } = new("stdout");
@@ -22725,21 +21335,6 @@ public readonly struct ToolShellOutputStream : IEquatable<ToolShellOutputStream>
 
     /// <summary>Inherently merged output that cannot be attributed separately to stdout or stderr.</summary>
     public static ToolShellOutputStream Terminal { get; } = new("terminal");
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolShellOutputStream"/> instances are equivalent.</summary>
-    public static bool operator ==(ToolShellOutputStream left, ToolShellOutputStream right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolShellOutputStream"/> instances are not equivalent.</summary>
-    public static bool operator !=(ToolShellOutputStream left, ToolShellOutputStream right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ToolShellOutputStream other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ToolShellOutputStream other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22763,24 +21358,21 @@ public readonly struct ToolShellOutputStream : IEquatable<ToolShellOutputStream>
 }
 
 /// <summary>Kind of file mutation committed by a built-in editing tool.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ToolExecutionCompleteFileEditKind : IEquatable<ToolExecutionCompleteFileEditKind>
+public readonly record struct ToolExecutionCompleteFileEditKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ToolExecutionCompleteFileEditKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ToolExecutionCompleteFileEditKind"/>.</param>
     [JsonConstructor]
-    public ToolExecutionCompleteFileEditKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ToolExecutionCompleteFileEditKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ToolExecutionCompleteFileEditKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A file was created.</summary>
     public static ToolExecutionCompleteFileEditKind Create { get; } = new("create");
@@ -22790,21 +21382,6 @@ public readonly struct ToolExecutionCompleteFileEditKind : IEquatable<ToolExecut
 
     /// <summary>A file was deleted.</summary>
     public static ToolExecutionCompleteFileEditKind Delete { get; } = new("delete");
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionCompleteFileEditKind"/> instances are equivalent.</summary>
-    public static bool operator ==(ToolExecutionCompleteFileEditKind left, ToolExecutionCompleteFileEditKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionCompleteFileEditKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(ToolExecutionCompleteFileEditKind left, ToolExecutionCompleteFileEditKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ToolExecutionCompleteFileEditKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ToolExecutionCompleteFileEditKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22828,44 +21405,26 @@ public readonly struct ToolExecutionCompleteFileEditKind : IEquatable<ToolExecut
 }
 
 /// <summary>Binary result type discriminator. Use "image" for images and "resource" for other binary data.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PersistedBinaryImageType : IEquatable<PersistedBinaryImageType>
+public readonly record struct PersistedBinaryImageType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PersistedBinaryImageType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PersistedBinaryImageType"/>.</param>
     [JsonConstructor]
-    public PersistedBinaryImageType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PersistedBinaryImageType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PersistedBinaryImageType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Binary image data.</summary>
     public static PersistedBinaryImageType Image { get; } = new("image");
 
     /// <summary>Other binary resource data.</summary>
     public static PersistedBinaryImageType Resource { get; } = new("resource");
-
-    /// <summary>Returns a value indicating whether two <see cref="PersistedBinaryImageType"/> instances are equivalent.</summary>
-    public static bool operator ==(PersistedBinaryImageType left, PersistedBinaryImageType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PersistedBinaryImageType"/> instances are not equivalent.</summary>
-    public static bool operator !=(PersistedBinaryImageType left, PersistedBinaryImageType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PersistedBinaryImageType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PersistedBinaryImageType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22889,44 +21448,26 @@ public readonly struct PersistedBinaryImageType : IEquatable<PersistedBinaryImag
 }
 
 /// <summary>Binary result type discriminator. Use "image" for images and "resource" for other binary data.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct OmittedBinaryType : IEquatable<OmittedBinaryType>
+public readonly record struct OmittedBinaryType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="OmittedBinaryType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="OmittedBinaryType"/>.</param>
     [JsonConstructor]
-    public OmittedBinaryType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public OmittedBinaryType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="OmittedBinaryType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Binary image data.</summary>
     public static OmittedBinaryType Image { get; } = new("image");
 
     /// <summary>Other binary resource data.</summary>
     public static OmittedBinaryType Resource { get; } = new("resource");
-
-    /// <summary>Returns a value indicating whether two <see cref="OmittedBinaryType"/> instances are equivalent.</summary>
-    public static bool operator ==(OmittedBinaryType left, OmittedBinaryType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="OmittedBinaryType"/> instances are not equivalent.</summary>
-    public static bool operator !=(OmittedBinaryType left, OmittedBinaryType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is OmittedBinaryType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(OmittedBinaryType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -22950,44 +21491,26 @@ public readonly struct OmittedBinaryType : IEquatable<OmittedBinaryType>
 }
 
 /// <summary>Binary result type discriminator. Use "image" for images and "resource" for other binary data.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct BinaryAssetReferenceType : IEquatable<BinaryAssetReferenceType>
+public readonly record struct BinaryAssetReferenceType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="BinaryAssetReferenceType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="BinaryAssetReferenceType"/>.</param>
     [JsonConstructor]
-    public BinaryAssetReferenceType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public BinaryAssetReferenceType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="BinaryAssetReferenceType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Binary image data.</summary>
     public static BinaryAssetReferenceType Image { get; } = new("image");
 
     /// <summary>Other binary resource data.</summary>
     public static BinaryAssetReferenceType Resource { get; } = new("resource");
-
-    /// <summary>Returns a value indicating whether two <see cref="BinaryAssetReferenceType"/> instances are equivalent.</summary>
-    public static bool operator ==(BinaryAssetReferenceType left, BinaryAssetReferenceType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="BinaryAssetReferenceType"/> instances are not equivalent.</summary>
-    public static bool operator !=(BinaryAssetReferenceType left, BinaryAssetReferenceType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is BinaryAssetReferenceType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(BinaryAssetReferenceType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23011,44 +21534,26 @@ public readonly struct BinaryAssetReferenceType : IEquatable<BinaryAssetReferenc
 }
 
 /// <summary>Theme variant this icon is intended for.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ToolExecutionCompleteContentResourceLinkIconTheme : IEquatable<ToolExecutionCompleteContentResourceLinkIconTheme>
+public readonly record struct ToolExecutionCompleteContentResourceLinkIconTheme
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ToolExecutionCompleteContentResourceLinkIconTheme"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ToolExecutionCompleteContentResourceLinkIconTheme"/>.</param>
     [JsonConstructor]
-    public ToolExecutionCompleteContentResourceLinkIconTheme(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ToolExecutionCompleteContentResourceLinkIconTheme(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ToolExecutionCompleteContentResourceLinkIconTheme"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Icon intended for light themes.</summary>
     public static ToolExecutionCompleteContentResourceLinkIconTheme Light { get; } = new("light");
 
     /// <summary>Icon intended for dark themes.</summary>
     public static ToolExecutionCompleteContentResourceLinkIconTheme Dark { get; } = new("dark");
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionCompleteContentResourceLinkIconTheme"/> instances are equivalent.</summary>
-    public static bool operator ==(ToolExecutionCompleteContentResourceLinkIconTheme left, ToolExecutionCompleteContentResourceLinkIconTheme right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionCompleteContentResourceLinkIconTheme"/> instances are not equivalent.</summary>
-    public static bool operator !=(ToolExecutionCompleteContentResourceLinkIconTheme left, ToolExecutionCompleteContentResourceLinkIconTheme right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ToolExecutionCompleteContentResourceLinkIconTheme other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ToolExecutionCompleteContentResourceLinkIconTheme other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23072,44 +21577,26 @@ public readonly struct ToolExecutionCompleteContentResourceLinkIconTheme : IEqua
 }
 
 /// <summary>Allowed values for the `ToolExecutionCompleteToolDescriptionMetaUIVisibility` enumeration.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ToolExecutionCompleteToolDescriptionMetaUIVisibility : IEquatable<ToolExecutionCompleteToolDescriptionMetaUIVisibility>
+public readonly record struct ToolExecutionCompleteToolDescriptionMetaUIVisibility
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ToolExecutionCompleteToolDescriptionMetaUIVisibility"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ToolExecutionCompleteToolDescriptionMetaUIVisibility"/>.</param>
     [JsonConstructor]
-    public ToolExecutionCompleteToolDescriptionMetaUIVisibility(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ToolExecutionCompleteToolDescriptionMetaUIVisibility(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ToolExecutionCompleteToolDescriptionMetaUIVisibility"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Tool is callable by the model (LLM tool surface).</summary>
     public static ToolExecutionCompleteToolDescriptionMetaUIVisibility Model { get; } = new("model");
 
     /// <summary>Tool is callable by the MCP App view (iframe) via session.mcp.apps.callTool.</summary>
     public static ToolExecutionCompleteToolDescriptionMetaUIVisibility App { get; } = new("app");
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionCompleteToolDescriptionMetaUIVisibility"/> instances are equivalent.</summary>
-    public static bool operator ==(ToolExecutionCompleteToolDescriptionMetaUIVisibility left, ToolExecutionCompleteToolDescriptionMetaUIVisibility right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ToolExecutionCompleteToolDescriptionMetaUIVisibility"/> instances are not equivalent.</summary>
-    public static bool operator !=(ToolExecutionCompleteToolDescriptionMetaUIVisibility left, ToolExecutionCompleteToolDescriptionMetaUIVisibility right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ToolExecutionCompleteToolDescriptionMetaUIVisibility other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ToolExecutionCompleteToolDescriptionMetaUIVisibility other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23133,23 +21620,20 @@ public readonly struct ToolExecutionCompleteToolDescriptionMetaUIVisibility : IE
 }
 
 /// <summary>What triggered the skill invocation: `user-invoked` (explicit user action, such as via a slash command or UI affordance), `agent-invoked` (agent requested the skill), or `context-load` (loaded as part of another context, such as preloading skills configured on a custom agent or subagent).</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SkillInvokedTrigger : IEquatable<SkillInvokedTrigger>
+public readonly record struct SkillInvokedTrigger
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SkillInvokedTrigger"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SkillInvokedTrigger"/>.</param>
     [JsonConstructor]
-    public SkillInvokedTrigger(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SkillInvokedTrigger(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SkillInvokedTrigger"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Skill invocation requested explicitly by the user, such as via a slash command or UI affordance.</summary>
     public static SkillInvokedTrigger UserInvoked { get; } = new("user-invoked");
@@ -23159,21 +21643,6 @@ public readonly struct SkillInvokedTrigger : IEquatable<SkillInvokedTrigger>
 
     /// <summary>Skill content loaded as part of another context, such as a configured custom agent or subagent.</summary>
     public static SkillInvokedTrigger ContextLoad { get; } = new("context-load");
-
-    /// <summary>Returns a value indicating whether two <see cref="SkillInvokedTrigger"/> instances are equivalent.</summary>
-    public static bool operator ==(SkillInvokedTrigger left, SkillInvokedTrigger right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SkillInvokedTrigger"/> instances are not equivalent.</summary>
-    public static bool operator !=(SkillInvokedTrigger left, SkillInvokedTrigger right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SkillInvokedTrigger other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SkillInvokedTrigger other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23197,23 +21666,20 @@ public readonly struct SkillInvokedTrigger : IEquatable<SkillInvokedTrigger>
 }
 
 /// <summary>Process-containment backend selected for the host platform.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxBackend : IEquatable<SandboxBackend>
+public readonly record struct SandboxBackend
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxBackend"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxBackend"/>.</param>
     [JsonConstructor]
-    public SandboxBackend(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxBackend(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxBackend"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Apple Seatbelt process sandbox.</summary>
     public static SandboxBackend Seatbelt { get; } = new("seatbelt");
@@ -23226,21 +21692,6 @@ public readonly struct SandboxBackend : IEquatable<SandboxBackend>
 
     /// <summary>No supported process-containment backend is available.</summary>
     public static SandboxBackend Unsupported { get; } = new("unsupported");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxBackend"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxBackend left, SandboxBackend right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxBackend"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxBackend left, SandboxBackend right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxBackend other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxBackend other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23264,23 +21715,20 @@ public readonly struct SandboxBackend : IEquatable<SandboxBackend>
 }
 
 /// <summary>Customer-controllable sandbox governance area.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxControl : IEquatable<SandboxControl>
+public readonly record struct SandboxControl
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxControl"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxControl"/>.</param>
     [JsonConstructor]
-    public SandboxControl(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxControl(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxControl"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Process containment and sandbox spawn behavior.</summary>
     public static SandboxControl Process { get; } = new("process");
@@ -23302,21 +21750,6 @@ public readonly struct SandboxControl : IEquatable<SandboxControl>
 
     /// <summary>Host-platform and backend support behavior.</summary>
     public static SandboxControl Platform { get; } = new("platform");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxControl"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxControl left, SandboxControl right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxControl"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxControl left, SandboxControl right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxControl other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxControl other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23340,44 +21773,26 @@ public readonly struct SandboxControl : IEquatable<SandboxControl>
 }
 
 /// <summary>Finite reason why sandbox enforcement is weaker than configured.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxDegradationReason : IEquatable<SandboxDegradationReason>
+public readonly record struct SandboxDegradationReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxDegradationReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxDegradationReason"/>.</param>
     [JsonConstructor]
-    public SandboxDegradationReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxDegradationReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxDegradationReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The selected backend cannot enforce per-path deny rules.</summary>
     public static SandboxDegradationReason DeniedPathsUnsupported { get; } = new("denied_paths_unsupported");
 
     /// <summary>The host platform has no supported process-containment backend.</summary>
     public static SandboxDegradationReason UnsupportedPlatform { get; } = new("unsupported_platform");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxDegradationReason"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxDegradationReason left, SandboxDegradationReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxDegradationReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxDegradationReason left, SandboxDegradationReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxDegradationReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxDegradationReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23401,23 +21816,20 @@ public readonly struct SandboxDegradationReason : IEquatable<SandboxDegradationR
 }
 
 /// <summary>Runtime boundary that enforced or routed a sandbox decision.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxEnforcementPoint : IEquatable<SandboxEnforcementPoint>
+public readonly record struct SandboxEnforcementPoint
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxEnforcementPoint"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxEnforcementPoint"/>.</param>
     [JsonConstructor]
-    public SandboxEnforcementPoint(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxEnforcementPoint(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxEnforcementPoint"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Shell command process containment.</summary>
     public static SandboxEnforcementPoint Shell { get; } = new("shell");
@@ -23436,21 +21848,6 @@ public readonly struct SandboxEnforcementPoint : IEquatable<SandboxEnforcementPo
 
     /// <summary>Language server process routing.</summary>
     public static SandboxEnforcementPoint Lsp { get; } = new("lsp");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxEnforcementPoint"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxEnforcementPoint left, SandboxEnforcementPoint right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxEnforcementPoint"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxEnforcementPoint left, SandboxEnforcementPoint right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxEnforcementPoint other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxEnforcementPoint other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23474,44 +21871,26 @@ public readonly struct SandboxEnforcementPoint : IEquatable<SandboxEnforcementPo
 }
 
 /// <summary>Sandbox control whose value the enterprise-managed policy decided.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxManagedControl : IEquatable<SandboxManagedControl>
+public readonly record struct SandboxManagedControl
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxManagedControl"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxManagedControl"/>.</param>
     [JsonConstructor]
-    public SandboxManagedControl(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxManagedControl(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxManagedControl"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The managed policy forced the sandbox on.</summary>
     public static SandboxManagedControl Enabled { get; } = new("enabled");
 
     /// <summary>The managed policy forbade per-command sandbox bypass.</summary>
     public static SandboxManagedControl AllowBypass { get; } = new("allow_bypass");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxManagedControl"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxManagedControl left, SandboxManagedControl right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxManagedControl"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxManagedControl left, SandboxManagedControl right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxManagedControl other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxManagedControl other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23535,23 +21914,20 @@ public readonly struct SandboxManagedControl : IEquatable<SandboxManagedControl>
 }
 
 /// <summary>Finite result of a sandbox decision. Each `SandboxDecisionData` variant uses a disjoint subset: `policy_resolved` is `resolved | degraded`, `spawn_completed` and `permissive_retry_completed` are `succeeded | failed`, `enforcement_state` is `engaged | inactive | failed`, `access_denied` is `denied`, `access_recorded` is `allowed`, and escalation decisions are `approved | declined`.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxOutcome : IEquatable<SandboxOutcome>
+public readonly record struct SandboxOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxOutcome"/>.</param>
     [JsonConstructor]
-    public SandboxOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The sandbox policy resolved successfully. Describes configuration only and makes no claim that a backend engaged.</summary>
     public static SandboxOutcome Resolved { get; } = new("resolved");
@@ -23583,21 +21959,6 @@ public readonly struct SandboxOutcome : IEquatable<SandboxOutcome>
     /// <summary>Permissive learning mode recorded an access the enforced policy would have refused, and allowed it.</summary>
     public static SandboxOutcome Allowed { get; } = new("allowed");
 
-    /// <summary>Returns a value indicating whether two <see cref="SandboxOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxOutcome left, SandboxOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxOutcome left, SandboxOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -23620,23 +21981,20 @@ public readonly struct SandboxOutcome : IEquatable<SandboxOutcome>
 }
 
 /// <summary>Host operating-system family used for sandbox enforcement.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxPlatform : IEquatable<SandboxPlatform>
+public readonly record struct SandboxPlatform
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxPlatform"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxPlatform"/>.</param>
     [JsonConstructor]
-    public SandboxPlatform(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxPlatform(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxPlatform"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Apple macOS host.</summary>
     public static SandboxPlatform Macos { get; } = new("macos");
@@ -23649,21 +22007,6 @@ public readonly struct SandboxPlatform : IEquatable<SandboxPlatform>
 
     /// <summary>Host platform outside the explicitly supported families.</summary>
     public static SandboxPlatform Other { get; } = new("other");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxPlatform"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxPlatform left, SandboxPlatform right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxPlatform"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxPlatform left, SandboxPlatform right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxPlatform other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxPlatform other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23687,44 +22030,26 @@ public readonly struct SandboxPlatform : IEquatable<SandboxPlatform>
 }
 
 /// <summary>Origin of the effective sandbox policy.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxPolicySource : IEquatable<SandboxPolicySource>
+public readonly record struct SandboxPolicySource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxPolicySource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxPolicySource"/>.</param>
     [JsonConstructor]
-    public SandboxPolicySource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxPolicySource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxPolicySource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Runtime default sandbox policy.</summary>
     public static SandboxPolicySource DefaultPolicy { get; } = new("default_policy");
 
     /// <summary>User-configured sandbox policy merged with runtime-required grants.</summary>
     public static SandboxPolicySource UserPolicy { get; } = new("user_policy");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxPolicySource"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxPolicySource left, SandboxPolicySource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxPolicySource"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxPolicySource left, SandboxPolicySource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxPolicySource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxPolicySource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23748,23 +22073,20 @@ public readonly struct SandboxPolicySource : IEquatable<SandboxPolicySource>
 }
 
 /// <summary>Bounded classification of effective sandbox proxy routing.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxProxyMode : IEquatable<SandboxProxyMode>
+public readonly record struct SandboxProxyMode
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxProxyMode"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxProxyMode"/>.</param>
     [JsonConstructor]
-    public SandboxProxyMode(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxProxyMode(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxProxyMode"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>No sandbox proxy is configured.</summary>
     public static SandboxProxyMode None { get; } = new("none");
@@ -23774,21 +22096,6 @@ public readonly struct SandboxProxyMode : IEquatable<SandboxProxyMode>
 
     /// <summary>Traffic routes through a non-loopback proxy endpoint.</summary>
     public static SandboxProxyMode External { get; } = new("external");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxProxyMode"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxProxyMode left, SandboxProxyMode right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxProxyMode"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxProxyMode left, SandboxProxyMode right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxProxyMode other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxProxyMode other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23812,23 +22119,20 @@ public readonly struct SandboxProxyMode : IEquatable<SandboxProxyMode>
 }
 
 /// <summary>Runtime observation backing an enforcement-state or denial claim. Absent on `enforcement_state` when no observation backs the state.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxAttestation : IEquatable<SandboxAttestation>
+public readonly record struct SandboxAttestation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxAttestation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxAttestation"/>.</param>
     [JsonConstructor]
-    public SandboxAttestation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxAttestation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxAttestation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A containment backend accepted and applied the spawn request.</summary>
     public static SandboxAttestation SpawnSucceeded { get; } = new("spawn_succeeded");
@@ -23838,21 +22142,6 @@ public readonly struct SandboxAttestation : IEquatable<SandboxAttestation>
 
     /// <summary>A runtime-owned policy check ran and returned a verdict. Attests the check, not that the caller honoured it.</summary>
     public static SandboxAttestation BuiltinPolicyChecked { get; } = new("builtin_policy_checked");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxAttestation"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxAttestation left, SandboxAttestation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxAttestation"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxAttestation left, SandboxAttestation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxAttestation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxAttestation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23876,23 +22165,20 @@ public readonly struct SandboxAttestation : IEquatable<SandboxAttestation>
 }
 
 /// <summary>How strong the evidence behind a denial is. A denial the sandbox itself recorded is a fact; one inferred from a command's output text is a judgement, and an analysis that cannot tell them apart will treat a false positive as enforcement.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxDenialConfidence : IEquatable<SandboxDenialConfidence>
+public readonly record struct SandboxDenialConfidence
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxDenialConfidence"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxDenialConfidence"/>.</param>
     [JsonConstructor]
-    public SandboxDenialConfidence(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxDenialConfidence(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxDenialConfidence"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The sandbox's own denial capture recorded the refused access. The strongest evidence available: the kernel observed it, not the runtime.</summary>
     public static SandboxDenialConfidence Captured { get; } = new("captured");
@@ -23905,21 +22191,6 @@ public readonly struct SandboxDenialConfidence : IEquatable<SandboxDenialConfide
 
     /// <summary>Classified from the command's own output text alone. The weakest evidence: a command that merely prints sandbox-like wording reaches this level.</summary>
     public static SandboxDenialConfidence OutputClassified { get; } = new("output_classified");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxDenialConfidence"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxDenialConfidence left, SandboxDenialConfidence right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxDenialConfidence"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxDenialConfidence left, SandboxDenialConfidence right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxDenialConfidence other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxDenialConfidence other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -23943,23 +22214,20 @@ public readonly struct SandboxDenialConfidence : IEquatable<SandboxDenialConfide
 }
 
 /// <summary>Bounded class of access an enforcement check refused. Raw resources, commands, and process names accompany it only when content capture is enabled; diagnostic text and matched rules are never exported.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxDenialClass : IEquatable<SandboxDenialClass>
+public readonly record struct SandboxDenialClass
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxDenialClass"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxDenialClass"/>.</param>
     [JsonConstructor]
-    public SandboxDenialClass(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxDenialClass(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxDenialClass"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A read was refused because the effective policy does not grant it.</summary>
     public static SandboxDenialClass FilesystemRead { get; } = new("filesystem_read");
@@ -24000,21 +22268,6 @@ public readonly struct SandboxDenialClass : IEquatable<SandboxDenialClass>
     /// <summary>The sandbox's denial capture recorded a refusal its record does not attribute to a more specific control: an unclassified resource (registry, COM, section object) or an AppContainer capability with no network meaning. Deliberately generic — the capture proves the denial happened, and naming a narrower class than the record supports would be a guess.</summary>
     public static SandboxDenialClass OtherAccess { get; } = new("other_access");
 
-    /// <summary>Returns a value indicating whether two <see cref="SandboxDenialClass"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxDenialClass left, SandboxDenialClass right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxDenialClass"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxDenialClass left, SandboxDenialClass right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxDenialClass other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxDenialClass other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -24037,44 +22290,26 @@ public readonly struct SandboxDenialClass : IEquatable<SandboxDenialClass>
 }
 
 /// <summary>Why a sandboxed run recorded and allowed its process-container access checks instead of enforcing them.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxPermissiveSource : IEquatable<SandboxPermissiveSource>
+public readonly record struct SandboxPermissiveSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxPermissiveSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxPermissiveSource"/>.</param>
     [JsonConstructor]
-    public SandboxPermissiveSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxPermissiveSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxPermissiveSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A person approved the permissive retry for this command after a sandboxed attempt was blocked.</summary>
     public static SandboxPermissiveSource ApprovedRetry { get; } = new("approved_retry");
 
     /// <summary>Device-managed policy (`sandbox.learningMode: "allow"`) starts sandboxed shell commands in permissive learning mode.</summary>
     public static SandboxPermissiveSource Policy { get; } = new("policy");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxPermissiveSource"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxPermissiveSource left, SandboxPermissiveSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxPermissiveSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxPermissiveSource left, SandboxPermissiveSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxPermissiveSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxPermissiveSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24098,23 +22333,20 @@ public readonly struct SandboxPermissiveSource : IEquatable<SandboxPermissiveSou
 }
 
 /// <summary>Where a request to run outside the process sandbox originated. Orthogonal to the outcome: the same verdict means a different thing depending on where the request came from.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SandboxBypassSource : IEquatable<SandboxBypassSource>
+public readonly record struct SandboxBypassSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SandboxBypassSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SandboxBypassSource"/>.</param>
     [JsonConstructor]
-    public SandboxBypassSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SandboxBypassSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SandboxBypassSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>No longer produced. The model could once ask for a bypass in the tool call itself; no tool exposes that parameter now. Retained so historical events still deserialize.</summary>
     public static SandboxBypassSource ModelRequested { get; } = new("model_requested");
@@ -24124,21 +22356,6 @@ public readonly struct SandboxBypassSource : IEquatable<SandboxBypassSource>
 
     /// <summary>The runtime raised the prompt itself — after a sandboxed attempt looked blocked, or before a run it cannot enforce — but the permission flow produced no confirmed human answer. This includes unavailable or unreadable prompts, cancellation, and automated rule, hook, or content-exclusion denials.</summary>
     public static SandboxBypassSource PromptUnavailable { get; } = new("prompt_unavailable");
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxBypassSource"/> instances are equivalent.</summary>
-    public static bool operator ==(SandboxBypassSource left, SandboxBypassSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SandboxBypassSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(SandboxBypassSource left, SandboxBypassSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SandboxBypassSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SandboxBypassSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24162,23 +22379,20 @@ public readonly struct SandboxBypassSource : IEquatable<SandboxBypassSource>
 }
 
 /// <summary>Authority or runtime mechanism responsible for sub-agent model selection.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SubagentModelSelectionSource : IEquatable<SubagentModelSelectionSource>
+public readonly record struct SubagentModelSelectionSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SubagentModelSelectionSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SubagentModelSelectionSource"/>.</param>
     [JsonConstructor]
-    public SubagentModelSelectionSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SubagentModelSelectionSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SubagentModelSelectionSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Explicit model supplied by the parent agent on the task call and selected for dispatch.</summary>
     public static SubagentModelSelectionSource ExplicitOverride { get; } = new("explicit_override");
@@ -24200,21 +22414,6 @@ public readonly struct SubagentModelSelectionSource : IEquatable<SubagentModelSe
 
     /// <summary>Runtime policy, Auto mode, or an experiment selected the model.</summary>
     public static SubagentModelSelectionSource RuntimePolicy { get; } = new("runtime_policy");
-
-    /// <summary>Returns a value indicating whether two <see cref="SubagentModelSelectionSource"/> instances are equivalent.</summary>
-    public static bool operator ==(SubagentModelSelectionSource left, SubagentModelSelectionSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SubagentModelSelectionSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(SubagentModelSelectionSource left, SubagentModelSelectionSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SubagentModelSelectionSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SubagentModelSelectionSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24238,23 +22437,20 @@ public readonly struct SubagentModelSelectionSource : IEquatable<SubagentModelSe
 }
 
 /// <summary>Where the model input for a task-tool sub-agent came from.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SubagentTaskModelSource : IEquatable<SubagentTaskModelSource>
+public readonly record struct SubagentTaskModelSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SubagentTaskModelSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SubagentTaskModelSource"/>.</param>
     [JsonConstructor]
-    public SubagentTaskModelSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SubagentTaskModelSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SubagentTaskModelSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The spawning agent supplied the task tool's model argument.</summary>
     public static SubagentTaskModelSource TaskArgument { get; } = new("task_argument");
@@ -24267,21 +22463,6 @@ public readonly struct SubagentTaskModelSource : IEquatable<SubagentTaskModelSou
 
     /// <summary>Neither the task call, the per-sub-agent settings entry, nor a custom agent definition supplied a model.</summary>
     public static SubagentTaskModelSource Unset { get; } = new("unset");
-
-    /// <summary>Returns a value indicating whether two <see cref="SubagentTaskModelSource"/> instances are equivalent.</summary>
-    public static bool operator ==(SubagentTaskModelSource left, SubagentTaskModelSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SubagentTaskModelSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(SubagentTaskModelSource left, SubagentTaskModelSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SubagentTaskModelSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SubagentTaskModelSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24305,44 +22486,26 @@ public readonly struct SubagentTaskModelSource : IEquatable<SubagentTaskModelSou
 }
 
 /// <summary>Binary asset type discriminator. Use "image" for images and "resource" otherwise.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct BinaryAssetType : IEquatable<BinaryAssetType>
+public readonly record struct BinaryAssetType
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="BinaryAssetType"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="BinaryAssetType"/>.</param>
     [JsonConstructor]
-    public BinaryAssetType(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public BinaryAssetType(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="BinaryAssetType"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Binary image data.</summary>
     public static BinaryAssetType Image { get; } = new("image");
 
     /// <summary>Other binary resource data.</summary>
     public static BinaryAssetType Resource { get; } = new("resource");
-
-    /// <summary>Returns a value indicating whether two <see cref="BinaryAssetType"/> instances are equivalent.</summary>
-    public static bool operator ==(BinaryAssetType left, BinaryAssetType right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="BinaryAssetType"/> instances are not equivalent.</summary>
-    public static bool operator !=(BinaryAssetType left, BinaryAssetType right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is BinaryAssetType other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(BinaryAssetType other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24366,44 +22529,26 @@ public readonly struct BinaryAssetType : IEquatable<BinaryAssetType>
 }
 
 /// <summary>Message role: "system" for system prompts, "developer" for developer-injected instructions.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SystemMessageRole : IEquatable<SystemMessageRole>
+public readonly record struct SystemMessageRole
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SystemMessageRole"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SystemMessageRole"/>.</param>
     [JsonConstructor]
-    public SystemMessageRole(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SystemMessageRole(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SystemMessageRole"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>System prompt message.</summary>
     public static SystemMessageRole System { get; } = new("system");
 
     /// <summary>Developer instruction message.</summary>
     public static SystemMessageRole Developer { get; } = new("developer");
-
-    /// <summary>Returns a value indicating whether two <see cref="SystemMessageRole"/> instances are equivalent.</summary>
-    public static bool operator ==(SystemMessageRole left, SystemMessageRole right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SystemMessageRole"/> instances are not equivalent.</summary>
-    public static bool operator !=(SystemMessageRole left, SystemMessageRole right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SystemMessageRole other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SystemMessageRole other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24427,23 +22572,20 @@ public readonly struct SystemMessageRole : IEquatable<SystemMessageRole>
 }
 
 /// <summary>Authority responsible for an instruction update.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct InstructionUpdateAuthority : IEquatable<InstructionUpdateAuthority>
+public readonly record struct InstructionUpdateAuthority
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="InstructionUpdateAuthority"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="InstructionUpdateAuthority"/>.</param>
     [JsonConstructor]
-    public InstructionUpdateAuthority(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public InstructionUpdateAuthority(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="InstructionUpdateAuthority"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The runtime generated the instruction.</summary>
     public static InstructionUpdateAuthority Runtime { get; } = new("runtime");
@@ -24453,21 +22595,6 @@ public readonly struct InstructionUpdateAuthority : IEquatable<InstructionUpdate
 
     /// <summary>Managed policy supplied the instruction.</summary>
     public static InstructionUpdateAuthority ManagedPolicy { get; } = new("managedPolicy");
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateAuthority"/> instances are equivalent.</summary>
-    public static bool operator ==(InstructionUpdateAuthority left, InstructionUpdateAuthority right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateAuthority"/> instances are not equivalent.</summary>
-    public static bool operator !=(InstructionUpdateAuthority left, InstructionUpdateAuthority right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is InstructionUpdateAuthority other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(InstructionUpdateAuthority other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24491,44 +22618,26 @@ public readonly struct InstructionUpdateAuthority : IEquatable<InstructionUpdate
 }
 
 /// <summary>Earliest legal insertion boundary for an instruction update.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct InstructionUpdateBoundary : IEquatable<InstructionUpdateBoundary>
+public readonly record struct InstructionUpdateBoundary
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="InstructionUpdateBoundary"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="InstructionUpdateBoundary"/>.</param>
     [JsonConstructor]
-    public InstructionUpdateBoundary(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public InstructionUpdateBoundary(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="InstructionUpdateBoundary"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Insert after the current tool-result run and before the next model request.</summary>
     public static InstructionUpdateBoundary AfterToolResults { get; } = new("afterToolResults");
 
     /// <summary>Insert immediately before the next model request at a provider-legal boundary.</summary>
     public static InstructionUpdateBoundary NextModelRequest { get; } = new("nextModelRequest");
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateBoundary"/> instances are equivalent.</summary>
-    public static bool operator ==(InstructionUpdateBoundary left, InstructionUpdateBoundary right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateBoundary"/> instances are not equivalent.</summary>
-    public static bool operator !=(InstructionUpdateBoundary left, InstructionUpdateBoundary right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is InstructionUpdateBoundary other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(InstructionUpdateBoundary other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24552,44 +22661,26 @@ public readonly struct InstructionUpdateBoundary : IEquatable<InstructionUpdateB
 }
 
 /// <summary>Deterministic behavior when the active provider cannot represent the requested update.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct InstructionUpdateFallback : IEquatable<InstructionUpdateFallback>
+public readonly record struct InstructionUpdateFallback
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="InstructionUpdateFallback"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="InstructionUpdateFallback"/>.</param>
     [JsonConstructor]
-    public InstructionUpdateFallback(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public InstructionUpdateFallback(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="InstructionUpdateFallback"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Rebuild the leading system prompt rather than silently dropping the update.</summary>
     public static InstructionUpdateFallback RebuildSystemPrompt { get; } = new("rebuildSystemPrompt");
 
     /// <summary>Reject the update without changing authoritative instructions.</summary>
     public static InstructionUpdateFallback Reject { get; } = new("reject");
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateFallback"/> instances are equivalent.</summary>
-    public static bool operator ==(InstructionUpdateFallback left, InstructionUpdateFallback right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateFallback"/> instances are not equivalent.</summary>
-    public static bool operator !=(InstructionUpdateFallback left, InstructionUpdateFallback right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is InstructionUpdateFallback other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(InstructionUpdateFallback other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24613,44 +22704,26 @@ public readonly struct InstructionUpdateFallback : IEquatable<InstructionUpdateF
 }
 
 /// <summary>How long an instruction update remains authoritative.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct InstructionUpdateLifetime : IEquatable<InstructionUpdateLifetime>
+public readonly record struct InstructionUpdateLifetime
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="InstructionUpdateLifetime"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="InstructionUpdateLifetime"/>.</param>
     [JsonConstructor]
-    public InstructionUpdateLifetime(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public InstructionUpdateLifetime(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="InstructionUpdateLifetime"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Persists in event order across replay, resume, rewind, fork, and compaction.</summary>
     public static InstructionUpdateLifetime Persistent { get; } = new("persistent");
 
     /// <summary>Applies only to the current turn and is not restored from durable history.</summary>
     public static InstructionUpdateLifetime Turn { get; } = new("turn");
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateLifetime"/> instances are equivalent.</summary>
-    public static bool operator ==(InstructionUpdateLifetime left, InstructionUpdateLifetime right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="InstructionUpdateLifetime"/> instances are not equivalent.</summary>
-    public static bool operator !=(InstructionUpdateLifetime left, InstructionUpdateLifetime right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is InstructionUpdateLifetime other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(InstructionUpdateLifetime other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24674,44 +22747,26 @@ public readonly struct InstructionUpdateLifetime : IEquatable<InstructionUpdateL
 }
 
 /// <summary>Whether the agent completed successfully or failed.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SystemNotificationAgentCompletedStatus : IEquatable<SystemNotificationAgentCompletedStatus>
+public readonly record struct SystemNotificationAgentCompletedStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SystemNotificationAgentCompletedStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SystemNotificationAgentCompletedStatus"/>.</param>
     [JsonConstructor]
-    public SystemNotificationAgentCompletedStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SystemNotificationAgentCompletedStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SystemNotificationAgentCompletedStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The agent completed successfully.</summary>
     public static SystemNotificationAgentCompletedStatus Completed { get; } = new("completed");
 
     /// <summary>The agent failed.</summary>
     public static SystemNotificationAgentCompletedStatus Failed { get; } = new("failed");
-
-    /// <summary>Returns a value indicating whether two <see cref="SystemNotificationAgentCompletedStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(SystemNotificationAgentCompletedStatus left, SystemNotificationAgentCompletedStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SystemNotificationAgentCompletedStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(SystemNotificationAgentCompletedStatus left, SystemNotificationAgentCompletedStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SystemNotificationAgentCompletedStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SystemNotificationAgentCompletedStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24735,23 +22790,20 @@ public readonly struct SystemNotificationAgentCompletedStatus : IEquatable<Syste
 }
 
 /// <summary>Terminal status reached by a workflow execution attempt.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SystemNotificationWorkflowCompletedStatus : IEquatable<SystemNotificationWorkflowCompletedStatus>
+public readonly record struct SystemNotificationWorkflowCompletedStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SystemNotificationWorkflowCompletedStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SystemNotificationWorkflowCompletedStatus"/>.</param>
     [JsonConstructor]
-    public SystemNotificationWorkflowCompletedStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SystemNotificationWorkflowCompletedStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SystemNotificationWorkflowCompletedStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The workflow completed successfully.</summary>
     public static SystemNotificationWorkflowCompletedStatus Completed { get; } = new("completed");
@@ -24767,21 +22819,6 @@ public readonly struct SystemNotificationWorkflowCompletedStatus : IEquatable<Sy
 
     /// <summary>The workflow failed.</summary>
     public static SystemNotificationWorkflowCompletedStatus Error { get; } = new("error");
-
-    /// <summary>Returns a value indicating whether two <see cref="SystemNotificationWorkflowCompletedStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(SystemNotificationWorkflowCompletedStatus left, SystemNotificationWorkflowCompletedStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SystemNotificationWorkflowCompletedStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(SystemNotificationWorkflowCompletedStatus left, SystemNotificationWorkflowCompletedStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SystemNotificationWorkflowCompletedStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SystemNotificationWorkflowCompletedStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24805,45 +22842,27 @@ public readonly struct SystemNotificationWorkflowCompletedStatus : IEquatable<Sy
 }
 
 /// <summary>Usable verdict returned by the Assisted Permissions judge.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AssistedApprovalCompletedRecommendation : IEquatable<AssistedApprovalCompletedRecommendation>
+public readonly record struct AssistedApprovalCompletedRecommendation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AssistedApprovalCompletedRecommendation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AssistedApprovalCompletedRecommendation"/>.</param>
     [JsonConstructor]
-    public AssistedApprovalCompletedRecommendation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AssistedApprovalCompletedRecommendation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AssistedApprovalCompletedRecommendation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The judge recommends automatic approval.</summary>
     public static AssistedApprovalCompletedRecommendation Approve { get; } = new("approve");
 
     /// <summary>The judge requires an explicit permission decision.</summary>
     public static AssistedApprovalCompletedRecommendation RequireApproval { get; } = new("requireApproval");
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistedApprovalCompletedRecommendation"/> instances are equivalent.</summary>
-    public static bool operator ==(AssistedApprovalCompletedRecommendation left, AssistedApprovalCompletedRecommendation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistedApprovalCompletedRecommendation"/> instances are not equivalent.</summary>
-    public static bool operator !=(AssistedApprovalCompletedRecommendation left, AssistedApprovalCompletedRecommendation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AssistedApprovalCompletedRecommendation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AssistedApprovalCompletedRecommendation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24867,44 +22886,26 @@ public readonly struct AssistedApprovalCompletedRecommendation : IEquatable<Assi
 }
 
 /// <summary>Access a sandbox path grant confers.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionSandboxPathGrantAccess : IEquatable<PermissionSandboxPathGrantAccess>
+public readonly record struct PermissionSandboxPathGrantAccess
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionSandboxPathGrantAccess"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionSandboxPathGrantAccess"/>.</param>
     [JsonConstructor]
-    public PermissionSandboxPathGrantAccess(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionSandboxPathGrantAccess(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionSandboxPathGrantAccess"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Read access: the path is added to readonlyPaths.</summary>
     public static PermissionSandboxPathGrantAccess Read { get; } = new("read");
 
     /// <summary>Read and write access: the path is added to readwritePaths.</summary>
     public static PermissionSandboxPathGrantAccess ReadWrite { get; } = new("readWrite");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionSandboxPathGrantAccess"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionSandboxPathGrantAccess left, PermissionSandboxPathGrantAccess right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionSandboxPathGrantAccess"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionSandboxPathGrantAccess left, PermissionSandboxPathGrantAccess right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionSandboxPathGrantAccess other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionSandboxPathGrantAccess other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24928,42 +22929,24 @@ public readonly struct PermissionSandboxPathGrantAccess : IEquatable<PermissionS
 }
 
 /// <summary>Advisory recommendation the runtime attaches to a permission request whose origin it can vouch for by construction. Unlike the auto-approval judge this does not depend on auto mode and does not evaluate what the tool call does; its absence simply means the runtime has no opinion and the request follows the host's normal approval flow.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRecommendation : IEquatable<PermissionRecommendation>
+public readonly record struct PermissionRecommendation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRecommendation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRecommendation"/>.</param>
     [JsonConstructor]
-    public PermissionRecommendation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRecommendation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRecommendation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The runtime vouches for the request's origin and recommends approving it without prompting. The host still owns the decision and may deny it; deny rules, managed policy, and the auto-approval safety judge all outrank this recommendation.</summary>
     public static PermissionRecommendation Approve { get; } = new("approve");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecommendation"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRecommendation left, PermissionRecommendation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRecommendation"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRecommendation left, PermissionRecommendation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRecommendation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRecommendation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -24987,44 +22970,26 @@ public readonly struct PermissionRecommendation : IEquatable<PermissionRecommend
 }
 
 /// <summary>Whether this is a store or vote memory operation.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRequestMemoryAction : IEquatable<PermissionRequestMemoryAction>
+public readonly record struct PermissionRequestMemoryAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRequestMemoryAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRequestMemoryAction"/>.</param>
     [JsonConstructor]
-    public PermissionRequestMemoryAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRequestMemoryAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRequestMemoryAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Store a new memory.</summary>
     public static PermissionRequestMemoryAction Store { get; } = new("store");
 
     /// <summary>Vote on an existing memory.</summary>
     public static PermissionRequestMemoryAction Vote { get; } = new("vote");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRequestMemoryAction"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRequestMemoryAction left, PermissionRequestMemoryAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRequestMemoryAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRequestMemoryAction left, PermissionRequestMemoryAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRequestMemoryAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRequestMemoryAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25048,23 +23013,20 @@ public readonly struct PermissionRequestMemoryAction : IEquatable<PermissionRequ
 }
 
 /// <summary>Stage that produced this attribution.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionApprovalEvaluationEvaluationStage : IEquatable<PermissionApprovalEvaluationEvaluationStage>
+public readonly record struct PermissionApprovalEvaluationEvaluationStage
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionApprovalEvaluationEvaluationStage"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionApprovalEvaluationEvaluationStage"/>.</param>
     [JsonConstructor]
-    public PermissionApprovalEvaluationEvaluationStage(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionApprovalEvaluationEvaluationStage(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionApprovalEvaluationEvaluationStage"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The attribution stage is unknown.</summary>
     public static PermissionApprovalEvaluationEvaluationStage Unknown { get; } = new("unknown");
@@ -25080,21 +23042,6 @@ public readonly struct PermissionApprovalEvaluationEvaluationStage : IEquatable<
 
     /// <summary>A cached recommendation or another request's outcome was reused.</summary>
     public static PermissionApprovalEvaluationEvaluationStage Reuse { get; } = new("reuse");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionApprovalEvaluationEvaluationStage"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionApprovalEvaluationEvaluationStage left, PermissionApprovalEvaluationEvaluationStage right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionApprovalEvaluationEvaluationStage"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionApprovalEvaluationEvaluationStage left, PermissionApprovalEvaluationEvaluationStage right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionApprovalEvaluationEvaluationStage other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionApprovalEvaluationEvaluationStage other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25118,23 +23065,20 @@ public readonly struct PermissionApprovalEvaluationEvaluationStage : IEquatable<
 }
 
 /// <summary>Status of the local judge interface, not proof of a model network call.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionApprovalEvaluationJudgeStatus : IEquatable<PermissionApprovalEvaluationJudgeStatus>
+public readonly record struct PermissionApprovalEvaluationJudgeStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionApprovalEvaluationJudgeStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionApprovalEvaluationJudgeStatus"/>.</param>
     [JsonConstructor]
-    public PermissionApprovalEvaluationJudgeStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionApprovalEvaluationJudgeStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionApprovalEvaluationJudgeStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>No authoritative attribution is available.</summary>
     public static PermissionApprovalEvaluationJudgeStatus Unknown { get; } = new("unknown");
@@ -25153,21 +23097,6 @@ public readonly struct PermissionApprovalEvaluationJudgeStatus : IEquatable<Perm
 
     /// <summary>This request inherited another decision without local judge attribution.</summary>
     public static PermissionApprovalEvaluationJudgeStatus Inherited { get; } = new("inherited");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionApprovalEvaluationJudgeStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionApprovalEvaluationJudgeStatus left, PermissionApprovalEvaluationJudgeStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionApprovalEvaluationJudgeStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionApprovalEvaluationJudgeStatus left, PermissionApprovalEvaluationJudgeStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionApprovalEvaluationJudgeStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionApprovalEvaluationJudgeStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25191,23 +23120,20 @@ public readonly struct PermissionApprovalEvaluationJudgeStatus : IEquatable<Perm
 }
 
 /// <summary>Machine-readable runtime gate reason, never a command, path or human rationale.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionApprovalEvaluationReasonCode : IEquatable<PermissionApprovalEvaluationReasonCode>
+public readonly record struct PermissionApprovalEvaluationReasonCode
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionApprovalEvaluationReasonCode"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionApprovalEvaluationReasonCode"/>.</param>
     [JsonConstructor]
-    public PermissionApprovalEvaluationReasonCode(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionApprovalEvaluationReasonCode(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionApprovalEvaluationReasonCode"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Attribution is missing or outside the supported vocabulary.</summary>
     public static PermissionApprovalEvaluationReasonCode Unknown { get; } = new("unknown");
@@ -25320,21 +23246,6 @@ public readonly struct PermissionApprovalEvaluationReasonCode : IEquatable<Permi
     /// <summary>The request inherited an outcome from another decision.</summary>
     public static PermissionApprovalEvaluationReasonCode Inherited { get; } = new("inherited");
 
-    /// <summary>Returns a value indicating whether two <see cref="PermissionApprovalEvaluationReasonCode"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionApprovalEvaluationReasonCode left, PermissionApprovalEvaluationReasonCode right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionApprovalEvaluationReasonCode"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionApprovalEvaluationReasonCode left, PermissionApprovalEvaluationReasonCode right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionApprovalEvaluationReasonCode other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionApprovalEvaluationReasonCode other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -25357,24 +23268,21 @@ public readonly struct PermissionApprovalEvaluationReasonCode : IEquatable<Permi
 }
 
 /// <summary>Why the assisted-approval judge produced no usable recommendation. Present only alongside an `error` recommendation, where the human-readable reason is a fixed string and therefore cannot distinguish these cases. Intended to make a judge failure reportable by a consumer that has no access to the host's logs.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AssistedApprovalJudgeFailureReason : IEquatable<AssistedApprovalJudgeFailureReason>
+public readonly record struct AssistedApprovalJudgeFailureReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AssistedApprovalJudgeFailureReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AssistedApprovalJudgeFailureReason"/>.</param>
     [JsonConstructor]
-    public AssistedApprovalJudgeFailureReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AssistedApprovalJudgeFailureReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AssistedApprovalJudgeFailureReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The judge model call exceeded its deadline.</summary>
     public static AssistedApprovalJudgeFailureReason Timeout { get; } = new("timeout");
@@ -25390,21 +23298,6 @@ public readonly struct AssistedApprovalJudgeFailureReason : IEquatable<AssistedA
 
     /// <summary>The judge model replied, but the reply carried no ALLOW/DENY verdict.</summary>
     public static AssistedApprovalJudgeFailureReason ParseError { get; } = new("parse_error");
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistedApprovalJudgeFailureReason"/> instances are equivalent.</summary>
-    public static bool operator ==(AssistedApprovalJudgeFailureReason left, AssistedApprovalJudgeFailureReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistedApprovalJudgeFailureReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(AssistedApprovalJudgeFailureReason left, AssistedApprovalJudgeFailureReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AssistedApprovalJudgeFailureReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AssistedApprovalJudgeFailureReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25428,24 +23321,21 @@ public readonly struct AssistedApprovalJudgeFailureReason : IEquatable<AssistedA
 }
 
 /// <summary>Outcome of the assisted-approval safety judge for a permission request. Present only in assisted mode; its absence means the judge did not evaluate the request.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AssistedApprovalRecommendation : IEquatable<AssistedApprovalRecommendation>
+public readonly record struct AssistedApprovalRecommendation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AssistedApprovalRecommendation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AssistedApprovalRecommendation"/>.</param>
     [JsonConstructor]
-    public AssistedApprovalRecommendation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AssistedApprovalRecommendation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AssistedApprovalRecommendation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The judge evaluated the request and recommends automatically approving it.</summary>
     public static AssistedApprovalRecommendation Approve { get; } = new("approve");
@@ -25458,21 +23348,6 @@ public readonly struct AssistedApprovalRecommendation : IEquatable<AssistedAppro
 
     /// <summary>The judge was consulted but did not return a usable recommendation, so the request requires explicit approval.</summary>
     public static AssistedApprovalRecommendation Error { get; } = new("error");
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistedApprovalRecommendation"/> instances are equivalent.</summary>
-    public static bool operator ==(AssistedApprovalRecommendation left, AssistedApprovalRecommendation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AssistedApprovalRecommendation"/> instances are not equivalent.</summary>
-    public static bool operator !=(AssistedApprovalRecommendation left, AssistedApprovalRecommendation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AssistedApprovalRecommendation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AssistedApprovalRecommendation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25496,44 +23371,26 @@ public readonly struct AssistedApprovalRecommendation : IEquatable<AssistedAppro
 }
 
 /// <summary>Vote direction (vote only).</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRequestMemoryDirection : IEquatable<PermissionRequestMemoryDirection>
+public readonly record struct PermissionRequestMemoryDirection
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRequestMemoryDirection"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRequestMemoryDirection"/>.</param>
     [JsonConstructor]
-    public PermissionRequestMemoryDirection(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRequestMemoryDirection(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRequestMemoryDirection"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Vote that the memory is useful or accurate.</summary>
     public static PermissionRequestMemoryDirection Upvote { get; } = new("upvote");
 
     /// <summary>Vote that the memory is incorrect or outdated.</summary>
     public static PermissionRequestMemoryDirection Downvote { get; } = new("downvote");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRequestMemoryDirection"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRequestMemoryDirection left, PermissionRequestMemoryDirection right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRequestMemoryDirection"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRequestMemoryDirection left, PermissionRequestMemoryDirection right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRequestMemoryDirection other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRequestMemoryDirection other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25557,44 +23414,26 @@ public readonly struct PermissionRequestMemoryDirection : IEquatable<PermissionR
 }
 
 /// <summary>Scope of a stored memory.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionRequestMemoryScope : IEquatable<PermissionRequestMemoryScope>
+public readonly record struct PermissionRequestMemoryScope
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionRequestMemoryScope"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionRequestMemoryScope"/>.</param>
     [JsonConstructor]
-    public PermissionRequestMemoryScope(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionRequestMemoryScope(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionRequestMemoryScope"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Store the memory for the current repository.</summary>
     public static PermissionRequestMemoryScope Repository { get; } = new("repository");
 
     /// <summary>Store the memory for the current user.</summary>
     public static PermissionRequestMemoryScope User { get; } = new("user");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRequestMemoryScope"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionRequestMemoryScope left, PermissionRequestMemoryScope right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionRequestMemoryScope"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionRequestMemoryScope left, PermissionRequestMemoryScope right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionRequestMemoryScope other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionRequestMemoryScope other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25618,44 +23457,26 @@ public readonly struct PermissionRequestMemoryScope : IEquatable<PermissionReque
 }
 
 /// <summary>Operation gated by a workflow permission request.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct WorkflowPermissionOperation : IEquatable<WorkflowPermissionOperation>
+public readonly record struct WorkflowPermissionOperation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="WorkflowPermissionOperation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="WorkflowPermissionOperation"/>.</param>
     [JsonConstructor]
-    public WorkflowPermissionOperation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public WorkflowPermissionOperation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="WorkflowPermissionOperation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Running a registered workflow, which spends subagents, active time, and AI credits under the approved limits.</summary>
     public static WorkflowPermissionOperation Run { get; } = new("run");
 
     /// <summary>Authoring a workflow, which writes JavaScript into a session-scoped extension and loads it.</summary>
     public static WorkflowPermissionOperation Author { get; } = new("author");
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkflowPermissionOperation"/> instances are equivalent.</summary>
-    public static bool operator ==(WorkflowPermissionOperation left, WorkflowPermissionOperation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkflowPermissionOperation"/> instances are not equivalent.</summary>
-    public static bool operator !=(WorkflowPermissionOperation left, WorkflowPermissionOperation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is WorkflowPermissionOperation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(WorkflowPermissionOperation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25679,23 +23500,20 @@ public readonly struct WorkflowPermissionOperation : IEquatable<WorkflowPermissi
 }
 
 /// <summary>Underlying permission kind that needs path approval.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionPromptRequestPathAccessKind : IEquatable<PermissionPromptRequestPathAccessKind>
+public readonly record struct PermissionPromptRequestPathAccessKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionPromptRequestPathAccessKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionPromptRequestPathAccessKind"/>.</param>
     [JsonConstructor]
-    public PermissionPromptRequestPathAccessKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionPromptRequestPathAccessKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionPromptRequestPathAccessKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Read access to a filesystem path.</summary>
     public static PermissionPromptRequestPathAccessKind Read { get; } = new("read");
@@ -25705,21 +23523,6 @@ public readonly struct PermissionPromptRequestPathAccessKind : IEquatable<Permis
 
     /// <summary>Write access to a filesystem path.</summary>
     public static PermissionPromptRequestPathAccessKind Write { get; } = new("write");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionPromptRequestPathAccessKind"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionPromptRequestPathAccessKind left, PermissionPromptRequestPathAccessKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionPromptRequestPathAccessKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionPromptRequestPathAccessKind left, PermissionPromptRequestPathAccessKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionPromptRequestPathAccessKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionPromptRequestPathAccessKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25743,23 +23546,20 @@ public readonly struct PermissionPromptRequestPathAccessKind : IEquatable<Permis
 }
 
 /// <summary>Controlled reason or actor responsible for a permission response.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionDecisionSource : IEquatable<PermissionDecisionSource>
+public readonly record struct PermissionDecisionSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionDecisionSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionDecisionSource"/>.</param>
     [JsonConstructor]
-    public PermissionDecisionSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionDecisionSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionDecisionSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The response followed the assisted-approval judge recommendation.</summary>
     public static PermissionDecisionSource AssistedApproval { get; } = new("assisted_approval");
@@ -25775,21 +23575,6 @@ public readonly struct PermissionDecisionSource : IEquatable<PermissionDecisionS
 
     /// <summary>Historical compatibility value for sessions created while authorization carry-forward was executable. Current runtimes do not produce this source.</summary>
     public static PermissionDecisionSource AuthorizationCarryForward { get; } = new("authorization_carry_forward");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionDecisionSource"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionDecisionSource left, PermissionDecisionSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionDecisionSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionDecisionSource left, PermissionDecisionSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionDecisionSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionDecisionSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25813,45 +23598,27 @@ public readonly struct PermissionDecisionSource : IEquatable<PermissionDecisionS
 }
 
 /// <summary>Direction stored in a historical extractor claim. Current runtimes do not apply it.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct PermissionMessageAuthorizationPolarity : IEquatable<PermissionMessageAuthorizationPolarity>
+public readonly record struct PermissionMessageAuthorizationPolarity
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="PermissionMessageAuthorizationPolarity"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="PermissionMessageAuthorizationPolarity"/>.</param>
     [JsonConstructor]
-    public PermissionMessageAuthorizationPolarity(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public PermissionMessageAuthorizationPolarity(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="PermissionMessageAuthorizationPolarity"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Historical claim recorded as a grant.</summary>
     public static PermissionMessageAuthorizationPolarity Grant { get; } = new("grant");
 
     /// <summary>Historical claim recorded as a denial.</summary>
     public static PermissionMessageAuthorizationPolarity Denial { get; } = new("denial");
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionMessageAuthorizationPolarity"/> instances are equivalent.</summary>
-    public static bool operator ==(PermissionMessageAuthorizationPolarity left, PermissionMessageAuthorizationPolarity right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="PermissionMessageAuthorizationPolarity"/> instances are not equivalent.</summary>
-    public static bool operator !=(PermissionMessageAuthorizationPolarity left, PermissionMessageAuthorizationPolarity right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is PermissionMessageAuthorizationPolarity other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(PermissionMessageAuthorizationPolarity other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25875,44 +23642,26 @@ public readonly struct PermissionMessageAuthorizationPolarity : IEquatable<Permi
 }
 
 /// <summary>Elicitation mode; "form" for structured input, "url" for browser-based. Defaults to "form" when absent.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ElicitationRequestedMode : IEquatable<ElicitationRequestedMode>
+public readonly record struct ElicitationRequestedMode
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ElicitationRequestedMode"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ElicitationRequestedMode"/>.</param>
     [JsonConstructor]
-    public ElicitationRequestedMode(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ElicitationRequestedMode(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ElicitationRequestedMode"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Structured form-based elicitation.</summary>
     public static ElicitationRequestedMode Form { get; } = new("form");
 
     /// <summary>Browser URL-based elicitation.</summary>
     public static ElicitationRequestedMode Url { get; } = new("url");
-
-    /// <summary>Returns a value indicating whether two <see cref="ElicitationRequestedMode"/> instances are equivalent.</summary>
-    public static bool operator ==(ElicitationRequestedMode left, ElicitationRequestedMode right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ElicitationRequestedMode"/> instances are not equivalent.</summary>
-    public static bool operator !=(ElicitationRequestedMode left, ElicitationRequestedMode right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ElicitationRequestedMode other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ElicitationRequestedMode other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -25936,23 +23685,20 @@ public readonly struct ElicitationRequestedMode : IEquatable<ElicitationRequeste
 }
 
 /// <summary>The user action: "accept" (submitted form), "decline" (explicitly refused), or "cancel" (dismissed).</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ElicitationCompletedAction : IEquatable<ElicitationCompletedAction>
+public readonly record struct ElicitationCompletedAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ElicitationCompletedAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ElicitationCompletedAction"/>.</param>
     [JsonConstructor]
-    public ElicitationCompletedAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ElicitationCompletedAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ElicitationCompletedAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The user submitted the requested form.</summary>
     public static ElicitationCompletedAction Accept { get; } = new("accept");
@@ -25962,21 +23708,6 @@ public readonly struct ElicitationCompletedAction : IEquatable<ElicitationComple
 
     /// <summary>The user dismissed the request.</summary>
     public static ElicitationCompletedAction Cancel { get; } = new("cancel");
-
-    /// <summary>Returns a value indicating whether two <see cref="ElicitationCompletedAction"/> instances are equivalent.</summary>
-    public static bool operator ==(ElicitationCompletedAction left, ElicitationCompletedAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ElicitationCompletedAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(ElicitationCompletedAction left, ElicitationCompletedAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ElicitationCompletedAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ElicitationCompletedAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26000,23 +23731,20 @@ public readonly struct ElicitationCompletedAction : IEquatable<ElicitationComple
 }
 
 /// <summary>Reason the runtime is requesting host-provided MCP OAuth credentials.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpOauthRequestReason : IEquatable<McpOauthRequestReason>
+public readonly record struct McpOauthRequestReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpOauthRequestReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpOauthRequestReason"/>.</param>
     [JsonConstructor]
-    public McpOauthRequestReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpOauthRequestReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpOauthRequestReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Initial credentials are required before connecting to the MCP server.</summary>
     public static McpOauthRequestReason Initial { get; } = new("initial");
@@ -26029,21 +23757,6 @@ public readonly struct McpOauthRequestReason : IEquatable<McpOauthRequestReason>
 
     /// <summary>The server requires a credential with additional scope or audience.</summary>
     public static McpOauthRequestReason Upscope { get; } = new("upscope");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpOauthRequestReason"/> instances are equivalent.</summary>
-    public static bool operator ==(McpOauthRequestReason left, McpOauthRequestReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpOauthRequestReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpOauthRequestReason left, McpOauthRequestReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpOauthRequestReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpOauthRequestReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26067,44 +23780,26 @@ public readonly struct McpOauthRequestReason : IEquatable<McpOauthRequestReason>
 }
 
 /// <summary>How the pending MCP OAuth request was completed.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpOauthCompletionOutcome : IEquatable<McpOauthCompletionOutcome>
+public readonly record struct McpOauthCompletionOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpOauthCompletionOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpOauthCompletionOutcome"/>.</param>
     [JsonConstructor]
-    public McpOauthCompletionOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpOauthCompletionOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpOauthCompletionOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The request completed with a token-backed OAuth provider.</summary>
     public static McpOauthCompletionOutcome Token { get; } = new("token");
 
     /// <summary>The request completed without an OAuth provider.</summary>
     public static McpOauthCompletionOutcome Cancelled { get; } = new("cancelled");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpOauthCompletionOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(McpOauthCompletionOutcome left, McpOauthCompletionOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpOauthCompletionOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpOauthCompletionOutcome left, McpOauthCompletionOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpOauthCompletionOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpOauthCompletionOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26128,23 +23823,20 @@ public readonly struct McpOauthCompletionOutcome : IEquatable<McpOauthCompletion
 }
 
 /// <summary>Terminal outcome of the original authorization reservation, including reconnect.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpOauthRecoveryCompletedOutcome : IEquatable<McpOauthRecoveryCompletedOutcome>
+public readonly record struct McpOauthRecoveryCompletedOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpOauthRecoveryCompletedOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpOauthRecoveryCompletedOutcome"/>.</param>
     [JsonConstructor]
-    public McpOauthRecoveryCompletedOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpOauthRecoveryCompletedOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpOauthRecoveryCompletedOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Credentials were renewed and the server reconnected.</summary>
     public static McpOauthRecoveryCompletedOutcome Succeeded { get; } = new("succeeded");
@@ -26154,21 +23846,6 @@ public readonly struct McpOauthRecoveryCompletedOutcome : IEquatable<McpOauthRec
 
     /// <summary>Credential renewal or reconnect failed, or the server was dropped.</summary>
     public static McpOauthRecoveryCompletedOutcome Failed { get; } = new("failed");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpOauthRecoveryCompletedOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(McpOauthRecoveryCompletedOutcome left, McpOauthRecoveryCompletedOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpOauthRecoveryCompletedOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpOauthRecoveryCompletedOutcome left, McpOauthRecoveryCompletedOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpOauthRecoveryCompletedOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpOauthRecoveryCompletedOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26192,23 +23869,20 @@ public readonly struct McpOauthRecoveryCompletedOutcome : IEquatable<McpOauthRec
 }
 
 /// <summary>Why dynamic headers are being requested.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpHeadersRefreshRequiredReason : IEquatable<McpHeadersRefreshRequiredReason>
+public readonly record struct McpHeadersRefreshRequiredReason
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpHeadersRefreshRequiredReason"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpHeadersRefreshRequiredReason"/>.</param>
     [JsonConstructor]
-    public McpHeadersRefreshRequiredReason(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpHeadersRefreshRequiredReason(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpHeadersRefreshRequiredReason"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The transport is making its first dynamic header request for this server.</summary>
     public static McpHeadersRefreshRequiredReason Startup { get; } = new("startup");
@@ -26218,21 +23892,6 @@ public readonly struct McpHeadersRefreshRequiredReason : IEquatable<McpHeadersRe
 
     /// <summary>The server returned 401 and stale dynamic headers were invalidated.</summary>
     public static McpHeadersRefreshRequiredReason AuthFailed { get; } = new("auth-failed");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpHeadersRefreshRequiredReason"/> instances are equivalent.</summary>
-    public static bool operator ==(McpHeadersRefreshRequiredReason left, McpHeadersRefreshRequiredReason right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpHeadersRefreshRequiredReason"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpHeadersRefreshRequiredReason left, McpHeadersRefreshRequiredReason right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpHeadersRefreshRequiredReason other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpHeadersRefreshRequiredReason other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26256,23 +23915,20 @@ public readonly struct McpHeadersRefreshRequiredReason : IEquatable<McpHeadersRe
 }
 
 /// <summary>How the pending MCP headers refresh request resolved.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpHeadersRefreshCompletedOutcome : IEquatable<McpHeadersRefreshCompletedOutcome>
+public readonly record struct McpHeadersRefreshCompletedOutcome
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpHeadersRefreshCompletedOutcome"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpHeadersRefreshCompletedOutcome"/>.</param>
     [JsonConstructor]
-    public McpHeadersRefreshCompletedOutcome(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpHeadersRefreshCompletedOutcome(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpHeadersRefreshCompletedOutcome"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The host supplied dynamic headers.</summary>
     public static McpHeadersRefreshCompletedOutcome Headers { get; } = new("headers");
@@ -26285,21 +23941,6 @@ public readonly struct McpHeadersRefreshCompletedOutcome : IEquatable<McpHeaders
 
     /// <summary>No response arrived within the bounded window.</summary>
     public static McpHeadersRefreshCompletedOutcome Timeout { get; } = new("timeout");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpHeadersRefreshCompletedOutcome"/> instances are equivalent.</summary>
-    public static bool operator ==(McpHeadersRefreshCompletedOutcome left, McpHeadersRefreshCompletedOutcome right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpHeadersRefreshCompletedOutcome"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpHeadersRefreshCompletedOutcome left, McpHeadersRefreshCompletedOutcome right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpHeadersRefreshCompletedOutcome other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpHeadersRefreshCompletedOutcome other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26323,24 +23964,21 @@ public readonly struct McpHeadersRefreshCompletedOutcome : IEquatable<McpHeaders
 }
 
 /// <summary>Lifecycle phase for a Rust-owned ephemeral query stream.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct UIEphemeralQueryPhase : IEquatable<UIEphemeralQueryPhase>
+public readonly record struct UIEphemeralQueryPhase
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="UIEphemeralQueryPhase"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="UIEphemeralQueryPhase"/>.</param>
     [JsonConstructor]
-    public UIEphemeralQueryPhase(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public UIEphemeralQueryPhase(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="UIEphemeralQueryPhase"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The ephemeral query stream has begun.</summary>
     public static UIEphemeralQueryPhase Started { get; } = new("started");
@@ -26356,21 +23994,6 @@ public readonly struct UIEphemeralQueryPhase : IEquatable<UIEphemeralQueryPhase>
 
     /// <summary>The ephemeral query stream was cancelled before completing.</summary>
     public static UIEphemeralQueryPhase Aborted { get; } = new("aborted");
-
-    /// <summary>Returns a value indicating whether two <see cref="UIEphemeralQueryPhase"/> instances are equivalent.</summary>
-    public static bool operator ==(UIEphemeralQueryPhase left, UIEphemeralQueryPhase right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="UIEphemeralQueryPhase"/> instances are not equivalent.</summary>
-    public static bool operator !=(UIEphemeralQueryPhase left, UIEphemeralQueryPhase right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is UIEphemeralQueryPhase other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(UIEphemeralQueryPhase other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26394,23 +24017,20 @@ public readonly struct UIEphemeralQueryPhase : IEquatable<UIEphemeralQueryPhase>
 }
 
 /// <summary>The user's auto-mode-switch choice.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AutoModeSwitchResponse : IEquatable<AutoModeSwitchResponse>
+public readonly record struct AutoModeSwitchResponse
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AutoModeSwitchResponse"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AutoModeSwitchResponse"/>.</param>
     [JsonConstructor]
-    public AutoModeSwitchResponse(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AutoModeSwitchResponse(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AutoModeSwitchResponse"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Switch models for this request.</summary>
     public static AutoModeSwitchResponse Yes { get; } = new("yes");
@@ -26420,21 +24040,6 @@ public readonly struct AutoModeSwitchResponse : IEquatable<AutoModeSwitchRespons
 
     /// <summary>Do not switch models.</summary>
     public static AutoModeSwitchResponse No { get; } = new("no");
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoModeSwitchResponse"/> instances are equivalent.</summary>
-    public static bool operator ==(AutoModeSwitchResponse left, AutoModeSwitchResponse right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoModeSwitchResponse"/> instances are not equivalent.</summary>
-    public static bool operator !=(AutoModeSwitchResponse left, AutoModeSwitchResponse right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AutoModeSwitchResponse other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AutoModeSwitchResponse other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26458,23 +24063,20 @@ public readonly struct AutoModeSwitchResponse : IEquatable<AutoModeSwitchRespons
 }
 
 /// <summary>User action selected for an exhausted session limit.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SessionLimitsExhaustedResponseAction : IEquatable<SessionLimitsExhaustedResponseAction>
+public readonly record struct SessionLimitsExhaustedResponseAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SessionLimitsExhaustedResponseAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SessionLimitsExhaustedResponseAction"/>.</param>
     [JsonConstructor]
-    public SessionLimitsExhaustedResponseAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SessionLimitsExhaustedResponseAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SessionLimitsExhaustedResponseAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Increase the current max by an exact AI Credits amount.</summary>
     public static SessionLimitsExhaustedResponseAction Add { get; } = new("add");
@@ -26487,21 +24089,6 @@ public readonly struct SessionLimitsExhaustedResponseAction : IEquatable<Session
 
     /// <summary>Leave the limit unchanged and cancel the blocked model request.</summary>
     public static SessionLimitsExhaustedResponseAction Cancel { get; } = new("cancel");
-
-    /// <summary>Returns a value indicating whether two <see cref="SessionLimitsExhaustedResponseAction"/> instances are equivalent.</summary>
-    public static bool operator ==(SessionLimitsExhaustedResponseAction left, SessionLimitsExhaustedResponseAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SessionLimitsExhaustedResponseAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(SessionLimitsExhaustedResponseAction left, SessionLimitsExhaustedResponseAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SessionLimitsExhaustedResponseAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SessionLimitsExhaustedResponseAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26525,23 +24112,20 @@ public readonly struct SessionLimitsExhaustedResponseAction : IEquatable<Session
 }
 
 /// <summary>Coarse request-difficulty bucket for UX explainability.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AutoModeResolvedReasoningBucket : IEquatable<AutoModeResolvedReasoningBucket>
+public readonly record struct AutoModeResolvedReasoningBucket
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AutoModeResolvedReasoningBucket"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AutoModeResolvedReasoningBucket"/>.</param>
     [JsonConstructor]
-    public AutoModeResolvedReasoningBucket(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AutoModeResolvedReasoningBucket(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AutoModeResolvedReasoningBucket"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The request looks low-reasoning; a lighter model is appropriate.</summary>
     public static AutoModeResolvedReasoningBucket Low { get; } = new("low");
@@ -26551,21 +24135,6 @@ public readonly struct AutoModeResolvedReasoningBucket : IEquatable<AutoModeReso
 
     /// <summary>The request looks high-reasoning; a stronger model is appropriate.</summary>
     public static AutoModeResolvedReasoningBucket High { get; } = new("high");
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoModeResolvedReasoningBucket"/> instances are equivalent.</summary>
-    public static bool operator ==(AutoModeResolvedReasoningBucket left, AutoModeResolvedReasoningBucket right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AutoModeResolvedReasoningBucket"/> instances are not equivalent.</summary>
-    public static bool operator !=(AutoModeResolvedReasoningBucket left, AutoModeResolvedReasoningBucket right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AutoModeResolvedReasoningBucket other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AutoModeResolvedReasoningBucket other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26589,24 +24158,21 @@ public readonly struct AutoModeResolvedReasoningBucket : IEquatable<AutoModeReso
 }
 
 /// <summary>Current phase of organization-required plugin preparation.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ManagedPluginProgressPhase : IEquatable<ManagedPluginProgressPhase>
+public readonly record struct ManagedPluginProgressPhase
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ManagedPluginProgressPhase"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ManagedPluginProgressPhase"/>.</param>
     [JsonConstructor]
-    public ManagedPluginProgressPhase(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ManagedPluginProgressPhase(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ManagedPluginProgressPhase"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Managed settings are still resolving before plugin preparation can be planned.</summary>
     public static ManagedPluginProgressPhase Initializing { get; } = new("initializing");
@@ -26619,21 +24185,6 @@ public readonly struct ManagedPluginProgressPhase : IEquatable<ManagedPluginProg
 
     /// <summary>Managed plugin preparation has completed.</summary>
     public static ManagedPluginProgressPhase Complete { get; } = new("complete");
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedPluginProgressPhase"/> instances are equivalent.</summary>
-    public static bool operator ==(ManagedPluginProgressPhase left, ManagedPluginProgressPhase right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedPluginProgressPhase"/> instances are not equivalent.</summary>
-    public static bool operator !=(ManagedPluginProgressPhase left, ManagedPluginProgressPhase right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ManagedPluginProgressPhase other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ManagedPluginProgressPhase other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26657,23 +24208,20 @@ public readonly struct ManagedPluginProgressPhase : IEquatable<ManagedPluginProg
 }
 
 /// <summary>Summary of which managed-settings channels contributed to the effective session policy. Use the per-channel booleans for exact provenance.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ManagedSettingsResolvedSource : IEquatable<ManagedSettingsResolvedSource>
+public readonly record struct ManagedSettingsResolvedSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ManagedSettingsResolvedSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ManagedSettingsResolvedSource"/>.</param>
     [JsonConstructor]
-    public ManagedSettingsResolvedSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ManagedSettingsResolvedSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ManagedSettingsResolvedSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Only the server/account channel contributed.</summary>
     public static ManagedSettingsResolvedSource Server { get; } = new("server");
@@ -26692,21 +24240,6 @@ public readonly struct ManagedSettingsResolvedSource : IEquatable<ManagedSetting
 
     /// <summary>No managed policy is in force (no channel contributed).</summary>
     public static ManagedSettingsResolvedSource None { get; } = new("none");
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedSettingsResolvedSource"/> instances are equivalent.</summary>
-    public static bool operator ==(ManagedSettingsResolvedSource left, ManagedSettingsResolvedSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedSettingsResolvedSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(ManagedSettingsResolvedSource left, ManagedSettingsResolvedSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ManagedSettingsResolvedSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ManagedSettingsResolvedSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26730,41 +24263,23 @@ public readonly struct ManagedSettingsResolvedSource : IEquatable<ManagedSetting
 }
 
 /// <summary>The category of runtime action that enterprise managed settings governed (blocked or capped).</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ManagedSettingsEnforcedAction : IEquatable<ManagedSettingsEnforcedAction>
+public readonly record struct ManagedSettingsEnforcedAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ManagedSettingsEnforcedAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ManagedSettingsEnforcedAction"/>.</param>
     [JsonConstructor]
-    public ManagedSettingsEnforcedAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ManagedSettingsEnforcedAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ManagedSettingsEnforcedAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>An attempt to enter a permission mode governed by managed policy was refused or capped. The `setting` and `escalation` fields identify whether this was bypass permissions or Assisted Permissions.</summary>
     public static ManagedSettingsEnforcedAction BypassPermissionsBlocked { get; } = new("bypass_permissions_blocked");
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedSettingsEnforcedAction"/> instances are equivalent.</summary>
-    public static bool operator ==(ManagedSettingsEnforcedAction left, ManagedSettingsEnforcedAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedSettingsEnforcedAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(ManagedSettingsEnforcedAction left, ManagedSettingsEnforcedAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ManagedSettingsEnforcedAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ManagedSettingsEnforcedAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26788,23 +24303,20 @@ public readonly struct ManagedSettingsEnforcedAction : IEquatable<ManagedSetting
 }
 
 /// <summary>For a `bypass_permissions_blocked` action, which permission-mode or escalation primitive was refused.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ManagedSettingsEnforcedEscalation : IEquatable<ManagedSettingsEnforcedEscalation>
+public readonly record struct ManagedSettingsEnforcedEscalation
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ManagedSettingsEnforcedEscalation"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ManagedSettingsEnforcedEscalation"/>.</param>
     [JsonConstructor]
-    public ManagedSettingsEnforcedEscalation(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ManagedSettingsEnforcedEscalation(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ManagedSettingsEnforcedEscalation"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Full allow-all permissions — automatically approving tools, paths, and URLs.</summary>
     public static ManagedSettingsEnforcedEscalation AllowAll { get; } = new("allow_all");
@@ -26823,21 +24335,6 @@ public readonly struct ManagedSettingsEnforcedEscalation : IEquatable<ManagedSet
 
     /// <summary>A server-wide MCP "Always Allow" (or `--allow-tool &lt;server&gt;`) blanket that would auto-approve every tool from an MCP server. Capped to per-tool approval; each tool still prompts.</summary>
     public static ManagedSettingsEnforcedEscalation ServerWideMcpApproval { get; } = new("server_wide_mcp_approval");
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedSettingsEnforcedEscalation"/> instances are equivalent.</summary>
-    public static bool operator ==(ManagedSettingsEnforcedEscalation left, ManagedSettingsEnforcedEscalation right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ManagedSettingsEnforcedEscalation"/> instances are not equivalent.</summary>
-    public static bool operator !=(ManagedSettingsEnforcedEscalation left, ManagedSettingsEnforcedEscalation right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ManagedSettingsEnforcedEscalation other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ManagedSettingsEnforcedEscalation other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26861,23 +24358,20 @@ public readonly struct ManagedSettingsEnforcedEscalation : IEquatable<ManagedSet
 }
 
 /// <summary>Exit plan mode action.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ExitPlanModeAction : IEquatable<ExitPlanModeAction>
+public readonly record struct ExitPlanModeAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ExitPlanModeAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ExitPlanModeAction"/>.</param>
     [JsonConstructor]
-    public ExitPlanModeAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ExitPlanModeAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ExitPlanModeAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Exit plan mode without starting implementation.</summary>
     public static ExitPlanModeAction ExitOnly { get; } = new("exit_only");
@@ -26890,21 +24384,6 @@ public readonly struct ExitPlanModeAction : IEquatable<ExitPlanModeAction>
 
     /// <summary>Exit plan mode and continue with parallel autonomous workers.</summary>
     public static ExitPlanModeAction AutopilotFleet { get; } = new("autopilot_fleet");
-
-    /// <summary>Returns a value indicating whether two <see cref="ExitPlanModeAction"/> instances are equivalent.</summary>
-    public static bool operator ==(ExitPlanModeAction left, ExitPlanModeAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ExitPlanModeAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(ExitPlanModeAction left, ExitPlanModeAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ExitPlanModeAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ExitPlanModeAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26928,23 +24407,20 @@ public readonly struct ExitPlanModeAction : IEquatable<ExitPlanModeAction>
 }
 
 /// <summary>Controlled provenance for a typed runtime response. Only `human_response`, minted by a trusted direct-interaction ingress, is human authorization evidence.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct HumanResponseActor : IEquatable<HumanResponseActor>
+public readonly record struct HumanResponseActor
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="HumanResponseActor"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="HumanResponseActor"/>.</param>
     [JsonConstructor]
-    public HumanResponseActor(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public HumanResponseActor(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="HumanResponseActor"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>A built-in trusted client submitted the response after direct human interaction.</summary>
     public static HumanResponseActor HumanResponse { get; } = new("human_response");
@@ -26954,21 +24430,6 @@ public readonly struct HumanResponseActor : IEquatable<HumanResponseActor>
 
     /// <summary>The response came through a legacy or otherwise unattributed ingress.</summary>
     public static HumanResponseActor Unknown { get; } = new("unknown");
-
-    /// <summary>Returns a value indicating whether two <see cref="HumanResponseActor"/> instances are equivalent.</summary>
-    public static bool operator ==(HumanResponseActor left, HumanResponseActor right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="HumanResponseActor"/> instances are not equivalent.</summary>
-    public static bool operator !=(HumanResponseActor left, HumanResponseActor right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is HumanResponseActor other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(HumanResponseActor other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -26992,44 +24453,26 @@ public readonly struct HumanResponseActor : IEquatable<HumanResponseActor>
 }
 
 /// <summary>How the person refused a built-in `ask_user` question instead of answering it.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct HumanResponseAskUserAction : IEquatable<HumanResponseAskUserAction>
+public readonly record struct HumanResponseAskUserAction
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="HumanResponseAskUserAction"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="HumanResponseAskUserAction"/>.</param>
     [JsonConstructor]
-    public HumanResponseAskUserAction(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public HumanResponseAskUserAction(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="HumanResponseAskUserAction"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The person explicitly declined the question.</summary>
     public static HumanResponseAskUserAction Decline { get; } = new("decline");
 
     /// <summary>The person dismissed the question.</summary>
     public static HumanResponseAskUserAction Cancel { get; } = new("cancel");
-
-    /// <summary>Returns a value indicating whether two <see cref="HumanResponseAskUserAction"/> instances are equivalent.</summary>
-    public static bool operator ==(HumanResponseAskUserAction left, HumanResponseAskUserAction right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="HumanResponseAskUserAction"/> instances are not equivalent.</summary>
-    public static bool operator !=(HumanResponseAskUserAction left, HumanResponseAskUserAction right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is HumanResponseAskUserAction other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(HumanResponseAskUserAction other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -27053,23 +24496,20 @@ public readonly struct HumanResponseAskUserAction : IEquatable<HumanResponseAskU
 }
 
 /// <summary>Terminal status a workflow run committed. A settled run is never `pending` or `running`, so those two members of the run-status domain are deliberately absent.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct WorkflowRunSettledStatus : IEquatable<WorkflowRunSettledStatus>
+public readonly record struct WorkflowRunSettledStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="WorkflowRunSettledStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="WorkflowRunSettledStatus"/>.</param>
     [JsonConstructor]
-    public WorkflowRunSettledStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public WorkflowRunSettledStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="WorkflowRunSettledStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The workflow body resolved and its result was committed.</summary>
     public static WorkflowRunSettledStatus Completed { get; } = new("completed");
@@ -27085,21 +24525,6 @@ public readonly struct WorkflowRunSettledStatus : IEquatable<WorkflowRunSettledS
 
     /// <summary>The run failed, with `failureType` carrying the class when it has one.</summary>
     public static WorkflowRunSettledStatus Error { get; } = new("error");
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkflowRunSettledStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(WorkflowRunSettledStatus left, WorkflowRunSettledStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="WorkflowRunSettledStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(WorkflowRunSettledStatus left, WorkflowRunSettledStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is WorkflowRunSettledStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(WorkflowRunSettledStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -27123,23 +24548,20 @@ public readonly struct WorkflowRunSettledStatus : IEquatable<WorkflowRunSettledS
 }
 
 /// <summary>Source location type (e.g., project, personal-copilot, plugin, builtin, sdk, mcp).</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct SkillSource : IEquatable<SkillSource>
+public readonly record struct SkillSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="SkillSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="SkillSource"/>.</param>
     [JsonConstructor]
-    public SkillSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public SkillSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="SkillSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Skill defined in the current project's skill directories.</summary>
     public static SkillSource Project { get; } = new("project");
@@ -27168,21 +24590,6 @@ public readonly struct SkillSource : IEquatable<SkillSource>
     /// <summary>Pathless skill discovered from an MCP server through the skills extension.</summary>
     public static SkillSource Mcp { get; } = new("mcp");
 
-    /// <summary>Returns a value indicating whether two <see cref="SkillSource"/> instances are equivalent.</summary>
-    public static bool operator ==(SkillSource left, SkillSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="SkillSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(SkillSource left, SkillSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is SkillSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(SkillSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
-
     /// <inheritdoc />
     public override string ToString() => Value;
 
@@ -27205,44 +24612,26 @@ public readonly struct SkillSource : IEquatable<SkillSource>
 }
 
 /// <summary>Whether configured models are advisory preferences or required constraints.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct AgentModelPolicy : IEquatable<AgentModelPolicy>
+public readonly record struct AgentModelPolicy
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="AgentModelPolicy"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="AgentModelPolicy"/>.</param>
     [JsonConstructor]
-    public AgentModelPolicy(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public AgentModelPolicy(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="AgentModelPolicy"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Treat the authored models as advisory preferences that callers may override.</summary>
     public static AgentModelPolicy Preferred { get; } = new("preferred");
 
     /// <summary>Require subagent execution to use one of the authored models.</summary>
     public static AgentModelPolicy Required { get; } = new("required");
-
-    /// <summary>Returns a value indicating whether two <see cref="AgentModelPolicy"/> instances are equivalent.</summary>
-    public static bool operator ==(AgentModelPolicy left, AgentModelPolicy right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="AgentModelPolicy"/> instances are not equivalent.</summary>
-    public static bool operator !=(AgentModelPolicy left, AgentModelPolicy right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is AgentModelPolicy other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(AgentModelPolicy other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -27266,23 +24655,20 @@ public readonly struct AgentModelPolicy : IEquatable<AgentModelPolicy>
 }
 
 /// <summary>Connection status: connected, failed, needs-auth, pending, disabled, stopped, or not_configured.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct McpServerStatus : IEquatable<McpServerStatus>
+public readonly record struct McpServerStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="McpServerStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="McpServerStatus"/>.</param>
     [JsonConstructor]
-    public McpServerStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public McpServerStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="McpServerStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The server is connected and available.</summary>
     public static McpServerStatus Connected { get; } = new("connected");
@@ -27304,21 +24690,6 @@ public readonly struct McpServerStatus : IEquatable<McpServerStatus>
 
     /// <summary>The server is not configured for this session.</summary>
     public static McpServerStatus NotConfigured { get; } = new("not_configured");
-
-    /// <summary>Returns a value indicating whether two <see cref="McpServerStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(McpServerStatus left, McpServerStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="McpServerStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(McpServerStatus left, McpServerStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is McpServerStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(McpServerStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -27342,23 +24713,20 @@ public readonly struct McpServerStatus : IEquatable<McpServerStatus>
 }
 
 /// <summary>Extension provenance.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ExtensionsLoadedExtensionSource : IEquatable<ExtensionsLoadedExtensionSource>
+public readonly record struct ExtensionsLoadedExtensionSource
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ExtensionsLoadedExtensionSource"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ExtensionsLoadedExtensionSource"/>.</param>
     [JsonConstructor]
-    public ExtensionsLoadedExtensionSource(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ExtensionsLoadedExtensionSource(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ExtensionsLoadedExtensionSource"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>Extension discovered from the current project.</summary>
     public static ExtensionsLoadedExtensionSource Project { get; } = new("project");
@@ -27374,21 +24742,6 @@ public readonly struct ExtensionsLoadedExtensionSource : IEquatable<ExtensionsLo
 
     /// <summary>Standalone extension supplied by the SDK host through extensionPaths.</summary>
     public static ExtensionsLoadedExtensionSource Explicit { get; } = new("explicit");
-
-    /// <summary>Returns a value indicating whether two <see cref="ExtensionsLoadedExtensionSource"/> instances are equivalent.</summary>
-    public static bool operator ==(ExtensionsLoadedExtensionSource left, ExtensionsLoadedExtensionSource right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ExtensionsLoadedExtensionSource"/> instances are not equivalent.</summary>
-    public static bool operator !=(ExtensionsLoadedExtensionSource left, ExtensionsLoadedExtensionSource right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ExtensionsLoadedExtensionSource other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ExtensionsLoadedExtensionSource other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -27412,23 +24765,20 @@ public readonly struct ExtensionsLoadedExtensionSource : IEquatable<ExtensionsLo
 }
 
 /// <summary>Current status: running, dormant, disabled, failed, or starting.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct ExtensionsLoadedExtensionStatus : IEquatable<ExtensionsLoadedExtensionStatus>
+public readonly record struct ExtensionsLoadedExtensionStatus
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="ExtensionsLoadedExtensionStatus"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="ExtensionsLoadedExtensionStatus"/>.</param>
     [JsonConstructor]
-    public ExtensionsLoadedExtensionStatus(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public ExtensionsLoadedExtensionStatus(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="ExtensionsLoadedExtensionStatus"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The extension process is running.</summary>
     public static ExtensionsLoadedExtensionStatus Running { get; } = new("running");
@@ -27444,21 +24794,6 @@ public readonly struct ExtensionsLoadedExtensionStatus : IEquatable<ExtensionsLo
 
     /// <summary>The extension process is starting.</summary>
     public static ExtensionsLoadedExtensionStatus Starting { get; } = new("starting");
-
-    /// <summary>Returns a value indicating whether two <see cref="ExtensionsLoadedExtensionStatus"/> instances are equivalent.</summary>
-    public static bool operator ==(ExtensionsLoadedExtensionStatus left, ExtensionsLoadedExtensionStatus right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="ExtensionsLoadedExtensionStatus"/> instances are not equivalent.</summary>
-    public static bool operator !=(ExtensionsLoadedExtensionStatus left, ExtensionsLoadedExtensionStatus right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ExtensionsLoadedExtensionStatus other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(ExtensionsLoadedExtensionStatus other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;
@@ -27482,45 +24817,27 @@ public readonly struct ExtensionsLoadedExtensionStatus : IEquatable<ExtensionsLo
 }
 
 /// <summary>What a Next Action Prediction suggestion is for.</summary>
+/// <remarks>Equality operators compare values using case-insensitive ordinal comparison.</remarks>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 [JsonConverter(typeof(Converter))]
 [DebuggerDisplay("{Value,nq}")]
-public readonly struct NextActionSuggestionKind : IEquatable<NextActionSuggestionKind>
+public readonly record struct NextActionSuggestionKind
 {
-    private readonly string? _value;
+    private readonly GeneratedStringEnumValue _value;
 
     /// <summary>Initializes a new instance of the <see cref="NextActionSuggestionKind"/> struct.</summary>
     /// <param name="value">The value to associate with this <see cref="NextActionSuggestionKind"/>.</param>
     [JsonConstructor]
-    public NextActionSuggestionKind(string value)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value;
-    }
+    public NextActionSuggestionKind(string value) => _value = new(value);
 
     /// <summary>Gets the value associated with this <see cref="NextActionSuggestionKind"/>.</summary>
-    public string Value => _value ?? string.Empty;
+    public string Value => _value.Value;
 
     /// <summary>The user's next message, for the empty input or a pending question.</summary>
     public static NextActionSuggestionKind Reply { get; } = new("reply");
 
     /// <summary>A correction for the running agent.</summary>
     public static NextActionSuggestionKind Steer { get; } = new("steer");
-
-    /// <summary>Returns a value indicating whether two <see cref="NextActionSuggestionKind"/> instances are equivalent.</summary>
-    public static bool operator ==(NextActionSuggestionKind left, NextActionSuggestionKind right) => left.Equals(right);
-
-    /// <summary>Returns a value indicating whether two <see cref="NextActionSuggestionKind"/> instances are not equivalent.</summary>
-    public static bool operator !=(NextActionSuggestionKind left, NextActionSuggestionKind right) => !(left == right);
-
-    /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is NextActionSuggestionKind other && Equals(other);
-
-    /// <inheritdoc />
-    public bool Equals(NextActionSuggestionKind other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
-
-    /// <inheritdoc />
-    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
     /// <inheritdoc />
     public override string ToString() => Value;

@@ -22,15 +22,7 @@ experimental_wire! { wire_struct;
         /// Opaque token identifying the execution attempt to abort.
         "executionToken" => pub execution_token: String,
     }
-}
 
-/// Acknowledgement that a workflow request was accepted.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WorkflowAckResult {}
-
-experimental_wire! { wire_struct;
     /// Options for one workflow-scoped subagent call.
     pub struct WorkflowAgentOptions {
         /// Optional built-in or custom agent name whose definition configures the subagent.
@@ -343,6 +335,12 @@ experimental_wire! { wire_struct;
         "toolCallId" if is_none => pub tool_call_id: Option<String>,
     }
 }
+
+/// Acknowledgement that a workflow request was accepted.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkflowAckResult {}
 
 /// Acknowledgement that a workflow request was accepted.
 #[doc = experimental_type_docs!()]

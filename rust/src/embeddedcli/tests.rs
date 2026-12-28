@@ -7,46 +7,25 @@
 use super::*;
 
 #[test]
-fn cache_selection_failure_can_be_retried() {
-    let fixture = tempfile::tempdir().expect("temporary fixture");
-    let root = fixture.path().join("cache");
-    fs::write(&root, b"blocked cache").expect("block cache selection");
-    let cache = Mutex::new(None);
-    let select_dir = || {
-        fs::create_dir_all(&root).map_err(|error| crate::ErrorKind::BinaryNotFound {
-            name: "copilot".into(),
-            hint: Some(error.to_string()),
-        })?;
-        Ok(root.clone())
-    };
-    let install = |dir: &Path| {
-        let path = dir.join("copilot");
-        fs::write(&path, b"installed").expect("install into selected cache");
-        Ok(path)
-    };
-
-    cached_install(&cache, select_dir, install).expect_err("blocked cache must fail");
-    fs::remove_file(&root).expect("correct cache location");
-    let path = cached_install(&cache, select_dir, install).expect("retry after correcting cache");
-    assert_eq!(fs::read(&path).expect("installed bytes"), b"installed");
-    assert_eq!(
-        cached_install(
-            &cache,
-            || panic!("warm cache must not repeat directory selection"),
-            |_| panic!("warm cache must not repeat installation"),
-        )
-        .expect("warm installation"),
-        path
-    );
-}
-
-#[test]
-fn install_failure_is_reported_and_can_be_retried() {
+fn cache_selection_and_install_failures_can_be_retried() {
     let fixture = tempfile::tempdir().expect("temporary fixture");
     let blocker = fixture.path().join("cache");
     fs::write(&blocker, b"not a directory").expect("block install directory");
     let dir = blocker.join("cli");
     let cache = Mutex::new(None);
+    cached_install(
+        &cache,
+        || {
+            fs::create_dir_all(&dir).map_err(|error| crate::ErrorKind::BinaryNotFound {
+                name: "copilot".into(),
+                hint: Some(error.to_string()),
+            })?;
+            Ok(dir.clone())
+        },
+        |_| panic!("must not install after directory selection fails"),
+    )
+    .expect_err("blocked cache selection must fail");
+
     let install = |dir: &Path| -> Result<PathBuf, crate::Error> {
         fs::create_dir_all(dir).map_err(|error| {
             install_failed(

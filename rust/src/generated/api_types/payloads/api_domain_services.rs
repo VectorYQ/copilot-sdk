@@ -125,35 +125,7 @@ experimental_wire! { wire_struct;
         /// An absolute attachment directory, or absent for the platform default.
         "tempDir" if is_none => pub temp_dir: Option<String>,
     }
-}
 
-wire_struct! {
-    /// The result of one host-owned ACP telemetry step.
-    pub struct AcpTelemetryReply {
-        /// Whether apply bound the captured credentials.
-        "applied" if is_none => pub applied: Option<bool>,
-        /// The reservation produced by prepare.
-        "preparationId" if is_none => pub preparation_id: Option<String>,
-        /// The captured managed sandbox policy.
-        "sandboxFloor" if is_none => pub sandbox_floor: Option<serde_json::Value>,
-        /// Whether the host cannot use its saved sandbox setting.
-        "sandboxHostUnsupported" if is_none => pub sandbox_host_unsupported: Option<bool>,
-        /// The captured account selection.
-        "selectionId" if is_none => pub selection_id: Option<String>,
-    }
-
-    /// One host-owned step in the ACP telemetry transaction.
-    pub struct AcpTelemetryRequest {
-        /// The transaction step.
-        "action" => pub action: AcpTelemetryAction,
-        /// The reservation produced by the prepare step.
-        "preparationId" if is_none => pub preparation_id: Option<String>,
-        /// The session admitted by this transaction.
-        "sessionId" if is_none => pub session_id: Option<SessionId>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Already loaded and selected custom-agent definitions without discovery, plugin admission, or events.
     pub(crate) struct AgentAvailableSnapshotResult {
         /// Available custom-agent definitions in session order, after the agents lockdown filter. Each record keeps the runtime-owned definition fields, including `hasPromptCallback` and `hasBuildSystemPrompt` markers for host-registered callbacks.
@@ -172,12 +144,6 @@ experimental_wire! { wire_struct;
         "projectPath" if is_none => pub project_path: Option<String>,
         /// Which tier this directory belongs to
         "scope" => pub scope: AgentDiscoveryPathScope,
-    }
-
-    /// Canonical locations where custom agents can be created so the runtime will recognize them.
-    pub struct AgentDiscoveryPathList {
-        /// Canonical agent create/discovery directories, in priority order
-        "paths" => pub paths: Vec<AgentDiscoveryPath>,
     }
 
     /// Repository and name of a remote custom agent whose authored prompt to fetch.
@@ -479,27 +445,7 @@ experimental_wire! { wire_struct;
         /// The user configuration root.
         "userConfigDir" => pub user_config_dir: String,
     }
-}
 
-wire_struct! {
-    /// The new file exists.
-    pub struct AgentsCreateFileResultSuccess {
-        /// The created file path.
-        "filePath" => pub file_path: String,
-        /// Agent file creation outcome.
-        "kind" => pub kind: AgentsCreateFileResultSuccessKind,
-    }
-
-    /// Creation failed without replacing an existing agent.
-    pub struct AgentsCreateFileResultError {
-        /// Agent file creation outcome.
-        "kind" => pub kind: AgentsCreateFileResultErrorKind,
-        /// The error message to show to the author.
-        "message" => pub message: String,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// The models a custom agent asks for, and the models actually available.
     pub(crate) struct AgentsCustomAgentInitialModelDecisionParams {
         /// The agent's declared `model:` entry, serialized. A single name or an ordered list of acceptable names.
@@ -708,32 +654,7 @@ experimental_wire! { wire_struct;
         /// Whether users can select the agent. Defaults to true.
         "userInvocable" => pub user_invocable: bool,
     }
-}
 
-wire_struct! {
-    /// Parsing and MCP configuration materialization succeeded.
-    pub(crate) struct AgentsParseMarkdownResultSuccess {
-        /// The authored values with parser defaults applied.
-        #[doc(hidden)]
-        "agent" => pub(crate) agent: ParsedAgentMarkdown,
-        /// Agent Markdown validation outcome.
-        "kind" => pub kind: AgentsParseMarkdownResultSuccessKind,
-        /// Warnings for ignored or unsupported fields, in parser order.
-        "warnings" => pub warnings: Vec<String>,
-    }
-
-    /// Parsing or MCP configuration materialization failed.
-    pub(crate) struct AgentsParseMarkdownResultError {
-        /// Agent Markdown validation outcome.
-        "kind" => pub kind: AgentsParseMarkdownResultErrorKind,
-        /// The complete error message, including all validation issues.
-        "message" => pub message: String,
-        /// Empty on failure, matching the parser's legacy result.
-        "warnings" => pub warnings: Vec<String>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Accepts one metadata attempt under the bound session's model, provider, and renewable credential owner.
     pub(crate) struct AgentStartMetadataGenerationRequest {
         /// The displayed models. Omission uses the session cache; an empty list remains empty before BYOK models are merged.
@@ -806,97 +727,7 @@ experimental_wire! { wire_struct;
         /// Additional resources to authenticate. An omitted list is empty.
         "extraResources" if is_none => pub extra_resources: Option<Vec<String>>,
     }
-}
 
-wire_struct! {
-    /// Connect directly to an AHP WebSocket endpoint.
-    pub struct AhpConnectionTransportDirect {
-        /// Permit this endpoint to receive the original owner's GitHub credential. Defaults to false.
-        "authenticateWithGitHub" if is_none => pub authenticate_with_git_hub: Option<bool>,
-        /// Outgoing AHP transport discriminator.
-        "kind" => pub kind: AhpConnectionTransportDirectKind,
-        /// WebSocket URL of the AHP endpoint.
-        "url" => pub url: String,
-    }
-
-    /// Ask Mission Control to allocate the connection.
-    pub struct AhpConnectionTransportMissionControl {
-        /// Mission Control service URL. Defaults to the original owner's COPILOT_MC_BASE_URL or GitHub API URL.
-        "baseUrl" if is_none => pub base_url: Option<String>,
-        /// Target environment identifier.
-        "environmentId" => pub environment_id: String,
-        /// Saved GitHub.com account to use for this connection's reauthorization retry.
-        "gitHubAccountId" if is_none => pub git_hub_account_id: Option<String>,
-        /// Outgoing AHP transport discriminator.
-        "kind" => pub kind: AhpConnectionTransportMissionControlKind,
-        /// Mission Control reported this as a multiplayer participant lane.
-        "multiplayer" if is_none => pub multiplayer: Option<bool>,
-        /// Mission Control session a participant is joining.
-        "sessionId" if is_none => pub session_id: Option<SessionId>,
-    }
-}
-
-/// Creates an inert outgoing connection under the named owned session's account, else the caller's original auth owner or server auth context.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AhpConnectionCreateRequest {
-    /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub client_id: Option<String>,
-    /// Optional connection-owned diagnostic log created before authentication.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub log_id: Option<String>,
-    /// The one transport this connection uses.
-    pub transport: AhpConnectionTransport,
-}
-
-/// Extensible [`AhpConnectionCreateRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`AhpConnectionCreateOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AhpConnectionCreateOptions {
-    #[serde(flatten)]
-    legacy: AhpConnectionCreateRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    session_id: Option<SessionId>,
-}
-
-impl AhpConnectionCreateOptions {
-    /// Creates options with the required inputs.
-    pub fn new(transport: AhpConnectionTransport) -> Self {
-        Self {
-            legacy: AhpConnectionCreateRequest {
-                transport,
-                client_id: None,
-                log_id: None,
-            },
-            session_id: None,
-        }
-    }
-
-    /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
-    pub fn client_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.client_id = Some(value.into());
-        self
-    }
-
-    /// Optional connection-owned diagnostic log created before authentication.
-    pub fn log_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.log_id = Some(value.into());
-        self
-    }
-
-    /// A session this SDK connection owns. Its account supplies the GitHub credential. Omission selects the original owner or server auth context.
-    pub(crate) fn session_id(mut self, value: SessionId) -> Self {
-        self.session_id = Some(value);
-        self
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Seeds a model selection on a newly created AHP session.
     pub struct AhpConnectionModelSelection {
         /// Provider-defined model configuration.
@@ -940,14 +771,6 @@ experimental_wire! { wire_struct;
         "text" if is_none => pub text: Option<String>,
     }
 
-    /// A session created at the remote source and its refreshed connection snapshot.
-    pub struct AhpConnectionCreateSessionResult {
-        /// Connection state after the source refreshed its catalog.
-        "stateJson" => pub state_json: String,
-        /// Remote AHP session URI.
-        "uri" => pub uri: String,
-    }
-
     /// Disposes a remote source session for every attached client.
     pub struct AhpConnectionDisposeSessionRequest {
         /// Owned outgoing connection identifier.
@@ -955,29 +778,7 @@ experimental_wire! { wire_struct;
         /// Remote AHP session URI.
         "sessionUri" => pub session_uri: String,
     }
-}
 
-wire_struct! {
-    /// A complete connection snapshot.
-    pub struct AhpConnectionEventState {
-        /// Outgoing AHP event discriminator.
-        "kind" => pub kind: AhpConnectionEventStateKind,
-        /// Serialized relay state, ordered by its revision field.
-        "stateJson" => pub state_json: String,
-    }
-
-    /// A projected action from an acquired session subscription.
-    pub struct AhpConnectionEventProjected {
-        /// Serialized projected action.
-        "dispatchJson" => pub dispatch_json: String,
-        /// Outgoing AHP event discriminator.
-        "kind" => pub kind: AhpConnectionEventProjectedKind,
-        /// Original AHP session URI.
-        "sessionUri" => pub session_uri: String,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Opens a diagnostic log before outgoing authentication starts.
     pub struct AhpConnectionLogOpenRequest {
         /// Serialized environment metadata for the log header.
@@ -988,24 +789,12 @@ experimental_wire! { wire_struct;
         "secretValues" => pub secret_values: Vec<String>,
     }
 
-    /// Identifies a diagnostic log owned by the originating SDK connection.
-    pub struct AhpConnectionLogRequest {
-        /// Opaque identifier returned by ahp.connectionLogs.open.
-        "logId" => pub log_id: String,
-    }
-
     /// Appends a redacted diagnostic message to a connection log.
     pub struct AhpConnectionLogWriteRequest {
         /// Opaque connection-owned log identifier.
         "logId" => pub log_id: String,
         /// Diagnostic text to redact and append.
         "message" => pub message: String,
-    }
-
-    /// Events admitted for this connection, in protocol order.
-    pub struct AhpConnectionReadEventsResult {
-        /// The next queued events. Empty only after disposal.
-        "events" => pub events: Vec<AhpConnectionEvent>,
     }
 
     /// Selects an outgoing connection owned by this SDK connection.
@@ -1030,22 +819,6 @@ experimental_wire! { wire_struct;
         "connectionId" => pub connection_id: String,
         /// Optional session identifier. Omission selects the host's default session.
         "sessionId" if is_none => pub session_id: Option<SessionId>,
-    }
-
-    /// The selected source catalog row.
-    pub struct AhpConnectionSelectSessionResult {
-        /// Serialized AHP session summary, or null when no row matches.
-        "summaryJson" => pub summary_json: Option<String>,
-    }
-
-    /// The connection's current protocol snapshot and negotiated client identity.
-    pub struct AhpConnectionStateResult {
-        /// Effective client identity, including any Mission Control assignment.
-        "clientId" => pub client_id: String,
-        /// Opaque connection identifier scoped to the originating SDK connection.
-        "connectionId" => pub connection_id: String,
-        /// Serialized AHP relay state, including its monotonic revision.
-        "stateJson" => pub state_json: String,
     }
 
     /// One request-owned admission decision, sent only to its originating SDK connection.
@@ -1087,19 +860,6 @@ experimental_wire! { wire_struct;
         "startTime" => pub start_time: String,
         /// Host session title.
         "summary" if is_none => pub summary: Option<String>,
-    }
-
-    /// A registered runtime session and its independent attachment lease.
-    /// Read session.remote.readProjection before using host state.
-    /// The first read waits for subscription readiness and reports initialization errors.
-    /// Release the lease if initialization fails.
-    pub struct AhpSessionAttachResult {
-        /// Lease for independent facade teardown on this SDK connection.
-        "attachmentId" => pub attachment_id: String,
-        /// Host metadata used for the SDK attachment.
-        "metadata" => pub metadata: AhpSessionMetadata,
-        /// Runtime identity, distinct from the host's AHP URI.
-        "sessionId" => pub session_id: SessionId,
     }
 
     /// Releases this caller's runtime facade without disposing the host's session.
@@ -1204,14 +964,6 @@ experimental_wire! { wire_struct;
         "title" => pub title: String,
         /// Attachment type discriminator
         "type" => pub r#type: AttachmentExtensionContextType,
-    }
-
-    /// Optional line range to scope the attachment to a specific section of the file
-    pub struct AttachmentFileLineRange {
-        /// End line number (1-based, inclusive)
-        "end" => pub end: i64,
-        /// Start line number (1-based)
-        "start" => pub start: i64,
     }
 
     /// File attachment
@@ -1392,22 +1144,6 @@ experimental_wire! { wire_struct;
         "url" => pub url: String,
     }
 
-    /// End position of the selection
-    pub struct AttachmentSelectionDetailsEnd {
-        /// End character offset within the line (0-based)
-        "character" => pub character: i64,
-        /// End line number (0-based)
-        "line" => pub line: i64,
-    }
-
-    /// Start position of the selection
-    pub struct AttachmentSelectionDetailsStart {
-        /// Start character offset within the line (0-based)
-        "character" => pub character: i64,
-        /// Start line number (0-based)
-        "line" => pub line: i64,
-    }
-
     /// Position range of the selection within the file
     pub struct AttachmentSelectionDetails {
         /// End position of the selection
@@ -1447,39 +1183,7 @@ experimental_wire! { wire_struct;
         /// Applied continuation outcome.
         "outcome" => pub outcome: AutopilotEvaluateIdleContinuationOutcome,
     }
-}
 
-wire_struct! {
-    /// Public, persistence-independent projection of an autopilot objective.
-    ///
-    /// Expanded projection for the existing `Client::call` API. It includes fields added after `AutopilotObjectiveState` was published.
-    #[doc = experimental_type_docs!()]
-    #[non_exhaustive]
-    pub struct AutopilotObjectiveStateDetails {
-        /// Optional summary recorded when the objective completed.
-        "completionSummary" if is_none => pub completion_summary: Option<String>,
-        /// UTC timestamp when this objective was created, retained across resumes.
-        "createdAt" if is_none => pub created_at: Option<String>,
-        /// Exact lifetime AI-credit consumption in non-negative integer nano-AIU, encoded as a decimal string.
-        "creditCountNanoAiu" => pub credit_count_nano_aiu: String,
-        /// Current per-window consumption and optional cap, when a credit-tracking window is present.
-        "creditLimit" if is_none => pub credit_limit: Option<AutopilotObjectiveCreditLimit>,
-        /// Session-local objective identifier.
-        "id" => pub id: i64,
-        /// User-provided objective text.
-        "objective" => pub objective: String,
-        /// Optional reason the objective is paused.
-        "pauseReason" if is_none => pub pause_reason: Option<String>,
-        /// Number of times this objective resumed, identifying its current credit window.
-        "resumeCount" if is_none => pub resume_count: Option<i64>,
-        /// Current normalized lifecycle status.
-        "status" => pub status: AutopilotObjectiveStatus,
-        /// Number of objective turns started.
-        "turnCount" => pub turn_count: i64,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Canonical runtime state for the session's current autopilot objective.
     pub struct AutopilotObjectiveGetStateResult {
         /// Current objective state, or `null` when the session has no objective.
@@ -1528,20 +1232,6 @@ experimental_wire! { wire_struct;
         "serveOptions" => pub serve_options: serde_json::Value,
         /// Whether the model supports tool calls.
         "supportsToolCalls" => pub supports_tool_calls: bool,
-    }
-
-    /// Eligible Azure ML model version and its provider metadata.
-    pub struct AzureMlModel {
-        /// Provider metadata retained for registration.
-        "metadata" => pub metadata: serde_json::Value,
-        /// Stable model-family name.
-        "name" => pub name: String,
-        /// Validated Windows ML requirements.
-        "profile" => pub profile: AzureMlProfile,
-        /// Registry that owns this model version.
-        "registry" => pub registry: AzureMlRegistry,
-        /// Exact published model version.
-        "version" => pub version: String,
     }
 
     /// Redacted warning for a skipped model or registry.
@@ -1634,12 +1324,6 @@ experimental_wire! { wire_struct;
         "retryReason" if is_none => pub retry_reason: Option<String>,
         /// Exact bytes expected across all files.
         "totalBytes" => pub total_bytes: i64,
-    }
-
-    /// Opaque handle to a connection-owned family mutation interval.
-    pub struct AzureMlFamilyLeaseResult {
-        /// Server-generated handle, valid only on the originating SDK connection.
-        "leaseId" => pub lease_id: String,
     }
 
     /// Releases a family mutation interval owned by this SDK connection.
@@ -1785,42 +1469,7 @@ experimental_wire! { wire_struct;
         /// Raw release tag.
         "tagName" => pub tag_name: String,
     }
-}
 
-wire_struct! {
-    pub struct CafeMetricsResolveAdmissionRequestSuccess {
-        "kind" => pub kind: CafeMetricsResolveAdmissionRequestSuccessKind,
-        /// Finite non-negative lookup duration in milliseconds.
-        "lookupDurationMs" => pub lookup_duration_ms: f64,
-        /// Release metadata from the lookup shared with auto-update.
-        #[doc(hidden)]
-        "releases" => pub(crate) releases: Vec<CafeMetricsRelease>,
-    }
-
-    pub struct CafeMetricsResolveAdmissionRequestFailed {
-        "kind" => pub kind: CafeMetricsResolveAdmissionRequestFailedKind,
-        /// Finite non-negative lookup duration in milliseconds.
-        "lookupDurationMs" => pub lookup_duration_ms: f64,
-    }
-
-    pub struct CafeMetricsResolveAdmissionResultApplied {
-        "kind" => pub kind: CafeMetricsResolveAdmissionResultAppliedKind,
-    }
-
-    pub struct CafeMetricsResolveAdmissionResultNotStarted {
-        "kind" => pub kind: CafeMetricsResolveAdmissionResultNotStartedKind,
-    }
-
-    pub struct CafeMetricsResolveAdmissionResultAlreadyResolved {
-        "kind" => pub kind: CafeMetricsResolveAdmissionResultAlreadyResolvedKind,
-    }
-
-    pub struct CafeMetricsResolveAdmissionResultShutdown {
-        "kind" => pub kind: CafeMetricsResolveAdmissionResultShutdownKind,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Preliminary flush or final disposal.
     pub(crate) struct CafeMetricsShutdownRequest {
         /// Send at most one batch without stopping recording. Omission means disposal.
@@ -1854,102 +1503,7 @@ experimental_wire! { wire_struct;
         /// Whether an in-flight execution was found and signalled to cancel
         "cancelled" => pub cancelled: bool,
     }
-}
 
-/// Agent Finder's verified materialisation of the plugin. Present only when the candidate carries a complete materialisation reference; the reference itself stays runtime-private.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogAgentPluginMaterializationSource {
-    /// Discriminator: the plugin installs from Agent Finder's materialisation.
-    #[serde(deserialize_with = "CatalogAgentPluginMaterializationSource::deserialize_kind")]
-    pub kind: CatalogAgentPluginMaterializationSourceKind,
-}
-
-impl CatalogAgentPluginMaterializationSource {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginMaterializationSourceKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "materialization" {
-            return Err(serde::de::Error::unknown_variant(
-                &value,
-                &["materialization"],
-            ));
-        }
-        <CatalogAgentPluginMaterializationSourceKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-/// A plugin marketplace named by verified catalogue install data, installed as `pluginName@name`.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogAgentPluginMarketplaceSource {
-    /// Discriminator: the plugin installs from a marketplace.
-    #[serde(deserialize_with = "CatalogAgentPluginMarketplaceSource::deserialize_kind")]
-    pub kind: CatalogAgentPluginMarketplaceSourceKind,
-    /// Marketplace name.
-    pub name: String,
-    /// Canonical lowercase GitHub owner/repository hosting the marketplace.
-    pub repository: String,
-}
-
-impl CatalogAgentPluginMarketplaceSource {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginMarketplaceSourceKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "marketplace" {
-            return Err(serde::de::Error::unknown_variant(&value, &["marketplace"]));
-        }
-        <CatalogAgentPluginMarketplaceSourceKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-/// A GitHub repository holding the plugin, installed directly as `owner/repo[:path]` at the plan's commit, without a marketplace.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogAgentPluginRepositorySource {
-    /// Discriminator: the plugin installs directly from a repository.
-    #[serde(deserialize_with = "CatalogAgentPluginRepositorySource::deserialize_kind")]
-    pub kind: CatalogAgentPluginRepositorySourceKind,
-    /// Relative POSIX path of the plugin directory in the repository. Omitted when the plugin is at the repository root.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub path: Option<String>,
-    /// Canonical lowercase GitHub owner/repository holding the plugin.
-    pub repository: String,
-}
-
-impl CatalogAgentPluginRepositorySource {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginRepositorySourceKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "repository" {
-            return Err(serde::de::Error::unknown_variant(&value, &["repository"]));
-        }
-        <CatalogAgentPluginRepositorySourceKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-experimental_wire! { wire_struct;
     /// What installing an Agent Plugin would do, for the user to review and confirm. Provisional: the catalogue install data it is built from is not final.
     pub struct CatalogAgentPluginInstallPlan {
         /// Canvas IDs the plugin contributes. Non-empty exactly when components include `canvas`.
@@ -1989,117 +1543,7 @@ experimental_wire! { wire_struct;
         /// Canonical lowercase owner/repository name derived from metadata.sourceSet.
         "repository" => pub repository: String,
     }
-}
 
-/// An inert Agent Plugin catalog result. Its canonical catalog identity, declared version, repository source claim, and explicit compatibility tags are safe to correlate, while its descriptor, URL, raw data, materialisation reference, and installed-plugin state remain runtime-private. A handle is minted only under agent-plugin-confirmed-installation, for a candidate with a complete materialisation reference.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogAgentPluginCandidate {
-    /// Category slugs reported by the feed, such as `build` or `review`, without repeats. Values are passed through, so clients must tolerate slugs they do not recognise. Inert untrusted text. Omitted when the feed reports none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub categories: Option<Vec<String>>,
-    /// Explicit validated compatibility tags, in canonical order. An empty list means the source declared no recognised compatibility; clients must not infer compatibility from other fields. `canvas-only` requires both `canvas` and `github-copilot`.
-    pub compatibility_tags: Vec<CatalogAgentPluginCompatibilityTag>,
-    /// Identifiers of the connectors the resource works with, as reported by the feed, without repeats. Inert untrusted text. Omitted when the feed reports none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connector_ids: Option<Vec<String>>,
-    /// Description taken verbatim from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// Display name taken verbatim from the card. Inert untrusted text.
-    pub display_name: String,
-    /// Opaque, runtime-instance scoped, TTL-bound, single-use handle for planning this plugin's installation through plugins.planInstall. Present only when the caller requires the agent-plugin-confirmed-installation capability and the candidate carries a complete Agent Finder materialisation reference, which stays runtime-private. Never logged.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub handle: Option<String>,
-    /// ISO 8601 timestamp after which the handle is stale and will be rejected. Present exactly when handle is present.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub handle_expires_at: Option<String>,
-    /// HTTPS URL of the resource's icon on raw.githubusercontent.com, as reported by the feed. Untrusted external content: load it without credentials. Omitted when absent or outside the feed's icon host policy.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub icon_url: Option<String>,
-    /// Validated, normalised catalogue resource URN. This identity comes only from the catalog identifier and is never inferred from display text or installed-plugin state.
-    pub identity: String,
-    /// Whether this plugin can be installed in the selected session. Present only when the caller requires the agent-plugin-confirmed-installation capability.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub installability: Option<CatalogAgentPluginInstallability>,
-    /// How many times the resource has been installed, as reported by the feed. Omitted when the feed reports no count or an invalid one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub install_count: Option<i64>,
-    /// Reviewable install plan built only from verified catalogue install data. Present exactly when installability is `installable`; the runtime never derives it from the repository source, display text, or identity.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub install_plan: Option<CatalogAgentPluginInstallPlan>,
-    /// Discriminator: this candidate describes an Agent Plugin.
-    #[serde(deserialize_with = "CatalogAgentPluginCandidate::deserialize_kind")]
-    pub kind: CatalogAgentPluginCandidateKind,
-    /// Media type naming the plugin's format.
-    pub media_type: CatalogAgentPluginMediaType,
-    /// Where the Agent Plugin catalog reference was observed, without its descriptor, URL, raw data, or content digest.
-    pub provenance: CatalogAgentPluginCandidateProvenance,
-    /// Publisher taken verbatim from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub publisher: Option<String>,
-    /// Bounded repository provenance declared through the catalog's sourceSet and repoPath metadata. It contains no descriptor URL. Always present, with a path, unless the caller requires agent-plugin-confirmed-installation. Such a caller also receives a repository-root plugin (sourceSet without repoPath) whose source has no path, and a plugin with no usable declaration (neither key, or repoPath alone) and no source; the latter carries a complete materialisation reference and a handle, and the verified descriptor supplies the repository, commit and root when it is planned. Never derived from the catalogue URL.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub source: Option<CatalogPluginRepositorySource>,
-    /// Versioned trust metadata observed from the catalog authority. Optional for protocol-3 compatibility and emitted only when the caller also requires the trust-snapshot capability.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub trust: Option<serde_json::Value>,
-    /// Optional version declared by the catalog source. Omitted rather than guessed when the source supplies no version.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub version: Option<String>,
-}
-
-impl CatalogAgentPluginCandidate {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginCandidateKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "plugin" {
-            return Err(serde::de::Error::unknown_variant(&value, &["plugin"]));
-        }
-        <CatalogAgentPluginCandidateKind>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// Where and when an AI skill catalog reference was observed. Discovery provenance deliberately carries no content digest because search does not establish the exact validated content a later plan will bind.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogAiSkillCandidateProvenance {
-    /// Host of the catalog authority that advertised the reference, without path, query, or credentials. Inert untrusted data.
-    pub authority: String,
-    /// Media type advertised for the referenced AI skill card
-    #[serde(deserialize_with = "CatalogAiSkillCandidateProvenance::deserialize_media_type")]
-    pub media_type: CatalogAiSkillMediaType,
-    /// ISO 8601 timestamp at which the runtime observed the catalog reference. This is not a retrieval or validation timestamp.
-    pub observed_at: String,
-}
-
-impl CatalogAiSkillCandidateProvenance {
-    fn deserialize_media_type<'de, D>(deserializer: D) -> Result<CatalogAiSkillMediaType, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "application/ai-skill" {
-            return Err(serde::de::Error::unknown_variant(
-                &value,
-                &["application/ai-skill"],
-            ));
-        }
-        <CatalogAiSkillMediaType>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Candidate whose card is retrieved from a URL through the runtime's hardened fetch boundary.
     pub struct CatalogCandidateSourceUrl {
         /// Discriminator: the card is URL-backed, and carries no embedded data
@@ -2113,86 +1557,7 @@ experimental_wire! { wire_struct;
         /// Discriminator: the card is embedded, and carries no URL
         "kind" => pub kind: CatalogCandidateSourceEmbeddedKind,
     }
-}
 
-/// An inert AI skill catalog result. Verified Skill candidates may be installable only when the runtime reports installability and the selected session is permitted to plan installation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogAiSkillCandidate {
-    /// Category slugs reported by the feed, such as `build` or `review`, without repeats. Values are passed through, so clients must tolerate slugs they do not recognise. Inert untrusted text. Omitted when the feed reports none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub categories: Option<Vec<String>>,
-    /// Identifiers of the connectors the resource works with, as reported by the feed, without repeats. Inert untrusted text. Omitted when the feed reports none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connector_ids: Option<Vec<String>>,
-    /// Description taken verbatim from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// Display name taken verbatim from the card. Inert untrusted text.
-    pub display_name: String,
-    /// Opaque, runtime-instance scoped, TTL-bound, single-use handle for this candidate. Carries no readable information and is rejected when stale, replayed, or presented to a different runtime instance. Never logged.
-    pub handle: String,
-    /// ISO 8601 timestamp after which the handle is stale and will be rejected.
-    pub handle_expires_at: String,
-    /// HTTPS URL of the resource's icon on raw.githubusercontent.com, as reported by the feed. Untrusted external content: load it without credentials. Omitted when absent or outside the feed's icon host policy.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub icon_url: Option<String>,
-    /// Whether this AI skill candidate can be planned for verified installation in the selected session.
-    pub installability: CatalogAiSkillInstallability,
-    /// How many times the resource has been installed, as reported by the feed. Omitted when the feed reports no count or an invalid one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub install_count: Option<i64>,
-    /// Discriminator: this candidate describes an AI skill
-    #[serde(deserialize_with = "CatalogAiSkillCandidate::deserialize_kind")]
-    pub kind: CatalogAiSkillCandidateKind,
-    /// Media type of the underlying AI skill card
-    #[serde(deserialize_with = "CatalogAiSkillCandidate::deserialize_media_type")]
-    pub media_type: CatalogAiSkillMediaType,
-    /// Where the catalog reference was observed, without the card itself or any content digest.
-    pub provenance: CatalogAiSkillCandidateProvenance,
-    /// Publisher taken verbatim from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub publisher: Option<String>,
-    /// Where the card came from: exactly one of a URL or embedded data, encoded as a tagged union so neither both nor neither can be represented.
-    pub source: CatalogCandidateSource,
-    /// Versioned trust metadata observed from the catalog authority. Optional for protocol-3 compatibility with runtimes that predate trust snapshots. A trust-capable runtime emits an explicit snapshot even when the authority omitted or malformed its trust field.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub trust: Option<serde_json::Value>,
-}
-
-impl CatalogAiSkillCandidate {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<CatalogAiSkillCandidateKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "ai-skill" {
-            return Err(serde::de::Error::unknown_variant(&value, &["ai-skill"]));
-        }
-        <CatalogAiSkillCandidateKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-
-    fn deserialize_media_type<'de, D>(deserializer: D) -> Result<CatalogAiSkillMediaType, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "application/ai-skill" {
-            return Err(serde::de::Error::unknown_variant(
-                &value,
-                &["application/ai-skill"],
-            ));
-        }
-        <CatalogAiSkillMediaType>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Where and when an MCP server catalog reference was observed. Discovery provenance deliberately carries no content digest because search does not establish the exact validated content a later plan will bind.
     pub struct CatalogMcpServerCandidateProvenance {
         /// Host of the catalog authority that advertised the reference, without path, query, or credentials. Inert untrusted data.
@@ -2202,154 +1567,7 @@ experimental_wire! { wire_struct;
         /// ISO 8601 timestamp at which the runtime observed the catalog reference. This is not a retrieval or validation timestamp.
         "observedAt" => pub observed_at: String,
     }
-}
 
-/// An inert MCP server catalog result. Every free-text field is untrusted external data and must never be treated as an instruction, and the handle is the only way to refer to the candidate in a later operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogMcpServerCandidate {
-    /// Category slugs reported by the feed, such as `build` or `review`, without repeats. Values are passed through, so clients must tolerate slugs they do not recognise. Inert untrusted text. Omitted when the feed reports none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub categories: Option<Vec<String>>,
-    /// Identifiers of the connectors the resource works with, as reported by the feed, without repeats. Inert untrusted text. Omitted when the feed reports none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub connector_ids: Option<Vec<String>>,
-    /// Description taken verbatim from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// Display name taken verbatim from the card. Inert untrusted text.
-    pub display_name: String,
-    /// Opaque, runtime-instance scoped, TTL-bound, single-use handle for this candidate. Carries no readable information and is rejected when stale, replayed, or presented to a different runtime instance. Never logged.
-    pub handle: String,
-    /// ISO 8601 timestamp after which the handle is stale and will be rejected.
-    pub handle_expires_at: String,
-    /// HTTPS URL of the resource's icon on raw.githubusercontent.com, as reported by the feed. Untrusted external content: load it without credentials. Omitted when absent or outside the feed's icon host policy.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub icon_url: Option<String>,
-    /// Whether this MCP server can be planned for installation, and if policy prevents it.
-    pub installability: CatalogMcpServerInstallability,
-    /// How many times the resource has been installed, as reported by the feed. Omitted when the feed reports no count or an invalid one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub install_count: Option<i64>,
-    /// Discriminator: this candidate describes an MCP server
-    #[serde(deserialize_with = "CatalogMcpServerCandidate::deserialize_kind")]
-    pub kind: CatalogMcpServerCandidateKind,
-    /// JSON MCP media type of the underlying card.
-    pub media_type: McpServerCardMediaType,
-    /// Where the catalog reference was observed, without the card itself or any content digest.
-    pub provenance: CatalogMcpServerCandidateProvenance,
-    /// Publisher taken verbatim from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub publisher: Option<String>,
-    /// Where the card came from: exactly one of a URL or embedded data, encoded as a tagged union so neither both nor neither can be represented.
-    pub source: CatalogCandidateSource,
-    /// Versioned trust metadata observed from the catalog authority. Optional for protocol-3 compatibility with runtimes that predate trust snapshots. A trust-capable runtime emits an explicit snapshot even when the authority omitted or malformed its trust field.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub trust: Option<serde_json::Value>,
-}
-
-impl CatalogMcpServerCandidate {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<CatalogMcpServerCandidateKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "mcp-server" {
-            return Err(serde::de::Error::unknown_variant(&value, &["mcp-server"]));
-        }
-        <CatalogMcpServerCandidateKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-/// An entry whose resource resolves and is presented as the same candidate catalog.search would return.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogFeedAvailableEntry {
-    /// The entry's resource, with the same projection, installability, handle and display metadata as a catalog.search candidate.
-    pub candidate: CatalogCandidate,
-    /// The entry's resource identifier as saved in the feed.
-    pub identifier: String,
-    /// Discriminator: the entry's resource is available.
-    #[serde(deserialize_with = "CatalogFeedAvailableEntry::deserialize_status")]
-    pub status: CatalogFeedAvailableStatus,
-}
-
-impl CatalogFeedAvailableEntry {
-    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedAvailableStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "available" {
-            return Err(serde::de::Error::unknown_variant(&value, &["available"]));
-        }
-        <CatalogFeedAvailableStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-/// An entry whose resource resolves but is not in one of the requested trust tiers.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogFeedFilteredEntry {
-    /// The entry's resource identifier as saved in the feed.
-    pub identifier: String,
-    /// Discriminator: the entry was filtered by trust tier.
-    #[serde(deserialize_with = "CatalogFeedFilteredEntry::deserialize_status")]
-    pub status: CatalogFeedFilteredStatus,
-}
-
-impl CatalogFeedFilteredEntry {
-    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedFilteredStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "filtered" {
-            return Err(serde::de::Error::unknown_variant(&value, &["filtered"]));
-        }
-        <CatalogFeedFilteredStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-/// An entry that cannot be presented, kept in its position so clients decide how to render it.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogFeedUnavailableEntry {
-    /// The entry's resource identifier as saved in the feed.
-    pub identifier: String,
-    /// Why the entry cannot be presented.
-    pub reason: CatalogFeedUnavailableReason,
-    /// Discriminator: the entry's resource is unavailable.
-    #[serde(deserialize_with = "CatalogFeedUnavailableEntry::deserialize_status")]
-    pub status: CatalogFeedUnavailableStatus,
-}
-
-impl CatalogFeedUnavailableEntry {
-    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedUnavailableStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "unavailable" {
-            return Err(serde::de::Error::unknown_variant(&value, &["unavailable"]));
-        }
-        <CatalogFeedUnavailableStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-experimental_wire! { wire_struct;
     /// A generated feed's identity. It has no version; generatedAt is its only freshness signal.
     pub struct CatalogGeneratedFeedDescription {
         /// When the feed was computed, as reported by the authority. Omitted when the authority reports no valid timestamp.
@@ -2465,85 +1683,7 @@ experimental_wire! { wire_struct;
         /// Full original task, including action, account, output and host requirements. Forwarded without trimming or rewriting and excluded from telemetry.
         "query" => pub query: String,
     }
-}
 
-/// The reference pins a Skill. Apply the plan with skills.applyInstall.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogReferenceInstallationOutcomeSkillInstallPlanned {
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub kind: CatalogReferenceInstallationOutcomeSkillInstallPlannedKind,
-    /// Prepared Skill install plan.
-    pub plan: SkillInstallPlan,
-}
-
-wire_struct! {
-    /// The reference pins an Agent Plugin. Apply the plan with plugins.applyInstall.
-    pub struct CatalogReferenceInstallationOutcomePluginInstallPlanned {
-        /// Reference planning outcome discriminator naming the planned kind.
-        "kind" => pub kind: CatalogReferenceInstallationOutcomePluginInstallPlannedKind,
-        /// Prepared Agent Plugin install plan.
-        "plan" => pub plan: PluginInstallPlan,
-    }
-}
-
-/// The reference pins a remote MCP server. Present only to callers that require catalog-reference-mcp-installation. Continue with mcp.prepareInstall, passing the plan handle, one of its transport choices and the pinned source, then mcp.applyInstall.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogReferenceInstallationOutcomeMcpInstallPlanned {
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub kind: CatalogReferenceInstallationOutcomeMcpInstallPlannedKind,
-    /// Prepared MCP install plan, in the same shape mcp.planInstall returns.
-    pub plan: McpInstallPlan,
-    /// Pinned server description the plan was reviewed from. Pass it unchanged as the source of mcp.prepareInstall.
-    pub source: McpServerCardReference,
-}
-
-wire_struct! {
-    /// Nothing was planned.
-    pub struct CatalogReferenceInstallationOutcomeRefused {
-        /// Reference planning outcome discriminator naming the planned kind.
-        "kind" => pub kind: CatalogReferenceInstallationOutcomeRefusedKind,
-        /// Bounded refusal reason.
-        "reason" => pub reason: CatalogReferenceInstallationFailureReason,
-        /// Whole seconds GitHub asked the caller to wait, present only with source-rate-limited.
-        "retryAfterSeconds" if is_none => pub retry_after_seconds: Option<i64>,
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogReferenceInstallationResultOutcome {
-    /// Discriminator: handled planning outcome.
-    pub kind: CatalogReferenceInstallationResultOutcomeKind,
-    /// Capabilities honoured for this request.
-    pub negotiated: CatalogNegotiatedContract,
-    /// Planning outcome.
-    pub outcome: CatalogReferenceInstallationOutcome,
-}
-
-/// One unconsumed search candidate or installation plan to discard.
-#[doc = experimental_type_docs!()]
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct CatalogReleasableHandle {
-    /// Opaque handle returned by a catalog search or installation plan. Never log this value.
-    pub handle: String,
-    /// Kind of disposable handle. Selection references require catalog.select instead.
-    #[doc(hidden)]
-    pub(crate) kind: CatalogReleasableHandleKind,
-}
-
-impl std::fmt::Debug for CatalogReleasableHandle {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("CatalogReleasableHandle")
-            .field("handle", &"<redacted>")
-            .field("kind", &self.kind)
-            .finish()
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Discards unconsumed catalog handles in one collection without installing anything.
     pub(crate) struct CatalogReleaseHandlesRequest {
         /// Handles to discard. Results retain this order, including repeated handles.
@@ -2699,242 +1839,7 @@ experimental_wire! { wire_struct;
         /// Bounded authority that supplied the trust field.
         "source" => pub source: CatalogTrustSource,
     }
-}
 
-/// Discriminator: the authority omitted trust metadata.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogTrustSnapshotAbsent {
-    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
-    pub eligibility: CatalogTrustEligibility,
-    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
-    pub provenance: CatalogTrustProvenance,
-    /// Schema version of this runtime-owned snapshot envelope.
-    pub schema_version: CatalogTrustSnapshotSchemaVersion,
-    /// Discriminator: the authority omitted trust metadata.
-    #[serde(deserialize_with = "CatalogTrustSnapshotAbsent::deserialize_status")]
-    pub status: CatalogTrustSnapshotAbsentStatus,
-}
-
-impl CatalogTrustSnapshotAbsent {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotAbsentStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "absent" {
-            return Err(serde::de::Error::unknown_variant(&value, &["absent"]));
-        }
-        <CatalogTrustSnapshotAbsentStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// A recognised current Agent Finder T1 or T2 trust tier.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogTrustSnapshotCurrent {
-    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
-    pub eligibility: CatalogTrustEligibility,
-    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
-    pub provenance: CatalogTrustProvenance,
-    /// Schema version of this runtime-owned snapshot envelope.
-    pub schema_version: CatalogTrustSnapshotSchemaVersion,
-    /// Discriminator: a recognised current trust tier was observed.
-    #[serde(deserialize_with = "CatalogTrustSnapshotCurrent::deserialize_status")]
-    pub status: CatalogTrustSnapshotCurrentStatus,
-    /// Service-computed T1 or T2 trust tier.
-    pub tier: CatalogTrustTier,
-}
-
-impl CatalogTrustSnapshotCurrent {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotCurrentStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "current" {
-            return Err(serde::de::Error::unknown_variant(&value, &["current"]));
-        }
-        <CatalogTrustSnapshotCurrentStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// Discriminator: the authority explicitly reported a downgraded assessment.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogTrustSnapshotDowngraded {
-    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
-    pub eligibility: CatalogTrustEligibility,
-    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
-    pub provenance: CatalogTrustProvenance,
-    /// Schema version of this runtime-owned snapshot envelope.
-    pub schema_version: CatalogTrustSnapshotSchemaVersion,
-    /// Discriminator: the authority explicitly reported a downgraded assessment.
-    #[serde(deserialize_with = "CatalogTrustSnapshotDowngraded::deserialize_status")]
-    pub status: CatalogTrustSnapshotDowngradedStatus,
-}
-
-impl CatalogTrustSnapshotDowngraded {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotDowngradedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "downgraded" {
-            return Err(serde::de::Error::unknown_variant(&value, &["downgraded"]));
-        }
-        <CatalogTrustSnapshotDowngradedStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// Discriminator: the trust field was empty, unbounded, or had the wrong JSON type.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogTrustSnapshotMalformed {
-    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
-    pub eligibility: CatalogTrustEligibility,
-    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
-    pub provenance: CatalogTrustProvenance,
-    /// Schema version of this runtime-owned snapshot envelope.
-    pub schema_version: CatalogTrustSnapshotSchemaVersion,
-    /// Discriminator: the trust field was empty, unbounded, or had the wrong JSON type.
-    #[serde(deserialize_with = "CatalogTrustSnapshotMalformed::deserialize_status")]
-    pub status: CatalogTrustSnapshotMalformedStatus,
-}
-
-impl CatalogTrustSnapshotMalformed {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotMalformedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "malformed" {
-            return Err(serde::de::Error::unknown_variant(&value, &["malformed"]));
-        }
-        <CatalogTrustSnapshotMalformedStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// Discriminator: the authority explicitly revoked the assessment.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogTrustSnapshotRevoked {
-    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
-    pub eligibility: CatalogTrustEligibility,
-    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
-    pub provenance: CatalogTrustProvenance,
-    /// Schema version of this runtime-owned snapshot envelope.
-    pub schema_version: CatalogTrustSnapshotSchemaVersion,
-    /// Discriminator: the authority explicitly revoked the assessment.
-    #[serde(deserialize_with = "CatalogTrustSnapshotRevoked::deserialize_status")]
-    pub status: CatalogTrustSnapshotRevokedStatus,
-}
-
-impl CatalogTrustSnapshotRevoked {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotRevokedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "revoked" {
-            return Err(serde::de::Error::unknown_variant(&value, &["revoked"]));
-        }
-        <CatalogTrustSnapshotRevokedStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// Discriminator: the authority explicitly marked the assessment stale.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogTrustSnapshotStale {
-    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
-    pub eligibility: CatalogTrustEligibility,
-    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
-    pub provenance: CatalogTrustProvenance,
-    /// Schema version of this runtime-owned snapshot envelope.
-    pub schema_version: CatalogTrustSnapshotSchemaVersion,
-    /// Discriminator: the authority explicitly marked the assessment stale.
-    #[serde(deserialize_with = "CatalogTrustSnapshotStale::deserialize_status")]
-    pub status: CatalogTrustSnapshotStaleStatus,
-}
-
-impl CatalogTrustSnapshotStale {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotStaleStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "stale" {
-            return Err(serde::de::Error::unknown_variant(&value, &["stale"]));
-        }
-        <CatalogTrustSnapshotStaleStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// Discriminator: the authority supplied a bounded trust value this runtime does not understand.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CatalogTrustSnapshotUnsupported {
-    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
-    pub eligibility: CatalogTrustEligibility,
-    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
-    pub provenance: CatalogTrustProvenance,
-    /// Schema version of this runtime-owned snapshot envelope.
-    pub schema_version: CatalogTrustSnapshotSchemaVersion,
-    /// Discriminator: the authority supplied a bounded trust value this runtime does not understand.
-    #[serde(deserialize_with = "CatalogTrustSnapshotUnsupported::deserialize_status")]
-    pub status: CatalogTrustSnapshotUnsupportedStatus,
-}
-
-impl CatalogTrustSnapshotUnsupported {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotUnsupportedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "unsupported" {
-            return Err(serde::de::Error::unknown_variant(&value, &["unsupported"]));
-        }
-        <CatalogTrustSnapshotUnsupportedStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Recorded Mission Control logs and the prompt for one remote session.
     pub(crate) struct CloudTasksSessionLogsInput {
         /// JSON array of Mission Control logs, as returned by cloudTasks.getSessionLogs. Use [] for absent logs.
@@ -3084,22 +1989,6 @@ experimental_wire! { wire_struct;
         "integrationId" => pub integration_id: String,
         /// Identifier of the cloud task to read.
         "taskId" => pub task_id: String,
-    }
-
-    /// The HTTP outcome of reading a cloud task, rather than the task alone. A 404 arrives here as a non-ok result with `statusCode` 404, not as an error, so a caller can tell an absent task apart from a failed call.
-    pub(crate) struct CloudTasksGetResult {
-        /// Categorised failure kind, when the call failed.
-        "errorKind" if is_none => pub error_kind: Option<String>,
-        /// Human-readable failure explanation, when the call failed.
-        "errorMessage" if is_none => pub error_message: Option<String>,
-        /// The error body the API returned, preserved verbatim so a host can surface the service's own message.
-        "errorPayloadJson" if is_none => pub error_payload_json: Option<String>,
-        /// Whether the API returned the task successfully.
-        "ok" => pub ok: bool,
-        /// The task record, as returned by the API. Present only when `ok` is true; a caller parses it itself because the runtime does not narrow the API's own shape.
-        "payloadJson" if is_none => pub payload_json: Option<String>,
-        /// HTTP status code of the response, when one was received.
-        "statusCode" if is_none => pub status_code: Option<i32>,
     }
 
     /// Identifies one cloud coding-agent session whose logs are to be read, and the credential to read them under.
@@ -3467,16 +2356,6 @@ experimental_wire! { wire_struct;
         "taskId" => pub task_id: String,
     }
 
-    /// The sharing status a cloud task carries after the call. Read `credentialResolved` first: when it is false no request was attempted at all, which is a different outcome from a request the service declined.
-    pub(crate) struct CloudTasksSharingStatusResult {
-        /// Whether a credential could be resolved for the supplied `authInfo` at all. When false no request was attempted and every other field is absent, which a caller must not report as a transport failure: the account simply has no usable credential.
-        "credentialResolved" => pub credential_resolved: bool,
-        /// Whether the service returned the task successfully. Meaningful only when `credentialResolved` is true.
-        "ok" => pub ok: bool,
-        /// The task's sharing status, as the service reported it. Absent when the call did not succeed, and also when the service returned a task that carries no sharing status at all. It is a free-form string rather than a closed set because the service owns these values; a caller that only understands some of them should treat an unrecognized one as unknown rather than as an error.
-        "sharingStatus" if is_none => pub sharing_status: Option<String>,
-    }
-
     /// Slash commands available in the session, after applying any include/exclude filters.
     pub struct CommandListWithMetadata {
         /// Commands available in this session
@@ -3515,12 +2394,6 @@ experimental_wire! { wire_struct;
         "source" if is_none => pub source: Option<String>,
         /// Whether invocation stops processing the queued commands.
         "stopsQueueProcessing" if is_none => pub stops_queue_processing: Option<bool>,
-    }
-
-    /// Slash commands available in the session, after applying any include/exclude filters.
-    pub struct CommandList {
-        /// Commands available in this session
-        "commands" => pub commands: Vec<SlashCommandInfo>,
     }
 
     /// The pending slash-command invocation effect to finalize, plus whether the host applied or cancelled it.
@@ -3737,30 +2610,10 @@ experimental_wire! { wire_struct;
         "authInfo" => pub auth_info: ConnectorDiscoveryAuthInfo,
     }
 
-    /// Eligible accounts.
-    pub struct ConnectorDiscoveryAccountList {
-        /// Eligible accounts.
-        "accounts" => pub accounts: Vec<ConnectorDiscoveryAccount>,
-        /// Availability.
-        "availability" => pub availability: ConnectorDiscoveryAvailability,
-    }
-
     /// Selected account.
     pub struct ConnectorDiscoveryAccountRequest {
         /// Opaque account ID.
         "accountId" => pub account_id: String,
-    }
-
-    /// Feature availability.
-    pub struct ConnectorDiscoveryCapabilities {
-        /// API version.
-        "apiVersion" => pub api_version: i64,
-        /// Availability.
-        "availability" => pub availability: ConnectorDiscoveryAvailability,
-        /// Whether results are cached.
-        "conditionalCache" => pub conditional_cache: bool,
-        /// Whether accounts are selected by opaque ID.
-        "opaqueAccountSelection" => pub opaque_account_selection: bool,
     }
 
     /// Entry.
@@ -3783,18 +2636,6 @@ experimental_wire! { wire_struct;
         "status" => pub status: ConnectorCatalogStatus,
         /// Tier.
         "tier" if is_none => pub tier: Option<String>,
-    }
-
-    /// Entries for the selected account.
-    pub struct ConnectorDiscoveryCatalogResult {
-        /// Opaque account ID.
-        "accountId" => pub account_id: String,
-        /// Entries.
-        "connectors" => pub connectors: Vec<ConnectorDiscoveryCatalogEntry>,
-        /// Refresh time in Unix epoch milliseconds.
-        "refreshedAtMs" => pub refreshed_at_ms: i64,
-        /// Revision.
-        "revision" => pub revision: i64,
     }
 
     /// Starts GitHub CLI scope expansion for the session's current GitHub CLI account.
@@ -3846,64 +2687,7 @@ experimental_wire! { wire_struct;
         /// Native OneAuth application descriptor ID. Omit or leave blank to use clientId. This does not change the OAuth client ID or isolate accounts from other applications.
         "oneAuthApplicationId" if is_none => pub one_auth_application_id: Option<String>,
     }
-}
 
-/// Connection-level opt-ins for the `server.connect` handshake. Transport authentication is consumed by the native protocol boundary before dispatch.
-#[doc = experimental_type_docs!()]
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ConnectRequest {
-    /// Identity of the integrating host. Optional; omit it to keep the default attribution.
-    #[doc(hidden)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) client_info: Option<ConnectClientInfo>,
-    /// Opt this connection in to GitHub telemetry forwarding for its lifetime. When set, the runtime forwards this host's telemetry across all its sessions, its sessionless events, and explicitly process-wide events over the `gitHubTelemetry.event` notification. Connections intentionally sharing one server receive that server's events; independently embedded runtime hosts do not receive each other's host-owned events. Regular events are also written to the runtime's normal GitHub/CTS path (dual-write); host-only compatibility events are forward-only and intentionally skip that path. Intended for first-party hosts that re-emit the events into their own telemetry stores. Both unrestricted and restricted events are forwarded, each tagged with a `restricted` discriminator; a backstop drops restricted events when restricted telemetry is disabled — using the process-global gate for ordinary events and an explicit session-scoped decision for host-only events.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub enable_git_hub_telemetry_forwarding: Option<bool>,
-    /// Entra application used by this client's authentication flows. Required to enable built-in Microsoft Entra sign-in and token renewal; other authentication methods remain available.
-    #[doc = experimental_type_docs!()]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub entra: Option<EntraAuthConfig>,
-    /// Opt this connection in to host-owned Entra identity and token acquisition through entraToken.getToken. Requires entra.clientId and an explicit true acknowledgement in the response. SDKs set this internally when a callback is configured.
-    #[doc = experimental_type_docs!()]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub entra_token_provider: Option<bool>,
-    /// GitHub.com OAuth application client ID for runtime-managed sign-in and Entra token exchange.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub github_client_id: Option<String>,
-    /// Matching OAuth application secret for browser sign-in. Not required for Entra token exchange or device sign-in. Omit both fields to use the built-in CLI registration.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub github_client_secret: Option<String>,
-    /// Task kinds this connection can decode when observing session tasks. Omit to retain agent and shell compatibility.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub supported_task_kinds: Option<Vec<TaskKind>>,
-    /// Connection token; required when the server was started with COPILOT_CONNECTION_TOKEN
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub token: Option<String>,
-}
-
-impl std::fmt::Debug for ConnectRequest {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ConnectRequest")
-            .field("client_info", &self.client_info)
-            .field(
-                "enable_git_hub_telemetry_forwarding",
-                &self.enable_git_hub_telemetry_forwarding,
-            )
-            .field("entra", &self.entra)
-            .field("entra_token_provider", &self.entra_token_provider)
-            .field("github_client_id", &self.github_client_id)
-            .field(
-                "github_client_secret",
-                &self.github_client_secret.as_ref().map(|_| "<redacted>"),
-            )
-            .field("supported_task_kinds", &self.supported_task_kinds)
-            .field("token", &self.token)
-            .finish()
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Handshake result reporting the server's protocol version and package version on success.
     pub(crate) struct ConnectResult {
         /// Acknowledges that this connection's host-owned Entra token provider is enabled. Clients requesting it must reject a missing or false acknowledgement.
@@ -3992,27 +2776,7 @@ experimental_wire! { wire_struct;
         /// Warnings from skill discovery
         "warnings" => pub warnings: Vec<String>,
     }
-}
 
-wire_struct! {
-    pub struct DebugCollectLogsDestinationArchive {
-        /// Destination variant discriminator.
-        "kind" => pub kind: DebugCollectLogsDestinationArchiveKind,
-        /// When true, create the archive atomically without overwriting an existing file by appending ` (N)` before the extension as needed. Defaults to false.
-        "noOverwrite" if is_none => pub no_overwrite: Option<bool>,
-        /// Absolute or server-relative path for the .tgz archive to create.
-        "outputPath" => pub output_path: String,
-    }
-
-    pub struct DebugCollectLogsDestinationDirectory {
-        /// Destination variant discriminator.
-        "kind" => pub kind: DebugCollectLogsDestinationDirectoryKind,
-        /// Directory where files should be staged. The directory is created if needed.
-        "outputDirectory" => pub output_directory: String,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// A caller-provided server-local file or directory to include in the debug bundle.
     pub struct DebugCollectLogsEntry {
         /// Relative path to use inside the staged bundle/archive.
@@ -4044,47 +2808,7 @@ experimental_wire! { wire_struct;
         /// Include interactive shell logs written under the session's `shell-logs` directory. Defaults to true.
         "shellLogs" if is_none => pub shell_logs: Option<bool>,
     }
-}
 
-/// Collects host diagnostics without creating or looking up a live session.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct DebugCollectLogsForHostRequest {
-    /// Caller-provided server-local files or directories to include.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub additional_entries: Option<Vec<DebugCollectLogsEntry>>,
-    /// Child environment snapshots whose selected secrets must also be redacted. Values are not registered globally.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub additional_environments: Option<Vec<HashMap<String, String>>>,
-    /// Where the bundle should be written.
-    pub destination: DebugCollectLogsDestination,
-    /// Caller environment snapshot. Only runtime-selected sensitive values affect this collection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub environment: Option<HashMap<String, String>>,
-    /// Explicit diagnostic paths and selection. No session defaults are inferred.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub include: Option<DebugCollectLogsInclude>,
-    /// Archive metadata and process-log selection identity, not a live session reference.
-    pub session_id: SessionId,
-}
-
-/// Options for collecting a session debug bundle with configurable redaction.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DebugCollectLogsRequest {
-    /// Caller-provided server-local files or directories to include in addition to the runtime's built-in session diagnostics. This lets host applications add their own diagnostics without changing the API shape.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub additional_entries: Option<Vec<DebugCollectLogsEntry>>,
-    /// Where the bundle should be written. Use `archive` to produce a .tgz, or `directory` to stage files for caller-managed upload/post-processing.
-    pub destination: DebugCollectLogsDestination,
-    /// Which built-in session diagnostics to include. Omitted fields default to true.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub include: Option<DebugCollectLogsInclude>,
-}
-
-experimental_wire! { wire_struct;
     /// Result of collecting a session debug bundle.
     pub struct DebugCollectLogsResult {
         /// Files included in the bundle.
@@ -4096,21 +2820,7 @@ experimental_wire! { wire_struct;
         /// Optional files or directories that could not be included.
         "skippedEntries" if is_none => pub skipped_entries: Option<Vec<DebugCollectLogsSkippedEntry>>,
     }
-}
 
-wire_struct! {
-    /// Answer to a boolean question.
-    pub struct DecisionAnswerBoolean {
-        /// Answered question kind discriminator.
-        "kind" => pub kind: DecisionAnswerBooleanKind,
-        /// Name of the question this answers.
-        "name" => pub name: String,
-        /// Probability, from 0 to 1, that the answer is yes.
-        "probability" => pub probability: f64,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Probability of one choice option.
     pub struct DecisionOptionProbability {
         /// Probability from 0 to 1.
@@ -4118,29 +2828,7 @@ experimental_wire! { wire_struct;
         /// Option value.
         "value" => pub value: String,
     }
-}
 
-wire_struct! {
-    /// Answer to a choice question.
-    pub struct DecisionAnswerChoice {
-        /// How peaked the distribution is: `(p_max - 1/n) / (1 - 1/n)`. Not a probability of being correct.
-        "confidence" => pub confidence: f64,
-        /// Answered question kind discriminator.
-        "kind" => pub kind: DecisionAnswerChoiceKind,
-        /// Name of the question this answers.
-        "name" => pub name: String,
-        /// Probability of every option, in request order, summing to 1.
-        "probabilities" => pub probabilities: Vec<DecisionOptionProbability>,
-        /// True when another option has exactly the same probability as `value`. Check this, not only `confidence`.
-        "tied" => pub tied: bool,
-        /// Value of the most probable option. On a tie, the tied option listed first.
-        "value" => pub value: String,
-        /// The backend's own confidence, which may use a different formula. Diagnostic only.
-        "vendorConfidence" if is_none => pub vendor_confidence: Option<f64>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Probability of one score level.
     pub struct DecisionLevelProbability {
         /// Level label.
@@ -4148,55 +2836,7 @@ experimental_wire! { wire_struct;
         /// Probability from 0 to 1.
         "probability" => pub probability: f64,
     }
-}
 
-wire_struct! {
-    /// Answer to a score question.
-    pub struct DecisionAnswerScore {
-        /// How peaked the distribution is: `(p_max - 1/n) / (1 - 1/n)`. Not a probability of being correct.
-        "confidence" => pub confidence: f64,
-        /// Answered question kind discriminator.
-        "kind" => pub kind: DecisionAnswerScoreKind,
-        /// Label of the most probable level. On a tie, the lower level.
-        "level" => pub level: String,
-        /// Name of the question this answers.
-        "name" => pub name: String,
-        /// Probability of every level, from lowest to highest, summing to 1.
-        "probabilities" => pub probabilities: Vec<DecisionLevelProbability>,
-        /// Expected level position: the sum of each level's zero-based position times its probability.
-        "score" => pub score: f64,
-        /// True when another level has exactly the same probability as `level`. Check this, not only `confidence`.
-        "tied" => pub tied: bool,
-        /// The backend's own confidence, which may use a different formula. Diagnostic only.
-        "vendorConfidence" if is_none => pub vendor_confidence: Option<f64>,
-    }
-
-    /// The model declined to answer this question. Other answers in the request are unaffected.
-    pub struct DecisionAnswerRefused {
-        /// Answered question kind discriminator.
-        "kind" => pub kind: DecisionAnswerRefusedKind,
-        /// Name of the question that was refused.
-        "name" => pub name: String,
-    }
-
-    /// Plain-text context.
-    pub struct DecisionContextText {
-        /// Context format discriminator.
-        "kind" => pub kind: DecisionContextTextKind,
-        /// The text the questions are about.
-        "text" => pub text: String,
-    }
-
-    /// Structured context: a JSON object or an array of objects.
-    pub struct DecisionContextJson {
-        /// Context format discriminator.
-        "kind" => pub kind: DecisionContextJsonKind,
-        /// A JSON object, or an array of JSON objects. Other JSON values are rejected with `invalidRequest`.
-        "value" => pub value: serde_json::Value,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// One rule or limit a request broke.
     pub struct DecisionViolation {
         /// The value the request had, when numeric.
@@ -4236,75 +2876,7 @@ experimental_wire! { wire_struct;
         /// Identifier returned when the model picks this option. Letters, digits and `._:/@-`, 1-64 characters. The model reads it, so it must not hold anything the caller would not put in the context.
         "value" => pub value: String,
     }
-}
 
-wire_struct! {
-    /// A yes/no question, answered with the probability that the answer is yes.
-    pub struct DecisionQuestionBoolean {
-        /// The yes/no question.
-        "instructions" => pub instructions: String,
-        /// Question kind discriminator.
-        "kind" => pub kind: DecisionQuestionBooleanKind,
-        /// Caller-chosen name, unique within the request, that identifies this question's answer. Never sent to the model.
-        "name" => pub name: String,
-        /// Optional description of when the answer is no.
-        "whenFalse" if is_none => pub when_false: Option<String>,
-        /// Optional description of when the answer is yes.
-        "whenTrue" if is_none => pub when_true: Option<String>,
-    }
-
-    /// A pick-one question, answered with one of the supplied options. The model always picks one; ask a separate boolean question when none may fit.
-    pub struct DecisionQuestionChoice {
-        /// The question whose answer is one of `options`.
-        "instructions" => pub instructions: String,
-        /// Question kind discriminator.
-        "kind" => pub kind: DecisionQuestionChoiceKind,
-        /// Caller-chosen name, unique within the request, that identifies this question's answer. Never sent to the model.
-        "name" => pub name: String,
-        /// Candidate answers. Values must be unique identifiers; the model reads value and any description.
-        "options" => pub options: Vec<DecisionOption>,
-    }
-
-    /// A rating question, answered on the supplied ordered scale.
-    pub struct DecisionQuestionScore {
-        /// The question whose answer is a rating on `levels`.
-        "instructions" => pub instructions: String,
-        /// Question kind discriminator.
-        "kind" => pub kind: DecisionQuestionScoreKind,
-        /// Scale levels from lowest to highest. A level's zero-based position is its numeric value.
-        "levels" => pub levels: Vec<DecisionLevel>,
-        /// Caller-chosen name, unique within the request, that identifies this question's answer. Never sent to the model.
-        "name" => pub name: String,
-    }
-}
-
-/// One request to a decision model: shared context plus the questions to answer about it.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DecisionsAskRequest {
-    /// Shared context every question sees. The runtime never truncates it; an oversized request fails with `tooLarge`.
-    pub context: DecisionContext,
-    /// GitHub token to ask as. When provided, it is used instead of the current account or `selectionId`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub git_hub_token: Option<String>,
-    /// Decision model id from `models.list` `decisionModels`. When omitted, the runtime uses its default decision model for the account.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    /// Static identifier of the calling feature, used only for telemetry and never sent to the model, for example `vscode.chat.route`. Unrecognized values are reported as `other`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub purpose: Option<String>,
-    /// Questions to answer about the context. Names must be unique; answers come back in the same order.
-    pub questions: Vec<DecisionQuestion>,
-    /// Opaque account identifier returned by `account.getAllUsers`. When omitted, the current account is used.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub selection_id: Option<String>,
-    /// End-to-end deadline in milliseconds, covering credential resolution, queueing, the model call and parsing. Defaults to 5000; allowed range 250-30000.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub timeout_ms: Option<i32>,
-}
-
-experimental_wire! { wire_struct;
     /// Token usage the backend reported for one request.
     pub struct DecisionUsage {
         /// Input tokens served from the backend's prompt cache, when reported.
@@ -4384,47 +2956,7 @@ experimental_wire! { wire_struct;
         /// Typed operation outcome.
         "outcome" => pub outcome: ModelProviderOperationOutcome,
     }
-}
 
-/// The delegate completed the spawn request.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EmbedderAgentRegistrySpawnResultResult {
-    /// Controller delegate result or error classification.
-    pub kind: EmbedderAgentRegistrySpawnResultResultKind,
-    /// Canonical process-launch result.
-    pub result: AgentRegistrySpawnResult,
-}
-
-wire_struct! {
-    /// The delegate rejected the request with a structured protocol error.
-    pub struct EmbedderAgentRegistrySpawnResultResponse {
-        /// Original JSON-RPC error code.
-        "code" => pub code: i64,
-        /// Original structured error data.
-        "data" if is_none => pub data: Option<serde_json::Value>,
-        /// Controller delegate result or error classification.
-        "kind" => pub kind: EmbedderAgentRegistrySpawnResultResponseKind,
-        /// Original error message.
-        "message" => pub message: String,
-    }
-
-    /// The delegate threw an error with a message.
-    pub struct EmbedderAgentRegistrySpawnResultMessage {
-        /// Controller delegate result or error classification.
-        "kind" => pub kind: EmbedderAgentRegistrySpawnResultMessageKind,
-        /// Original error message.
-        "message" => pub message: String,
-    }
-
-    /// The delegate threw a value without an error message.
-    pub struct EmbedderAgentRegistrySpawnResultUnexpected {
-        /// Controller delegate result or error classification.
-        "kind" => pub kind: EmbedderAgentRegistrySpawnResultUnexpectedKind,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Terminal foreground change that the runtime already admits.
     pub struct EmbedderForegroundRequest {
         /// Original connection that requests the UI change.
@@ -4442,15 +2974,7 @@ experimental_wire! { wire_struct;
         /// Whether the UI displays the requested session.
         "success" => pub success: bool,
     }
-}
 
-/// Process-resource callback from an owned in-process runtime.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EmbedderLifecycleRequest {}
-
-experimental_wire! { wire_struct;
     /// Slash-prefixed command string to enqueue for FIFO processing.
     pub struct EnqueueCommandParams {
         /// Slash-prefixed command string to enqueue, e.g. '/compact' or '/model gpt-4'. Queued FIFO with any in-flight items; if the session is idle, processing kicks off immediately.
@@ -4518,18 +3042,7 @@ experimental_wire! { wire_struct;
         /// Entra acquisition response variant discriminator.
         "kind" => pub kind: EntraTokenAcquireResultCancelledKind,
     }
-}
 
-/// Parameters for one connection-owned Entra acquisition callback.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EntraTokenGetTokenRequest {
-    /// Typed identity or resource-token acquisition request.
-    pub request: EntraTokenAcquireRequest,
-}
-
-experimental_wire! { wire_struct;
     /// Hosting capabilities and session capacity advertised by an environment.
     pub struct EnvironmentCapabilities {
         /// Advertised Agent Host Protocol version.
@@ -4547,15 +3060,7 @@ experimental_wire! { wire_struct;
         /// User-managed environment to delete. GitHub-managed environments cannot be deleted.
         "environmentId" => pub environment_id: String,
     }
-}
 
-/// Acknowledgement that the requested environment was deleted.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EnvironmentsDeleteResult {}
-
-experimental_wire! { wire_struct;
     /// Identify a Mission Control environment to retrieve.
     pub struct EnvironmentsGetRequest {
         /// Identifier assigned by Mission Control.
@@ -4599,60 +3104,7 @@ experimental_wire! { wire_struct;
         /// Operational status, such as online, offline, degraded, waking, or draining.
         "status" if is_none => pub status: Option<String>,
     }
-}
 
-/// Extensible [`EnvironmentsListRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`EnvironmentsListOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EnvironmentsListOptions {
-    #[serde(flatten)]
-    legacy: EnvironmentsListRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    use_configured_account: Option<bool>,
-}
-
-impl EnvironmentsListOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: EnvironmentsListRequest {
-                kind: None,
-                status: None,
-            },
-            use_configured_account: None,
-        }
-    }
-
-    /// Restrict discovery to this compute kind.
-    pub fn kind(mut self, value: EnvironmentKind) -> Self {
-        self.legacy.kind = Some(value);
-        self
-    }
-
-    /// Operational status, such as online, offline, degraded, waking, or draining.
-    pub fn status(mut self, value: impl Into<String>) -> Self {
-        self.legacy.status = Some(value.into());
-        self
-    }
-
-    /// Use the server's configured account instead of the connection's foreground account.
-    /// Omit or set false to retain connection authentication.
-    pub(crate) fn use_configured_account(mut self, value: bool) -> Self {
-        self.use_configured_account = Some(value);
-        self
-    }
-}
-
-impl Default for EnvironmentsListOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Environments visible to the authenticated caller and matching the supplied filters.
     pub struct EnvironmentsListResult {
         /// Safe discovery records without relay bootstrap credentials.
@@ -4698,108 +3150,7 @@ experimental_wire! { wire_struct;
         /// Milliseconds to wait for new events when the cursor is at the tail of history. 0 (default) returns immediately even if no events are available. Capped at 30000ms. Ephemeral events that arrive during the wait are delivered in this batch but are NOT replayable on a subsequent read (use a non-zero waitMs in your next call to capture future ephemerals as they happen). This applies to forward reads only: a backward read always returns immediately and ignores `waitMs`, because backward paging covers persisted history only while new events append at the tail (the opposite end from a backward page), so no blocking or ephemeral delivery can occur.
         "waitMs" if is_none => pub wait_ms: Option<i32>,
     }
-}
 
-/// Extensible [`EventLogReadRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`EventLogReadOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EventLogReadOptions {
-    #[serde(flatten)]
-    legacy: EventLogReadRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    binary_references: Option<EventsBinaryReferences>,
-}
-
-impl EventLogReadOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: EventLogReadRequest {
-                cursor: None,
-                view: None,
-                max: None,
-                wait_ms: None,
-                types: None,
-                agent_scope: None,
-                agent_ids: None,
-                direction: None,
-                include_ephemeral: None,
-            },
-            binary_references: None,
-        }
-    }
-
-    /// Opaque cursor returned by a previous read in the same view. Omit on the first call to start from the beginning of the selected view.
-    pub fn cursor(mut self, value: impl Into<String>) -> Self {
-        self.legacy.cursor = Some(value.into());
-        self
-    }
-
-    /// Event stream to read. 'history' (default) returns original events and lazily follows predecessor journals, excluding checkpoint copies. 'replay' reads only the active replay head, including checkpoint state, without opening predecessor journals. Use replay for current state and fast transcript previews; use history to reconstruct the original visible transcript. Cursors must remain within the view that produced them.
-    pub fn view(mut self, value: EventsReadView) -> Self {
-        self.legacy.view = Some(value);
-        self
-    }
-
-    /// Maximum number of events to return in this batch (1–1000, default 200).
-    pub fn max(mut self, value: i64) -> Self {
-        self.legacy.max = Some(value);
-        self
-    }
-
-    /// Milliseconds to wait for new events when the cursor is at the tail of history. 0 (default) returns immediately even if no events are available. Capped at 30000ms. Ephemeral events that arrive during the wait are delivered in this batch but are NOT replayable on a subsequent read (use a non-zero waitMs in your next call to capture future ephemerals as they happen). This applies to forward reads only: a backward read always returns immediately and ignores `waitMs`, because backward paging covers persisted history only while new events append at the tail (the opposite end from a backward page), so no blocking or ephemeral delivery can occur.
-    pub fn wait_ms(mut self, value: i32) -> Self {
-        self.legacy.wait_ms = Some(value);
-        self
-    }
-
-    /// Either '*' to receive all event types, or a non-empty list of event types to receive
-    pub fn types(mut self, value: serde_json::Value) -> Self {
-        self.legacy.types = Some(value);
-        self
-    }
-
-    /// Agent-scope filter: 'primary' returns only main-agent events plus events whose type starts with 'subagent.' (matching the typed-subscription default behavior); 'all' returns events from all agents (matching wildcard-subscription behavior). Default is 'all' to preserve wildcard semantics for catch-up callers.
-    pub fn agent_scope(mut self, value: EventsAgentScope) -> Self {
-        self.legacy.agent_scope = Some(value);
-        self
-    }
-
-    /// Optional non-empty list of subagent identifiers. When provided, only events owned by one of these agents are returned; ownership recognizes the event envelope's agentId plus legacy data.agentId and data.parentToolCallId markers. This filter takes precedence over agentScope.
-    pub fn agent_ids(mut self, value: Vec<String>) -> Self {
-        self.legacy.agent_ids = Some(value);
-        self
-    }
-
-    /// Direction to page through the session's persisted event history. 'forward' (default) pages from the cursor toward newer events (or from the start of history when no cursor is given). 'backward' enables tail-first reads: with no cursor it returns the NEWEST `max` events, and the returned cursor pages toward OLDER events on subsequent backward reads. Events within a returned batch are always in chronological (oldest-to-newest) order, even for a backward read. Backward reads cover PERSISTED history only; ephemeral events are never returned by a backward read. `direction` selects the INITIAL read only: the returned cursor is self-describing, so a continuation read pages in the cursor's own direction regardless of the `direction` passed alongside it — a forward cursor always pages forward and a backward cursor always pages backward. Pass the direction that matches the cursor to avoid confusion.
-    pub fn direction(mut self, value: EventsReadDirection) -> Self {
-        self.legacy.direction = Some(value);
-        self
-    }
-
-    /// When false, skip ephemeral events entirely and return only durable (persisted) events. History-backfill callers that discard ephemerals anyway should set this so the read is bounded by the durable log length instead of racing the ephemeral ring on a busy session. Defaults to true (ephemerals are interleaved with durable events in creation order). Ignored by backward reads, which always cover persisted history only.
-    pub fn include_ephemeral(mut self, value: bool) -> Self {
-        self.legacy.include_ephemeral = Some(value);
-        self
-    }
-
-    /// How to present binary data that events reference by assetId. 'resolve' (default) inlines each reference's base64 data. 'keep' returns binaryResultsForLlm entries and user.message blob attachments as references with assetId, mimeType and byteLength but no data, without loading the asset bytes; read each asset's bytes with sessions.readBinaryAsset.
-    pub fn binary_references(mut self, value: EventsBinaryReferences) -> Self {
-        self.binary_references = Some(value);
-        self
-    }
-}
-
-impl Default for EventLogReadOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Indicates whether the operation succeeded.
     pub struct EventLogReleaseInterestResult {
         /// Whether the operation succeeded
@@ -4964,14 +3315,6 @@ experimental_wire! { wire_struct;
         "cancelRequested" => pub cancel_requested: bool,
     }
 
-    /// Feedback upload destination resolved from the connection's credential environment. Exactly one field is present.
-    pub(crate) struct FeedbackUploadConfigurationResult {
-        /// Validated feedback upload service origin.
-        "apiUrl" if is_none => pub api_url: Option<String>,
-        /// Fixed safe text that explains why the configured destination is invalid.
-        "errorMessage" if is_none => pub error_message: Option<String>,
-    }
-
     /// Identifies the upload owned by this connection.
     pub(crate) struct FeedbackUploadOperationRequest {
         /// Opaque operation identifier returned by start; never grants ownership itself.
@@ -5012,20 +3355,6 @@ experimental_wire! { wire_struct;
         "afterRevision" if is_none => pub after_revision: Option<i64>,
         /// Opaque operation identifier returned by start.
         "operationId" => pub operation_id: String,
-    }
-
-    /// Connection-owned upload state. A launch-bound upload is retained until host shutdown; an account upload until its connection closes.
-    pub(crate) struct FeedbackUploadSnapshot {
-        /// Opaque identifier scoped to the owning connection.
-        "operationId" => pub operation_id: String,
-        /// Present exactly when the operation is terminal.
-        #[doc(hidden)]
-        "outcome" if is_none => pub(crate) outcome: Option<FeedbackUploadOutcome>,
-        /// Current local upload progress.
-        #[doc(hidden)]
-        "progress" => pub(crate) progress: FeedbackUploadProgress,
-        /// Monotonically increasing revision of the local snapshot.
-        "revision" => pub revision: i64,
     }
 
     /// Fresh consent to upload one saved CLI feedback archive with one saved GitHub.com account of this connection's original account owner.
@@ -5163,210 +3492,7 @@ experimental_wire! { wire_struct;
         /// Absolute target URL.
         "url" => pub url: String,
     }
-}
 
-/// Headers are available; fetch.read consumes the body and fetch.cancel discards it.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FetchSendResultStream {
-    /// Headers including repeated names in value order. Distinct-name order is transport-dependent.
-    pub headers: Vec<FetchHeader>,
-    /// Selected HTTP response representation.
-    #[serde(
-        deserialize_with = "FetchSendResultStream::deserialize_response_mode",
-        serialize_with = "FetchSendResultStream::serialize_response_mode"
-    )]
-    pub response_mode: FetchResponseMode,
-    /// HTTP status code, including non-success statuses.
-    pub status: i32,
-    /// HTTP reason phrase.
-    pub status_text: String,
-    /// Final URL after redirects.
-    pub url: String,
-}
-
-impl Default for FetchSendResultStream {
-    fn default() -> Self {
-        Self {
-            headers: Default::default(),
-            response_mode: FetchResponseMode::Stream,
-            status: Default::default(),
-            status_text: Default::default(),
-            url: Default::default(),
-        }
-    }
-}
-
-impl FetchSendResultStream {
-    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "stream" {
-            return Err(serde::de::Error::unknown_variant(&value, &["stream"]));
-        }
-        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
-
-    fn serialize_response_mode<S>(
-        value: &FetchResponseMode,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        if *value != FetchResponseMode::Stream {
-            return Err(serde::ser::Error::custom(
-                "invalid responseMode for FetchSendResultStream",
-            ));
-        }
-        serializer.serialize_str("stream")
-    }
-}
-
-/// Complete response text with replacement for malformed UTF-8 and the initial UTF-8 BOM omitted.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FetchSendResultText {
-    /// Complete text decoded as WHATWG Response.text(), independent of the Content-Type charset.
-    pub body_text: String,
-    /// Whether TLS did not attest to the end of a close-delimited event stream.
-    pub ended_at_unverified_eof: bool,
-    /// Headers including repeated names in value order. Distinct-name order is transport-dependent.
-    pub headers: Vec<FetchHeader>,
-    /// Selected HTTP response representation.
-    #[serde(
-        deserialize_with = "FetchSendResultText::deserialize_response_mode",
-        serialize_with = "FetchSendResultText::serialize_response_mode"
-    )]
-    pub response_mode: FetchResponseMode,
-    /// HTTP status code, including non-success statuses.
-    pub status: i32,
-    /// HTTP reason phrase.
-    pub status_text: String,
-    /// Final URL after redirects.
-    pub url: String,
-}
-
-impl Default for FetchSendResultText {
-    fn default() -> Self {
-        Self {
-            body_text: Default::default(),
-            ended_at_unverified_eof: Default::default(),
-            headers: Default::default(),
-            response_mode: FetchResponseMode::Text,
-            status: Default::default(),
-            status_text: Default::default(),
-            url: Default::default(),
-        }
-    }
-}
-
-impl FetchSendResultText {
-    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "text" {
-            return Err(serde::de::Error::unknown_variant(&value, &["text"]));
-        }
-        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
-
-    fn serialize_response_mode<S>(
-        value: &FetchResponseMode,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        if *value != FetchResponseMode::Text {
-            return Err(serde::ser::Error::custom(
-                "invalid responseMode for FetchSendResultText",
-            ));
-        }
-        serializer.serialize_str("text")
-    }
-}
-
-/// Completed caller-owned file. Cancellation and disconnect do not remove it.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FetchSendResultFile {
-    /// Whether TLS did not attest to the end of a close-delimited event stream.
-    pub ended_at_unverified_eof: bool,
-    /// Headers including repeated names in value order. Distinct-name order is transport-dependent.
-    pub headers: Vec<FetchHeader>,
-    /// Caller-specified path on the runtime host. Remote clients do not receive the file bytes.
-    pub path: String,
-    /// Selected HTTP response representation.
-    #[serde(
-        deserialize_with = "FetchSendResultFile::deserialize_response_mode",
-        serialize_with = "FetchSendResultFile::serialize_response_mode"
-    )]
-    pub response_mode: FetchResponseMode,
-    /// Number of decoded response bytes written.
-    pub size_bytes: i64,
-    /// HTTP status code, including non-success statuses.
-    pub status: i32,
-    /// HTTP reason phrase.
-    pub status_text: String,
-    /// Final URL after redirects.
-    pub url: String,
-}
-
-impl Default for FetchSendResultFile {
-    fn default() -> Self {
-        Self {
-            ended_at_unverified_eof: Default::default(),
-            headers: Default::default(),
-            path: Default::default(),
-            response_mode: FetchResponseMode::File,
-            size_bytes: Default::default(),
-            status: Default::default(),
-            status_text: Default::default(),
-            url: Default::default(),
-        }
-    }
-}
-
-impl FetchSendResultFile {
-    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "file" {
-            return Err(serde::de::Error::unknown_variant(&value, &["file"]));
-        }
-        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
-
-    fn serialize_response_mode<S>(
-        value: &FetchResponseMode,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        if *value != FetchResponseMode::File {
-            return Err(serde::ser::Error::custom(
-                "invalid responseMode for FetchSendResultFile",
-            ));
-        }
-        serializer.serialize_str("file")
-    }
-}
-
-experimental_wire! { wire_struct;
     /// JSON-RPC error.data for fetch.send/read transport failures (-32603). The transport-code token remains unchanged.
     pub struct FetchTransportErrorData {
         /// The engine transport code, when available. An unclassified HTTP client failure uses "unknown".
@@ -5538,14 +3664,6 @@ experimental_wire! { wire_struct;
         "contents" => pub contents: Option<HashMap<String, String>>,
     }
 
-    /// Read-only state health for hosts that report recovery problems or first-launch status.
-    pub struct GlobalStateDiagnosticsResult {
-        /// Whether the normalized state contains any keys, including keys excluded from SDK reads.
-        "hasState" => pub has_state: bool,
-        /// State file that JSONC recovery cannot read as an object; absent for missing or readable files.
-        "unreadablePath" if is_none => pub unreadable_path: Option<String>,
-    }
-
     /// Selects the configuration directory whose machine-wide state to read.
     pub(crate) struct GlobalStateLoadForConfigDirRequest {
         /// Copilot configuration directory to read the state document from, taking precedence over the server's own `COPILOT_HOME` and default home. Omit it, or pass an empty string, to read the directory the server resolved for itself.
@@ -5562,52 +3680,6 @@ experimental_wire! { wire_struct;
         "kind" if is_none => pub kind: Option<String>,
         /// Account login on that host.
         "login" => pub login: String,
-    }
-
-    /// The host's machine-wide state. Every field is optional because a fresh install has recorded nothing yet, so a reader must treat an absent field as `not yet`, never as a negative answer. Stored credentials are deliberately absent from this shape.
-    pub(crate) struct GlobalStateLoadResult {
-        /// Whether the app tip has been shown.
-        "appTipShown" if is_none => pub app_tip_shown: Option<bool>,
-        /// Terminals the user has already been asked to set up, so the host does not ask twice.
-        "askedSetupTerminals" if is_none => pub asked_setup_terminals: Option<Vec<String>>,
-        /// When the Auto-feedback hint was last shown, as an ISO 8601 timestamp. It enforces the once-per-day cap for non-staff users across restarts.
-        "autoFeedbackLastPromptedAt" if is_none => pub auto_feedback_last_prompted_at: Option<String>,
-        /// When the bad-session feedback nudge was last shown, as an ISO 8601 timestamp. It enforces the nudge's roughly monthly cap (weekly for staff) across restarts.
-        "feedbackNudgeLastShownAt" if is_none => pub feedback_nudge_last_shown_at: Option<String>,
-        /// When the host first ran on this machine.
-        "firstLaunchAt" if is_none => pub first_launch_at: Option<String>,
-        /// Plugins installed on this machine.
-        "installedPlugins" if is_none => pub installed_plugins: Option<Vec<InstalledPlugin>>,
-        /// Account used for the most recent sign-in.
-        #[doc(hidden)]
-        "lastLoggedInUser" if is_none => pub(crate) last_logged_in_user: Option<LoggedInUser>,
-        /// Every account the host has signed in to on this machine.
-        #[doc(hidden)]
-        "loggedInUsers" if is_none => pub(crate) logged_in_users: Option<Vec<LoggedInUser>>,
-        /// Whether the one-off cleanup of stored reasoning summaries has run.
-        "reasoningSummariesCleanupDone" if is_none => pub reasoning_summaries_cleanup_done: Option<bool>,
-        /// Models the user selected recently, most recent first.
-        "recentModelIds" if is_none => pub recent_model_ids: Option<Vec<String>>,
-        /// Whether the user declined to trust the sandbox credential proxy CA.
-        "sandboxCredentialProxyCaDeclined" if is_none => pub sandbox_credential_proxy_ca_declined: Option<bool>,
-        /// Whether the sandbox onboarding has been shown.
-        "sandboxOnboardingShown" if is_none => pub sandbox_onboarding_shown: Option<bool>,
-        /// Whether the user is a GitHub or Microsoft staff member, which unlocks internal-only behavior.
-        "staff" if is_none => pub staff: Option<bool>,
-        /// Whether the user was recognized as GitHub staff.
-        "staffGithub" if is_none => pub staff_github: Option<bool>,
-        /// When the staff-only log level migration last ran.
-        "staffLogLevelMigrationAt" if is_none => pub staff_log_level_migration_at: Option<String>,
-        /// Whether the user was recognized as Microsoft staff.
-        "staffMicrosoft" if is_none => pub staff_microsoft: Option<bool>,
-        /// When the staff-only model reset last ran.
-        "staffModelResetAt" if is_none => pub staff_model_reset_at: Option<String>,
-        /// When the staff-only update channel migration last ran.
-        "staffUpdateChannelMigrationAt" if is_none => pub staff_update_channel_migration_at: Option<String>,
-        /// Folders where the user declined the init prompt, so it stays hidden there.
-        "suppressInitFolders" if is_none => pub suppress_init_folders: Option<Vec<String>>,
-        /// Folders the user has marked as trusted.
-        "trustedFolders" if is_none => pub trusted_folders: Option<Vec<String>>,
     }
 
     /// A single top-level key to record in the host's machine-wide state. The write replaces only that key and leaves the rest of the document untouched, so two writers recording different one-off flags do not overwrite each other. The stored credential keys cannot be written through this method.
@@ -5812,23 +3884,7 @@ experimental_wire! { wire_struct;
         #[doc(hidden)]
         "active" => pub(crate) active: bool,
     }
-}
 
-wire_struct! {
-    /// Runtime-owned wire payload for a server-to-client hook callback invocation.
-    pub(crate) struct HookInvokeRequest {
-        "hookType" => pub hook_type: HookType,
-        "input" => pub input: serde_json::Value,
-        "sessionId" => pub session_id: SessionId,
-    }
-
-    /// Optional output returned by an SDK callback hook.
-    pub(crate) struct HookInvokeResponse {
-        "output" if is_none => pub output: Option<serde_json::Value>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// One user or managed-policy hook action with its persisted enabled state.
     pub(crate) struct HookResourceRow {
         /// Display description of the hook action.
@@ -5992,12 +4048,6 @@ experimental_wire! { wire_struct;
         "requestId" => pub request_id: RequestId,
     }
 
-    /// Stable compute identity stored atomically in the canonical settings document.
-    pub struct HostComputeIdentityResult {
-        /// Existing or newly allocated UUID; malformed existing identities are never replaced.
-        "computeId" => pub compute_id: String,
-    }
-
     /// GitHub Mission Control registration options. The compute ID is application-owned and stable.
     pub struct HostGitHubEnvironmentOptions {
         /// Stable application installation identity, reused across host restarts.
@@ -6020,22 +4070,6 @@ experimental_wire! { wire_struct;
         "token" if is_none => pub token: Option<String>,
     }
 
-    /// Normalized listener settings delivered only to the supervised hosting participant.
-    pub struct HostConfiguration {
-        /// Initial remote creation policy, independent of application session factories. Defaults to denied when omitted.
-        "allowCreatingNewSessions" if is_none => pub allow_creating_new_sessions: Option<bool>,
-        /// Explicit host-wide admission policy. Always supplied by the runtime after validating host.start.
-        "authentication" if is_none => pub authentication: Option<serde_json::Value>,
-        /// Requested GitHub Mission Control registration.
-        "githubEnvironment" if is_none => pub github_environment: Option<HostGitHubEnvironmentOptions>,
-        /// Normalized local listener settings, absent for relay-only hosts.
-        "localServer" if is_none => pub local_server: Option<HostLocalServerConfiguration>,
-        /// Whether app-owned durable sessions are resumed by the owning application.
-        "resumeFactory" => pub resume_factory: bool,
-        /// Whether session materialization is delegated to the owning application.
-        "sessionFactory" => pub session_factory: bool,
-    }
-
     /// Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol.
     pub struct HostCredentialLifecycleRequest {
         /// Credential lifecycle transition or host-owned credential observation.
@@ -6053,22 +4087,6 @@ experimental_wire! { wire_struct;
         /// Session resolved by the original host lifecycle.
         "sessionId" if is_none => pub session_id: Option<SessionId>,
         /// Opaque runtime transaction capability returned by begin.
-        "transactionId" if is_none => pub transaction_id: Option<String>,
-    }
-
-    /// Projection of the authoritative runtime credential transaction.
-    pub struct HostCredentialLifecycleResult {
-        /// Pinned identity resolved through the original credential owner.
-        "authInfo" if is_none => pub auth_info: Option<serde_json::Value>,
-        /// Whether the runtime transaction bound its registration.
-        "committed" if is_none => pub committed: Option<bool>,
-        /// Current registration when one exists.
-        "registrationId" if is_none => pub registration_id: Option<String>,
-        /// Whether rollback restored the displaced mapping.
-        "restored" if is_none => pub restored: Option<bool>,
-        /// Whether resume retains the session's existing registration.
-        "reusingSessionRegistration" if is_none => pub reusing_session_registration: Option<bool>,
-        /// Opaque runtime transaction capability.
         "transactionId" if is_none => pub transaction_id: Option<String>,
     }
 
@@ -6090,26 +4108,6 @@ experimental_wire! { wire_struct;
         "editorName" if is_none => pub editor_name: Option<String>,
         /// Editor version from negotiated protocol metadata.
         "editorVersion" if is_none => pub editor_version: Option<String>,
-    }
-}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostEmptyResult {}
-
-experimental_wire! { wire_struct;
-    /// Private credentials delivered only to a runtime-owned Mission Control hosting participant.
-    pub struct HostEnvironmentCredentials {
-        /// GitHub API base URL for the authenticated service.
-        "githubApiUrl" => pub github_api_url: String,
-        /// Hostname of the authenticated GitHub service.
-        "githubHost" => pub github_host: String,
-        /// Mission Control API origin for environment registration and management.
-        "missionControlUrl" => pub mission_control_url: String,
-        /// Current bearer token for the authenticated GitHub identity.
-        "token" => pub token: String,
     }
 
     /// Reports a supervised listener's hosting-task termination and cleanup outcome.
@@ -6454,25 +4452,7 @@ experimental_wire! { wire_struct;
         #[doc(hidden)]
         "secondary" => pub(crate) secondary: HostSessionCleanupRenderingFailure,
     }
-}
 
-/// A cleanup failure whose attribution the runtime verifies before publication.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct HostSessionCleanupFailure {
-    /// Rendered application error.
-    #[doc(hidden)]
-    pub(crate) failure: HostSessionCleanupError,
-    /// Original native resource generation.
-    pub generation: String,
-    /// Native resource of the application facade.
-    pub native_session_id: String,
-    /// Original application binding token.
-    pub registration_token: String,
-}
-
-experimental_wire! { wire_struct;
     /// An application cleanup request within the runtime-owned session close operation.
     pub(crate) struct HostSessionCleanupRequest {
         /// Whether session-end hooks may finish independently of the caller.
@@ -6521,12 +4501,6 @@ experimental_wire! { wire_struct;
         "preferResident" if is_none => pub prefer_resident: Option<bool>,
         /// Resume an app-owned durable session instead of creating a new session.
         "resume" if is_none => pub resume: Option<bool>,
-    }
-
-    /// The resident session the application has materialized on its own connection.
-    pub struct HostSessionCreateResult {
-        /// Runtime session UUID materialized on the application's SDK connection.
-        "sessionId" => pub session_id: SessionId,
     }
 
     /// Releases the original application session object retained for one handoff.
@@ -6584,105 +4558,7 @@ experimental_wire! { wire_struct;
         /// Absolute directory on the runtime host to serve through AHP. Defaults to the runtime's configured working directory. Does not change process or session working directories.
         "workspace" if is_none => pub workspace: Option<String>,
     }
-}
 
-/// Extensible [`HostStartRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`HostStartOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostStartOptions {
-    #[serde(flatten)]
-    legacy: HostStartRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    home_working_roots: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    workspaces: Option<Vec<String>>,
-}
-
-impl HostStartOptions {
-    /// Creates options with the required inputs.
-    pub fn new(host_id: impl Into<String>) -> Self {
-        Self {
-            legacy: HostStartRequest {
-                host_id: host_id.into(),
-                authentication: None,
-                compute_id: None,
-                workspace: None,
-                local_server: None,
-                github_environment: None,
-                session_factory: None,
-                resume_factory: None,
-                allow_creating_new_sessions: None,
-            },
-            home_working_roots: None,
-            workspaces: None,
-        }
-    }
-
-    /// Explicit admission policy, required by the runtime before hosting. Optional in the wire DTO only to preserve generated client construction.
-    pub fn authentication(mut self, value: serde_json::Value) -> Self {
-        self.legacy.authentication = Some(value);
-        self
-    }
-
-    /// Stable application identity selecting its durable host catalog. Defaults to the persisted runtime compute GUID; must agree with githubEnvironment.computeId when both are supplied.
-    pub fn compute_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.compute_id = Some(value.into());
-        self
-    }
-
-    /// Absolute directory on the runtime host to serve through AHP. Defaults to the runtime's configured working directory. Does not change process or session working directories.
-    pub fn workspace(mut self, value: impl Into<String>) -> Self {
-        self.legacy.workspace = Some(value.into());
-        self
-    }
-
-    /// Enables a local WebSocket listener.
-    pub fn local_server(mut self, value: HostLocalServerOptions) -> Self {
-        self.legacy.local_server = Some(value);
-        self
-    }
-
-    /// Registers a GitHub Mission Control environment and enables its relay transport.
-    pub fn github_environment(mut self, value: HostGitHubEnvironmentOptions) -> Self {
-        self.legacy.github_environment = Some(value);
-        self
-    }
-
-    /// Ask the owning SDK application to materialize AHP sessions.
-    pub fn session_factory(mut self, value: bool) -> Self {
-        self.legacy.session_factory = Some(value);
-        self
-    }
-
-    /// Ask the owning application to resume its durable AHP sessions.
-    pub fn resume_factory(mut self, value: bool) -> Self {
-        self.legacy.resume_factory = Some(value);
-        self
-    }
-
-    /// Whether remote clients may create new sessions. Defaults to denied when omitted. Does not restrict owner work, publication, or existing sessions.
-    pub fn allow_creating_new_sessions(mut self, value: bool) -> Self {
-        self.legacy.allow_creating_new_sessions = Some(value);
-        self
-    }
-
-    /// Existing absolute directories strictly inside the runtime data directory (for example its repository clones and worktrees) that AHP may serve even though that data directory is otherwise excluded. Each must not equal, contain or sit inside the host catalog, policy configuration or runtime state such as session-state or config.json. Does not add workspace roots.
-    pub fn home_working_roots(mut self, value: Vec<String>) -> Self {
-        self.home_working_roots = Some(value);
-        self
-    }
-
-    /// Exact absolute directories on the runtime host to serve through AHP, in default-directory order. Must be nonempty and cannot be combined with workspace.
-    pub fn workspaces(mut self, value: Vec<String>) -> Self {
-        self.workspaces = Some(value);
-        self
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Listener readiness, returned only after binding and the supervised participant's SDK handshake.
     pub struct HostStartResult {
         /// GitHub Mission Control environment ID, present when its relay transport is ready.
@@ -6696,31 +4572,7 @@ experimental_wire! { wire_struct;
         /// Actual bound WebSocket URL, including the allocated port.
         "url" if is_none => pub url: Option<String>,
     }
-}
 
-wire_struct! {
-    /// Listener readiness, returned only after binding and the supervised participant's SDK handshake.
-    ///
-    /// Expanded projection for the existing `Client::call` API. It includes fields added after `HostStartResult` was published.
-    #[doc = experimental_type_docs!()]
-    #[non_exhaustive]
-    pub struct HostStartResultDetails {
-        /// GitHub Mission Control environment ID, present when its relay transport is ready.
-        "environmentId" if is_none => pub environment_id: Option<String>,
-        /// Caller-generated listener UUID.
-        "hostId" => pub host_id: String,
-        /// Separate host process ID, when provided by a legacy runtime. Absent for in-process listeners.
-        "pid" if is_none => pub pid: Option<i64>,
-        /// Credential-free direct-listener identity, present only with STANDALONE_SSH_HOST enabled.
-        "publicIdentity" if is_none => pub public_identity: Option<HostPublicIdentity>,
-        /// Secret connection token, absent when authentication is disabled.
-        "token" if is_none => pub token: Option<String>,
-        /// Actual bound WebSocket URL, including the allocated port.
-        "url" if is_none => pub url: Option<String>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Resolved attribution and policy for an application-owned runtime.
     pub(crate) struct HostTelemetryOptions {
         /// First-party client type: cli-interactive, cli-prompt, cli-acp, or cli-server.
@@ -6765,14 +4617,6 @@ experimental_wire! { wire_struct;
         "protocol" => pub protocol: HostTransportProtocol,
         /// TCP listener or process standard streams.
         "transport" => pub transport: HostTransportKind,
-    }
-
-    /// A transport that is ready to accept requests on the existing runtime engine.
-    pub struct HostTransportStartResult {
-        /// Actual TCP socket address. Absent for standard streams.
-        "address" if is_none => pub address: Option<String>,
-        /// Runtime-generated identity, scoped to the owning SDK connection.
-        "transportId" => pub transport_id: String,
     }
 
     /// Withdraws an application publication without deleting its underlying local session.
@@ -6896,12 +4740,6 @@ experimental_wire! { wire_struct;
         "projectPath" if is_none => pub project_path: Option<String>,
     }
 
-    /// Canonical files and directories where custom instructions can be created so the runtime will recognize them.
-    pub struct InstructionDiscoveryPathList {
-        /// Canonical instruction create/discovery files and directories, in priority order
-        "paths" => pub paths: Vec<InstructionDiscoveryPath>,
-    }
-
     /// Explicit discovery arguments for one location, supplied by the caller rather than derived from a session.
     pub(crate) struct InstructionsDiscoverRepoSourcesRequest {
         /// Extra directories to scan alongside instruction directories configured in the runtime environment.
@@ -6944,12 +4782,6 @@ experimental_wire! { wire_struct;
     pub struct InstructionsGetSourcesResult {
         /// Instruction sources for the session
         "sources" => pub sources: Vec<InstructionSource>,
-    }
-
-    /// The prompt the init command runs.
-    pub(crate) struct InstructionsInitPromptResult {
-        /// Prompt text authoring repository instructions.
-        "prompt" => pub prompt: String,
     }
 
     /// Parameters for interrupting the main agent turn.
@@ -6999,69 +4831,7 @@ experimental_wire! { wire_struct;
         /// Whether additional retained lifecycle diagnostic events follow this page.
         "hasMore" => pub has_more: bool,
     }
-}
 
-wire_struct! {
-    /// A request body chunk or cancellation signal.
-    pub struct LlmInferenceHttpRequestChunkRequest {
-        /// Identity of the agent invocation (one agentic loop) this body chunk belongs to, matching the `agentInvocationId` semantics on httpRequestStart. Carried per chunk so a persistent transport can attribute successive turns correctly: when a WebSocket connection is reused across turns, the httpRequestStart identity reflects only the turn that opened the connection, so each later turn stamps its own invocation id here. Absent when the runtime has no invocation context for the request, or on the plain-HTTP transport where every request has its own httpRequestStart.
-        "agentInvocationId" if is_none => pub agent_invocation_id: Option<String>,
-        /// When true, `data` is base64-encoded bytes. When absent or false, `data` is UTF-8 text.
-        "binary" if is_none => pub binary: Option<bool>,
-        /// When true, the runtime is cancelling the in-flight request (e.g. upstream consumer aborted). `data` is ignored. Implies end-of-request.
-        "cancel" if is_none => pub cancel: Option<bool>,
-        /// Optional human-readable reason for the cancellation, propagated for logging.
-        "cancelReason" if is_none => pub cancel_reason: Option<String>,
-        /// Body byte range. UTF-8 text when `binary` is absent or false; base64-encoded bytes when `binary` is true. May be empty.
-        "data" => pub data: String,
-        /// When true, this is the final body chunk for the request. The SDK may rely on having received an end-marked chunk before treating the request body as complete.
-        "end" if is_none => pub end: Option<bool>,
-        /// Matches the requestId from the originating httpRequestStart frame.
-        "requestId" => pub request_id: RequestId,
-    }
-}
-
-/// Acknowledgement. The SDK is free to ignore the ack and treat chunk delivery as fire-and-forget.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LlmInferenceHttpRequestChunkResult {}
-
-wire_struct! {
-    /// The head of an outbound model-layer HTTP request.
-    pub struct LlmInferenceHttpRequestStartRequest {
-        /// Stable identity of the agent trajectory that issued this request. Present when the request originates from an agent turn; absent for requests outside any agent context. This is the same identity used by lifecycle and bridged session events and remains constant across turns and retries.
-        "agentId" if is_none => pub agent_id: Option<String>,
-        /// Identity of the agent invocation (one agentic loop) that issued this request. It remains fixed across physical retries within the invocation and is distinct from the stable trajectory `agentId`. A caller-supplied invocation id always takes precedence (this covers auxiliary calls that have no model call id). Otherwise, first-party CAPI requests fall back to the runtime's agent task id — the same value the runtime emits as the `X-Agent-Task-Id` header — while custom-provider requests fall back to the model call id.
-        "agentInvocationId" if is_none => pub agent_invocation_id: Option<String>,
-        /// HTTP request headers, preserving multiple values per name.
-        "headers" => pub headers: HashMap<String, Vec<String>>,
-        /// Coarse classification of the interaction that produced this request. Open string for forward-compatibility; known values include `conversation-agent`, `conversation-subagent`, `conversation-sampling`, `conversation-background`, `conversation-compaction`, and `conversation-user`. Absent when the runtime did not classify the request. Comes from the runtime's per-request agent context independently of transport; on the CAPI transport the runtime derives the upstream `X-Interaction-Type` header from this same context.
-        "interactionType" if is_none => pub interaction_type: Option<String>,
-        /// HTTP method, e.g. GET, POST.
-        "method" => pub method: String,
-        /// Stable identity of the immediate parent trajectory. Present for child trajectories such as subagents and conversation-sampling requests; absent for root-agent and non-agent requests.
-        "parentAgentId" if is_none => pub parent_agent_id: Option<String>,
-        /// Opaque runtime-minted id, unique per in-flight request. The SDK uses this to correlate httpRequestChunk frames and to address its httpResponseStart / httpResponseChunk replies back to the runtime.
-        "requestId" => pub request_id: RequestId,
-        /// Id of the runtime session that triggered this request, when one is in scope. Absent for requests issued outside any session (e.g. startup model-catalog or capability resolution). This is a payload field — not a dispatch key — because the client-global API is registered process-wide rather than per session.
-        "sessionId" if is_none => pub session_id: Option<SessionId>,
-        /// W3C Trace Context traceparent for the OpenTelemetry span of the model call that issued this request: the turn's `chat` span, or for tool-issued calls such as image generation, the call's own span under the owning tool's span. Present when OpenTelemetry tracing is active for the session; absent for WebSocket requests and requests outside a traced model call. `headers` carries it only when the runtime itself propagates trace context to the provider, so forward it to continue the trace.
-        "traceparent" if is_none => pub traceparent: Option<String>,
-        /// W3C Trace Context tracestate accompanying `traceparent`, when the span has one.
-        "tracestate" if is_none => pub tracestate: Option<String>,
-        /// Transport the runtime would otherwise use for this request. `http` (the default when absent) covers plain HTTP and SSE responses; `websocket` indicates a full-duplex message channel where each body chunk maps to one WebSocket message and the `binary` flag distinguishes text from binary frames. The SDK consumer uses this to decide whether to service the request with an HTTP client or a WebSocket client. It is the one piece of request metadata the consumer cannot reliably infer from the URL or headers alone.
-        "transport" if is_none => pub transport: Option<LlmInferenceHttpRequestStartTransport>,
-        /// Absolute request URL.
-        "url" => pub url: String,
-    }
-}
-
-/// Acknowledgement. Returning successfully simply means the SDK accepted the start frame; it does not imply the request will succeed.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LlmInferenceHttpRequestStartResult {}
-
-experimental_wire! { wire_struct;
     /// Set to terminate the response with a transport-level failure. Implies end-of-stream; any further chunks for this requestId are ignored.
     pub struct LlmInferenceHttpResponseChunkError {
         /// Optional machine-readable error code.
@@ -7152,82 +4922,6 @@ experimental_wire! { wire_struct;
         "ordering" => pub ordering: f64,
     }
 
-    /// Runtime catalog entry, including installation and inference metadata.
-    pub struct LocalModelDescriptor {
-        /// Published download size, when known.
-        "approximateBytes" if is_none => pub approximate_bytes: Option<f64>,
-        /// Recommended graphics memory, when published.
-        "approximateVramBytes" if is_none => pub approximate_vram_bytes: Option<f64>,
-        /// Automatic registration metadata, when applicable.
-        "autoLocal" if is_none => pub auto_local: Option<LocalModelAutoRegistration>,
-        /// Exact registry asset identity.
-        "azureMl" => pub azure_ml: LocalModelAzureMlIdentity,
-        /// Model display name.
-        "displayName" => pub display_name: String,
-        /// Default primary filename.
-        "fileName" => pub file_name: String,
-        /// Catalog identifier, distinct from the inference selection identifier.
-        "id" => pub id: String,
-        /// Published license name.
-        "license" => pub license: String,
-        /// Catalog lifecycle category.
-        "lifecycle" if is_none => pub lifecycle: Option<String>,
-        /// Published token limits.
-        "limits" => pub limits: LocalModelLimits,
-        /// Registry metadata, preserved without mutation.
-        "metadata" => pub metadata: serde_json::Value,
-        /// Published peak installation size, when known.
-        "peakDiskBytes" if is_none => pub peak_disk_bytes: Option<f64>,
-        /// Model publisher display name.
-        "provider" => pub provider: String,
-        /// Stable BYOK provider name.
-        "providerName" => pub provider_name: String,
-        /// Inference runtime name.
-        "runtime" => pub runtime: String,
-        /// Whether acquisition installs the inference runtime.
-        "runtimeProvisioned" if is_none => pub runtime_provisioned: Option<bool>,
-        /// Provider-qualified selection identifier.
-        "selectionId" if is_none => pub selection_id: Option<String>,
-        /// Published inference options, preserved without mutation.
-        "serveOptions" => pub serve_options: serde_json::Value,
-        /// Source and display order.
-        "source" => pub source: LocalModelSource,
-        /// Registry display label.
-        "sourceLabel" => pub source_label: String,
-        /// Whether the model supports tool calls.
-        "supportsToolCalls" => pub supports_tool_calls: bool,
-    }
-}
-
-wire_struct! {
-    /// Available space could not be determined.
-    pub struct LocalModelDiskRequirementUnknown {
-        /// Local disk requirement evaluation.
-        "kind" => pub kind: LocalModelDiskRequirementUnknownKind,
-    }
-
-    /// Known disk space meets the installation requirement.
-    pub struct LocalModelDiskRequirementOk {
-        /// Available bytes on the destination filesystem.
-        "freeBytes" => pub free_bytes: f64,
-        /// Local disk requirement evaluation.
-        "kind" => pub kind: LocalModelDiskRequirementOkKind,
-    }
-
-    /// Known disk space does not meet the installation requirement.
-    pub struct LocalModelDiskRequirementInsufficient {
-        /// Destination used for the disk evaluation.
-        "directory" => pub directory: String,
-        /// Available bytes on the destination filesystem.
-        "freeBytes" => pub free_bytes: f64,
-        /// Local disk requirement evaluation.
-        "kind" => pub kind: LocalModelDiskRequirementInsufficientKind,
-        /// Required bytes, including the safety allowance.
-        "requiredBytes" => pub required_bytes: f64,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Current transfer progress.
     pub struct LocalModelDownloadProgress {
         /// Bytes received so far.
@@ -7237,102 +4931,7 @@ experimental_wire! { wire_struct;
         /// Total transfer bytes, when known.
         "totalBytes" if is_none => pub total_bytes: Option<f64>,
     }
-}
 
-wire_struct! {
-    /// Graphics memory could not be determined.
-    pub struct LocalModelGpuRequirementUnknown {
-        /// Graphics memory requirement evaluation.
-        "kind" => pub kind: LocalModelGpuRequirementUnknownKind,
-    }
-
-    /// The catalog publishes no graphics memory requirement.
-    pub struct LocalModelGpuRequirementUnspecified {
-        /// Graphics memory requirement evaluation.
-        "kind" => pub kind: LocalModelGpuRequirementUnspecifiedKind,
-    }
-
-    /// Detected graphics memory meets the published requirement.
-    pub struct LocalModelGpuRequirementOk {
-        /// Available graphics memory.
-        "availableBytes" => pub available_bytes: f64,
-        /// Graphics adapter description.
-        "description" => pub description: String,
-        /// Graphics memory requirement evaluation.
-        "kind" => pub kind: LocalModelGpuRequirementOkKind,
-        /// Published recommended graphics memory.
-        "requiredBytes" => pub required_bytes: f64,
-    }
-
-    /// Detected graphics memory falls below the published requirement.
-    pub struct LocalModelGpuRequirementInsufficient {
-        /// Available graphics memory.
-        "availableBytes" => pub available_bytes: f64,
-        /// Graphics adapter description.
-        "description" => pub description: String,
-        /// Graphics memory requirement evaluation.
-        "kind" => pub kind: LocalModelGpuRequirementInsufficientKind,
-        /// Published recommended graphics memory.
-        "requiredBytes" => pub required_bytes: f64,
-    }
-
-    /// No active installation exists.
-    pub struct LocalModelStatusNotDownloaded {
-        /// Effective local installation or transfer state.
-        "kind" => pub kind: LocalModelStatusNotDownloadedKind,
-    }
-
-    /// A valid activation references the local model files.
-    pub struct LocalModelStatusDownloaded {
-        /// Effective local installation or transfer state.
-        "kind" => pub kind: LocalModelStatusDownloadedKind,
-        /// Local file size, when known.
-        "sizeBytes" if is_none => pub size_bytes: Option<f64>,
-        /// Whether the catalog offers another version.
-        "updateAvailable" if is_none => pub update_available: Option<bool>,
-    }
-
-    /// A transfer or inference engine installation is active.
-    pub struct LocalModelStatusDownloading {
-        /// Effective local installation or transfer state.
-        "kind" => pub kind: LocalModelStatusDownloadingKind,
-        /// Bytes received so far.
-        "receivedBytes" => pub received_bytes: f64,
-        /// Inference engine installation, when applicable.
-        "stage" if is_none => pub stage: Option<String>,
-        /// Total transfer bytes, when known.
-        "totalBytes" if is_none => pub total_bytes: Option<f64>,
-    }
-}
-
-/// One local model and its current files, progress, and requirements.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LocalModelMachineRow {
-    /// Resolved catalog model.
-    pub descriptor: LocalModelDescriptor,
-    /// Disk availability and required space.
-    pub disk: LocalModelDiskRequirement,
-    /// Whether known disk facts permit installation.
-    pub disk_met: bool,
-    /// Remaining peak space with the existing safety allowance.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub disk_required_bytes: Option<f64>,
-    /// Graphics memory availability and required space.
-    pub gpu: LocalModelGpuRequirement,
-    /// Published recommended graphics memory.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub gpu_required_bytes: Option<f64>,
-    /// Bytes in inactive version directories.
-    pub leftover_bytes: f64,
-    /// Partial bytes in the selected version directory.
-    pub staged_bytes: f64,
-    /// Effective installation or download state.
-    pub status: LocalModelStatus,
-}
-
-experimental_wire! { wire_struct;
     /// Detected files and resource requirements.
     pub struct LocalModelMachineView {
         /// Detected standalone llama-server executable, if available.
@@ -7441,16 +5040,6 @@ experimental_wire! { wire_struct;
         "prerequisiteNotice" => pub prerequisite_notice: String,
     }
 
-    /// Snapshot and transient notifications for one connection-owned manager.
-    pub struct LocalModelsSnapshot {
-        /// Transient host notifications since the acknowledged revision.
-        "events" => pub events: Vec<LocalModelsEvent>,
-        /// Revision to acknowledge in the next watch call.
-        "revision" => pub revision: i64,
-        /// Current catalog, machine state, active operations, progress, and notices.
-        "state" => pub state: LocalModelsView,
-    }
-
     /// Acknowledged position in this connection's manager updates.
     pub struct LocalModelsWatchRequest {
         /// Last consumed revision. The call waits when no newer update exists.
@@ -7509,34 +5098,6 @@ experimental_wire! { wire_struct;
     pub struct LogResult {
         /// The unique identifier of the emitted session event
         "eventId" => pub event_id: String,
-    }
-
-    /// Runtime-owned configuration inventory and configuration diagnostics.
-    pub struct LspConfigurationSnapshot {
-        /// Effective servers in merge order.
-        "configs" => pub configs: Vec<LspServerSummary>,
-        /// Effective plugin entries.
-        "pluginServers" => pub plugin_servers: Vec<LspServerSummary>,
-        /// Plugin configuration diagnostics.
-        "pluginWarnings" => pub plugin_warnings: Vec<String>,
-        /// Nearest project configuration file path.
-        "projectConfigPath" if is_none => pub project_config_path: Option<String>,
-        /// Failure to inspect project configuration.
-        "projectInspectionError" if is_none => pub project_inspection_error: Option<String>,
-        /// Project files rejected by the loader.
-        "projectProblems" => pub project_problems: Vec<LspConfigurationProblem>,
-        /// Project entries, including disabled entries absent from the effective set.
-        "projectServers" => pub project_servers: Vec<LspServerSummary>,
-        /// User configuration read or validation failure.
-        "userConfigError" if is_none => pub user_config_error: Option<String>,
-        /// User configuration file path.
-        "userConfigPath" => pub user_config_path: String,
-        /// Identifiers disabled through the user toggle list.
-        "userDisabledServers" => pub user_disabled_servers: Vec<String>,
-        /// User entries, including entries disabled by project configuration.
-        "userServers" => pub user_servers: Vec<LspServerSummary>,
-        /// Configuration loader diagnostics.
-        "warnings" => pub warnings: Vec<String>,
     }
 
     /// Parameters for a process-wide, read-only language-server inventory.
@@ -7755,24 +5316,6 @@ experimental_wire! { wire_struct;
         "workingDirectory" => pub working_directory: String,
     }
 
-    /// Result of a semantic memory import.
-    pub struct MemoryImportResult {
-        /// Stable batch result code.
-        "code" => pub code: String,
-        /// Input validation diagnostics.
-        "diagnostics" => pub diagnostics: Vec<ImportDiagnostic>,
-        /// Whether validation ran without submission.
-        "dryRun" => pub dry_run: bool,
-        /// Batch outcome counts.
-        "imported" => pub imported: MemoryImportCounts,
-        /// Description of the batch outcome.
-        "message" => pub message: String,
-        /// Whether every record succeeded or was skipped.
-        "ok" => pub ok: bool,
-        /// Individual outcomes in input order.
-        "records" => pub records: Vec<MemoryImportItemResult>,
-    }
-
     /// A memory the agent stored after validation, secret filtering and approval.
     pub struct MemoryStoreRequest {
         /// Target session identifier
@@ -7786,76 +5329,7 @@ experimental_wire! { wire_struct;
         /// Why the agent considers the fact worth remembering.
         "reason" => pub reason: String,
     }
-}
 
-wire_struct! {
-    /// The six normalized `/context` header buckets, computed from the same tokenization as `entries` so the two never disagree. Convenience rollups: `freeSpace` and `buffer` describe window capacity rather than occupied context, so the values do not sum to `totalTokens`.
-    pub struct MetadataContextAttributionResultContextAttributionCategories {
-        /// Overlapping output reservation plus post-blocking-threshold buffer.
-        "buffer" => pub buffer: i64,
-        /// Custom-instructions tokens (0 when none are configured).
-        "customInstructions" => pub custom_instructions: i64,
-        /// Remaining unused window capacity (clamped at 0).
-        "freeSpace" => pub free_space: i64,
-        /// MCP tool-definition tokens.
-        "mcpTools" => pub mcp_tools: i64,
-        /// Conversation (user/assistant/tool) message tokens.
-        "messages" => pub messages: i64,
-        /// System prompt tokens, excluding custom instructions.
-        "systemPrompt" => pub system_prompt: i64,
-        /// Non-MCP tool-definition tokens.
-        "systemTools" => pub system_tools: i64,
-    }
-
-    /// Successful compaction history for the session.
-    pub struct MetadataContextAttributionResultContextAttributionCompactions {
-        /// Number of successful compactions in this session.
-        "count" => pub count: i64,
-    }
-
-    pub struct MetadataContextAttributionResultContextAttributionEntriesItem {
-        /// Supplementary per-entry metadata (e.g. `messageCount`, `role`, `evictable`, `pluginSource`). Values are stringified; parse as needed and ignore unrecognized keys.
-        "attributes" if is_none => pub attributes: Option<HashMap<String, String>>,
-        /// Identifier for this entry, formed by joining its `kind` and source name (e.g. `tool:bash`, `skill:tmux`, `toolDefinition:bash`); unique within the snapshot. Use it to match the same entry across snapshots, to correlate with other APIs (skill/agent/MCP registries), and as the `parentId` target for nesting. Distinct from the human-facing `label`.
-        "id" => pub id: String,
-        /// Source category for this entry. Not a closed set — tolerate unknown values. Known values today: `skill`, `subagent`, `mcpServer`, `tool`, `system`, `toolDefinition`, `plugin`.
-        "kind" => pub kind: String,
-        /// Human-readable display label, e.g. `bash` or `skill: tmux`. Presentation-only; may be localized/reformatted without notice — do not key off it.
-        "label" => pub label: String,
-        /// Optional `id` of the parent entry: e.g. a `plugin` entry parenting its `skill`/`mcpServer` entries, or the `system` entry parenting `toolDefinition` entries. Omitted for top-level entries.
-        "parentId" if is_none => pub parent_id: Option<String>,
-        /// Token count currently in context attributable to this entry.
-        "tokens" => pub tokens: i64,
-    }
-}
-
-/// Per-source token attribution snapshot for the current context window. The heaviest individual messages are available separately via `metadata.getContextHeaviestMessages`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MetadataContextAttributionResultContextAttribution {
-    /// Output reservation overlapping the displayed prompt allowance plus the tokens past the effective input budget's buffer-exhaustion blocking threshold. Mirrors `SessionContextInfo.bufferTokens`.
-    pub buffer_tokens: i64,
-    /// The six normalized `/context` header buckets, computed from the same tokenization as `entries` so the two never disagree. Convenience rollups: `freeSpace` and `buffer` describe window capacity rather than occupied context, so the values do not sum to `totalTokens`.
-    pub categories: MetadataContextAttributionResultContextAttributionCategories,
-    /// Successful compaction history for the session.
-    pub compactions: MetadataContextAttributionResultContextAttributionCompactions,
-    /// Token count at which background compaction starts. Mirrors `SessionContextInfo.compactionThreshold`.
-    pub compaction_threshold: i64,
-    /// Flat list of per-source attribution entries. Group by `kind` and render unrecognized kinds generically. Nesting and rollups are expressed via `parentId`.
-    pub entries: Vec<MetadataContextAttributionResultContextAttributionEntriesItem>,
-    /// Advertised prompt allowance for the selected context tier: the denominator for context-usage displays and capacity for `categories.freeSpace` and `categories.buffer`. Mirrors `SessionContextInfo.limit`.
-    pub limit: i64,
-    /// The concrete model id the entire breakdown was tokenized against (feeds the per-model token multiplier). Under `Auto` (Free/Student) this is the resolved model, not the literal `auto` sentinel, so totals are not undercounted. A single-model approximation of a potentially multi-model Auto session.
-    pub model_id: String,
-    /// How `modelId` was chosen. Not a closed set — tolerate unknown values. Known values today: `autoResolved` (the model Auto resolved to), `selected` (the user's explicitly selected model), `default` (a fallback before any model is known).
-    pub model_source: String,
-    /// Effective input budget after reserving requested output against the combined context ceiling. Mirrors `SessionContextInfo.promptTokenLimit`.
-    pub prompt_token_limit: i64,
-    /// Total token count of the current context window the entries are measured against (system message + conversation messages + tool definitions — the same total reported by /context). Divide an entry's `tokens` by this to derive its share.
-    pub total_tokens: i64,
-}
-
-experimental_wire! { wire_struct;
     /// Per-source attribution breakdown for the session's current context window, or null if uninitialized.
     pub struct MetadataContextAttributionResult {
         /// Per-source context-window attribution, or null if the session has not yet been initialized (no system prompt or tool metadata cached).
@@ -7889,39 +5363,7 @@ experimental_wire! { wire_struct;
         /// Model identifier used for tokenization. Omit to use the session default. Used both for token counting and to compute display values.
         "selectedModel" if is_none => pub selected_model: Option<String>,
     }
-}
 
-wire_struct! {
-    /// Token-usage breakdown for the session's current context window
-    pub struct MetadataContextInfoResultContextInfo {
-        /// Output reservation overlapping the displayed prompt allowance plus tokens after the effective input budget's buffer-exhaustion blocking threshold (default 95%).
-        "bufferTokens" => pub buffer_tokens: i64,
-        /// Token count at which background compaction starts (configurable percentage of promptTokenLimit)
-        "compactionThreshold" => pub compaction_threshold: i64,
-        /// Tokens consumed by user/assistant/tool messages
-        "conversationTokens" => pub conversation_tokens: i64,
-        /// Provider-owned model display label, or the Auto routing label. Presentation only; modelName remains the tokenization identity.
-        "displayModelName" if is_none => pub display_model_name: Option<String>,
-        /// Advertised prompt allowance for the selected context tier, without adding output tokens. The denominator for context-usage displays.
-        "limit" => pub limit: i64,
-        /// Tokens consumed by MCP tool definitions (subset of toolDefinitionsTokens, excludes deferred tools)
-        "mcpToolsTokens" => pub mcp_tools_tokens: i64,
-        /// The model used for token counting
-        "modelName" => pub model_name: String,
-        /// Effective input budget: the selected tier's prompt allowance bounded by the combined context ceiling minus the requested output allowance. Uses DEFAULT_TOKEN_LIMIT when limits are unspecified.
-        "promptTokenLimit" => pub prompt_token_limit: i64,
-        /// Provider whose catalog supplies this context window. Omitted when provider identity is unavailable.
-        "provider" if is_none => pub provider: Option<ModelProviderRef>,
-        /// Tokens consumed by the system prompt
-        "systemTokens" => pub system_tokens: i64,
-        /// Tokens consumed by tool definitions sent to the model (excludes deferred tools)
-        "toolDefinitionsTokens" => pub tool_definitions_tokens: i64,
-        /// Sum of system, conversation and tool-definition tokens
-        "totalTokens" => pub total_tokens: i64,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Token breakdown for the session's current context window, or null if uninitialized.
     pub struct MetadataContextInfoResult {
         /// Token breakdown for the current context window, or null if the session has not yet been initialized (no system prompt or tool metadata cached).
@@ -8030,15 +5472,7 @@ experimental_wire! { wire_struct;
         /// Updated working directory and git context. Emitted as the new payload of `session.context_changed`.
         "context" => pub context: SessionWorkingDirectoryContext,
     }
-}
 
-/// Notify the session that its working directory context has changed. Emits a `session.context_changed` event so consumers (telemetry, OTel tracker, ACP, the timeline UI) can react. Use this when the host has detected a cwd/branch/repo change outside the session's normal lifecycle (e.g., after a shell command in interactive mode). For a local session, a report whose `cwd` diverges from the session's current working directory is ignored (the call still succeeds but records nothing and emits no event); move a local session's working directory via `metadata.setWorkingDirectory` instead.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MetadataRecordContextChangeResult {}
-
-experimental_wire! { wire_struct;
     /// Absolute path to set as the session's new working directory. For local sessions the path must be absolute and exist on disk: it is validated before any session state changes, and a failing validation rejects the call with nothing mutated, persisted, or emitted. Remote sessions record the path as-is.
     pub struct MetadataSetWorkingDirectoryRequest {
         /// Absolute path to set as the session's working directory. The runtime updates the session's recorded cwd so subsequent operations (shell tools, file lookups, telemetry) anchor to it.
@@ -8150,99 +5584,7 @@ experimental_wire! { wire_struct;
         /// New session name (1–100 characters, trimmed of leading/trailing whitespace)
         "name" => pub name: String,
     }
-}
 
-/// Registers the Basic authentication callback, which then supplies the credentials for proxies that challenge with Basic authentication.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkAuthenticateBasicOptions {}
-
-wire_struct! {
-    /// Requests credentials for a proxy's Basic authentication challenge.
-    pub struct NetworkAuthenticateBasicRequest {
-        /// True when the proxy rejected the credentials the connection sent last, including ones the runtime remembered from an earlier answer: answer with different credentials, for example by asking the user, or with none. False when the connection has not sent credentials yet.
-        "previousRejected" => pub previous_rejected: bool,
-        /// Proxy that challenged, as `http://host:port` or `https://host:port`.
-        "proxy" => pub proxy: String,
-        /// Realm the proxy named in its challenge, if any. The proxy supplies it, so treat it as untrusted text.
-        "realm" if is_none => pub realm: Option<String>,
-    }
-}
-
-/// Credentials for a proxy's Basic authentication challenge.
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkAuthenticateBasicResult {
-    /// Password; omitted for an empty password. Must not contain control characters. Never log or persist it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub password: Option<String>,
-    /// User name; omitted or empty when no credentials are available, which fails the request with the proxy's challenge. Must not contain a colon or control characters. Never log or persist it with the password.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub username: Option<String>,
-}
-
-impl std::fmt::Debug for NetworkAuthenticateBasicResult {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("NetworkAuthenticateBasicResult")
-            .field("password", &self.password.as_ref().map(|_| "<redacted>"))
-            .field("username", &self.username)
-            .finish()
-    }
-}
-
-/// Registers the Negotiate authentication callback, which then supplies the Kerberos tokens instead of native credential lookup.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkAuthenticateNegotiateOptions {}
-
-wire_struct! {
-    /// Requests a fresh initial SPNEGO token for a Kerberos service principal.
-    pub struct NetworkAuthenticateNegotiateRequest {
-        /// Service principal in the platform-independent `service/host` form, optionally followed by `@REALM`.
-        "spn" => pub spn: String,
-    }
-}
-
-/// Client credentials for a single Negotiate authentication exchange.
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkAuthenticateNegotiateResult {
-    /// Base64 initial SPNEGO token without the Negotiate prefix; omitted when unavailable. Never log or persist it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub token: Option<String>,
-}
-
-impl std::fmt::Debug for NetworkAuthenticateNegotiateResult {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("NetworkAuthenticateNegotiateResult")
-            .field("token", &self.token.as_ref().map(|_| "<redacted>"))
-            .finish()
-    }
-}
-
-/// Registers the proxy resolution callback, which then decides the proxies for every request the runtime would otherwise route by ambient proxy settings, or leaves a request to that routing.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkResolveProxyOptions {}
-
-wire_struct! {
-    /// Requests the proxies for a request target.
-    pub struct NetworkResolveProxyRequest {
-        /// Request target as a PAC script sees it: without credentials or fragment, and for `https` and `wss` also without path and query.
-        "url" => pub url: String,
-    }
-
-    /// Proxies for a request target, in the order to try them.
-    pub struct NetworkResolveProxyResult {
-        /// PAC-style proxy list such as `PROXY proxy.example:8080; HTTPS proxy.example:443; DIRECT`, as returned by a PAC script or Electron's `session.resolveProxy`; `DIRECT` connects directly. Omitted, null or empty leaves the request to the runtime's own proxy resolution, as if no callback were registered: proxy environment variables, `NO_PROXY`, then the operating system's proxy settings and PAC. Entry types the runtime doesn't support, such as SOCKS and QUIC, are skipped.
-        "proxy" if is_none => pub proxy: Option<String>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Registers the calling SDK connection's network callbacks, replacing any previous registration.
     pub struct NetworkSetProviderRequest {
         /// Present when the client answers `network.authenticateBasic`.
@@ -8508,14 +5850,6 @@ experimental_wire! { wire_struct;
         "type" => pub r#type: PushAttachmentDirectoryType,
     }
 
-    /// Optional line range to scope the attachment to a specific section of the file
-    pub struct PushAttachmentFileLineRange {
-        /// End line number (1-based, inclusive)
-        "end" => pub end: i64,
-        /// Start line number (1-based)
-        "start" => pub start: i64,
-    }
-
     /// File attachment
     pub struct PushAttachmentFile {
         /// User-facing display name for the attachment
@@ -8692,22 +6026,6 @@ experimental_wire! { wire_struct;
         "type" => pub r#type: PushAttachmentGitHubUrlType,
         /// URL to the GitHub resource
         "url" => pub url: String,
-    }
-
-    /// End position of the selection
-    pub struct PushAttachmentSelectionDetailsEnd {
-        /// End character offset within the line (0-based)
-        "character" => pub character: i64,
-        /// End line number (0-based)
-        "line" => pub line: i64,
-    }
-
-    /// Start position of the selection
-    pub struct PushAttachmentSelectionDetailsStart {
-        /// Start character offset within the line (0-based)
-        "character" => pub character: i64,
-        /// Start line number (0-based)
-        "line" => pub line: i64,
     }
 
     /// Position range of the selection within the file
@@ -9350,14 +6668,6 @@ experimental_wire! { wire_struct;
         "text" => pub text: String,
     }
 
-    /// Content after runtime-owned redaction.
-    pub struct SecretsFilterResult {
-        /// Whether the returned content differs from the submitted text.
-        "changed" => pub changed: bool,
-        /// Redacted content. JSON mode preserves the runtime's JSON serialization behavior.
-        "value" => pub value: String,
-    }
-
     /// Secret values this client no longer needs redacted.
     pub struct SecretsRemoveFilterValuesRequest {
         /// Raw secret values previously added by this client.
@@ -9435,18 +6745,7 @@ experimental_wire! { wire_struct;
         #[doc(hidden)]
         "source" if is_none => pub(crate) source: Option<String>,
     }
-}
 
-wire_struct! {
-    pub struct SendMessagesRequestResponseFormat {
-        /// JSON Schema and provider options for the turn's output.
-        "jsonSchema" => pub json_schema: JsonSchemaResponseFormat,
-        /// Output format discriminator. Currently only json_schema is supported.
-        "type" => pub r#type: SendMessagesRequestResponseFormatType,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Parameters for submitting an ordered batch of messages in a single turn. Remote-backed (Mission Control) sessions do not support this method and will return an error.
     pub struct SendMessagesRequest {
         /// The UI mode the agent was in when these messages were sent. Defaults to the session's current mode.
@@ -9470,132 +6769,16 @@ experimental_wire! { wire_struct;
         /// If true, await completion of the agentic loop for this turn before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageIds`; the caller can rely on the agent having processed the messages before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
         "wait" if is_none => pub wait: Option<bool>,
     }
-}
 
-/// Extensible [`SendMessagesRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SendMessagesOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SendMessagesOptions {
-    #[serde(flatten)]
-    legacy: SendMessagesRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max_tool_turns: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    send_admission_id: Option<String>,
-}
-
-impl SendMessagesOptions {
-    /// Creates options with the required inputs.
-    pub fn new(messages: Vec<SendMessageItem>) -> Self {
-        Self {
-            legacy: SendMessagesRequest {
-                messages,
-                mode: None,
-                prepend: None,
-                agent_mode: None,
-                request_headers: None,
-                response_format: None,
-                traceparent: None,
-                tracestate: None,
-                client_turn_id: None,
-                wait: None,
-            },
-            max_tool_turns: None,
-            send_admission_id: None,
-        }
-    }
-
-    /// How to deliver the messages. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
-    pub fn mode(mut self, value: SendMode) -> Self {
-        self.legacy.mode = Some(value);
-        self
-    }
-
-    /// If true, adds the messages to the front of the queue instead of the end
-    pub fn prepend(mut self, value: bool) -> Self {
-        self.legacy.prepend = Some(value);
-        self
-    }
-
-    /// The UI mode the agent was in when these messages were sent. Defaults to the session's current mode.
-    pub fn agent_mode(mut self, value: SendAgentMode) -> Self {
-        self.legacy.agent_mode = Some(value);
-        self
-    }
-
-    /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
-    pub fn request_headers(mut self, value: HashMap<String, String>) -> Self {
-        self.legacy.request_headers = Some(value);
-        self
-    }
-
-    /// Provider-native output format for the whole turn, including an empty message batch and all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
-    pub fn response_format(mut self, value: SendMessagesRequestResponseFormat) -> Self {
-        self.legacy.response_format = Some(value);
-        self
-    }
-
-    /// W3C Trace Context traceparent header for distributed tracing of this agent turn
-    pub fn traceparent(mut self, value: impl Into<String>) -> Self {
-        self.legacy.traceparent = Some(value.into());
-        self
-    }
-
-    /// W3C Trace Context tracestate header for distributed tracing
-    pub fn tracestate(mut self, value: impl Into<String>) -> Self {
-        self.legacy.tracestate = Some(value.into());
-        self
-    }
-
-    /// Opaque caller-chosen ID for the turn this batch starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
-    pub fn client_turn_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.client_turn_id = Some(value.into());
-        self
-    }
-
-    /// If true, await completion of the agentic loop for this turn before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageIds`; the caller can rely on the agent having processed the messages before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
-    pub fn wait(mut self, value: bool) -> Self {
-        self.legacy.wait = Some(value);
-        self
-    }
-
-    /// Overrides the maximum logical model turns for the entire batch, including an empty batch. Zero permits no model turns. Not supported for immediate steering.
-    pub fn max_tool_turns(mut self, value: i64) -> Self {
-        self.max_tool_turns = Some(value);
-        self
-    }
-
-    /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
-    pub(crate) fn send_admission_id(mut self, value: impl Into<String>) -> Self {
-        self.send_admission_id = Some(value.into());
-        self
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Result of sending an ordered batch of messages
     pub struct SendMessagesResult {
         /// Unique identifiers assigned to the messages, one per provided message in order. For a batch that starts a run, assistant messages use the last user message's ID as originatingMessageId throughout that run, including tool iterations and stop-hook corrections. Immediate steering does not replace the active run's origin. Empty when no messages were provided; that run has no originatingMessageId.
         "messageIds" => pub message_ids: Vec<String>,
     }
-}
 
-wire_struct! {
-    pub struct SendRequestResponseFormat {
-        /// JSON Schema and provider options for the turn's output.
-        "jsonSchema" => pub json_schema: JsonSchemaResponseFormat,
-        /// Output format discriminator. Currently only json_schema is supported.
-        "type" => pub r#type: SendRequestResponseFormatType,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Parameters for sending a user message to the session
     pub struct SendRequest {
-        /// Set by the host when an agent wrote this message and the host delivers it in the user role, such as the kickoff of a session another agent created. Copied to the resulting user.message event. Only automatic permission decisions read it: they treat the text as another agent's message, never as the user's own words or authorization. Delivery, history and the model's view of the message are unchanged. It can only withhold human authority, never add it. Remote sessions, hosted by Mission Control or over AHP, do not carry it: their transports deliver only the prompt, so there the message is judged as it would be without the mark.
+        /// Set to true when an agent, not the user, wrote this message, such as the kickoff of a session another agent created. Automatic permission decisions then treat it as another agent's message, never as the user's own words or authorization. Compaction repeats a limited number of the original messages word for word next to its summary. The user's own messages and the conversation's first message take priority there, so any other marked message can be cut short or survive only in the summary. Otherwise, delivery and what the model sees do not change. Copied to the resulting user.message event. Remote sessions, hosted by Mission Control or over AHP, drop the mark.
         "agentAuthored" if is_none => pub agent_authored: Option<bool>,
         /// The UI mode the agent was in when this message was sent. Defaults to the session's current mode.
         "agentMode" if is_none => pub agent_mode: Option<SendAgentMode>,
@@ -9632,152 +6815,7 @@ experimental_wire! { wire_struct;
         /// If true, await completion of the agentic loop for this message before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageId`; the caller can rely on the agent having processed the message before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
         "wait" if is_none => pub wait: Option<bool>,
     }
-}
 
-/// Extensible [`SendRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SendOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SendOptions {
-    #[serde(flatten)]
-    legacy: SendRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max_tool_turns: Option<i64>,
-}
-
-impl SendOptions {
-    /// Creates options with the required inputs.
-    pub fn new(prompt: impl Into<String>) -> Self {
-        Self {
-            legacy: SendRequest {
-                prompt: prompt.into(),
-                display_prompt: None,
-                attachments: None,
-                mode: None,
-                prepend: None,
-                billable: None,
-                required_tool: None,
-                source: None,
-                agent_authored: None,
-                agent_mode: None,
-                request_headers: None,
-                response_format: None,
-                traceparent: None,
-                tracestate: None,
-                client_turn_id: None,
-                send_admission_id: None,
-                wait: None,
-            },
-            max_tool_turns: None,
-        }
-    }
-
-    /// If provided, this is shown in the timeline instead of `prompt`
-    pub fn display_prompt(mut self, value: impl Into<String>) -> Self {
-        self.legacy.display_prompt = Some(value.into());
-        self
-    }
-
-    /// Optional attachments (files, directories, selections, blobs, GitHub references) to include with the message
-    pub fn attachments(mut self, value: Vec<serde_json::Value>) -> Self {
-        self.legacy.attachments = Some(value);
-        self
-    }
-
-    /// How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
-    pub fn mode(mut self, value: SendMode) -> Self {
-        self.legacy.mode = Some(value);
-        self
-    }
-
-    /// If true, adds the message to the front of the queue instead of the end
-    pub fn prepend(mut self, value: bool) -> Self {
-        self.legacy.prepend = Some(value);
-        self
-    }
-
-    /// If false, this message will not trigger a Premium Request Unit charge. User messages default to billable.
-    pub fn billable(mut self, value: bool) -> Self {
-        self.legacy.billable = Some(value);
-        self
-    }
-
-    /// If set, the request will fail if the named tool is not available when this message is among the user messages at the start of the current exchange
-    pub fn required_tool(mut self, value: impl Into<String>) -> Self {
-        self.legacy.required_tool = Some(value.into());
-        self
-    }
-
-    /// Optional provenance tag copied to the resulting user.message event. Must be `user`, `system`, `command-<command-id>` for command-originated messages, `schedule-<numeric-id>` for scheduled prompts, `agent-<agent-id>` for prompts sent by another agent, or `automation-<automation-id>` for turns a host sends on behalf of an automation the user configured. An automation turn defines the session's task like a user message but carries no human authority.
-    pub(crate) fn source(mut self, value: impl Into<String>) -> Self {
-        self.legacy.source = Some(value.into());
-        self
-    }
-
-    /// Set by the host when an agent wrote this message and the host delivers it in the user role, such as the kickoff of a session another agent created. Copied to the resulting user.message event. Only automatic permission decisions read it: they treat the text as another agent's message, never as the user's own words or authorization. Delivery, history and the model's view of the message are unchanged. It can only withhold human authority, never add it. Remote sessions, hosted by Mission Control or over AHP, do not carry it: their transports deliver only the prompt, so there the message is judged as it would be without the mark.
-    pub fn agent_authored(mut self, value: bool) -> Self {
-        self.legacy.agent_authored = Some(value);
-        self
-    }
-
-    /// The UI mode the agent was in when this message was sent. Defaults to the session's current mode.
-    pub fn agent_mode(mut self, value: SendAgentMode) -> Self {
-        self.legacy.agent_mode = Some(value);
-        self
-    }
-
-    /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
-    pub fn request_headers(mut self, value: HashMap<String, String>) -> Self {
-        self.legacy.request_headers = Some(value);
-        self
-    }
-
-    /// Provider-native output format for this turn, including all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
-    pub fn response_format(mut self, value: SendRequestResponseFormat) -> Self {
-        self.legacy.response_format = Some(value);
-        self
-    }
-
-    /// W3C Trace Context traceparent header for distributed tracing of this agent turn
-    pub fn traceparent(mut self, value: impl Into<String>) -> Self {
-        self.legacy.traceparent = Some(value.into());
-        self
-    }
-
-    /// W3C Trace Context tracestate header for distributed tracing
-    pub fn tracestate(mut self, value: impl Into<String>) -> Self {
-        self.legacy.tracestate = Some(value.into());
-        self
-    }
-
-    /// Opaque caller-chosen ID for the turn this message starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
-    pub fn client_turn_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.client_turn_id = Some(value.into());
-        self
-    }
-
-    /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
-    pub(crate) fn send_admission_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.send_admission_id = Some(value.into());
-        self
-    }
-
-    /// If true, await completion of the agentic loop for this message before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageId`; the caller can rely on the agent having processed the message before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
-    pub fn wait(mut self, value: bool) -> Self {
-        self.legacy.wait = Some(value);
-        self
-    }
-
-    /// Overrides the maximum logical model turns for this request. Zero permits no model turns; needing another turn after the limit is an error. Not supported for immediate steering.
-    pub fn max_tool_turns(mut self, value: i64) -> Self {
-        self.max_tool_turns = Some(value);
-        self
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Result of sending a user message
     pub struct SendResult {
         /// Unique identifier assigned to the message
@@ -9792,13 +6830,6 @@ experimental_wire! { wire_struct;
         "message" => pub message: String,
         /// Internal delivery options, including passive policy.
         "options" if is_none => pub options: Option<serde_json::Value>,
-    }
-
-    /// Outcome of an atomic user or repository settings edit.
-    pub(crate) struct SettingsEditResult {
-        /// Changed, unchanged or invalid existing file. Rejected input, validation failures and I/O errors remain RPC errors.
-        #[doc(hidden)]
-        "status" => pub(crate) status: SettingsEditStatus,
     }
 
     /// A settings value to redact before showing it.
@@ -9828,50 +6859,7 @@ experimental_wire! { wire_struct;
         /// `ok` when the edit completed, including an absent key. `invalid` means the existing file could not be parsed and remained unchanged.
         "status" => pub status: String,
     }
-}
 
-/// Caller-owned environment to filter under the runtime's interactive-shell credential policy.
-#[doc = experimental_type_docs!()]
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ShellBuildInteractiveEnvironmentRequest {
-    /// Additional variable names to omit, in addition to the runtime's required filters.
-    pub additional_blocked_names: Vec<String>,
-    /// Whether the shell host treats environment names as case-insensitive. Defaults to the runtime platform when omitted.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub case_insensitive: Option<bool>,
-    /// Environment supplied by the host that will launch the shell.
-    pub host_environment: HashMap<String, String>,
-}
-
-impl std::fmt::Debug for ShellBuildInteractiveEnvironmentRequest {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ShellBuildInteractiveEnvironmentRequest")
-            .field("additional_blocked_names", &self.additional_blocked_names)
-            .field("case_insensitive", &self.case_insensitive)
-            .field("host_environment", &"<redacted>")
-            .finish()
-    }
-}
-
-/// Filtered caller environment with the runtime's Git hardening applied; never includes the runtime process environment.
-#[doc = experimental_type_docs!()]
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ShellBuildInteractiveEnvironmentResult {
-    /// Environment for the host's interactive shell.
-    pub environment: HashMap<String, String>,
-}
-
-impl std::fmt::Debug for ShellBuildInteractiveEnvironmentResult {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ShellBuildInteractiveEnvironmentResult")
-            .field("environment", &"<redacted>")
-            .finish()
-    }
-}
-
-experimental_wire! { wire_struct;
     /// User-requested shell execution cancellation handle.
     pub struct ShellCancelUserRequestedRequest {
         /// Request ID previously passed to executeUserRequested
@@ -10335,15 +7323,7 @@ experimental_wire! { wire_struct;
         /// True if the request was still pending and was resolved by this call. False if the request ID was unknown, already resolved by another client (e.g. GitHub), expired, or otherwise no longer pending.
         "success" => pub success: bool,
     }
-}
 
-/// Optional sampling result payload. Omit to reject/cancel the sampling request without providing a result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UIHandlePendingSamplingResponse {}
-
-experimental_wire! { wire_struct;
     /// Request ID of a pending `sampling.requested` event and an optional sampling result payload (omit to reject).
     pub struct UIHandlePendingSamplingRequest {
         /// The unique request ID from the sampling.requested event
@@ -10536,9 +7516,661 @@ experimental_wire! { wire_struct;
         /// Explicit MCP configuration after approved servers move into native grant storage.
         "additionalConfigJson" => pub additional_config_json: String,
     }
+
+    /// Request ID of a pending `user_input.requested` event and the user's response.
+    pub struct UIHandlePendingUserInputWithImagesRequest {
+        /// Who answered and how. When it says a person answered interactively (`source` `human_response` with `responseCapability` `interactive`), the runtime records the answer as the person's own authority for Assisted Permissions, but only from the session's authenticated owning connection or the in-process host; an answer from any other caller settles without it. The runtime decides which answers carry authority. Omit for automated answers.
+        "decisionContext" if is_none => pub decision_context: Option<PermissionDecisionContext>,
+        /// The unique request ID from the user_input.requested event
+        "requestId" => pub request_id: RequestId,
+        "response" => pub response: UIUserInputResponseWithImages,
+    }
+
+    /// Identifies a file logger owned by the originating SDK connection generation.
+    pub struct LoggingFileOpenResult {
+        /// Opaque identifier returned by logging.file.open.
+        "logId" => pub log_id: String,
+    }
+
+    /// The AHP companion log of an owned process log.
+    pub(crate) struct LoggingFileAhpPathResult {
+        /// The companion file, once its writer has created it. Absent before then and after close.
+        "path" if is_none => pub path: Option<String>,
+    }
+
+    /// Agents discovered across user, project, plugin, and remote sources.
+    pub struct AgentsDiscoverResult {
+        /// All discovered agents across all sources
+        "agents" => pub agents: Vec<AgentInfo>,
+    }
+
+    /// A typed request to the original host's retained persistence resources.
+    pub(crate) struct PersistenceBarrierParams {
+        /// Target session identifier
+        "sessionId" => pub session_id: SessionId,
+        /// Resource barrier to await.
+        "phase" => pub phase: SessionPersistenceBarrierPhase,
+        /// Runtime-assigned identity for this flush, independent of concurrent flushes.
+        "operationId" => pub operation_id: String,
+        /// Whether the original writer must persist an otherwise empty session.
+        "force" => pub force: bool,
+        /// Native flush failure, combined with retained callback failures at completion.
+        "nativeFailure" if is_none => pub native_failure: Option<String>,
+    }
 }
 
 wire_struct! {
+    /// The result of one host-owned ACP telemetry step.
+    pub struct AcpTelemetryReply {
+        /// Whether apply bound the captured credentials.
+        "applied" if is_none => pub applied: Option<bool>,
+        /// The reservation produced by prepare.
+        "preparationId" if is_none => pub preparation_id: Option<String>,
+        /// The captured managed sandbox policy.
+        "sandboxFloor" if is_none => pub sandbox_floor: Option<serde_json::Value>,
+        /// Whether the host cannot use its saved sandbox setting.
+        "sandboxHostUnsupported" if is_none => pub sandbox_host_unsupported: Option<bool>,
+        /// The captured account selection.
+        "selectionId" if is_none => pub selection_id: Option<String>,
+    }
+
+    /// One host-owned step in the ACP telemetry transaction.
+    pub struct AcpTelemetryRequest {
+        /// The transaction step.
+        "action" => pub action: AcpTelemetryAction,
+        /// The reservation produced by the prepare step.
+        "preparationId" if is_none => pub preparation_id: Option<String>,
+        /// The session admitted by this transaction.
+        "sessionId" if is_none => pub session_id: Option<SessionId>,
+    }
+
+    /// The new file exists.
+    pub struct AgentsCreateFileResultSuccess {
+        /// The created file path.
+        "filePath" => pub file_path: String,
+        /// Agent file creation outcome.
+        "kind" => pub kind: AgentsCreateFileResultSuccessKind,
+    }
+
+    /// Creation failed without replacing an existing agent.
+    pub struct AgentsCreateFileResultError {
+        /// Agent file creation outcome.
+        "kind" => pub kind: AgentsCreateFileResultErrorKind,
+        /// The error message to show to the author.
+        "message" => pub message: String,
+    }
+
+    /// Parsing and MCP configuration materialization succeeded.
+    pub(crate) struct AgentsParseMarkdownResultSuccess {
+        /// The authored values with parser defaults applied.
+        #[doc(hidden)]
+        "agent" => pub(crate) agent: ParsedAgentMarkdown,
+        /// Agent Markdown validation outcome.
+        "kind" => pub kind: AgentsParseMarkdownResultSuccessKind,
+        /// Warnings for ignored or unsupported fields, in parser order.
+        "warnings" => pub warnings: Vec<String>,
+    }
+
+    /// Parsing or MCP configuration materialization failed.
+    pub(crate) struct AgentsParseMarkdownResultError {
+        /// Agent Markdown validation outcome.
+        "kind" => pub kind: AgentsParseMarkdownResultErrorKind,
+        /// The complete error message, including all validation issues.
+        "message" => pub message: String,
+        /// Empty on failure, matching the parser's legacy result.
+        "warnings" => pub warnings: Vec<String>,
+    }
+
+    /// Connect directly to an AHP WebSocket endpoint.
+    pub struct AhpConnectionTransportDirect {
+        /// Permit this endpoint to receive the original owner's GitHub credential. Defaults to false.
+        "authenticateWithGitHub" if is_none => pub authenticate_with_git_hub: Option<bool>,
+        /// Outgoing AHP transport discriminator.
+        "kind" => pub kind: AhpConnectionTransportDirectKind,
+        /// WebSocket URL of the AHP endpoint.
+        "url" => pub url: String,
+    }
+
+    /// Ask Mission Control to allocate the connection.
+    pub struct AhpConnectionTransportMissionControl {
+        /// Mission Control service URL. Defaults to the original owner's COPILOT_MC_BASE_URL or GitHub API URL.
+        "baseUrl" if is_none => pub base_url: Option<String>,
+        /// Target environment identifier.
+        "environmentId" => pub environment_id: String,
+        /// Saved GitHub.com account to use for this connection's reauthorization retry.
+        "gitHubAccountId" if is_none => pub git_hub_account_id: Option<String>,
+        /// Outgoing AHP transport discriminator.
+        "kind" => pub kind: AhpConnectionTransportMissionControlKind,
+        /// Mission Control reported this as a multiplayer participant lane.
+        "multiplayer" if is_none => pub multiplayer: Option<bool>,
+        /// Mission Control session a participant is joining.
+        "sessionId" if is_none => pub session_id: Option<SessionId>,
+    }
+
+    /// A complete connection snapshot.
+    pub struct AhpConnectionEventState {
+        /// Outgoing AHP event discriminator.
+        "kind" => pub kind: AhpConnectionEventStateKind,
+        /// Serialized relay state, ordered by its revision field.
+        "stateJson" => pub state_json: String,
+    }
+
+    /// A projected action from an acquired session subscription.
+    pub struct AhpConnectionEventProjected {
+        /// Serialized projected action.
+        "dispatchJson" => pub dispatch_json: String,
+        /// Outgoing AHP event discriminator.
+        "kind" => pub kind: AhpConnectionEventProjectedKind,
+        /// Original AHP session URI.
+        "sessionUri" => pub session_uri: String,
+    }
+
+    /// Public, persistence-independent projection of an autopilot objective.
+    ///
+    /// Expanded projection for the existing `Client::call` API. It includes fields added after `AutopilotObjectiveState` was published.
+    #[doc = experimental_type_docs!()]
+    #[non_exhaustive]
+    pub struct AutopilotObjectiveStateDetails {
+        /// Optional summary recorded when the objective completed.
+        "completionSummary" if is_none => pub completion_summary: Option<String>,
+        /// UTC timestamp when this objective was created, retained across resumes.
+        "createdAt" if is_none => pub created_at: Option<String>,
+        /// Exact lifetime AI-credit consumption in non-negative integer nano-AIU, encoded as a decimal string.
+        "creditCountNanoAiu" => pub credit_count_nano_aiu: String,
+        /// Current per-window consumption and optional cap, when a credit-tracking window is present.
+        "creditLimit" if is_none => pub credit_limit: Option<AutopilotObjectiveCreditLimit>,
+        /// Session-local objective identifier.
+        "id" => pub id: i64,
+        /// User-provided objective text.
+        "objective" => pub objective: String,
+        /// Optional reason the objective is paused.
+        "pauseReason" if is_none => pub pause_reason: Option<String>,
+        /// Number of times this objective resumed, identifying its current credit window.
+        "resumeCount" if is_none => pub resume_count: Option<i64>,
+        /// Current normalized lifecycle status.
+        "status" => pub status: AutopilotObjectiveStatus,
+        /// Number of objective turns started.
+        "turnCount" => pub turn_count: i64,
+    }
+
+    pub struct CafeMetricsResolveAdmissionRequestSuccess {
+        "kind" => pub kind: CafeMetricsResolveAdmissionRequestSuccessKind,
+        /// Finite non-negative lookup duration in milliseconds.
+        "lookupDurationMs" => pub lookup_duration_ms: f64,
+        /// Release metadata from the lookup shared with auto-update.
+        #[doc(hidden)]
+        "releases" => pub(crate) releases: Vec<CafeMetricsRelease>,
+    }
+
+    pub struct CafeMetricsResolveAdmissionRequestFailed {
+        "kind" => pub kind: CafeMetricsResolveAdmissionRequestFailedKind,
+        /// Finite non-negative lookup duration in milliseconds.
+        "lookupDurationMs" => pub lookup_duration_ms: f64,
+    }
+
+    pub struct CafeMetricsResolveAdmissionResultApplied {
+        "kind" => pub kind: CafeMetricsResolveAdmissionResultAppliedKind,
+    }
+
+    pub struct CafeMetricsResolveAdmissionResultNotStarted {
+        "kind" => pub kind: CafeMetricsResolveAdmissionResultNotStartedKind,
+    }
+
+    pub struct CafeMetricsResolveAdmissionResultAlreadyResolved {
+        "kind" => pub kind: CafeMetricsResolveAdmissionResultAlreadyResolvedKind,
+    }
+
+    pub struct CafeMetricsResolveAdmissionResultShutdown {
+        "kind" => pub kind: CafeMetricsResolveAdmissionResultShutdownKind,
+    }
+
+    /// The reference pins an Agent Plugin. Apply the plan with plugins.applyInstall.
+    pub struct CatalogReferenceInstallationOutcomePluginInstallPlanned {
+        /// Reference planning outcome discriminator naming the planned kind.
+        "kind" => pub kind: CatalogReferenceInstallationOutcomePluginInstallPlannedKind,
+        /// Prepared Agent Plugin install plan.
+        "plan" => pub plan: PluginInstallPlan,
+    }
+
+    /// Nothing was planned.
+    pub struct CatalogReferenceInstallationOutcomeRefused {
+        /// Reference planning outcome discriminator naming the planned kind.
+        "kind" => pub kind: CatalogReferenceInstallationOutcomeRefusedKind,
+        /// Bounded refusal reason.
+        "reason" => pub reason: CatalogReferenceInstallationFailureReason,
+        /// Whole seconds GitHub asked the caller to wait, present only with source-rate-limited.
+        "retryAfterSeconds" if is_none => pub retry_after_seconds: Option<i64>,
+    }
+
+    pub struct DebugCollectLogsDestinationArchive {
+        /// Destination variant discriminator.
+        "kind" => pub kind: DebugCollectLogsDestinationArchiveKind,
+        /// When true, create the archive atomically without overwriting an existing file by appending ` (N)` before the extension as needed. Defaults to false.
+        "noOverwrite" if is_none => pub no_overwrite: Option<bool>,
+        /// Absolute or server-relative path for the .tgz archive to create.
+        "outputPath" => pub output_path: String,
+    }
+
+    pub struct DebugCollectLogsDestinationDirectory {
+        /// Destination variant discriminator.
+        "kind" => pub kind: DebugCollectLogsDestinationDirectoryKind,
+        /// Directory where files should be staged. The directory is created if needed.
+        "outputDirectory" => pub output_directory: String,
+    }
+
+    /// Answer to a boolean question.
+    pub struct DecisionAnswerBoolean {
+        /// Answered question kind discriminator.
+        "kind" => pub kind: DecisionAnswerBooleanKind,
+        /// Name of the question this answers.
+        "name" => pub name: String,
+        /// Probability, from 0 to 1, that the answer is yes.
+        "probability" => pub probability: f64,
+    }
+
+    /// Answer to a choice question.
+    pub struct DecisionAnswerChoice {
+        /// How peaked the distribution is: `(p_max - 1/n) / (1 - 1/n)`. Not a probability of being correct.
+        "confidence" => pub confidence: f64,
+        /// Answered question kind discriminator.
+        "kind" => pub kind: DecisionAnswerChoiceKind,
+        /// Name of the question this answers.
+        "name" => pub name: String,
+        /// Probability of every option, in request order, summing to 1.
+        "probabilities" => pub probabilities: Vec<DecisionOptionProbability>,
+        /// True when another option has exactly the same probability as `value`. Check this, not only `confidence`.
+        "tied" => pub tied: bool,
+        /// Value of the most probable option. On a tie, the tied option listed first.
+        "value" => pub value: String,
+        /// The backend's own confidence, which may use a different formula. Diagnostic only.
+        "vendorConfidence" if is_none => pub vendor_confidence: Option<f64>,
+    }
+
+    /// Answer to a score question.
+    pub struct DecisionAnswerScore {
+        /// How peaked the distribution is: `(p_max - 1/n) / (1 - 1/n)`. Not a probability of being correct.
+        "confidence" => pub confidence: f64,
+        /// Answered question kind discriminator.
+        "kind" => pub kind: DecisionAnswerScoreKind,
+        /// Label of the most probable level. On a tie, the lower level.
+        "level" => pub level: String,
+        /// Name of the question this answers.
+        "name" => pub name: String,
+        /// Probability of every level, from lowest to highest, summing to 1.
+        "probabilities" => pub probabilities: Vec<DecisionLevelProbability>,
+        /// Expected level position: the sum of each level's zero-based position times its probability.
+        "score" => pub score: f64,
+        /// True when another level has exactly the same probability as `level`. Check this, not only `confidence`.
+        "tied" => pub tied: bool,
+        /// The backend's own confidence, which may use a different formula. Diagnostic only.
+        "vendorConfidence" if is_none => pub vendor_confidence: Option<f64>,
+    }
+
+    /// The model declined to answer this question. Other answers in the request are unaffected.
+    pub struct DecisionAnswerRefused {
+        /// Answered question kind discriminator.
+        "kind" => pub kind: DecisionAnswerRefusedKind,
+        /// Name of the question that was refused.
+        "name" => pub name: String,
+    }
+
+    /// Plain-text context.
+    pub struct DecisionContextText {
+        /// Context format discriminator.
+        "kind" => pub kind: DecisionContextTextKind,
+        /// The text the questions are about.
+        "text" => pub text: String,
+    }
+
+    /// Structured context: a JSON object or an array of objects.
+    pub struct DecisionContextJson {
+        /// Context format discriminator.
+        "kind" => pub kind: DecisionContextJsonKind,
+        /// A JSON object, or an array of JSON objects. Other JSON values are rejected with `invalidRequest`.
+        "value" => pub value: serde_json::Value,
+    }
+
+    /// A yes/no question, answered with the probability that the answer is yes.
+    pub struct DecisionQuestionBoolean {
+        /// The yes/no question.
+        "instructions" => pub instructions: String,
+        /// Question kind discriminator.
+        "kind" => pub kind: DecisionQuestionBooleanKind,
+        /// Caller-chosen name, unique within the request, that identifies this question's answer. Never sent to the model.
+        "name" => pub name: String,
+        /// Optional description of when the answer is no.
+        "whenFalse" if is_none => pub when_false: Option<String>,
+        /// Optional description of when the answer is yes.
+        "whenTrue" if is_none => pub when_true: Option<String>,
+    }
+
+    /// A pick-one question, answered with one of the supplied options. The model always picks one; ask a separate boolean question when none may fit.
+    pub struct DecisionQuestionChoice {
+        /// The question whose answer is one of `options`.
+        "instructions" => pub instructions: String,
+        /// Question kind discriminator.
+        "kind" => pub kind: DecisionQuestionChoiceKind,
+        /// Caller-chosen name, unique within the request, that identifies this question's answer. Never sent to the model.
+        "name" => pub name: String,
+        /// Candidate answers. Values must be unique identifiers; the model reads value and any description.
+        "options" => pub options: Vec<DecisionOption>,
+    }
+
+    /// A rating question, answered on the supplied ordered scale.
+    pub struct DecisionQuestionScore {
+        /// The question whose answer is a rating on `levels`.
+        "instructions" => pub instructions: String,
+        /// Question kind discriminator.
+        "kind" => pub kind: DecisionQuestionScoreKind,
+        /// Scale levels from lowest to highest. A level's zero-based position is its numeric value.
+        "levels" => pub levels: Vec<DecisionLevel>,
+        /// Caller-chosen name, unique within the request, that identifies this question's answer. Never sent to the model.
+        "name" => pub name: String,
+    }
+
+    /// The delegate rejected the request with a structured protocol error.
+    pub struct EmbedderAgentRegistrySpawnResultResponse {
+        /// Original JSON-RPC error code.
+        "code" => pub code: i64,
+        /// Original structured error data.
+        "data" if is_none => pub data: Option<serde_json::Value>,
+        /// Controller delegate result or error classification.
+        "kind" => pub kind: EmbedderAgentRegistrySpawnResultResponseKind,
+        /// Original error message.
+        "message" => pub message: String,
+    }
+
+    /// The delegate threw an error with a message.
+    pub struct EmbedderAgentRegistrySpawnResultMessage {
+        /// Controller delegate result or error classification.
+        "kind" => pub kind: EmbedderAgentRegistrySpawnResultMessageKind,
+        /// Original error message.
+        "message" => pub message: String,
+    }
+
+    /// The delegate threw a value without an error message.
+    pub struct EmbedderAgentRegistrySpawnResultUnexpected {
+        /// Controller delegate result or error classification.
+        "kind" => pub kind: EmbedderAgentRegistrySpawnResultUnexpectedKind,
+    }
+
+    /// Runtime-owned wire payload for a server-to-client hook callback invocation.
+    pub(crate) struct HookInvokeRequest {
+        "hookType" => pub hook_type: HookType,
+        "input" => pub input: serde_json::Value,
+        "sessionId" => pub session_id: SessionId,
+    }
+
+    /// Optional output returned by an SDK callback hook.
+    pub(crate) struct HookInvokeResponse {
+        "output" if is_none => pub output: Option<serde_json::Value>,
+    }
+
+    /// Listener readiness, returned only after binding and the supervised participant's SDK handshake.
+    ///
+    /// Expanded projection for the existing `Client::call` API. It includes fields added after `HostStartResult` was published.
+    #[doc = experimental_type_docs!()]
+    #[non_exhaustive]
+    pub struct HostStartResultDetails {
+        /// GitHub Mission Control environment ID, present when its relay transport is ready.
+        "environmentId" if is_none => pub environment_id: Option<String>,
+        /// Caller-generated listener UUID.
+        "hostId" => pub host_id: String,
+        /// Separate host process ID, when provided by a legacy runtime. Absent for in-process listeners.
+        "pid" if is_none => pub pid: Option<i64>,
+        /// Credential-free direct-listener identity, present only with STANDALONE_SSH_HOST enabled.
+        "publicIdentity" if is_none => pub public_identity: Option<HostPublicIdentity>,
+        /// Secret connection token, absent when authentication is disabled.
+        "token" if is_none => pub token: Option<String>,
+        /// Actual bound WebSocket URL, including the allocated port.
+        "url" if is_none => pub url: Option<String>,
+    }
+
+    /// A request body chunk or cancellation signal.
+    pub struct LlmInferenceHttpRequestChunkRequest {
+        /// Identity of the agent invocation (one agentic loop) this body chunk belongs to, matching the `agentInvocationId` semantics on httpRequestStart. Carried per chunk so a persistent transport can attribute successive turns correctly: when a WebSocket connection is reused across turns, the httpRequestStart identity reflects only the turn that opened the connection, so each later turn stamps its own invocation id here. Absent when the runtime has no invocation context for the request, or on the plain-HTTP transport where every request has its own httpRequestStart.
+        "agentInvocationId" if is_none => pub agent_invocation_id: Option<String>,
+        /// When true, `data` is base64-encoded bytes. When absent or false, `data` is UTF-8 text.
+        "binary" if is_none => pub binary: Option<bool>,
+        /// When true, the runtime is cancelling the in-flight request (e.g. upstream consumer aborted). `data` is ignored. Implies end-of-request.
+        "cancel" if is_none => pub cancel: Option<bool>,
+        /// Optional human-readable reason for the cancellation, propagated for logging.
+        "cancelReason" if is_none => pub cancel_reason: Option<String>,
+        /// Body byte range. UTF-8 text when `binary` is absent or false; base64-encoded bytes when `binary` is true. May be empty.
+        "data" => pub data: String,
+        /// When true, this is the final body chunk for the request. The SDK may rely on having received an end-marked chunk before treating the request body as complete.
+        "end" if is_none => pub end: Option<bool>,
+        /// Matches the requestId from the originating httpRequestStart frame.
+        "requestId" => pub request_id: RequestId,
+    }
+
+    /// The head of an outbound model-layer HTTP request.
+    pub struct LlmInferenceHttpRequestStartRequest {
+        /// Stable identity of the agent trajectory that issued this request. Present when the request originates from an agent turn; absent for requests outside any agent context. This is the same identity used by lifecycle and bridged session events and remains constant across turns and retries.
+        "agentId" if is_none => pub agent_id: Option<String>,
+        /// Identity of the agent invocation (one agentic loop) that issued this request. It remains fixed across physical retries within the invocation and is distinct from the stable trajectory `agentId`. A caller-supplied invocation id always takes precedence (this covers auxiliary calls that have no model call id). Otherwise, first-party CAPI requests fall back to the runtime's agent task id — the same value the runtime emits as the `X-Agent-Task-Id` header — while custom-provider requests fall back to the model call id.
+        "agentInvocationId" if is_none => pub agent_invocation_id: Option<String>,
+        /// HTTP request headers, preserving multiple values per name.
+        "headers" => pub headers: HashMap<String, Vec<String>>,
+        /// Coarse classification of the interaction that produced this request. Open string for forward-compatibility; known values include `conversation-agent`, `conversation-subagent`, `conversation-sampling`, `conversation-background`, `conversation-compaction`, and `conversation-user`. Absent when the runtime did not classify the request. Comes from the runtime's per-request agent context independently of transport; on the CAPI transport the runtime derives the upstream `X-Interaction-Type` header from this same context.
+        "interactionType" if is_none => pub interaction_type: Option<String>,
+        /// HTTP method, e.g. GET, POST.
+        "method" => pub method: String,
+        /// Stable identity of the immediate parent trajectory. Present for child trajectories such as subagents and conversation-sampling requests; absent for root-agent and non-agent requests.
+        "parentAgentId" if is_none => pub parent_agent_id: Option<String>,
+        /// Opaque runtime-minted id, unique per in-flight request. The SDK uses this to correlate httpRequestChunk frames and to address its httpResponseStart / httpResponseChunk replies back to the runtime.
+        "requestId" => pub request_id: RequestId,
+        /// Id of the runtime session that triggered this request, when one is in scope. Absent for requests issued outside any session (e.g. startup model-catalog or capability resolution). This is a payload field — not a dispatch key — because the client-global API is registered process-wide rather than per session.
+        "sessionId" if is_none => pub session_id: Option<SessionId>,
+        /// W3C Trace Context traceparent for the OpenTelemetry span of the model call that issued this request: the turn's `chat` span, or for tool-issued calls such as image generation, the call's own span under the owning tool's span. Present when OpenTelemetry tracing is active for the session; absent for WebSocket requests and requests outside a traced model call. `headers` carries it only when the runtime itself propagates trace context to the provider, so forward it to continue the trace.
+        "traceparent" if is_none => pub traceparent: Option<String>,
+        /// W3C Trace Context tracestate accompanying `traceparent`, when the span has one.
+        "tracestate" if is_none => pub tracestate: Option<String>,
+        /// Transport the runtime would otherwise use for this request. `http` (the default when absent) covers plain HTTP and SSE responses; `websocket` indicates a full-duplex message channel where each body chunk maps to one WebSocket message and the `binary` flag distinguishes text from binary frames. The SDK consumer uses this to decide whether to service the request with an HTTP client or a WebSocket client. It is the one piece of request metadata the consumer cannot reliably infer from the URL or headers alone.
+        "transport" if is_none => pub transport: Option<LlmInferenceHttpRequestStartTransport>,
+        /// Absolute request URL.
+        "url" => pub url: String,
+    }
+
+    /// Available space could not be determined.
+    pub struct LocalModelDiskRequirementUnknown {
+        /// Local disk requirement evaluation.
+        "kind" => pub kind: LocalModelDiskRequirementUnknownKind,
+    }
+
+    /// Known disk space meets the installation requirement.
+    pub struct LocalModelDiskRequirementOk {
+        /// Available bytes on the destination filesystem.
+        "freeBytes" => pub free_bytes: f64,
+        /// Local disk requirement evaluation.
+        "kind" => pub kind: LocalModelDiskRequirementOkKind,
+    }
+
+    /// Known disk space does not meet the installation requirement.
+    pub struct LocalModelDiskRequirementInsufficient {
+        /// Destination used for the disk evaluation.
+        "directory" => pub directory: String,
+        /// Available bytes on the destination filesystem.
+        "freeBytes" => pub free_bytes: f64,
+        /// Local disk requirement evaluation.
+        "kind" => pub kind: LocalModelDiskRequirementInsufficientKind,
+        /// Required bytes, including the safety allowance.
+        "requiredBytes" => pub required_bytes: f64,
+    }
+
+    /// Graphics memory could not be determined.
+    pub struct LocalModelGpuRequirementUnknown {
+        /// Graphics memory requirement evaluation.
+        "kind" => pub kind: LocalModelGpuRequirementUnknownKind,
+    }
+
+    /// The catalog publishes no graphics memory requirement.
+    pub struct LocalModelGpuRequirementUnspecified {
+        /// Graphics memory requirement evaluation.
+        "kind" => pub kind: LocalModelGpuRequirementUnspecifiedKind,
+    }
+
+    /// Detected graphics memory meets the published requirement.
+    pub struct LocalModelGpuRequirementOk {
+        /// Available graphics memory.
+        "availableBytes" => pub available_bytes: f64,
+        /// Graphics adapter description.
+        "description" => pub description: String,
+        /// Graphics memory requirement evaluation.
+        "kind" => pub kind: LocalModelGpuRequirementOkKind,
+        /// Published recommended graphics memory.
+        "requiredBytes" => pub required_bytes: f64,
+    }
+
+    /// Detected graphics memory falls below the published requirement.
+    pub struct LocalModelGpuRequirementInsufficient {
+        /// Available graphics memory.
+        "availableBytes" => pub available_bytes: f64,
+        /// Graphics adapter description.
+        "description" => pub description: String,
+        /// Graphics memory requirement evaluation.
+        "kind" => pub kind: LocalModelGpuRequirementInsufficientKind,
+        /// Published recommended graphics memory.
+        "requiredBytes" => pub required_bytes: f64,
+    }
+
+    /// No active installation exists.
+    pub struct LocalModelStatusNotDownloaded {
+        /// Effective local installation or transfer state.
+        "kind" => pub kind: LocalModelStatusNotDownloadedKind,
+    }
+
+    /// A valid activation references the local model files.
+    pub struct LocalModelStatusDownloaded {
+        /// Effective local installation or transfer state.
+        "kind" => pub kind: LocalModelStatusDownloadedKind,
+        /// Local file size, when known.
+        "sizeBytes" if is_none => pub size_bytes: Option<f64>,
+        /// Whether the catalog offers another version.
+        "updateAvailable" if is_none => pub update_available: Option<bool>,
+    }
+
+    /// A transfer or inference engine installation is active.
+    pub struct LocalModelStatusDownloading {
+        /// Effective local installation or transfer state.
+        "kind" => pub kind: LocalModelStatusDownloadingKind,
+        /// Bytes received so far.
+        "receivedBytes" => pub received_bytes: f64,
+        /// Inference engine installation, when applicable.
+        "stage" if is_none => pub stage: Option<String>,
+        /// Total transfer bytes, when known.
+        "totalBytes" if is_none => pub total_bytes: Option<f64>,
+    }
+
+    /// The six normalized `/context` header buckets, computed from the same tokenization as `entries` so the two never disagree. Convenience rollups: `freeSpace` and `buffer` describe window capacity rather than occupied context, so the values do not sum to `totalTokens`.
+    pub struct MetadataContextAttributionResultContextAttributionCategories {
+        /// Overlapping output reservation plus post-blocking-threshold buffer.
+        "buffer" => pub buffer: i64,
+        /// Custom-instructions tokens (0 when none are configured).
+        "customInstructions" => pub custom_instructions: i64,
+        /// Remaining unused window capacity (clamped at 0).
+        "freeSpace" => pub free_space: i64,
+        /// MCP tool-definition tokens.
+        "mcpTools" => pub mcp_tools: i64,
+        /// Conversation (user/assistant/tool) message tokens.
+        "messages" => pub messages: i64,
+        /// System prompt tokens, excluding custom instructions.
+        "systemPrompt" => pub system_prompt: i64,
+        /// Non-MCP tool-definition tokens.
+        "systemTools" => pub system_tools: i64,
+    }
+
+    /// Successful compaction history for the session.
+    pub struct MetadataContextAttributionResultContextAttributionCompactions {
+        /// Number of successful compactions in this session.
+        "count" => pub count: i64,
+    }
+
+    pub struct MetadataContextAttributionResultContextAttributionEntriesItem {
+        /// Supplementary per-entry metadata (e.g. `messageCount`, `role`, `evictable`, `pluginSource`). Values are stringified; parse as needed and ignore unrecognized keys.
+        "attributes" if is_none => pub attributes: Option<HashMap<String, String>>,
+        /// Identifier for this entry, formed by joining its `kind` and source name (e.g. `tool:bash`, `skill:tmux`, `toolDefinition:bash`); unique within the snapshot. Use it to match the same entry across snapshots, to correlate with other APIs (skill/agent/MCP registries), and as the `parentId` target for nesting. Distinct from the human-facing `label`.
+        "id" => pub id: String,
+        /// Source category for this entry. Not a closed set — tolerate unknown values. Known values today: `skill`, `subagent`, `mcpServer`, `tool`, `system`, `toolDefinition`, `plugin`.
+        "kind" => pub kind: String,
+        /// Human-readable display label, e.g. `bash` or `skill: tmux`. Presentation-only; may be localized/reformatted without notice — do not key off it.
+        "label" => pub label: String,
+        /// Optional `id` of the parent entry: e.g. a `plugin` entry parenting its `skill`/`mcpServer` entries, or the `system` entry parenting `toolDefinition` entries. Omitted for top-level entries.
+        "parentId" if is_none => pub parent_id: Option<String>,
+        /// Token count currently in context attributable to this entry.
+        "tokens" => pub tokens: i64,
+    }
+
+    /// Token-usage breakdown for the session's current context window
+    pub struct MetadataContextInfoResultContextInfo {
+        /// Output reservation overlapping the displayed prompt allowance plus tokens after the effective input budget's buffer-exhaustion blocking threshold (default 95%).
+        "bufferTokens" => pub buffer_tokens: i64,
+        /// Token count at which background compaction starts (configurable percentage of promptTokenLimit)
+        "compactionThreshold" => pub compaction_threshold: i64,
+        /// Tokens consumed by user/assistant/tool messages
+        "conversationTokens" => pub conversation_tokens: i64,
+        /// Provider-owned model display label, or the Auto routing label. Presentation only; modelName remains the tokenization identity.
+        "displayModelName" if is_none => pub display_model_name: Option<String>,
+        /// Advertised prompt allowance for the selected context tier, without adding output tokens. The denominator for context-usage displays.
+        "limit" => pub limit: i64,
+        /// Tokens consumed by MCP tool definitions (subset of toolDefinitionsTokens, excludes deferred tools)
+        "mcpToolsTokens" => pub mcp_tools_tokens: i64,
+        /// The model used for token counting
+        "modelName" => pub model_name: String,
+        /// Effective input budget: the selected tier's prompt allowance bounded by the combined context ceiling minus the requested output allowance. Uses DEFAULT_TOKEN_LIMIT when limits are unspecified.
+        "promptTokenLimit" => pub prompt_token_limit: i64,
+        /// Provider whose catalog supplies this context window. Omitted when provider identity is unavailable.
+        "provider" if is_none => pub provider: Option<ModelProviderRef>,
+        /// Tokens consumed by the system prompt
+        "systemTokens" => pub system_tokens: i64,
+        /// Tokens consumed by tool definitions sent to the model (excludes deferred tools)
+        "toolDefinitionsTokens" => pub tool_definitions_tokens: i64,
+        /// Sum of system, conversation and tool-definition tokens
+        "totalTokens" => pub total_tokens: i64,
+    }
+
+    /// Requests credentials for a proxy's Basic authentication challenge.
+    pub struct NetworkAuthenticateBasicRequest {
+        /// True when the proxy rejected the credentials the connection sent last, including ones the runtime remembered from an earlier answer: answer with different credentials, for example by asking the user, or with none. False when the connection has not sent credentials yet.
+        "previousRejected" => pub previous_rejected: bool,
+        /// Proxy that challenged, as `http://host:port` or `https://host:port`.
+        "proxy" => pub proxy: String,
+        /// Realm the proxy named in its challenge, if any. The proxy supplies it, so treat it as untrusted text.
+        "realm" if is_none => pub realm: Option<String>,
+    }
+
+    /// Requests a fresh initial SPNEGO token for a Kerberos service principal.
+    pub struct NetworkAuthenticateNegotiateRequest {
+        /// Service principal in the platform-independent `service/host` form, optionally followed by `@REALM`.
+        "spn" => pub spn: String,
+    }
+
+    /// Requests the proxies for a request target.
+    pub struct NetworkResolveProxyRequest {
+        /// Request target as a PAC script sees it: without credentials or fragment, and for `https` and `wss` also without path and query.
+        "url" => pub url: String,
+    }
+
+    /// Proxies for a request target, in the order to try them.
+    pub struct NetworkResolveProxyResult {
+        /// PAC-style proxy list such as `PROXY proxy.example:8080; HTTPS proxy.example:443; DIRECT`, as returned by a PAC script or Electron's `session.resolveProxy`; `DIRECT` connects directly. Omitted, null or empty leaves the request to the runtime's own proxy resolution, as if no callback were registered: proxy environment variables, `NO_PROXY`, then the operating system's proxy settings and PAC. Entry types the runtime doesn't support, such as SOCKS and QUIC, are skipped.
+        "proxy" if is_none => pub proxy: Option<String>,
+    }
+
+    pub struct SendMessagesRequestResponseFormat {
+        /// JSON Schema and provider options for the turn's output.
+        "jsonSchema" => pub json_schema: JsonSchemaResponseFormat,
+        /// Output format discriminator. Currently only json_schema is supported.
+        "type" => pub r#type: SendMessagesRequestResponseFormatType,
+    }
+
+    pub struct SendRequestResponseFormat {
+        /// JSON Schema and provider options for the turn's output.
+        "jsonSchema" => pub json_schema: JsonSchemaResponseFormat,
+        /// Output format discriminator. Currently only json_schema is supported.
+        "type" => pub r#type: SendRequestResponseFormatType,
+    }
+
     /// User response for a pending user-input request, with answer text and whether it was typed freeform.
     pub struct UIUserInputResponseWithImages {
         /// The user's answer text
@@ -10550,42 +8182,1274 @@ wire_struct! {
     }
 }
 
-experimental_wire! { wire_struct;
-    /// Request ID of a pending `user_input.requested` event and the user's response.
-    pub struct UIHandlePendingUserInputWithImagesRequest {
-        /// Who answered and how. When it says a person answered interactively (`source` `human_response` with `responseCapability` `interactive`), the runtime records the answer as the person's own authority for Assisted Permissions, but only from the session's authenticated owning connection or the in-process host; an answer from any other caller settles without it. The runtime decides which answers carry authority. Omit for automated answers.
-        "decisionContext" if is_none => pub decision_context: Option<PermissionDecisionContext>,
-        /// The unique request ID from the user_input.requested event
-        "requestId" => pub request_id: RequestId,
-        "response" => pub response: UIUserInputResponseWithImages,
+/// Creates an inert outgoing connection under the named owned session's account, else the caller's original auth owner or server auth context.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AhpConnectionCreateRequest {
+    /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    /// Optional connection-owned diagnostic log created before authentication.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub log_id: Option<String>,
+    /// The one transport this connection uses.
+    pub transport: AhpConnectionTransport,
+}
+
+/// Extensible [`AhpConnectionCreateRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`AhpConnectionCreateOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AhpConnectionCreateOptions {
+    #[serde(flatten)]
+    legacy: AhpConnectionCreateRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    session_id: Option<SessionId>,
+}
+
+impl AhpConnectionCreateOptions {
+    /// Creates options with the required inputs.
+    pub fn new(transport: AhpConnectionTransport) -> Self {
+        Self {
+            legacy: AhpConnectionCreateRequest {
+                transport,
+                client_id: None,
+                log_id: None,
+            },
+            session_id: None,
+        }
     }
 
-    /// Stable compute identity stored atomically in the canonical settings document.
-    pub struct HostGetOrCreateComputeIdResult {
-        /// Existing or newly allocated UUID; malformed existing identities are never replaced.
-        "computeId" => pub compute_id: String,
+    /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
+    pub fn client_id(mut self, value: impl Into<String>) -> Self {
+        self.legacy.client_id = Some(value.into());
+        self
     }
 
-    /// Projection of the authoritative runtime credential transaction.
-    pub struct HostCredentialsResult {
-        /// Pinned identity resolved through the original credential owner.
-        "authInfo" if is_none => pub auth_info: Option<serde_json::Value>,
-        /// Whether the runtime transaction bound its registration.
-        "committed" if is_none => pub committed: Option<bool>,
-        /// Current registration when one exists.
-        "registrationId" if is_none => pub registration_id: Option<String>,
-        /// Whether rollback restored the displaced mapping.
-        "restored" if is_none => pub restored: Option<bool>,
-        /// Whether resume retains the session's existing registration.
-        "reusingSessionRegistration" if is_none => pub reusing_session_registration: Option<bool>,
-        /// Opaque runtime transaction capability.
-        "transactionId" if is_none => pub transaction_id: Option<String>,
+    /// Optional connection-owned diagnostic log created before authentication.
+    pub fn log_id(mut self, value: impl Into<String>) -> Self {
+        self.legacy.log_id = Some(value.into());
+        self
     }
 
-    /// The resident session the application has materialized on its own connection.
-    pub struct HostCreateSessionResult {
-        /// Runtime session UUID materialized on the application's SDK connection.
-        "sessionId" => pub session_id: SessionId,
+    /// A session this SDK connection owns. Its account supplies the GitHub credential. Omission selects the original owner or server auth context.
+    pub(crate) fn session_id(mut self, value: SessionId) -> Self {
+        self.session_id = Some(value);
+        self
+    }
+}
+
+/// Agent Finder's verified materialisation of the plugin. Present only when the candidate carries a complete materialisation reference; the reference itself stays runtime-private.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogAgentPluginMaterializationSource {
+    /// Discriminator: the plugin installs from Agent Finder's materialisation.
+    #[serde(deserialize_with = "CatalogAgentPluginMaterializationSource::deserialize_kind")]
+    pub kind: CatalogAgentPluginMaterializationSourceKind,
+}
+
+impl CatalogAgentPluginMaterializationSource {
+    fn deserialize_kind<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogAgentPluginMaterializationSourceKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "materialization" {
+            return Err(serde::de::Error::unknown_variant(
+                &value,
+                &["materialization"],
+            ));
+        }
+        <CatalogAgentPluginMaterializationSourceKind>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// A plugin marketplace named by verified catalogue install data, installed as `pluginName@name`.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogAgentPluginMarketplaceSource {
+    /// Discriminator: the plugin installs from a marketplace.
+    #[serde(deserialize_with = "CatalogAgentPluginMarketplaceSource::deserialize_kind")]
+    pub kind: CatalogAgentPluginMarketplaceSourceKind,
+    /// Marketplace name.
+    pub name: String,
+    /// Canonical lowercase GitHub owner/repository hosting the marketplace.
+    pub repository: String,
+}
+
+impl CatalogAgentPluginMarketplaceSource {
+    fn deserialize_kind<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogAgentPluginMarketplaceSourceKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "marketplace" {
+            return Err(serde::de::Error::unknown_variant(&value, &["marketplace"]));
+        }
+        <CatalogAgentPluginMarketplaceSourceKind>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// A GitHub repository holding the plugin, installed directly as `owner/repo[:path]` at the plan's commit, without a marketplace.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogAgentPluginRepositorySource {
+    /// Discriminator: the plugin installs directly from a repository.
+    #[serde(deserialize_with = "CatalogAgentPluginRepositorySource::deserialize_kind")]
+    pub kind: CatalogAgentPluginRepositorySourceKind,
+    /// Relative POSIX path of the plugin directory in the repository. Omitted when the plugin is at the repository root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// Canonical lowercase GitHub owner/repository holding the plugin.
+    pub repository: String,
+}
+
+impl CatalogAgentPluginRepositorySource {
+    fn deserialize_kind<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogAgentPluginRepositorySourceKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "repository" {
+            return Err(serde::de::Error::unknown_variant(&value, &["repository"]));
+        }
+        <CatalogAgentPluginRepositorySourceKind>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An inert Agent Plugin catalog result. Its canonical catalog identity, declared version, repository source claim, and explicit compatibility tags are safe to correlate, while its descriptor, URL, raw data, materialisation reference, and installed-plugin state remain runtime-private. A handle is minted only under agent-plugin-confirmed-installation, for a candidate with a complete materialisation reference.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogAgentPluginCandidate {
+    /// Category slugs reported by the feed, such as `build` or `review`, without repeats. Values are passed through, so clients must tolerate slugs they do not recognise. Inert untrusted text. Omitted when the feed reports none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Explicit validated compatibility tags, in canonical order. An empty list means the source declared no recognised compatibility; clients must not infer compatibility from other fields. `canvas-only` requires both `canvas` and `github-copilot`.
+    pub compatibility_tags: Vec<CatalogAgentPluginCompatibilityTag>,
+    /// Identifiers of the connectors the resource works with, as reported by the feed, without repeats. Inert untrusted text. Omitted when the feed reports none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connector_ids: Option<Vec<String>>,
+    /// Description taken verbatim from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Display name taken verbatim from the card. Inert untrusted text.
+    pub display_name: String,
+    /// Opaque, runtime-instance scoped, TTL-bound, single-use handle for planning this plugin's installation through plugins.planInstall. Present only when the caller requires the agent-plugin-confirmed-installation capability and the candidate carries a complete Agent Finder materialisation reference, which stays runtime-private. Never logged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub handle: Option<String>,
+    /// ISO 8601 timestamp after which the handle is stale and will be rejected. Present exactly when handle is present.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub handle_expires_at: Option<String>,
+    /// HTTPS URL of the resource's icon on raw.githubusercontent.com, as reported by the feed. Untrusted external content: load it without credentials. Omitted when absent or outside the feed's icon host policy.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon_url: Option<String>,
+    /// Validated, normalised catalogue resource URN. This identity comes only from the catalog identifier and is never inferred from display text or installed-plugin state.
+    pub identity: String,
+    /// Whether this plugin can be installed in the selected session. Present only when the caller requires the agent-plugin-confirmed-installation capability.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub installability: Option<CatalogAgentPluginInstallability>,
+    /// How many times the resource has been installed, as reported by the feed. Omitted when the feed reports no count or an invalid one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub install_count: Option<i64>,
+    /// Reviewable install plan built only from verified catalogue install data. Present exactly when installability is `installable`; the runtime never derives it from the repository source, display text, or identity.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub install_plan: Option<CatalogAgentPluginInstallPlan>,
+    /// Discriminator: this candidate describes an Agent Plugin.
+    #[serde(deserialize_with = "CatalogAgentPluginCandidate::deserialize_kind")]
+    pub kind: CatalogAgentPluginCandidateKind,
+    /// Media type naming the plugin's format.
+    pub media_type: CatalogAgentPluginMediaType,
+    /// Where the Agent Plugin catalog reference was observed, without its descriptor, URL, raw data, or content digest.
+    pub provenance: CatalogAgentPluginCandidateProvenance,
+    /// Publisher taken verbatim from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<String>,
+    /// Bounded repository provenance declared through the catalog's sourceSet and repoPath metadata. It contains no descriptor URL. Always present, with a path, unless the caller requires agent-plugin-confirmed-installation. Such a caller also receives a repository-root plugin (sourceSet without repoPath) whose source has no path, and a plugin with no usable declaration (neither key, or repoPath alone) and no source; the latter carries a complete materialisation reference and a handle, and the verified descriptor supplies the repository, commit and root when it is planned. Never derived from the catalogue URL.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<CatalogPluginRepositorySource>,
+    /// Versioned trust metadata observed from the catalog authority. Optional for protocol-3 compatibility and emitted only when the caller also requires the trust-snapshot capability.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trust: Option<serde_json::Value>,
+    /// Optional version declared by the catalog source. Omitted rather than guessed when the source supplies no version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+impl CatalogAgentPluginCandidate {
+    fn deserialize_kind<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogAgentPluginCandidateKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "plugin" {
+            return Err(serde::de::Error::unknown_variant(&value, &["plugin"]));
+        }
+        <CatalogAgentPluginCandidateKind>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// Where and when an AI skill catalog reference was observed. Discovery provenance deliberately carries no content digest because search does not establish the exact validated content a later plan will bind.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogAiSkillCandidateProvenance {
+    /// Host of the catalog authority that advertised the reference, without path, query, or credentials. Inert untrusted data.
+    pub authority: String,
+    /// Media type advertised for the referenced AI skill card
+    #[serde(deserialize_with = "CatalogAiSkillCandidateProvenance::deserialize_media_type")]
+    pub media_type: CatalogAiSkillMediaType,
+    /// ISO 8601 timestamp at which the runtime observed the catalog reference. This is not a retrieval or validation timestamp.
+    pub observed_at: String,
+}
+
+impl CatalogAiSkillCandidateProvenance {
+    fn deserialize_media_type<'de, D>(deserializer: D) -> Result<CatalogAiSkillMediaType, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "application/ai-skill" {
+            return Err(serde::de::Error::unknown_variant(
+                &value,
+                &["application/ai-skill"],
+            ));
+        }
+        <CatalogAiSkillMediaType>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An inert AI skill catalog result. Verified Skill candidates may be installable only when the runtime reports installability and the selected session is permitted to plan installation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogAiSkillCandidate {
+    /// Category slugs reported by the feed, such as `build` or `review`, without repeats. Values are passed through, so clients must tolerate slugs they do not recognise. Inert untrusted text. Omitted when the feed reports none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Identifiers of the connectors the resource works with, as reported by the feed, without repeats. Inert untrusted text. Omitted when the feed reports none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connector_ids: Option<Vec<String>>,
+    /// Description taken verbatim from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Display name taken verbatim from the card. Inert untrusted text.
+    pub display_name: String,
+    /// Opaque, runtime-instance scoped, TTL-bound, single-use handle for this candidate. Carries no readable information and is rejected when stale, replayed, or presented to a different runtime instance. Never logged.
+    pub handle: String,
+    /// ISO 8601 timestamp after which the handle is stale and will be rejected.
+    pub handle_expires_at: String,
+    /// HTTPS URL of the resource's icon on raw.githubusercontent.com, as reported by the feed. Untrusted external content: load it without credentials. Omitted when absent or outside the feed's icon host policy.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon_url: Option<String>,
+    /// Whether this AI skill candidate can be planned for verified installation in the selected session.
+    pub installability: CatalogAiSkillInstallability,
+    /// How many times the resource has been installed, as reported by the feed. Omitted when the feed reports no count or an invalid one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub install_count: Option<i64>,
+    /// Discriminator: this candidate describes an AI skill
+    #[serde(deserialize_with = "CatalogAiSkillCandidate::deserialize_kind")]
+    pub kind: CatalogAiSkillCandidateKind,
+    /// Media type of the underlying AI skill card
+    #[serde(deserialize_with = "CatalogAiSkillCandidate::deserialize_media_type")]
+    pub media_type: CatalogAiSkillMediaType,
+    /// Where the catalog reference was observed, without the card itself or any content digest.
+    pub provenance: CatalogAiSkillCandidateProvenance,
+    /// Publisher taken verbatim from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<String>,
+    /// Where the card came from: exactly one of a URL or embedded data, encoded as a tagged union so neither both nor neither can be represented.
+    pub source: CatalogCandidateSource,
+    /// Versioned trust metadata observed from the catalog authority. Optional for protocol-3 compatibility with runtimes that predate trust snapshots. A trust-capable runtime emits an explicit snapshot even when the authority omitted or malformed its trust field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trust: Option<serde_json::Value>,
+}
+
+impl CatalogAiSkillCandidate {
+    fn deserialize_kind<'de, D>(deserializer: D) -> Result<CatalogAiSkillCandidateKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "ai-skill" {
+            return Err(serde::de::Error::unknown_variant(&value, &["ai-skill"]));
+        }
+        <CatalogAiSkillCandidateKind>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+
+    fn deserialize_media_type<'de, D>(deserializer: D) -> Result<CatalogAiSkillMediaType, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "application/ai-skill" {
+            return Err(serde::de::Error::unknown_variant(
+                &value,
+                &["application/ai-skill"],
+            ));
+        }
+        <CatalogAiSkillMediaType>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An inert MCP server catalog result. Every free-text field is untrusted external data and must never be treated as an instruction, and the handle is the only way to refer to the candidate in a later operation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogMcpServerCandidate {
+    /// Category slugs reported by the feed, such as `build` or `review`, without repeats. Values are passed through, so clients must tolerate slugs they do not recognise. Inert untrusted text. Omitted when the feed reports none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Identifiers of the connectors the resource works with, as reported by the feed, without repeats. Inert untrusted text. Omitted when the feed reports none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connector_ids: Option<Vec<String>>,
+    /// Description taken verbatim from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Display name taken verbatim from the card. Inert untrusted text.
+    pub display_name: String,
+    /// Opaque, runtime-instance scoped, TTL-bound, single-use handle for this candidate. Carries no readable information and is rejected when stale, replayed, or presented to a different runtime instance. Never logged.
+    pub handle: String,
+    /// ISO 8601 timestamp after which the handle is stale and will be rejected.
+    pub handle_expires_at: String,
+    /// HTTPS URL of the resource's icon on raw.githubusercontent.com, as reported by the feed. Untrusted external content: load it without credentials. Omitted when absent or outside the feed's icon host policy.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon_url: Option<String>,
+    /// Whether this MCP server can be planned for installation, and if policy prevents it.
+    pub installability: CatalogMcpServerInstallability,
+    /// How many times the resource has been installed, as reported by the feed. Omitted when the feed reports no count or an invalid one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub install_count: Option<i64>,
+    /// Discriminator: this candidate describes an MCP server
+    #[serde(deserialize_with = "CatalogMcpServerCandidate::deserialize_kind")]
+    pub kind: CatalogMcpServerCandidateKind,
+    /// JSON MCP media type of the underlying card.
+    pub media_type: McpServerCardMediaType,
+    /// Where the catalog reference was observed, without the card itself or any content digest.
+    pub provenance: CatalogMcpServerCandidateProvenance,
+    /// Publisher taken verbatim from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<String>,
+    /// Where the card came from: exactly one of a URL or embedded data, encoded as a tagged union so neither both nor neither can be represented.
+    pub source: CatalogCandidateSource,
+    /// Versioned trust metadata observed from the catalog authority. Optional for protocol-3 compatibility with runtimes that predate trust snapshots. A trust-capable runtime emits an explicit snapshot even when the authority omitted or malformed its trust field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trust: Option<serde_json::Value>,
+}
+
+impl CatalogMcpServerCandidate {
+    fn deserialize_kind<'de, D>(deserializer: D) -> Result<CatalogMcpServerCandidateKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "mcp-server" {
+            return Err(serde::de::Error::unknown_variant(&value, &["mcp-server"]));
+        }
+        <CatalogMcpServerCandidateKind>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An entry whose resource resolves and is presented as the same candidate catalog.search would return.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogFeedAvailableEntry {
+    /// The entry's resource, with the same projection, installability, handle and display metadata as a catalog.search candidate.
+    pub candidate: CatalogCandidate,
+    /// The entry's resource identifier as saved in the feed.
+    pub identifier: String,
+    /// Discriminator: the entry's resource is available.
+    #[serde(deserialize_with = "CatalogFeedAvailableEntry::deserialize_status")]
+    pub status: CatalogFeedAvailableStatus,
+}
+
+impl CatalogFeedAvailableEntry {
+    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedAvailableStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "available" {
+            return Err(serde::de::Error::unknown_variant(&value, &["available"]));
+        }
+        <CatalogFeedAvailableStatus>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An entry whose resource resolves but is not in one of the requested trust tiers.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogFeedFilteredEntry {
+    /// The entry's resource identifier as saved in the feed.
+    pub identifier: String,
+    /// Discriminator: the entry was filtered by trust tier.
+    #[serde(deserialize_with = "CatalogFeedFilteredEntry::deserialize_status")]
+    pub status: CatalogFeedFilteredStatus,
+}
+
+impl CatalogFeedFilteredEntry {
+    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedFilteredStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "filtered" {
+            return Err(serde::de::Error::unknown_variant(&value, &["filtered"]));
+        }
+        <CatalogFeedFilteredStatus>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An entry that cannot be presented, kept in its position so clients decide how to render it.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogFeedUnavailableEntry {
+    /// The entry's resource identifier as saved in the feed.
+    pub identifier: String,
+    /// Why the entry cannot be presented.
+    pub reason: CatalogFeedUnavailableReason,
+    /// Discriminator: the entry's resource is unavailable.
+    #[serde(deserialize_with = "CatalogFeedUnavailableEntry::deserialize_status")]
+    pub status: CatalogFeedUnavailableStatus,
+}
+
+impl CatalogFeedUnavailableEntry {
+    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedUnavailableStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "unavailable" {
+            return Err(serde::de::Error::unknown_variant(&value, &["unavailable"]));
+        }
+        <CatalogFeedUnavailableStatus>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// The reference pins a Skill. Apply the plan with skills.applyInstall.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogReferenceInstallationOutcomeSkillInstallPlanned {
+    /// Reference planning outcome discriminator naming the planned kind.
+    pub kind: CatalogReferenceInstallationOutcomeSkillInstallPlannedKind,
+    /// Prepared Skill install plan.
+    pub plan: SkillInstallPlan,
+}
+
+/// The reference pins a remote MCP server. Present only to callers that require catalog-reference-mcp-installation. Continue with mcp.prepareInstall, passing the plan handle, one of its transport choices and the pinned source, then mcp.applyInstall.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogReferenceInstallationOutcomeMcpInstallPlanned {
+    /// Reference planning outcome discriminator naming the planned kind.
+    pub kind: CatalogReferenceInstallationOutcomeMcpInstallPlannedKind,
+    /// Prepared MCP install plan, in the same shape mcp.planInstall returns.
+    pub plan: McpInstallPlan,
+    /// Pinned server description the plan was reviewed from. Pass it unchanged as the source of mcp.prepareInstall.
+    pub source: McpServerCardReference,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogReferenceInstallationResultOutcome {
+    /// Discriminator: handled planning outcome.
+    pub kind: CatalogReferenceInstallationResultOutcomeKind,
+    /// Capabilities honoured for this request.
+    pub negotiated: CatalogNegotiatedContract,
+    /// Planning outcome.
+    pub outcome: CatalogReferenceInstallationOutcome,
+}
+
+/// One unconsumed search candidate or installation plan to discard.
+#[doc = experimental_type_docs!()]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CatalogReleasableHandle {
+    /// Opaque handle returned by a catalog search or installation plan. Never log this value.
+    pub handle: String,
+    /// Kind of disposable handle. Selection references require catalog.select instead.
+    #[doc(hidden)]
+    pub(crate) kind: CatalogReleasableHandleKind,
+}
+
+impl std::fmt::Debug for CatalogReleasableHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CatalogReleasableHandle")
+            .field("handle", &"<redacted>")
+            .field("kind", &self.kind)
+            .finish()
+    }
+}
+
+/// Discriminator: the authority omitted trust metadata.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogTrustSnapshotAbsent {
+    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
+    pub eligibility: CatalogTrustEligibility,
+    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
+    pub provenance: CatalogTrustProvenance,
+    /// Schema version of this runtime-owned snapshot envelope.
+    pub schema_version: CatalogTrustSnapshotSchemaVersion,
+    /// Discriminator: the authority omitted trust metadata.
+    #[serde(deserialize_with = "CatalogTrustSnapshotAbsent::deserialize_status")]
+    pub status: CatalogTrustSnapshotAbsentStatus,
+}
+
+impl CatalogTrustSnapshotAbsent {
+    fn deserialize_status<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogTrustSnapshotAbsentStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "absent" {
+            return Err(serde::de::Error::unknown_variant(&value, &["absent"]));
+        }
+        <CatalogTrustSnapshotAbsentStatus>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// A recognised current Agent Finder T1 or T2 trust tier.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogTrustSnapshotCurrent {
+    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
+    pub eligibility: CatalogTrustEligibility,
+    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
+    pub provenance: CatalogTrustProvenance,
+    /// Schema version of this runtime-owned snapshot envelope.
+    pub schema_version: CatalogTrustSnapshotSchemaVersion,
+    /// Discriminator: a recognised current trust tier was observed.
+    #[serde(deserialize_with = "CatalogTrustSnapshotCurrent::deserialize_status")]
+    pub status: CatalogTrustSnapshotCurrentStatus,
+    /// Service-computed T1 or T2 trust tier.
+    pub tier: CatalogTrustTier,
+}
+
+impl CatalogTrustSnapshotCurrent {
+    fn deserialize_status<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogTrustSnapshotCurrentStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "current" {
+            return Err(serde::de::Error::unknown_variant(&value, &["current"]));
+        }
+        <CatalogTrustSnapshotCurrentStatus>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// Discriminator: the authority explicitly reported a downgraded assessment.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogTrustSnapshotDowngraded {
+    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
+    pub eligibility: CatalogTrustEligibility,
+    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
+    pub provenance: CatalogTrustProvenance,
+    /// Schema version of this runtime-owned snapshot envelope.
+    pub schema_version: CatalogTrustSnapshotSchemaVersion,
+    /// Discriminator: the authority explicitly reported a downgraded assessment.
+    #[serde(deserialize_with = "CatalogTrustSnapshotDowngraded::deserialize_status")]
+    pub status: CatalogTrustSnapshotDowngradedStatus,
+}
+
+impl CatalogTrustSnapshotDowngraded {
+    fn deserialize_status<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogTrustSnapshotDowngradedStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "downgraded" {
+            return Err(serde::de::Error::unknown_variant(&value, &["downgraded"]));
+        }
+        <CatalogTrustSnapshotDowngradedStatus>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// Discriminator: the trust field was empty, unbounded, or had the wrong JSON type.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogTrustSnapshotMalformed {
+    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
+    pub eligibility: CatalogTrustEligibility,
+    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
+    pub provenance: CatalogTrustProvenance,
+    /// Schema version of this runtime-owned snapshot envelope.
+    pub schema_version: CatalogTrustSnapshotSchemaVersion,
+    /// Discriminator: the trust field was empty, unbounded, or had the wrong JSON type.
+    #[serde(deserialize_with = "CatalogTrustSnapshotMalformed::deserialize_status")]
+    pub status: CatalogTrustSnapshotMalformedStatus,
+}
+
+impl CatalogTrustSnapshotMalformed {
+    fn deserialize_status<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogTrustSnapshotMalformedStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "malformed" {
+            return Err(serde::de::Error::unknown_variant(&value, &["malformed"]));
+        }
+        <CatalogTrustSnapshotMalformedStatus>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// Discriminator: the authority explicitly revoked the assessment.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogTrustSnapshotRevoked {
+    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
+    pub eligibility: CatalogTrustEligibility,
+    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
+    pub provenance: CatalogTrustProvenance,
+    /// Schema version of this runtime-owned snapshot envelope.
+    pub schema_version: CatalogTrustSnapshotSchemaVersion,
+    /// Discriminator: the authority explicitly revoked the assessment.
+    #[serde(deserialize_with = "CatalogTrustSnapshotRevoked::deserialize_status")]
+    pub status: CatalogTrustSnapshotRevokedStatus,
+}
+
+impl CatalogTrustSnapshotRevoked {
+    fn deserialize_status<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogTrustSnapshotRevokedStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "revoked" {
+            return Err(serde::de::Error::unknown_variant(&value, &["revoked"]));
+        }
+        <CatalogTrustSnapshotRevokedStatus>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// Discriminator: the authority explicitly marked the assessment stale.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogTrustSnapshotStale {
+    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
+    pub eligibility: CatalogTrustEligibility,
+    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
+    pub provenance: CatalogTrustProvenance,
+    /// Schema version of this runtime-owned snapshot envelope.
+    pub schema_version: CatalogTrustSnapshotSchemaVersion,
+    /// Discriminator: the authority explicitly marked the assessment stale.
+    #[serde(deserialize_with = "CatalogTrustSnapshotStale::deserialize_status")]
+    pub status: CatalogTrustSnapshotStaleStatus,
+}
+
+impl CatalogTrustSnapshotStale {
+    fn deserialize_status<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogTrustSnapshotStaleStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "stale" {
+            return Err(serde::de::Error::unknown_variant(&value, &["stale"]));
+        }
+        <CatalogTrustSnapshotStaleStatus>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// Discriminator: the authority supplied a bounded trust value this runtime does not understand.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogTrustSnapshotUnsupported {
+    /// Service-computed exposure eligibility. `unknown` is required while Agent Finder returns no explicit eligibility field.
+    pub eligibility: CatalogTrustEligibility,
+    /// Bounded source and observation time for this snapshot. This is distinct from evidence used by the authority to calculate trust.
+    pub provenance: CatalogTrustProvenance,
+    /// Schema version of this runtime-owned snapshot envelope.
+    pub schema_version: CatalogTrustSnapshotSchemaVersion,
+    /// Discriminator: the authority supplied a bounded trust value this runtime does not understand.
+    #[serde(deserialize_with = "CatalogTrustSnapshotUnsupported::deserialize_status")]
+    pub status: CatalogTrustSnapshotUnsupportedStatus,
+}
+
+impl CatalogTrustSnapshotUnsupported {
+    fn deserialize_status<'de, D>(
+        deserializer: D,
+    ) -> Result<CatalogTrustSnapshotUnsupportedStatus, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "unsupported" {
+            return Err(serde::de::Error::unknown_variant(&value, &["unsupported"]));
+        }
+        <CatalogTrustSnapshotUnsupportedStatus>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// Connection-level opt-ins for the `server.connect` handshake. Transport authentication is consumed by the native protocol boundary before dispatch.
+#[doc = experimental_type_docs!()]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ConnectRequest {
+    /// Identity of the integrating host. Optional; omit it to keep the default attribution.
+    #[doc(hidden)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) client_info: Option<ConnectClientInfo>,
+    /// Opt this connection in to GitHub telemetry forwarding for its lifetime. When set, the runtime forwards this host's telemetry across all its sessions, its sessionless events, and explicitly process-wide events over the `gitHubTelemetry.event` notification. Connections intentionally sharing one server receive that server's events; independently embedded runtime hosts do not receive each other's host-owned events. Regular events are also written to the runtime's normal GitHub/CTS path (dual-write); host-only compatibility events are forward-only and intentionally skip that path. Intended for first-party hosts that re-emit the events into their own telemetry stores. Both unrestricted and restricted events are forwarded, each tagged with a `restricted` discriminator; a backstop drops restricted events when restricted telemetry is disabled — using the process-global gate for ordinary events and an explicit session-scoped decision for host-only events.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enable_git_hub_telemetry_forwarding: Option<bool>,
+    /// Entra application used by this client's authentication flows. Required to enable built-in Microsoft Entra sign-in and token renewal; other authentication methods remain available.
+    #[doc = experimental_type_docs!()]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entra: Option<EntraAuthConfig>,
+    /// Opt this connection in to host-owned Entra identity and token acquisition through entraToken.getToken. Requires entra.clientId and an explicit true acknowledgement in the response. SDKs set this internally when a callback is configured.
+    #[doc = experimental_type_docs!()]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entra_token_provider: Option<bool>,
+    /// GitHub.com OAuth application client ID for runtime-managed sign-in and Entra token exchange.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub github_client_id: Option<String>,
+    /// Matching OAuth application secret for browser sign-in. Not required for Entra token exchange or device sign-in. Omit both fields to use the built-in CLI registration.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub github_client_secret: Option<String>,
+    /// Task kinds this connection can decode when observing session tasks. Omit to retain agent and shell compatibility.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supported_task_kinds: Option<Vec<TaskKind>>,
+    /// Connection token; required when the server was started with COPILOT_CONNECTION_TOKEN
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+}
+
+impl std::fmt::Debug for ConnectRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ConnectRequest")
+            .field("client_info", &self.client_info)
+            .field(
+                "enable_git_hub_telemetry_forwarding",
+                &self.enable_git_hub_telemetry_forwarding,
+            )
+            .field("entra", &self.entra)
+            .field("entra_token_provider", &self.entra_token_provider)
+            .field("github_client_id", &self.github_client_id)
+            .field(
+                "github_client_secret",
+                &self.github_client_secret.as_ref().map(|_| "<redacted>"),
+            )
+            .field("supported_task_kinds", &self.supported_task_kinds)
+            .field("token", &self.token)
+            .finish()
+    }
+}
+
+/// Collects host diagnostics without creating or looking up a live session.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct DebugCollectLogsForHostRequest {
+    /// Caller-provided server-local files or directories to include.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub additional_entries: Option<Vec<DebugCollectLogsEntry>>,
+    /// Child environment snapshots whose selected secrets must also be redacted. Values are not registered globally.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub additional_environments: Option<Vec<HashMap<String, String>>>,
+    /// Where the bundle should be written.
+    pub destination: DebugCollectLogsDestination,
+    /// Caller environment snapshot. Only runtime-selected sensitive values affect this collection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub environment: Option<HashMap<String, String>>,
+    /// Explicit diagnostic paths and selection. No session defaults are inferred.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub include: Option<DebugCollectLogsInclude>,
+    /// Archive metadata and process-log selection identity, not a live session reference.
+    pub session_id: SessionId,
+}
+
+/// Options for collecting a session debug bundle with configurable redaction.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebugCollectLogsRequest {
+    /// Caller-provided server-local files or directories to include in addition to the runtime's built-in session diagnostics. This lets host applications add their own diagnostics without changing the API shape.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub additional_entries: Option<Vec<DebugCollectLogsEntry>>,
+    /// Where the bundle should be written. Use `archive` to produce a .tgz, or `directory` to stage files for caller-managed upload/post-processing.
+    pub destination: DebugCollectLogsDestination,
+    /// Which built-in session diagnostics to include. Omitted fields default to true.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub include: Option<DebugCollectLogsInclude>,
+}
+
+/// One request to a decision model: shared context plus the questions to answer about it.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecisionsAskRequest {
+    /// Shared context every question sees. The runtime never truncates it; an oversized request fails with `tooLarge`.
+    pub context: DecisionContext,
+    /// GitHub token to ask as. When provided, it is used instead of the current account or `selectionId`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub git_hub_token: Option<String>,
+    /// Decision model id from `models.list` `decisionModels`. When omitted, the runtime uses its default decision model for the account.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// Static identifier of the calling feature, used only for telemetry and never sent to the model, for example `vscode.chat.route`. Unrecognized values are reported as `other`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<String>,
+    /// Questions to answer about the context. Names must be unique; answers come back in the same order.
+    pub questions: Vec<DecisionQuestion>,
+    /// Opaque account identifier returned by `account.getAllUsers`. When omitted, the current account is used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection_id: Option<String>,
+    /// End-to-end deadline in milliseconds, covering credential resolution, queueing, the model call and parsing. Defaults to 5000; allowed range 250-30000.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<i32>,
+}
+
+/// The delegate completed the spawn request.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmbedderAgentRegistrySpawnResultResult {
+    /// Controller delegate result or error classification.
+    pub kind: EmbedderAgentRegistrySpawnResultResultKind,
+    /// Canonical process-launch result.
+    pub result: AgentRegistrySpawnResult,
+}
+
+/// Process-resource callback from an owned in-process runtime.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmbedderLifecycleRequest {}
+
+/// Parameters for one connection-owned Entra acquisition callback.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntraTokenGetTokenRequest {
+    /// Typed identity or resource-token acquisition request.
+    pub request: EntraTokenAcquireRequest,
+}
+
+/// Acknowledgement that the requested environment was deleted.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentsDeleteResult {}
+
+/// Extensible [`EnvironmentsListRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`EnvironmentsListOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentsListOptions {
+    #[serde(flatten)]
+    legacy: EnvironmentsListRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    use_configured_account: Option<bool>,
+}
+
+impl EnvironmentsListOptions {
+    /// Creates options with the required inputs.
+    pub fn new() -> Self {
+        Self {
+            legacy: EnvironmentsListRequest {
+                kind: None,
+                status: None,
+            },
+            use_configured_account: None,
+        }
+    }
+
+    /// Restrict discovery to this compute kind.
+    pub fn kind(mut self, value: EnvironmentKind) -> Self {
+        self.legacy.kind = Some(value);
+        self
+    }
+
+    /// Operational status, such as online, offline, degraded, waking, or draining.
+    pub fn status(mut self, value: impl Into<String>) -> Self {
+        self.legacy.status = Some(value.into());
+        self
+    }
+
+    /// Use the server's configured account instead of the connection's foreground account.
+    /// Omit or set false to retain connection authentication.
+    pub(crate) fn use_configured_account(mut self, value: bool) -> Self {
+        self.use_configured_account = Some(value);
+        self
+    }
+}
+
+impl Default for EnvironmentsListOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Extensible [`EventLogReadRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`EventLogReadOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EventLogReadOptions {
+    #[serde(flatten)]
+    legacy: EventLogReadRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    binary_references: Option<EventsBinaryReferences>,
+}
+
+impl EventLogReadOptions {
+    /// Creates options with the required inputs.
+    pub fn new() -> Self {
+        Self {
+            legacy: EventLogReadRequest {
+                cursor: None,
+                view: None,
+                max: None,
+                wait_ms: None,
+                types: None,
+                agent_scope: None,
+                agent_ids: None,
+                direction: None,
+                include_ephemeral: None,
+            },
+            binary_references: None,
+        }
+    }
+
+    /// Opaque cursor returned by a previous read in the same view. Omit on the first call to start from the beginning of the selected view.
+    pub fn cursor(mut self, value: impl Into<String>) -> Self {
+        self.legacy.cursor = Some(value.into());
+        self
+    }
+
+    /// Event stream to read. 'history' (default) returns original events and lazily follows predecessor journals, excluding checkpoint copies. 'replay' reads only the active replay head, including checkpoint state, without opening predecessor journals. Use replay for current state and fast transcript previews; use history to reconstruct the original visible transcript. Cursors must remain within the view that produced them.
+    pub fn view(mut self, value: EventsReadView) -> Self {
+        self.legacy.view = Some(value);
+        self
+    }
+
+    /// Maximum number of events to return in this batch (1–1000, default 200).
+    pub fn max(mut self, value: i64) -> Self {
+        self.legacy.max = Some(value);
+        self
+    }
+
+    /// Milliseconds to wait for new events when the cursor is at the tail of history. 0 (default) returns immediately even if no events are available. Capped at 30000ms. Ephemeral events that arrive during the wait are delivered in this batch but are NOT replayable on a subsequent read (use a non-zero waitMs in your next call to capture future ephemerals as they happen). This applies to forward reads only: a backward read always returns immediately and ignores `waitMs`, because backward paging covers persisted history only while new events append at the tail (the opposite end from a backward page), so no blocking or ephemeral delivery can occur.
+    pub fn wait_ms(mut self, value: i32) -> Self {
+        self.legacy.wait_ms = Some(value);
+        self
+    }
+
+    /// Either '*' to receive all event types, or a non-empty list of event types to receive
+    pub fn types(mut self, value: serde_json::Value) -> Self {
+        self.legacy.types = Some(value);
+        self
+    }
+
+    /// Agent-scope filter: 'primary' returns only main-agent events plus events whose type starts with 'subagent.' (matching the typed-subscription default behavior); 'all' returns events from all agents (matching wildcard-subscription behavior). Default is 'all' to preserve wildcard semantics for catch-up callers.
+    pub fn agent_scope(mut self, value: EventsAgentScope) -> Self {
+        self.legacy.agent_scope = Some(value);
+        self
+    }
+
+    /// Optional non-empty list of subagent identifiers. When provided, only events owned by one of these agents are returned; ownership recognizes the event envelope's agentId plus legacy data.agentId and data.parentToolCallId markers. This filter takes precedence over agentScope.
+    pub fn agent_ids(mut self, value: Vec<String>) -> Self {
+        self.legacy.agent_ids = Some(value);
+        self
+    }
+
+    /// Direction to page through the session's persisted event history. 'forward' (default) pages from the cursor toward newer events (or from the start of history when no cursor is given). 'backward' enables tail-first reads: with no cursor it returns the NEWEST `max` events, and the returned cursor pages toward OLDER events on subsequent backward reads. Events within a returned batch are always in chronological (oldest-to-newest) order, even for a backward read. Backward reads cover PERSISTED history only; ephemeral events are never returned by a backward read. `direction` selects the INITIAL read only: the returned cursor is self-describing, so a continuation read pages in the cursor's own direction regardless of the `direction` passed alongside it — a forward cursor always pages forward and a backward cursor always pages backward. Pass the direction that matches the cursor to avoid confusion.
+    pub fn direction(mut self, value: EventsReadDirection) -> Self {
+        self.legacy.direction = Some(value);
+        self
+    }
+
+    /// When false, skip ephemeral events entirely and return only durable (persisted) events. History-backfill callers that discard ephemerals anyway should set this so the read is bounded by the durable log length instead of racing the ephemeral ring on a busy session. Defaults to true (ephemerals are interleaved with durable events in creation order). Ignored by backward reads, which always cover persisted history only.
+    pub fn include_ephemeral(mut self, value: bool) -> Self {
+        self.legacy.include_ephemeral = Some(value);
+        self
+    }
+
+    /// How to present binary data that events reference by assetId. 'resolve' (default) inlines each reference's base64 data. 'keep' returns binaryResultsForLlm entries and user.message blob attachments as references with assetId, mimeType and byteLength but no data, without loading the asset bytes; read each asset's bytes with sessions.readBinaryAsset.
+    pub fn binary_references(mut self, value: EventsBinaryReferences) -> Self {
+        self.binary_references = Some(value);
+        self
+    }
+}
+
+impl Default for EventLogReadOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Headers are available; fetch.read consumes the body and fetch.cancel discards it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchSendResultStream {
+    /// Headers including repeated names in value order. Distinct-name order is transport-dependent.
+    pub headers: Vec<FetchHeader>,
+    /// Selected HTTP response representation.
+    #[serde(
+        deserialize_with = "FetchSendResultStream::deserialize_response_mode",
+        serialize_with = "FetchSendResultStream::serialize_response_mode"
+    )]
+    pub response_mode: FetchResponseMode,
+    /// HTTP status code, including non-success statuses.
+    pub status: i32,
+    /// HTTP reason phrase.
+    pub status_text: String,
+    /// Final URL after redirects.
+    pub url: String,
+}
+
+impl Default for FetchSendResultStream {
+    fn default() -> Self {
+        Self {
+            headers: Default::default(),
+            response_mode: FetchResponseMode::Stream,
+            status: Default::default(),
+            status_text: Default::default(),
+            url: Default::default(),
+        }
+    }
+}
+
+impl FetchSendResultStream {
+    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "stream" {
+            return Err(serde::de::Error::unknown_variant(&value, &["stream"]));
+        }
+        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
+            value,
+        ))
+    }
+
+    fn serialize_response_mode<S>(
+        value: &FetchResponseMode,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        if *value != FetchResponseMode::Stream {
+            return Err(serde::ser::Error::custom(
+                "invalid responseMode for FetchSendResultStream",
+            ));
+        }
+        serializer.serialize_str("stream")
+    }
+}
+
+/// Complete response text with replacement for malformed UTF-8 and the initial UTF-8 BOM omitted.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchSendResultText {
+    /// Complete text decoded as WHATWG Response.text(), independent of the Content-Type charset.
+    pub body_text: String,
+    /// Whether TLS did not attest to the end of a close-delimited event stream.
+    pub ended_at_unverified_eof: bool,
+    /// Headers including repeated names in value order. Distinct-name order is transport-dependent.
+    pub headers: Vec<FetchHeader>,
+    /// Selected HTTP response representation.
+    #[serde(
+        deserialize_with = "FetchSendResultText::deserialize_response_mode",
+        serialize_with = "FetchSendResultText::serialize_response_mode"
+    )]
+    pub response_mode: FetchResponseMode,
+    /// HTTP status code, including non-success statuses.
+    pub status: i32,
+    /// HTTP reason phrase.
+    pub status_text: String,
+    /// Final URL after redirects.
+    pub url: String,
+}
+
+impl Default for FetchSendResultText {
+    fn default() -> Self {
+        Self {
+            body_text: Default::default(),
+            ended_at_unverified_eof: Default::default(),
+            headers: Default::default(),
+            response_mode: FetchResponseMode::Text,
+            status: Default::default(),
+            status_text: Default::default(),
+            url: Default::default(),
+        }
+    }
+}
+
+impl FetchSendResultText {
+    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "text" {
+            return Err(serde::de::Error::unknown_variant(&value, &["text"]));
+        }
+        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
+            value,
+        ))
+    }
+
+    fn serialize_response_mode<S>(
+        value: &FetchResponseMode,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        if *value != FetchResponseMode::Text {
+            return Err(serde::ser::Error::custom(
+                "invalid responseMode for FetchSendResultText",
+            ));
+        }
+        serializer.serialize_str("text")
+    }
+}
+
+/// Completed caller-owned file. Cancellation and disconnect do not remove it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchSendResultFile {
+    /// Whether TLS did not attest to the end of a close-delimited event stream.
+    pub ended_at_unverified_eof: bool,
+    /// Headers including repeated names in value order. Distinct-name order is transport-dependent.
+    pub headers: Vec<FetchHeader>,
+    /// Caller-specified path on the runtime host. Remote clients do not receive the file bytes.
+    pub path: String,
+    /// Selected HTTP response representation.
+    #[serde(
+        deserialize_with = "FetchSendResultFile::deserialize_response_mode",
+        serialize_with = "FetchSendResultFile::serialize_response_mode"
+    )]
+    pub response_mode: FetchResponseMode,
+    /// Number of decoded response bytes written.
+    pub size_bytes: i64,
+    /// HTTP status code, including non-success statuses.
+    pub status: i32,
+    /// HTTP reason phrase.
+    pub status_text: String,
+    /// Final URL after redirects.
+    pub url: String,
+}
+
+impl Default for FetchSendResultFile {
+    fn default() -> Self {
+        Self {
+            ended_at_unverified_eof: Default::default(),
+            headers: Default::default(),
+            path: Default::default(),
+            response_mode: FetchResponseMode::File,
+            size_bytes: Default::default(),
+            status: Default::default(),
+            status_text: Default::default(),
+            url: Default::default(),
+        }
+    }
+}
+
+impl FetchSendResultFile {
+    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "file" {
+            return Err(serde::de::Error::unknown_variant(&value, &["file"]));
+        }
+        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
+            value,
+        ))
+    }
+
+    fn serialize_response_mode<S>(
+        value: &FetchResponseMode,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        if *value != FetchResponseMode::File {
+            return Err(serde::ser::Error::custom(
+                "invalid responseMode for FetchSendResultFile",
+            ));
+        }
+        serializer.serialize_str("file")
     }
 }
 
@@ -10593,17 +9457,543 @@ experimental_wire! { wire_struct;
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct HostReleaseSessionResult {}
+pub struct HostEmptyResult {}
 
-experimental_wire! { wire_struct;
-    /// A transport that is ready to accept requests on the existing runtime engine.
-    pub struct HostTransportsStartResult {
-        /// Actual TCP socket address. Absent for standard streams.
-        "address" if is_none => pub address: Option<String>,
-        /// Runtime-generated identity, scoped to the owning SDK connection.
-        "transportId" => pub transport_id: String,
+/// A cleanup failure whose attribution the runtime verifies before publication.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct HostSessionCleanupFailure {
+    /// Rendered application error.
+    #[doc(hidden)]
+    pub(crate) failure: HostSessionCleanupError,
+    /// Original native resource generation.
+    pub generation: String,
+    /// Native resource of the application facade.
+    pub native_session_id: String,
+    /// Original application binding token.
+    pub registration_token: String,
+}
+
+/// Extensible [`HostStartRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`HostStartOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HostStartOptions {
+    #[serde(flatten)]
+    legacy: HostStartRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    home_working_roots: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    workspaces: Option<Vec<String>>,
+}
+
+impl HostStartOptions {
+    /// Creates options with the required inputs.
+    pub fn new(host_id: impl Into<String>) -> Self {
+        Self {
+            legacy: HostStartRequest {
+                host_id: host_id.into(),
+                authentication: None,
+                compute_id: None,
+                workspace: None,
+                local_server: None,
+                github_environment: None,
+                session_factory: None,
+                resume_factory: None,
+                allow_creating_new_sessions: None,
+            },
+            home_working_roots: None,
+            workspaces: None,
+        }
+    }
+
+    /// Explicit admission policy, required by the runtime before hosting. Optional in the wire DTO only to preserve generated client construction.
+    pub fn authentication(mut self, value: serde_json::Value) -> Self {
+        self.legacy.authentication = Some(value);
+        self
+    }
+
+    /// Stable application identity selecting its durable host catalog. Defaults to the persisted runtime compute GUID; must agree with githubEnvironment.computeId when both are supplied.
+    pub fn compute_id(mut self, value: impl Into<String>) -> Self {
+        self.legacy.compute_id = Some(value.into());
+        self
+    }
+
+    /// Absolute directory on the runtime host to serve through AHP. Defaults to the runtime's configured working directory. Does not change process or session working directories.
+    pub fn workspace(mut self, value: impl Into<String>) -> Self {
+        self.legacy.workspace = Some(value.into());
+        self
+    }
+
+    /// Enables a local WebSocket listener.
+    pub fn local_server(mut self, value: HostLocalServerOptions) -> Self {
+        self.legacy.local_server = Some(value);
+        self
+    }
+
+    /// Registers a GitHub Mission Control environment and enables its relay transport.
+    pub fn github_environment(mut self, value: HostGitHubEnvironmentOptions) -> Self {
+        self.legacy.github_environment = Some(value);
+        self
+    }
+
+    /// Ask the owning SDK application to materialize AHP sessions.
+    pub fn session_factory(mut self, value: bool) -> Self {
+        self.legacy.session_factory = Some(value);
+        self
+    }
+
+    /// Ask the owning application to resume its durable AHP sessions.
+    pub fn resume_factory(mut self, value: bool) -> Self {
+        self.legacy.resume_factory = Some(value);
+        self
+    }
+
+    /// Whether remote clients may create new sessions. Defaults to denied when omitted. Does not restrict owner work, publication, or existing sessions.
+    pub fn allow_creating_new_sessions(mut self, value: bool) -> Self {
+        self.legacy.allow_creating_new_sessions = Some(value);
+        self
+    }
+
+    /// Existing absolute directories strictly inside the runtime data directory (for example its repository clones and worktrees) that AHP may serve even though that data directory is otherwise excluded. Each must not equal, contain or sit inside the host catalog, policy configuration or runtime state such as session-state or config.json. Does not add workspace roots.
+    pub fn home_working_roots(mut self, value: Vec<String>) -> Self {
+        self.home_working_roots = Some(value);
+        self
+    }
+
+    /// Exact absolute directories on the runtime host to serve through AHP, in default-directory order. Must be nonempty and cannot be combined with workspace.
+    pub fn workspaces(mut self, value: Vec<String>) -> Self {
+        self.workspaces = Some(value);
+        self
     }
 }
+
+/// Acknowledgement. The SDK is free to ignore the ack and treat chunk delivery as fire-and-forget.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmInferenceHttpRequestChunkResult {}
+
+/// Acknowledgement. Returning successfully simply means the SDK accepted the start frame; it does not imply the request will succeed.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmInferenceHttpRequestStartResult {}
+
+/// One local model and its current files, progress, and requirements.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalModelMachineRow {
+    /// Resolved catalog model.
+    pub descriptor: LocalModelDescriptor,
+    /// Disk availability and required space.
+    pub disk: LocalModelDiskRequirement,
+    /// Whether known disk facts permit installation.
+    pub disk_met: bool,
+    /// Remaining peak space with the existing safety allowance.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_required_bytes: Option<f64>,
+    /// Graphics memory availability and required space.
+    pub gpu: LocalModelGpuRequirement,
+    /// Published recommended graphics memory.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gpu_required_bytes: Option<f64>,
+    /// Bytes in inactive version directories.
+    pub leftover_bytes: f64,
+    /// Partial bytes in the selected version directory.
+    pub staged_bytes: f64,
+    /// Effective installation or download state.
+    pub status: LocalModelStatus,
+}
+
+/// Per-source token attribution snapshot for the current context window. The heaviest individual messages are available separately via `metadata.getContextHeaviestMessages`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MetadataContextAttributionResultContextAttribution {
+    /// Output reservation overlapping the displayed prompt allowance plus the tokens past the effective input budget's buffer-exhaustion blocking threshold. Mirrors `SessionContextInfo.bufferTokens`.
+    pub buffer_tokens: i64,
+    /// The six normalized `/context` header buckets, computed from the same tokenization as `entries` so the two never disagree. Convenience rollups: `freeSpace` and `buffer` describe window capacity rather than occupied context, so the values do not sum to `totalTokens`.
+    pub categories: MetadataContextAttributionResultContextAttributionCategories,
+    /// Successful compaction history for the session.
+    pub compactions: MetadataContextAttributionResultContextAttributionCompactions,
+    /// Token count at which background compaction starts. Mirrors `SessionContextInfo.compactionThreshold`.
+    pub compaction_threshold: i64,
+    /// Flat list of per-source attribution entries. Group by `kind` and render unrecognized kinds generically. Nesting and rollups are expressed via `parentId`.
+    pub entries: Vec<MetadataContextAttributionResultContextAttributionEntriesItem>,
+    /// Advertised prompt allowance for the selected context tier: the denominator for context-usage displays and capacity for `categories.freeSpace` and `categories.buffer`. Mirrors `SessionContextInfo.limit`.
+    pub limit: i64,
+    /// The concrete model id the entire breakdown was tokenized against (feeds the per-model token multiplier). Under `Auto` (Free/Student) this is the resolved model, not the literal `auto` sentinel, so totals are not undercounted. A single-model approximation of a potentially multi-model Auto session.
+    pub model_id: String,
+    /// How `modelId` was chosen. Not a closed set — tolerate unknown values. Known values today: `autoResolved` (the model Auto resolved to), `selected` (the user's explicitly selected model), `default` (a fallback before any model is known).
+    pub model_source: String,
+    /// Effective input budget after reserving requested output against the combined context ceiling. Mirrors `SessionContextInfo.promptTokenLimit`.
+    pub prompt_token_limit: i64,
+    /// Total token count of the current context window the entries are measured against (system message + conversation messages + tool definitions — the same total reported by /context). Divide an entry's `tokens` by this to derive its share.
+    pub total_tokens: i64,
+}
+
+/// Notify the session that its working directory context has changed. Emits a `session.context_changed` event so consumers (telemetry, OTel tracker, ACP, the timeline UI) can react. Use this when the host has detected a cwd/branch/repo change outside the session's normal lifecycle (e.g., after a shell command in interactive mode). For a local session, a report whose `cwd` diverges from the session's current working directory is ignored (the call still succeeds but records nothing and emits no event); move a local session's working directory via `metadata.setWorkingDirectory` instead.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MetadataRecordContextChangeResult {}
+
+/// Registers the Basic authentication callback, which then supplies the credentials for proxies that challenge with Basic authentication.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkAuthenticateBasicOptions {}
+
+/// Credentials for a proxy's Basic authentication challenge.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkAuthenticateBasicResult {
+    /// Password; omitted for an empty password. Must not contain control characters. Never log or persist it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    /// User name; omitted or empty when no credentials are available, which fails the request with the proxy's challenge. Must not contain a colon or control characters. Never log or persist it with the password.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+}
+
+impl std::fmt::Debug for NetworkAuthenticateBasicResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NetworkAuthenticateBasicResult")
+            .field("password", &self.password.as_ref().map(|_| "<redacted>"))
+            .field("username", &self.username)
+            .finish()
+    }
+}
+
+/// Registers the Negotiate authentication callback, which then supplies the Kerberos tokens instead of native credential lookup.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkAuthenticateNegotiateOptions {}
+
+/// Client credentials for a single Negotiate authentication exchange.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkAuthenticateNegotiateResult {
+    /// Base64 initial SPNEGO token without the Negotiate prefix; omitted when unavailable. Never log or persist it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+}
+
+impl std::fmt::Debug for NetworkAuthenticateNegotiateResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NetworkAuthenticateNegotiateResult")
+            .field("token", &self.token.as_ref().map(|_| "<redacted>"))
+            .finish()
+    }
+}
+
+/// Registers the proxy resolution callback, which then decides the proxies for every request the runtime would otherwise route by ambient proxy settings, or leaves a request to that routing.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkResolveProxyOptions {}
+
+/// Extensible [`SendMessagesRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`SendMessagesOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SendMessagesOptions {
+    #[serde(flatten)]
+    legacy: SendMessagesRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_tool_turns: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    send_admission_id: Option<String>,
+}
+
+impl SendMessagesOptions {
+    /// Creates options with the required inputs.
+    pub fn new(messages: Vec<SendMessageItem>) -> Self {
+        Self {
+            legacy: SendMessagesRequest {
+                messages,
+                mode: None,
+                prepend: None,
+                agent_mode: None,
+                request_headers: None,
+                response_format: None,
+                traceparent: None,
+                tracestate: None,
+                client_turn_id: None,
+                wait: None,
+            },
+            max_tool_turns: None,
+            send_admission_id: None,
+        }
+    }
+
+    /// How to deliver the messages. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
+    pub fn mode(mut self, value: SendMode) -> Self {
+        self.legacy.mode = Some(value);
+        self
+    }
+
+    /// If true, adds the messages to the front of the queue instead of the end
+    pub fn prepend(mut self, value: bool) -> Self {
+        self.legacy.prepend = Some(value);
+        self
+    }
+
+    /// The UI mode the agent was in when these messages were sent. Defaults to the session's current mode.
+    pub fn agent_mode(mut self, value: SendAgentMode) -> Self {
+        self.legacy.agent_mode = Some(value);
+        self
+    }
+
+    /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
+    pub fn request_headers(mut self, value: HashMap<String, String>) -> Self {
+        self.legacy.request_headers = Some(value);
+        self
+    }
+
+    /// Provider-native output format for the whole turn, including an empty message batch and all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
+    pub fn response_format(mut self, value: SendMessagesRequestResponseFormat) -> Self {
+        self.legacy.response_format = Some(value);
+        self
+    }
+
+    /// W3C Trace Context traceparent header for distributed tracing of this agent turn
+    pub fn traceparent(mut self, value: impl Into<String>) -> Self {
+        self.legacy.traceparent = Some(value.into());
+        self
+    }
+
+    /// W3C Trace Context tracestate header for distributed tracing
+    pub fn tracestate(mut self, value: impl Into<String>) -> Self {
+        self.legacy.tracestate = Some(value.into());
+        self
+    }
+
+    /// Opaque caller-chosen ID for the turn this batch starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
+    pub fn client_turn_id(mut self, value: impl Into<String>) -> Self {
+        self.legacy.client_turn_id = Some(value.into());
+        self
+    }
+
+    /// If true, await completion of the agentic loop for this turn before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageIds`; the caller can rely on the agent having processed the messages before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
+    pub fn wait(mut self, value: bool) -> Self {
+        self.legacy.wait = Some(value);
+        self
+    }
+
+    /// Overrides the maximum logical model turns for the entire batch, including an empty batch. Zero permits no model turns. Not supported for immediate steering.
+    pub fn max_tool_turns(mut self, value: i64) -> Self {
+        self.max_tool_turns = Some(value);
+        self
+    }
+
+    /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
+    pub(crate) fn send_admission_id(mut self, value: impl Into<String>) -> Self {
+        self.send_admission_id = Some(value.into());
+        self
+    }
+}
+
+/// Extensible [`SendRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`SendOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SendOptions {
+    #[serde(flatten)]
+    legacy: SendRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_tool_turns: Option<i64>,
+}
+
+impl SendOptions {
+    /// Creates options with the required inputs.
+    pub fn new(prompt: impl Into<String>) -> Self {
+        Self {
+            legacy: SendRequest {
+                prompt: prompt.into(),
+                display_prompt: None,
+                attachments: None,
+                mode: None,
+                prepend: None,
+                billable: None,
+                required_tool: None,
+                source: None,
+                agent_authored: None,
+                agent_mode: None,
+                request_headers: None,
+                response_format: None,
+                traceparent: None,
+                tracestate: None,
+                client_turn_id: None,
+                send_admission_id: None,
+                wait: None,
+            },
+            max_tool_turns: None,
+        }
+    }
+
+    /// If provided, this is shown in the timeline instead of `prompt`
+    pub fn display_prompt(mut self, value: impl Into<String>) -> Self {
+        self.legacy.display_prompt = Some(value.into());
+        self
+    }
+
+    /// Optional attachments (files, directories, selections, blobs, GitHub references) to include with the message
+    pub fn attachments(mut self, value: Vec<serde_json::Value>) -> Self {
+        self.legacy.attachments = Some(value);
+        self
+    }
+
+    /// How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
+    pub fn mode(mut self, value: SendMode) -> Self {
+        self.legacy.mode = Some(value);
+        self
+    }
+
+    /// If true, adds the message to the front of the queue instead of the end
+    pub fn prepend(mut self, value: bool) -> Self {
+        self.legacy.prepend = Some(value);
+        self
+    }
+
+    /// If false, this message will not trigger a Premium Request Unit charge. User messages default to billable.
+    pub fn billable(mut self, value: bool) -> Self {
+        self.legacy.billable = Some(value);
+        self
+    }
+
+    /// If set, the request will fail if the named tool is not available when this message is among the user messages at the start of the current exchange
+    pub fn required_tool(mut self, value: impl Into<String>) -> Self {
+        self.legacy.required_tool = Some(value.into());
+        self
+    }
+
+    /// Optional provenance tag copied to the resulting user.message event. Must be `user`, `system`, `command-<command-id>` for command-originated messages, `schedule-<numeric-id>` for scheduled prompts, `agent-<agent-id>` for prompts sent by another agent, or `automation-<automation-id>` for turns a host sends on behalf of an automation the user configured. An automation turn defines the session's task like a user message but carries no human authority.
+    pub(crate) fn source(mut self, value: impl Into<String>) -> Self {
+        self.legacy.source = Some(value.into());
+        self
+    }
+
+    /// Set to true when an agent, not the user, wrote this message, such as the kickoff of a session another agent created. Automatic permission decisions then treat it as another agent's message, never as the user's own words or authorization. Compaction repeats a limited number of the original messages word for word next to its summary. The user's own messages and the conversation's first message take priority there, so any other marked message can be cut short or survive only in the summary. Otherwise, delivery and what the model sees do not change. Copied to the resulting user.message event. Remote sessions, hosted by Mission Control or over AHP, drop the mark.
+    pub fn agent_authored(mut self, value: bool) -> Self {
+        self.legacy.agent_authored = Some(value);
+        self
+    }
+
+    /// The UI mode the agent was in when this message was sent. Defaults to the session's current mode.
+    pub fn agent_mode(mut self, value: SendAgentMode) -> Self {
+        self.legacy.agent_mode = Some(value);
+        self
+    }
+
+    /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
+    pub fn request_headers(mut self, value: HashMap<String, String>) -> Self {
+        self.legacy.request_headers = Some(value);
+        self
+    }
+
+    /// Provider-native output format for this turn, including all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
+    pub fn response_format(mut self, value: SendRequestResponseFormat) -> Self {
+        self.legacy.response_format = Some(value);
+        self
+    }
+
+    /// W3C Trace Context traceparent header for distributed tracing of this agent turn
+    pub fn traceparent(mut self, value: impl Into<String>) -> Self {
+        self.legacy.traceparent = Some(value.into());
+        self
+    }
+
+    /// W3C Trace Context tracestate header for distributed tracing
+    pub fn tracestate(mut self, value: impl Into<String>) -> Self {
+        self.legacy.tracestate = Some(value.into());
+        self
+    }
+
+    /// Opaque caller-chosen ID for the turn this message starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
+    pub fn client_turn_id(mut self, value: impl Into<String>) -> Self {
+        self.legacy.client_turn_id = Some(value.into());
+        self
+    }
+
+    /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
+    pub(crate) fn send_admission_id(mut self, value: impl Into<String>) -> Self {
+        self.legacy.send_admission_id = Some(value.into());
+        self
+    }
+
+    /// If true, await completion of the agentic loop for this message before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageId`; the caller can rely on the agent having processed the message before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
+    pub fn wait(mut self, value: bool) -> Self {
+        self.legacy.wait = Some(value);
+        self
+    }
+
+    /// Overrides the maximum logical model turns for this request. Zero permits no model turns; needing another turn after the limit is an error. Not supported for immediate steering.
+    pub fn max_tool_turns(mut self, value: i64) -> Self {
+        self.max_tool_turns = Some(value);
+        self
+    }
+}
+
+/// Caller-owned environment to filter under the runtime's interactive-shell credential policy.
+#[doc = experimental_type_docs!()]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShellBuildInteractiveEnvironmentRequest {
+    /// Additional variable names to omit, in addition to the runtime's required filters.
+    pub additional_blocked_names: Vec<String>,
+    /// Whether the shell host treats environment names as case-insensitive. Defaults to the runtime platform when omitted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub case_insensitive: Option<bool>,
+    /// Environment supplied by the host that will launch the shell.
+    pub host_environment: HashMap<String, String>,
+}
+
+impl std::fmt::Debug for ShellBuildInteractiveEnvironmentRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ShellBuildInteractiveEnvironmentRequest")
+            .field("additional_blocked_names", &self.additional_blocked_names)
+            .field("case_insensitive", &self.case_insensitive)
+            .field("host_environment", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Filtered caller environment with the runtime's Git hardening applied; never includes the runtime process environment.
+#[doc = experimental_type_docs!()]
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShellBuildInteractiveEnvironmentResult {
+    /// Environment for the host's interactive shell.
+    pub environment: HashMap<String, String>,
+}
+
+impl std::fmt::Debug for ShellBuildInteractiveEnvironmentResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ShellBuildInteractiveEnvironmentResult")
+            .field("environment", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Optional sampling result payload. Omit to reject/cancel the sampling request without providing a result.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UIHandlePendingSamplingResponse {}
+
+/// Empty acknowledgement for a completed host lifecycle operation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HostReleaseSessionResult {}
 
 /// Empty acknowledgement for a completed host lifecycle operation.
 #[doc = experimental_type_docs!()]
@@ -10629,48 +10019,6 @@ pub struct HostDisposeResult {}
 #[serde(rename_all = "camelCase")]
 pub struct HostSetSessionCreationPolicyResult {}
 
-experimental_wire! { wire_struct;
-    /// Private credentials delivered only to a runtime-owned Mission Control hosting participant.
-    pub struct HostGetEnvironmentCredentialsResult {
-        /// GitHub API base URL for the authenticated service.
-        "githubApiUrl" => pub github_api_url: String,
-        /// Hostname of the authenticated GitHub service.
-        "githubHost" => pub github_host: String,
-        /// Mission Control API origin for environment registration and management.
-        "missionControlUrl" => pub mission_control_url: String,
-        /// Current bearer token for the authenticated GitHub identity.
-        "token" => pub token: String,
-    }
-
-    /// Normalized listener settings delivered only to the supervised hosting participant.
-    pub struct HostGetConfigurationResult {
-        /// Initial remote creation policy, independent of application session factories. Defaults to denied when omitted.
-        "allowCreatingNewSessions" if is_none => pub allow_creating_new_sessions: Option<bool>,
-        /// Explicit host-wide admission policy. Always supplied by the runtime after validating host.start.
-        "authentication" if is_none => pub authentication: Option<serde_json::Value>,
-        /// Requested GitHub Mission Control registration.
-        "githubEnvironment" if is_none => pub github_environment: Option<HostGitHubEnvironmentOptions>,
-        /// Normalized local listener settings, absent for relay-only hosts.
-        "localServer" if is_none => pub local_server: Option<HostLocalServerConfiguration>,
-        /// Whether app-owned durable sessions are resumed by the owning application.
-        "resumeFactory" => pub resume_factory: bool,
-        /// Whether session materialization is delegated to the owning application.
-        "sessionFactory" => pub session_factory: bool,
-    }
-
-    /// Private credentials delivered only to a runtime-owned Mission Control hosting participant.
-    pub struct HostGetAuthenticationCredentialsResult {
-        /// GitHub API base URL for the authenticated service.
-        "githubApiUrl" => pub github_api_url: String,
-        /// Hostname of the authenticated GitHub service.
-        "githubHost" => pub github_host: String,
-        /// Mission Control API origin for environment registration and management.
-        "missionControlUrl" => pub mission_control_url: String,
-        /// Current bearer token for the authenticated GitHub identity.
-        "token" => pub token: String,
-    }
-}
-
 /// Empty acknowledgement for a completed host lifecycle operation.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10683,278 +10031,6 @@ pub struct HostCancelAuthenticationResult {}
 #[serde(rename_all = "camelCase")]
 pub struct HostReadyResult {}
 
-experimental_wire! { wire_struct;
-    /// Result of a semantic memory import.
-    pub struct MemoriesImportResult {
-        /// Stable batch result code.
-        "code" => pub code: String,
-        /// Input validation diagnostics.
-        "diagnostics" => pub diagnostics: Vec<ImportDiagnostic>,
-        /// Whether validation ran without submission.
-        "dryRun" => pub dry_run: bool,
-        /// Batch outcome counts.
-        "imported" => pub imported: MemoryImportCounts,
-        /// Description of the batch outcome.
-        "message" => pub message: String,
-        /// Whether every record succeeded or was skipped.
-        "ok" => pub ok: bool,
-        /// Individual outcomes in input order.
-        "records" => pub records: Vec<MemoryImportItemResult>,
-    }
-
-    /// Content after runtime-owned redaction.
-    pub struct SecretsFilterForHostResult {
-        /// Whether the returned content differs from the submitted text.
-        "changed" => pub changed: bool,
-        /// Redacted content. JSON mode preserves the runtime's JSON serialization behavior.
-        "value" => pub value: String,
-    }
-
-    /// Snapshot and transient notifications for one connection-owned manager.
-    pub struct LocalModelsConfigureResult {
-        /// Transient host notifications since the acknowledged revision.
-        "events" => pub events: Vec<LocalModelsEvent>,
-        /// Revision to acknowledge in the next watch call.
-        "revision" => pub revision: i64,
-        /// Current catalog, machine state, active operations, progress, and notices.
-        "state" => pub state: LocalModelsView,
-    }
-
-    /// Snapshot and transient notifications for one connection-owned manager.
-    pub struct LocalModelsInspectResult {
-        /// Transient host notifications since the acknowledged revision.
-        "events" => pub events: Vec<LocalModelsEvent>,
-        /// Revision to acknowledge in the next watch call.
-        "revision" => pub revision: i64,
-        /// Current catalog, machine state, active operations, progress, and notices.
-        "state" => pub state: LocalModelsView,
-    }
-
-    /// Snapshot and transient notifications for one connection-owned manager.
-    pub struct LocalModelsWatchResult {
-        /// Transient host notifications since the acknowledged revision.
-        "events" => pub events: Vec<LocalModelsEvent>,
-        /// Revision to acknowledge in the next watch call.
-        "revision" => pub revision: i64,
-        /// Current catalog, machine state, active operations, progress, and notices.
-        "state" => pub state: LocalModelsView,
-    }
-
-    /// Runtime catalog entry, including installation and inference metadata.
-    pub struct LocalModelsPrepareResult {
-        /// Published download size, when known.
-        "approximateBytes" if is_none => pub approximate_bytes: Option<f64>,
-        /// Recommended graphics memory, when published.
-        "approximateVramBytes" if is_none => pub approximate_vram_bytes: Option<f64>,
-        /// Automatic registration metadata, when applicable.
-        "autoLocal" if is_none => pub auto_local: Option<LocalModelAutoRegistration>,
-        /// Exact registry asset identity.
-        "azureMl" => pub azure_ml: LocalModelAzureMlIdentity,
-        /// Model display name.
-        "displayName" => pub display_name: String,
-        /// Default primary filename.
-        "fileName" => pub file_name: String,
-        /// Catalog identifier, distinct from the inference selection identifier.
-        "id" => pub id: String,
-        /// Published license name.
-        "license" => pub license: String,
-        /// Catalog lifecycle category.
-        "lifecycle" if is_none => pub lifecycle: Option<String>,
-        /// Published token limits.
-        "limits" => pub limits: LocalModelLimits,
-        /// Registry metadata, preserved without mutation.
-        "metadata" => pub metadata: serde_json::Value,
-        /// Published peak installation size, when known.
-        "peakDiskBytes" if is_none => pub peak_disk_bytes: Option<f64>,
-        /// Model publisher display name.
-        "provider" => pub provider: String,
-        /// Stable BYOK provider name.
-        "providerName" => pub provider_name: String,
-        /// Inference runtime name.
-        "runtime" => pub runtime: String,
-        /// Whether acquisition installs the inference runtime.
-        "runtimeProvisioned" if is_none => pub runtime_provisioned: Option<bool>,
-        /// Provider-qualified selection identifier.
-        "selectionId" if is_none => pub selection_id: Option<String>,
-        /// Published inference options, preserved without mutation.
-        "serveOptions" => pub serve_options: serde_json::Value,
-        /// Source and display order.
-        "source" => pub source: LocalModelSource,
-        /// Registry display label.
-        "sourceLabel" => pub source_label: String,
-        /// Whether the model supports tool calls.
-        "supportsToolCalls" => pub supports_tool_calls: bool,
-    }
-
-    /// Identifies a file logger owned by the originating SDK connection generation.
-    pub struct LoggingFileOpenResult {
-        /// Opaque identifier returned by logging.file.open.
-        "logId" => pub log_id: String,
-    }
-
-    /// The AHP companion log of an owned process log.
-    pub(crate) struct LoggingFileAhpPathResult {
-        /// The companion file, once its writer has created it. Absent before then and after close.
-        "path" if is_none => pub path: Option<String>,
-    }
-
-    /// A session created at the remote source and its refreshed connection snapshot.
-    pub struct AhpConnectionsCreateSessionResult {
-        /// Connection state after the source refreshed its catalog.
-        "stateJson" => pub state_json: String,
-        /// Remote AHP session URI.
-        "uri" => pub uri: String,
-    }
-
-    /// The selected source catalog row.
-    pub struct AhpConnectionsSelectSessionResult {
-        /// Serialized AHP session summary, or null when no row matches.
-        "summaryJson" => pub summary_json: Option<String>,
-    }
-
-    /// The connection's current protocol snapshot and negotiated client identity.
-    pub struct AhpConnectionsCreateResult {
-        /// Effective client identity, including any Mission Control assignment.
-        "clientId" => pub client_id: String,
-        /// Opaque connection identifier scoped to the originating SDK connection.
-        "connectionId" => pub connection_id: String,
-        /// Serialized AHP relay state, including its monotonic revision.
-        "stateJson" => pub state_json: String,
-    }
-
-    /// A registered runtime session and its independent attachment lease.
-    /// Read session.remote.readProjection before using host state.
-    /// The first read waits for subscription readiness and reports initialization errors.
-    /// Release the lease if initialization fails.
-    pub struct AhpConnectionsAttachSessionResult {
-        /// Lease for independent facade teardown on this SDK connection.
-        "attachmentId" => pub attachment_id: String,
-        /// Host metadata used for the SDK attachment.
-        "metadata" => pub metadata: AhpSessionMetadata,
-        /// Runtime identity, distinct from the host's AHP URI.
-        "sessionId" => pub session_id: SessionId,
-    }
-
-    /// The connection's current protocol snapshot and negotiated client identity.
-    pub struct AhpConnectionsConnectResult {
-        /// Effective client identity, including any Mission Control assignment.
-        "clientId" => pub client_id: String,
-        /// Opaque connection identifier scoped to the originating SDK connection.
-        "connectionId" => pub connection_id: String,
-        /// Serialized AHP relay state, including its monotonic revision.
-        "stateJson" => pub state_json: String,
-    }
-
-    /// The connection's current protocol snapshot and negotiated client identity.
-    pub struct AhpConnectionsReconnectResult {
-        /// Effective client identity, including any Mission Control assignment.
-        "clientId" => pub client_id: String,
-        /// Opaque connection identifier scoped to the originating SDK connection.
-        "connectionId" => pub connection_id: String,
-        /// Serialized AHP relay state, including its monotonic revision.
-        "stateJson" => pub state_json: String,
-    }
-
-    /// The connection's current protocol snapshot and negotiated client identity.
-    pub struct AhpConnectionsRefreshResult {
-        /// Effective client identity, including any Mission Control assignment.
-        "clientId" => pub client_id: String,
-        /// Opaque connection identifier scoped to the originating SDK connection.
-        "connectionId" => pub connection_id: String,
-        /// Serialized AHP relay state, including its monotonic revision.
-        "stateJson" => pub state_json: String,
-    }
-
-    /// Events admitted for this connection, in protocol order.
-    pub struct AhpConnectionsReadEventsResult {
-        /// The next queued events. Empty only after disposal.
-        "events" => pub events: Vec<AhpConnectionEvent>,
-    }
-
-    /// Identifies a diagnostic log owned by the originating SDK connection.
-    pub struct AhpConnectionLogsOpenResult {
-        /// Opaque identifier returned by ahp.connectionLogs.open.
-        "logId" => pub log_id: String,
-    }
-
-    /// Connection-owned upload state. A launch-bound upload is retained until host shutdown; an account upload until its connection closes.
-    pub(crate) struct FeedbackUploadStartResult {
-        /// Opaque identifier scoped to the owning connection.
-        "operationId" => pub operation_id: String,
-        /// Present exactly when the operation is terminal.
-        #[doc(hidden)]
-        "outcome" if is_none => pub(crate) outcome: Option<FeedbackUploadOutcome>,
-        /// Current local upload progress.
-        #[doc(hidden)]
-        "progress" => pub(crate) progress: FeedbackUploadProgress,
-        /// Monotonically increasing revision of the local snapshot.
-        "revision" => pub revision: i64,
-    }
-
-    /// Feedback upload destination resolved from the connection's credential environment. Exactly one field is present.
-    pub(crate) struct FeedbackUploadGetConfigurationResult {
-        /// Validated feedback upload service origin.
-        "apiUrl" if is_none => pub api_url: Option<String>,
-        /// Fixed safe text that explains why the configured destination is invalid.
-        "errorMessage" if is_none => pub error_message: Option<String>,
-    }
-
-    /// Connection-owned upload state. A launch-bound upload is retained until host shutdown; an account upload until its connection closes.
-    pub(crate) struct FeedbackUploadStartForAccountResult {
-        /// Opaque identifier scoped to the owning connection.
-        "operationId" => pub operation_id: String,
-        /// Present exactly when the operation is terminal.
-        #[doc(hidden)]
-        "outcome" if is_none => pub(crate) outcome: Option<FeedbackUploadOutcome>,
-        /// Current local upload progress.
-        #[doc(hidden)]
-        "progress" => pub(crate) progress: FeedbackUploadProgress,
-        /// Monotonically increasing revision of the local snapshot.
-        "revision" => pub revision: i64,
-    }
-
-    /// Connection-owned upload state. A launch-bound upload is retained until host shutdown; an account upload until its connection closes.
-    pub(crate) struct FeedbackUploadReadResult {
-        /// Opaque identifier scoped to the owning connection.
-        "operationId" => pub operation_id: String,
-        /// Present exactly when the operation is terminal.
-        #[doc(hidden)]
-        "outcome" if is_none => pub(crate) outcome: Option<FeedbackUploadOutcome>,
-        /// Current local upload progress.
-        #[doc(hidden)]
-        "progress" => pub(crate) progress: FeedbackUploadProgress,
-        /// Monotonically increasing revision of the local snapshot.
-        "revision" => pub revision: i64,
-    }
-
-    /// Outcome of an atomic user or repository settings edit.
-    pub(crate) struct RepoSettingsEditResult {
-        /// Changed, unchanged or invalid existing file. Rejected input, validation failures and I/O errors remain RPC errors.
-        #[doc(hidden)]
-        "status" => pub(crate) status: SettingsEditStatus,
-    }
-
-    /// Eligible Azure ML model version and its provider metadata.
-    pub struct AzureMlLatestResult {
-        /// Provider metadata retained for registration.
-        "metadata" => pub metadata: serde_json::Value,
-        /// Stable model-family name.
-        "name" => pub name: String,
-        /// Validated Windows ML requirements.
-        "profile" => pub profile: AzureMlProfile,
-        /// Registry that owns this model version.
-        "registry" => pub registry: AzureMlRegistry,
-        /// Exact published model version.
-        "version" => pub version: String,
-    }
-
-    /// Opaque handle to a connection-owned family mutation interval.
-    pub struct AzureMlAcquireFamilyResult {
-        /// Server-generated handle, valid only on the originating SDK connection.
-        "leaseId" => pub lease_id: String,
-    }
-}
-
 /// Empty acknowledgement for a completed host lifecycle operation.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10966,226 +10042,6 @@ pub struct AzureMlReleaseFamilyResult {}
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AzureMlDiscardResult {}
-
-experimental_wire! { wire_struct;
-    /// The prompt the init command runs.
-    pub(crate) struct InstructionsGetInitPromptResult {
-        /// Prompt text authoring repository instructions.
-        "prompt" => pub prompt: String,
-    }
-
-    /// Instruction sources discovered across user, repository, and plugin sources.
-    pub struct InstructionsDiscoverResult {
-        /// All discovered instruction sources
-        "sources" => pub sources: Vec<InstructionSource>,
-    }
-
-    /// Instruction sources discovered across user, repository, and plugin sources.
-    pub struct InstructionsDiscoverRepoSourcesResult {
-        /// All discovered instruction sources
-        "sources" => pub sources: Vec<InstructionSource>,
-    }
-
-    /// Canonical files and directories where custom instructions can be created so the runtime will recognize them.
-    pub struct InstructionsGetDiscoveryPathsResult {
-        /// Canonical instruction create/discovery files and directories, in priority order
-        "paths" => pub paths: Vec<InstructionDiscoveryPath>,
-    }
-
-    /// Agents discovered across user, project, plugin, and remote sources.
-    pub struct AgentsDiscoverResult {
-        /// All discovered agents across all sources
-        "agents" => pub agents: Vec<AgentInfo>,
-    }
-
-    /// Canonical locations where custom agents can be created so the runtime will recognize them.
-    pub struct AgentsGetDiscoveryPathsResult {
-        /// Canonical agent create/discovery directories, in priority order
-        "paths" => pub paths: Vec<AgentDiscoveryPath>,
-    }
-
-    /// The host's machine-wide state. Every field is optional because a fresh install has recorded nothing yet, so a reader must treat an absent field as `not yet`, never as a negative answer. Stored credentials are deliberately absent from this shape.
-    pub(crate) struct GlobalStateLoadForConfigDirResult {
-        /// Whether the app tip has been shown.
-        "appTipShown" if is_none => pub app_tip_shown: Option<bool>,
-        /// Terminals the user has already been asked to set up, so the host does not ask twice.
-        "askedSetupTerminals" if is_none => pub asked_setup_terminals: Option<Vec<String>>,
-        /// When the Auto-feedback hint was last shown, as an ISO 8601 timestamp. It enforces the once-per-day cap for non-staff users across restarts.
-        "autoFeedbackLastPromptedAt" if is_none => pub auto_feedback_last_prompted_at: Option<String>,
-        /// When the bad-session feedback nudge was last shown, as an ISO 8601 timestamp. It enforces the nudge's roughly monthly cap (weekly for staff) across restarts.
-        "feedbackNudgeLastShownAt" if is_none => pub feedback_nudge_last_shown_at: Option<String>,
-        /// When the host first ran on this machine.
-        "firstLaunchAt" if is_none => pub first_launch_at: Option<String>,
-        /// Plugins installed on this machine.
-        "installedPlugins" if is_none => pub installed_plugins: Option<Vec<InstalledPlugin>>,
-        /// Account used for the most recent sign-in.
-        #[doc(hidden)]
-        "lastLoggedInUser" if is_none => pub(crate) last_logged_in_user: Option<LoggedInUser>,
-        /// Every account the host has signed in to on this machine.
-        #[doc(hidden)]
-        "loggedInUsers" if is_none => pub(crate) logged_in_users: Option<Vec<LoggedInUser>>,
-        /// Whether the one-off cleanup of stored reasoning summaries has run.
-        "reasoningSummariesCleanupDone" if is_none => pub reasoning_summaries_cleanup_done: Option<bool>,
-        /// Models the user selected recently, most recent first.
-        "recentModelIds" if is_none => pub recent_model_ids: Option<Vec<String>>,
-        /// Whether the user declined to trust the sandbox credential proxy CA.
-        "sandboxCredentialProxyCaDeclined" if is_none => pub sandbox_credential_proxy_ca_declined: Option<bool>,
-        /// Whether the sandbox onboarding has been shown.
-        "sandboxOnboardingShown" if is_none => pub sandbox_onboarding_shown: Option<bool>,
-        /// Whether the user is a GitHub or Microsoft staff member, which unlocks internal-only behavior.
-        "staff" if is_none => pub staff: Option<bool>,
-        /// Whether the user was recognized as GitHub staff.
-        "staffGithub" if is_none => pub staff_github: Option<bool>,
-        /// When the staff-only log level migration last ran.
-        "staffLogLevelMigrationAt" if is_none => pub staff_log_level_migration_at: Option<String>,
-        /// Whether the user was recognized as Microsoft staff.
-        "staffMicrosoft" if is_none => pub staff_microsoft: Option<bool>,
-        /// When the staff-only model reset last ran.
-        "staffModelResetAt" if is_none => pub staff_model_reset_at: Option<String>,
-        /// When the staff-only update channel migration last ran.
-        "staffUpdateChannelMigrationAt" if is_none => pub staff_update_channel_migration_at: Option<String>,
-        /// Folders where the user declined the init prompt, so it stays hidden there.
-        "suppressInitFolders" if is_none => pub suppress_init_folders: Option<Vec<String>>,
-        /// Folders the user has marked as trusted.
-        "trustedFolders" if is_none => pub trusted_folders: Option<Vec<String>>,
-    }
-
-    /// Read-only state health for hosts that report recovery problems or first-launch status.
-    pub struct GlobalStateGetDiagnosticsResult {
-        /// Whether the normalized state contains any keys, including keys excluded from SDK reads.
-        "hasState" => pub has_state: bool,
-        /// State file that JSONC recovery cannot read as an object; absent for missing or readable files.
-        "unreadablePath" if is_none => pub unreadable_path: Option<String>,
-    }
-
-    /// Slash commands available in the session, after applying any include/exclude filters.
-    pub struct CommandsListResult {
-        /// Commands available in this session
-        "commands" => pub commands: Vec<SlashCommandInfo>,
-    }
-
-    /// Feature availability.
-    pub struct ConnectorsGetCapabilitiesResult {
-        /// API version.
-        "apiVersion" => pub api_version: i64,
-        /// Availability.
-        "availability" => pub availability: ConnectorDiscoveryAvailability,
-        /// Whether results are cached.
-        "conditionalCache" => pub conditional_cache: bool,
-        /// Whether accounts are selected by opaque ID.
-        "opaqueAccountSelection" => pub opaque_account_selection: bool,
-    }
-
-    /// Eligible accounts.
-    pub struct ConnectorsGetAccountsResult {
-        /// Eligible accounts.
-        "accounts" => pub accounts: Vec<ConnectorDiscoveryAccount>,
-        /// Availability.
-        "availability" => pub availability: ConnectorDiscoveryAvailability,
-    }
-
-    /// Entries for the selected account.
-    pub struct ConnectorsListResult {
-        /// Opaque account ID.
-        "accountId" => pub account_id: String,
-        /// Entries.
-        "connectors" => pub connectors: Vec<ConnectorDiscoveryCatalogEntry>,
-        /// Refresh time in Unix epoch milliseconds.
-        "refreshedAtMs" => pub refreshed_at_ms: i64,
-        /// Revision.
-        "revision" => pub revision: i64,
-    }
-
-    /// Entries for the selected account.
-    pub struct ConnectorsRefreshResult {
-        /// Opaque account ID.
-        "accountId" => pub account_id: String,
-        /// Entries.
-        "connectors" => pub connectors: Vec<ConnectorDiscoveryCatalogEntry>,
-        /// Refresh time in Unix epoch milliseconds.
-        "refreshedAtMs" => pub refreshed_at_ms: i64,
-        /// Revision.
-        "revision" => pub revision: i64,
-    }
-
-    /// Runtime-owned configuration inventory and configuration diagnostics.
-    pub struct LspListResult {
-        /// Effective servers in merge order.
-        "configs" => pub configs: Vec<LspServerSummary>,
-        /// Effective plugin entries.
-        "pluginServers" => pub plugin_servers: Vec<LspServerSummary>,
-        /// Plugin configuration diagnostics.
-        "pluginWarnings" => pub plugin_warnings: Vec<String>,
-        /// Nearest project configuration file path.
-        "projectConfigPath" if is_none => pub project_config_path: Option<String>,
-        /// Failure to inspect project configuration.
-        "projectInspectionError" if is_none => pub project_inspection_error: Option<String>,
-        /// Project files rejected by the loader.
-        "projectProblems" => pub project_problems: Vec<LspConfigurationProblem>,
-        /// Project entries, including disabled entries absent from the effective set.
-        "projectServers" => pub project_servers: Vec<LspServerSummary>,
-        /// User configuration read or validation failure.
-        "userConfigError" if is_none => pub user_config_error: Option<String>,
-        /// User configuration file path.
-        "userConfigPath" => pub user_config_path: String,
-        /// Identifiers disabled through the user toggle list.
-        "userDisabledServers" => pub user_disabled_servers: Vec<String>,
-        /// User entries, including entries disabled by project configuration.
-        "userServers" => pub user_servers: Vec<LspServerSummary>,
-        /// Configuration loader diagnostics.
-        "warnings" => pub warnings: Vec<String>,
-    }
-
-    /// The HTTP outcome of reading a cloud task, rather than the task alone. A 404 arrives here as a non-ok result with `statusCode` 404, not as an error, so a caller can tell an absent task apart from a failed call.
-    pub(crate) struct CloudTasksGetSessionResult {
-        /// Categorised failure kind, when the call failed.
-        "errorKind" if is_none => pub error_kind: Option<String>,
-        /// Human-readable failure explanation, when the call failed.
-        "errorMessage" if is_none => pub error_message: Option<String>,
-        /// The error body the API returned, preserved verbatim so a host can surface the service's own message.
-        "errorPayloadJson" if is_none => pub error_payload_json: Option<String>,
-        /// Whether the API returned the task successfully.
-        "ok" => pub ok: bool,
-        /// The task record, as returned by the API. Present only when `ok` is true; a caller parses it itself because the runtime does not narrow the API's own shape.
-        "payloadJson" if is_none => pub payload_json: Option<String>,
-        /// HTTP status code of the response, when one was received.
-        "statusCode" if is_none => pub status_code: Option<i32>,
-    }
-
-    /// The sharing status a cloud task carries after the call. Read `credentialResolved` first: when it is false no request was attempted at all, which is a different outcome from a request the service declined.
-    pub(crate) struct CloudTasksGetSharingStatusResult {
-        /// Whether a credential could be resolved for the supplied `authInfo` at all. When false no request was attempted and every other field is absent, which a caller must not report as a transport failure: the account simply has no usable credential.
-        "credentialResolved" => pub credential_resolved: bool,
-        /// Whether the service returned the task successfully. Meaningful only when `credentialResolved` is true.
-        "ok" => pub ok: bool,
-        /// The task's sharing status, as the service reported it. Absent when the call did not succeed, and also when the service returned a task that carries no sharing status at all. It is a free-form string rather than a closed set because the service owns these values; a caller that only understands some of them should treat an unrecognized one as unknown rather than as an error.
-        "sharingStatus" if is_none => pub sharing_status: Option<String>,
-    }
-
-    /// The sharing status a cloud task carries after the call. Read `credentialResolved` first: when it is false no request was attempted at all, which is a different outcome from a request the service declined.
-    pub(crate) struct CloudTasksSetSharingStatusResult {
-        /// Whether a credential could be resolved for the supplied `authInfo` at all. When false no request was attempted and every other field is absent, which a caller must not report as a transport failure: the account simply has no usable credential.
-        "credentialResolved" => pub credential_resolved: bool,
-        /// Whether the service returned the task successfully. Meaningful only when `credentialResolved` is true.
-        "ok" => pub ok: bool,
-        /// The task's sharing status, as the service reported it. Absent when the call did not succeed, and also when the service returned a task that carries no sharing status at all. It is a free-form string rather than a closed set because the service owns these values; a caller that only understands some of them should treat an unrecognized one as unknown rather than as an error.
-        "sharingStatus" if is_none => pub sharing_status: Option<String>,
-    }
-
-    /// A typed request to the original host's retained persistence resources.
-    pub(crate) struct PersistenceBarrierParams {
-        /// Target session identifier
-        "sessionId" => pub session_id: SessionId,
-        /// Resource barrier to await.
-        "phase" => pub phase: SessionPersistenceBarrierPhase,
-        /// Runtime-assigned identity for this flush, independent of concurrent flushes.
-        "operationId" => pub operation_id: String,
-        /// Whether the original writer must persist an otherwise empty session.
-        "force" => pub force: bool,
-        /// Native flush failure, combined with retained callback failures at completion.
-        "nativeFailure" if is_none => pub native_failure: Option<String>,
-    }
-}
 
 /// Acknowledges completion of one original-host persistence barrier.
 #[doc = experimental_type_docs!()]
@@ -11270,6 +10126,50 @@ closed_enum! {
         /// Releases the telemetry reservation after failed or canceled session admission.
         Rollback => "rollback",
     }
+
+    /// What initiated this compaction request, recorded as the `trigger` on the persisted `session.compaction_start` / `session.compaction_complete` events. When absent, the compaction is persisted without trigger attribution (initiator unknown).
+    pub enum HistoryCompactRequestTrigger {
+        /// User-requested compaction, e.g. the /compact command or a direct history.compact call.
+        Manual => "manual",
+        /// Compaction requested while switching to a model with a smaller context window.
+        ModelSwitch => "model_switch",
+    }
+
+    /// Transport the runtime would otherwise use for this request. `http` (the default when absent) covers plain HTTP and SSE responses; `websocket` indicates a full-duplex message channel where each body chunk maps to one WebSocket message and the `binary` flag distinguishes text from binary frames. The SDK consumer uses this to decide whether to service the request with an HTTP client or a WebSocket client. It is the one piece of request metadata the consumer cannot reliably infer from the URL or headers alone.
+    pub enum LlmInferenceHttpRequestStartTransport {
+        /// Plain HTTP or SSE response. Each body chunk is an opaque byte range; the response is a status line, headers, and a (possibly streamed) body.
+        Http => "http",
+        /// Full-duplex WebSocket channel. Each body chunk maps to exactly one WebSocket message and the `binary` flag distinguishes text from binary frames; request and response chunks flow concurrently.
+        Websocket => "websocket",
+    }
+
+    /// Information, warning, or error.
+    pub enum LocalModelTimelineMessageType {
+        /// Inform the user about progress or completion.
+        Info => "info",
+        /// Report a condition that requires attention.
+        Warning => "warning",
+        /// Report a failed operation.
+        Error => "error",
+    }
+
+    /// Host notification or model-list refresh.
+    pub enum LocalModelsEventType {
+        /// Display a model-management message.
+        Notify => "notify",
+        /// Refresh the host's available model list.
+        Refresh => "refresh",
+    }
+
+    /// Download, update, or repair intent.
+    pub enum LocalModelsSetupRequestIntent {
+        /// Acquire and register an available model.
+        Download => "download",
+        /// Acquire the latest version of an installed model.
+        Update => "update",
+        /// Restore registration for an existing installation without downloading a missing model.
+        Repair => "repair",
+    }
 }
 
 experimental_wire! { closed_enum;
@@ -11288,26 +10188,7 @@ experimental_wire! { closed_enum;
         /// The user's configuration agents directory.
         User => "user",
     }
-}
 
-constant_enum! {
-    /// Agent metadata generation outcome.
-    pub(crate) enum AgentMetadataGenerationResultSuccessKind { Success => "success" }
-
-    /// Agent metadata generation outcome.
-    pub(crate) enum AgentMetadataGenerationResultErrorKind { Error => "error" }
-}
-
-/// The validated metadata or the existing model-generation error.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum AgentMetadataGenerationResult {
-    Success(AgentMetadataGenerationResultSuccess),
-    Error(AgentMetadataGenerationResultError),
-}
-
-experimental_wire! { closed_enum;
     /// Kind of attention required when status === "attention". Meaningful only when status === "attention".
     pub enum AgentRegistryLiveTargetEntryAttentionKind {
         /// Session is blocked on an unrecoverable error
@@ -11359,14 +10240,7 @@ experimental_wire! { closed_enum;
         /// Other / uncategorized open failure
         Other => "other",
     }
-}
 
-constant_enum! {
-    /// Discriminator: child_process.spawn itself failed
-    pub enum AgentRegistrySpawnErrorKind { SpawnError => "spawn-error" }
-}
-
-experimental_wire! { closed_enum;
     /// Permission posture for the new session. 'yolo' requires the controller-local session to currently be in allow-all mode.
     pub enum AgentRegistrySpawnPermissionMode {
         /// Standard permission posture (prompts for each request)
@@ -11374,17 +10248,7 @@ experimental_wire! { closed_enum;
         /// Full allow-all (requires the controller-local session to currently be in allow-all mode)
         Yolo => "yolo",
     }
-}
 
-constant_enum! {
-    /// Discriminator: spawn succeeded but child never registered
-    pub enum AgentRegistrySpawnRegistryTimeoutKind { RegistryTimeout => "registry-timeout" }
-
-    /// Discriminator: managed-server child spawned successfully
-    pub enum AgentRegistrySpawnSpawnedKind { Spawned => "spawned" }
-}
-
-experimental_wire! { closed_enum;
     /// Which parameter field was invalid. Omitted when the rejection is not field-specific.
     pub enum AgentRegistrySpawnValidationErrorField {
         /// The cwd parameter
@@ -11398,14 +10262,7 @@ experimental_wire! { closed_enum;
         /// The permissionMode parameter
         PermissionMode => "permissionMode",
     }
-}
 
-constant_enum! {
-    /// Discriminator: synchronous pre-validation rejected the request
-    pub enum AgentRegistrySpawnValidationErrorKind { ValidationError => "validation-error" }
-}
-
-experimental_wire! { closed_enum;
     /// Categorized reason for the rejection. Low-cardinality enum so telemetry can aggregate by reason without leaking raw paths or agent/model names.
     pub enum AgentRegistrySpawnValidationErrorReason {
         /// Provided cwd does not exist on disk
@@ -11421,20 +10278,7 @@ experimental_wire! { closed_enum;
         /// Caller asked for permissionMode='yolo' but the controller is not currently in allow-all mode
         YoloNotAllowed => "yolo-not-allowed",
     }
-}
 
-/// Outcome of an agentRegistry.spawn call.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AgentRegistrySpawnResult {
-    Spawned(AgentRegistrySpawnSpawned),
-    SpawnError(AgentRegistrySpawnError),
-    RegistryTimeout(AgentRegistrySpawnRegistryTimeout),
-    ValidationError(AgentRegistrySpawnValidationError),
-}
-
-experimental_wire! { closed_enum;
     /// A tool group that an agent file can enable.
     pub enum AgentToolCategoryId {
         /// Shell execution.
@@ -11452,43 +10296,7 @@ experimental_wire! { closed_enum;
         /// Questions for the user.
         AskUser => "ask-user",
     }
-}
 
-constant_enum! {
-    /// Agent file creation outcome.
-    pub enum AgentsCreateFileResultSuccessKind { Success => "success" }
-
-    /// Agent file creation outcome.
-    pub enum AgentsCreateFileResultErrorKind { Error => "error" }
-}
-
-/// The outcome of agent file creation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AgentsCreateFileResult {
-    Success(AgentsCreateFileResultSuccess),
-    Error(AgentsCreateFileResultError),
-}
-
-constant_enum! {
-    /// Agent Markdown validation outcome.
-    pub(crate) enum AgentsParseMarkdownResultSuccessKind { Success => "success" }
-
-    /// Agent Markdown validation outcome.
-    pub(crate) enum AgentsParseMarkdownResultErrorKind { Error => "error" }
-}
-
-/// The parser outcome, including warnings or an accumulated validation error.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum AgentsParseMarkdownResult {
-    Success(AgentsParseMarkdownResultSuccess),
-    Error(AgentsParseMarkdownResultError),
-}
-
-experimental_wire! { closed_enum;
     /// Reason an agent name cannot be used for spawn.
     pub enum SpawnAgentNameValidationReason {
         /// The name matches no supplied custom agent or builtin.
@@ -11502,69 +10310,7 @@ experimental_wire! { closed_enum;
         /// Stat succeeded, but the path is not a directory.
         CwdNotDirectory => "cwd-not-directory",
     }
-}
 
-constant_enum! {
-    /// Outgoing AHP transport discriminator.
-    pub enum AhpConnectionTransportDirectKind { Direct => "direct" }
-
-    /// Outgoing AHP transport discriminator.
-    pub enum AhpConnectionTransportMissionControlKind { MissionControl => "missionControl" }
-}
-
-/// Transport selected for an outgoing connection.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AhpConnectionTransport {
-    Direct(AhpConnectionTransportDirect),
-    MissionControl(AhpConnectionTransportMissionControl),
-}
-
-constant_enum! {
-    /// Outgoing AHP event discriminator.
-    pub enum AhpConnectionEventStateKind { State => "state" }
-
-    /// Outgoing AHP event discriminator.
-    pub enum AhpConnectionEventProjectedKind { Projected => "projected" }
-}
-
-/// An event from the runtime-owned protocol engine.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AhpConnectionEvent {
-    State(AhpConnectionEventState),
-    Projected(AhpConnectionEventProjected),
-}
-
-constant_enum! {
-    /// Attachment type discriminator
-    pub enum AttachmentBlobType { Blob => "blob" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentDirectoryType { Directory => "directory" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentExtensionContextType { ExtensionContext => "extension_context" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentFileType { File => "file" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubCommitType { GitHubCommit => "github_commit" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubFileType { GitHubFile => "github_file" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" }
-}
-
-experimental_wire! { closed_enum;
     /// Type of GitHub reference
     pub enum AttachmentGitHubReferenceType {
         /// GitHub issue reference.
@@ -11574,32 +10320,7 @@ experimental_wire! { closed_enum;
         /// GitHub discussion reference.
         Discussion => "discussion",
     }
-}
 
-constant_enum! {
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubReleaseType { GitHubRelease => "github_release" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubRepositoryType { GitHubRepository => "github_repository" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubUrlType { GitHubUrl => "github_url" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentSelectionType { Selection => "selection" }
-
-    /// Attachment type discriminator.
-    pub enum AttachmentSessionReferenceType { SessionReference => "session_reference" }
-}
-
-experimental_wire! { closed_enum;
     /// How catalog discovery handles a recent sign-in failure.
     pub enum AzureMlCatalogRetryMode {
         /// Reuse a recent failure for automatic background discovery.
@@ -11705,45 +10426,7 @@ experimental_wire! { closed_enum;
         /// Resume complete.
         Complete => "complete",
     }
-}
 
-constant_enum! {
-    pub enum CafeMetricsResolveAdmissionRequestSuccessKind { Success => "success" }
-
-    pub enum CafeMetricsResolveAdmissionRequestFailedKind { Failed => "failed" }
-}
-
-/// Immutable release lookup result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum CafeMetricsResolveAdmissionRequest {
-    Success(CafeMetricsResolveAdmissionRequestSuccess),
-    Failed(CafeMetricsResolveAdmissionRequestFailed),
-}
-
-constant_enum! {
-    pub enum CafeMetricsResolveAdmissionResultAppliedKind { Applied => "applied" }
-
-    pub enum CafeMetricsResolveAdmissionResultNotStartedKind { NotStarted => "not-started" }
-
-    pub enum CafeMetricsResolveAdmissionResultAlreadyResolvedKind { AlreadyResolved => "already-resolved" }
-
-    pub enum CafeMetricsResolveAdmissionResultShutdownKind { Shutdown => "shutdown" }
-}
-
-/// Admission result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum CafeMetricsResolveAdmissionResult {
-    Applied(CafeMetricsResolveAdmissionResultApplied),
-    NotStarted(CafeMetricsResolveAdmissionResultNotStarted),
-    AlreadyResolved(CafeMetricsResolveAdmissionResultAlreadyResolved),
-    Shutdown(CafeMetricsResolveAdmissionResultShutdown),
-}
-
-experimental_wire! { closed_enum;
     /// Reason startup was refused.
     pub(crate) enum CafeMetricsStartRefusal {
         /// The process is offline.
@@ -11813,19 +10496,7 @@ experimental_wire! { closed_enum;
         /// Install directly from a GitHub repository.
         Repository => "repository",
     }
-}
 
-/// One place an Agent Plugin can install from: Agent Finder's materialisation, a marketplace, or a GitHub repository. Each variant carries only its own fields.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogAgentPluginInstallSource {
-    Materialization(CatalogAgentPluginMaterializationSource),
-    Marketplace(CatalogAgentPluginMarketplaceSource),
-    Repository(CatalogAgentPluginRepositorySource),
-}
-
-experimental_wire! { closed_enum;
     /// Discriminator for an Agent Plugin candidate
     pub enum CatalogAgentPluginCandidateKind {
         /// An Agent Plugin.
@@ -11867,26 +10538,7 @@ experimental_wire! { closed_enum;
         /// An AI skill card.
         ApplicationAiSkill => "application/ai-skill",
     }
-}
 
-constant_enum! {
-    /// Discriminator: the card is URL-backed, and carries no embedded data
-    pub enum CatalogCandidateSourceUrlKind { Url => "url" }
-
-    /// Discriminator: the card is embedded, and carries no URL
-    pub enum CatalogCandidateSourceEmbeddedKind { Embedded => "embedded" }
-}
-
-/// Where a candidate's card came from. Exactly one of a URL or embedded data: the union has no variant carrying both, and no variant carrying neither, so the rule holds structurally rather than by validation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogCandidateSource {
-    Url(CatalogCandidateSourceUrl),
-    Embedded(CatalogCandidateSourceEmbedded),
-}
-
-experimental_wire! { closed_enum;
     /// Whether an MCP server candidate can be planned for installation
     pub enum CatalogMcpServerInstallability {
         /// An install plan can be computed for this MCP server candidate.
@@ -11900,19 +10552,7 @@ experimental_wire! { closed_enum;
         /// An MCP server.
         McpServer => "mcp-server",
     }
-}
 
-/// One inert catalog result, represented as an MCP server, discovery-only AI skill, or opt-in Agent Plugin variant so kind, media type, provenance, and available operations cannot contradict each other.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogCandidate {
-    McpServer(CatalogMcpServerCandidate),
-    AiSkill(CatalogAiSkillCandidate),
-    Plugin(CatalogAgentPluginCandidate),
-}
-
-experimental_wire! { closed_enum;
     /// What kind of resource a catalog candidate describes
     pub enum CatalogCandidateKind {
         /// An MCP server, which can be planned for installation.
@@ -11958,27 +10598,7 @@ experimental_wire! { closed_enum;
         /// Tier two as assigned by the catalogue authority.
         T2 => "T2",
     }
-}
 
-/// One feed entry, in its feed position. Only available entries carry a candidate.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogFeedEntry {
-    Available(CatalogFeedAvailableEntry),
-    Unavailable(CatalogFeedUnavailableEntry),
-    Filtered(CatalogFeedFilteredEntry),
-}
-
-constant_enum! {
-    /// Discriminator: the feed was retrieved
-    pub enum CatalogGetGeneratedFeedSucceededKind { Succeeded => "succeeded" }
-
-    /// Discriminator: the feed was retrieved
-    pub enum CatalogGetSavedFeedSucceededKind { Succeeded => "succeeded" }
-}
-
-experimental_wire! { closed_enum;
     /// Bounded refusal categories for planning from a materialisation reference.
     pub enum CatalogReferenceInstallationFailureReason {
         /// The selected session does not have the installation feature flag for the referenced kind enabled.
@@ -12034,50 +10654,7 @@ experimental_wire! { closed_enum;
         /// A storage operation failed; nothing was installed.
         WriteFailed => "write-failed",
     }
-}
 
-constant_enum! {
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub enum CatalogReferenceInstallationOutcomeSkillInstallPlannedKind { SkillInstallPlanned => "skill-install-planned" }
-
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub enum CatalogReferenceInstallationOutcomePluginInstallPlannedKind { PluginInstallPlanned => "plugin-install-planned" }
-
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub enum CatalogReferenceInstallationOutcomeMcpInstallPlannedKind { McpInstallPlanned => "mcp-install-planned" }
-
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub enum CatalogReferenceInstallationOutcomeRefusedKind { Refused => "refused" }
-}
-
-/// Planning outcome for a materialisation reference. A plan names its kind, so the caller applies it with that kind's apply method.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogReferenceInstallationOutcome {
-    SkillInstallPlanned(CatalogReferenceInstallationOutcomeSkillInstallPlanned),
-    PluginInstallPlanned(CatalogReferenceInstallationOutcomePluginInstallPlanned),
-    McpInstallPlanned(CatalogReferenceInstallationOutcomeMcpInstallPlanned),
-    Refused(CatalogReferenceInstallationOutcomeRefused),
-}
-
-constant_enum! {
-    /// Discriminator: handled planning outcome.
-    pub enum CatalogReferenceInstallationResultOutcomeKind { Outcome => "outcome" }
-}
-
-/// Planning result for a materialisation reference with the honoured contract, or a typed refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogReferenceInstallationResult {
-    Outcome(CatalogReferenceInstallationResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    NetworkFailure(CatalogNetworkFailureError),
-}
-
-experimental_wire! { closed_enum;
     /// Kind of unconsumed catalog handle to discard.
     pub(crate) enum CatalogReleasableHandleKind {
         /// A search candidate handle.
@@ -12085,72 +10662,7 @@ experimental_wire! { closed_enum;
         /// An installation plan handle.
         Plan => "plan",
     }
-}
 
-/// Outcome of catalog.getGeneratedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogResourceGeneratedFeedResult {
-    Succeeded(CatalogGetGeneratedFeedSucceeded),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    AuthenticationRequired(CatalogAuthenticationRequiredError),
-    PolicyRejected(CatalogPolicyRejectedError),
-    NetworkFailure(CatalogNetworkFailureError),
-    UnsafeRetrieval(CatalogUnsafeRetrievalError),
-    MalformedCard(CatalogMalformedCardError),
-    Unavailable(CatalogUnavailableError),
-}
-
-/// Outcome of catalog.getSavedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogResourceSavedFeedResult {
-    Succeeded(CatalogGetSavedFeedSucceeded),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    AuthenticationRequired(CatalogAuthenticationRequiredError),
-    PolicyRejected(CatalogPolicyRejectedError),
-    NetworkFailure(CatalogNetworkFailureError),
-    UnsafeRetrieval(CatalogUnsafeRetrievalError),
-    MalformedCard(CatalogMalformedCardError),
-    Unavailable(CatalogUnavailableError),
-}
-
-constant_enum! {
-    /// Discriminator: the search completed
-    pub enum CatalogSearchSucceededKind { Succeeded => "succeeded" }
-
-    /// Discriminator: an unsupported candidate kind was requested
-    pub enum CatalogUnsupportedKindErrorKind { UnsupportedKind => "unsupported-kind" }
-}
-
-/// Outcome of catalog.search or catalog.recommend: either bounded inert candidates, or one typed refusal. Never a partial success.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogSearchResult {
-    Succeeded(CatalogSearchSucceeded),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    UnsupportedKind(CatalogUnsupportedKindError),
-    InvalidRequest(CatalogInvalidRequestError),
-    AuthenticationRequired(CatalogAuthenticationRequiredError),
-    PolicyRejected(CatalogPolicyRejectedError),
-    NetworkFailure(CatalogNetworkFailureError),
-    UnsafeRetrieval(CatalogUnsafeRetrievalError),
-    MalformedCard(CatalogMalformedCardError),
-    ContractViolation(CatalogContractViolationError),
-    Unavailable(CatalogUnavailableError),
-}
-
-constant_enum! {
-    /// Discriminator: selection was cancelled
-    pub enum CatalogSelectionCancelledKind { Cancelled => "cancelled" }
-}
-
-experimental_wire! { closed_enum;
     /// Terminal outcome declared for a retained catalog selection group
     pub enum CatalogSelectionDecision {
         /// Choose the candidate named by selectionRef.
@@ -12162,54 +10674,7 @@ experimental_wire! { closed_enum;
         /// Declare that the host's live interaction deadline elapsed while the reference remained valid.
         TimedOut => "timed-out",
     }
-}
 
-constant_enum! {
-    /// Discriminator: the candidates were declined
-    pub enum CatalogSelectionDeclinedKind { Declined => "declined" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionForeignKind { Foreign => "foreign" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionInvalidKind { Invalid => "invalid" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionReplayedKind { Replayed => "replayed" }
-
-    /// Discriminator: one candidate was selected
-    pub enum CatalogSelectionSelectedKind { Selected => "selected" }
-
-    /// Discriminator: the host's live interaction timed out
-    pub enum CatalogSelectionTimedOutKind { TimedOut => "timed-out" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionStaleKind { Stale => "stale" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionWrongKindKind { WrongKind => "wrong-kind" }
-}
-
-/// Typed outcome of catalog.select. Only the selected host result carries a fresh candidate handle; the model-facing projection removes both that handle and searchId.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogSelectionResult {
-    Selected(CatalogSelectionSelected),
-    Declined(CatalogSelectionDeclined),
-    Cancelled(CatalogSelectionCancelled),
-    TimedOut(CatalogSelectionTimedOut),
-    Invalid(CatalogSelectionInvalid),
-    Stale(CatalogSelectionStale),
-    Replayed(CatalogSelectionReplayed),
-    Foreign(CatalogSelectionForeign),
-    WrongKind(CatalogSelectionWrongKind),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    Unavailable(CatalogUnavailableError),
-}
-
-experimental_wire! { closed_enum;
     /// Authority-computed exposure eligibility, kept separate from tier. The current tier-only Agent Finder response maps to `unknown`, never to a locally inferred eligibility.
     pub enum CatalogTrustEligibility {
         /// Eligible for default catalogue exposure.
@@ -12293,30 +10758,7 @@ experimental_wire! { closed_enum;
         /// The host waits for managed policy to be published for the session's current account.
         ManagedPolicyPublished => "managed-policy-published",
     }
-}
 
-constant_enum! {
-    /// The service is connected and the session MCP graph was reconciled.
-    pub enum ConnectorConnectResultConnectedKind { Connected => "connected" }
-
-    /// Host-owned consent is required before bounded continuation can complete.
-    pub enum ConnectorConnectResultConsentRequiredKind { ConsentRequired => "consent_required" }
-
-    /// The service is still completing the connection without a consent URL.
-    pub enum ConnectorConnectResultPendingKind { Pending => "pending" }
-}
-
-/// Typed result of initiating or continuing a Connector connection.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum ConnectorConnectResult {
-    Connected(ConnectorConnectResultConnected),
-    ConsentRequired(ConnectorConnectResultConsentRequired),
-    Pending(ConnectorConnectResultPending),
-}
-
-experimental_wire! { closed_enum;
     /// Availability.
     pub enum ConnectorDiscoveryAvailability {
         /// Enabled.
@@ -12358,6 +10800,1140 @@ experimental_wire! { closed_enum;
         /// The original owner failed to resolve a credential. This is not credential absence.
         CredentialResolutionFailed => "credential_resolution_failed",
     }
+
+    /// Kind of caller-provided debug log entry.
+    pub enum DebugCollectLogsEntryKind {
+        /// Include a single server-local file.
+        File => "file",
+        /// Include files from a server-local directory recursively.
+        Directory => "directory",
+    }
+
+    /// How a collected debug entry should be redacted before being staged.
+    pub enum DebugCollectLogsRedaction {
+        /// Redact the file as plain UTF-8 log text.
+        PlainText => "plain-text",
+        /// Redact each non-empty line as a session event JSON object, falling back to plain-text redaction for malformed lines.
+        EventsJsonl => "events-jsonl",
+        /// No redaction is applied. The caller must ensure any necessary redaction is performed before this call.
+        None => "none",
+    }
+
+    /// Hook event name. Discovery emits the file-configurable subset; SDK callbacks additionally support callback-only events.
+    pub enum HookType {
+        /// Runs before a tool is invoked.
+        PreToolUse => "preToolUse",
+        /// Runs before an MCP tool is invoked.
+        PreMcpToolCall => "preMcpToolCall",
+        /// Runs after a tool completes successfully.
+        PostToolUse => "postToolUse",
+        /// Runs after a tool fails.
+        PostToolUseFailure => "postToolUseFailure",
+        /// Runs after the user submits a prompt.
+        UserPromptSubmitted => "userPromptSubmitted",
+        /// Runs after the runtime transforms the submitted prompt for the model, before it is added to session history.
+        UserPromptTransformed => "userPromptTransformed",
+        /// Runs when a session starts.
+        SessionStart => "sessionStart",
+        /// Runs when a session ends.
+        SessionEnd => "sessionEnd",
+        /// Runs when the agent encounters an error.
+        ErrorOccurred => "errorOccurred",
+        /// Runs when the agent stops.
+        AgentStop => "agentStop",
+        /// Runs when a subagent starts.
+        SubagentStart => "subagentStart",
+        /// Runs when a subagent stops.
+        SubagentStop => "subagentStop",
+        /// Runs before conversation context is compacted.
+        PreCompact => "preCompact",
+        /// Runs when the agent requests permission.
+        PermissionRequest => "permissionRequest",
+        /// Runs when the agent emits a notification.
+        Notification => "notification",
+    }
+
+    /// Configuration tier that contributed a discovered hook action.
+    pub enum HookOrigin {
+        /// Hook loaded from user settings or the user's hook directory.
+        User => "user",
+        /// Hook loaded from repository settings or the repository hook directory.
+        Repository => "repository",
+        /// Hook provided by an enabled installed or explicit plugin. Projectless rows omit projectPath and do not expand a project directory.
+        Plugin => "plugin",
+        /// Hook enforced by centrally managed policy.
+        Policy => "policy",
+    }
+
+    /// Interaction policy for host-owned Microsoft Entra acquisition.
+    pub enum EntraTokenAcquireReason {
+        /// Establish an identity; interaction is permitted if necessary.
+        SignIn => "signIn",
+        /// Renew the pinned identity silently; never select another account or prompt.
+        Renewal => "renewal",
+        /// Explicitly show account selection rather than satisfying identity selection from cache.
+        ForceInteractive => "forceInteractive",
+    }
+
+    /// GitHub Mission Control compute kind.
+    pub enum EnvironmentKind {
+        /// A user-managed environment on a local machine.
+        UserLocal => "user-local",
+        /// A user-managed environment in a GitHub Codespace.
+        UserCodespace => "user-codespace",
+        /// A GitHub-managed environment backed by GitHub Actions.
+        ManagedActions => "managed-actions",
+        /// A GitHub-managed sandbox environment.
+        ManagedSandbox => "managed-sandbox",
+        /// A GitHub-managed cloud coding agent environment.
+        ManagedCca => "managed-cca",
+    }
+
+    /// Agent-scope filter: 'primary' returns only main-agent events plus events whose type starts with 'subagent.' (matching the typed-subscription default behavior); 'all' returns events from all agents (matching wildcard-subscription behavior). Default is 'all' to preserve wildcard semantics for catch-up callers.
+    pub enum EventsAgentScope {
+        /// Return main-agent events and typed subagent lifecycle events.
+        Primary => "primary",
+        /// Return events from all agents.
+        All => "all",
+    }
+
+    /// Original linked history or the self-contained active replay head.
+    pub enum EventsReadView {
+        /// Original events across linked journals, excluding checkpoint copies.
+        History => "history",
+        /// The active replay head, including checkpoint state, without predecessor journals.
+        Replay => "replay",
+    }
+
+    /// Theme variant this icon is intended for
+    pub enum ExternalToolTextResultForLlmContentResourceLinkIconTheme {
+        /// Icon intended for light themes.
+        Light => "light",
+        /// Icon intended for dark themes.
+        Dark => "dark",
+    }
+
+    /// Final acceptance-only upload outcome.
+    pub(crate) enum FeedbackUploadStatus {
+        /// Accepted for processing, not necessarily processed.
+        Accepted => "accepted",
+        /// Failed, possibly after partial transmission.
+        Failed => "failed",
+        /// Canceled locally, not proof of remote erasure.
+        Canceled => "canceled",
+    }
+
+    /// Current phase of the archive upload.
+    pub(crate) enum FeedbackUploadPhase {
+        /// Waiting to start.
+        Created => "created",
+        /// Opening and hashing the saved archive.
+        Packaging => "packaging",
+        /// Creating the remote job.
+        CreatingJob => "creating_job",
+        /// Sending archive parts.
+        StagingBlocks => "staging_blocks",
+        /// Requesting service acceptance.
+        CompletingJob => "completing_job",
+        /// Stopping upload work.
+        Canceling => "canceling",
+        /// Accepted for processing.
+        Accepted => "accepted",
+        /// Upload failed.
+        Failed => "failed",
+        /// Upload canceled locally.
+        Canceled => "canceled",
+    }
+
+    /// Identifies a local filesystem failure, not a network failure or retry decision.
+    pub enum FetchFileErrorKind {
+        FileSystem => "fileSystem",
+    }
+
+    /// The filesystem operation that failed while producing or cleaning up a response file.
+    pub enum FetchFileOperation {
+        /// Create the destination file without overwriting an existing path.
+        Create => "create",
+        /// Write decoded response bytes.
+        Write => "write",
+        /// Flush, synchronize, and close the completed file.
+        Flush => "flush",
+        /// Remove the incomplete response file.
+        Remove => "remove",
+    }
+
+    /// HTTP redirect policy.
+    pub enum FetchRedirect {
+        /// Follow redirects, up to the transport's limit of 20.
+        Follow => "follow",
+        /// Follow only redirects within the original origin.
+        SameOrigin => "sameOrigin",
+        /// Return the redirect response without following it.
+        Manual => "manual",
+        /// Reject redirect responses.
+        Error => "error",
+    }
+
+    /// How fetch.send delivers the HTTP response.
+    pub enum FetchResponseMode {
+        /// Return headers immediately. Read body chunks with fetch.read or cancel without reading.
+        Stream => "stream",
+        /// Return the complete UTF-8 response text.
+        Text => "text",
+        /// Write the response directly to a new caller-owned file on the runtime host.
+        File => "file",
+    }
+
+    /// Shared HTTP engine failure categories. HTTP response statuses are not errors in this enumeration.
+    pub enum FetchTransportErrorKind {
+        /// An HTTP client request or response-body failure.
+        Request => "request",
+        /// The request deadline expired.
+        Timeout => "timeout",
+        /// A proxy tunnel failed.
+        Tunnel => "tunnel",
+        /// Proxy authentication failed.
+        ProxyAuthentication => "proxy_authentication",
+        /// A request or transport configuration is invalid.
+        RequestConfiguration => "request_configuration",
+        /// The response exceeded the caller's body limit.
+        ResponseBodyLimit => "response_body_limit",
+        /// The redirect policy or transport rejected a redirect.
+        Redirect => "redirect",
+        /// The request was canceled.
+        Canceled => "canceled",
+        /// The response stream is closed.
+        StreamClosed => "stream_closed",
+    }
+
+    /// Scope of a rewind operation.
+    pub enum HistoryRewindMode {
+        /// Discard conversation events while leaving files unchanged.
+        Conversation => "conversation",
+        /// Discard conversation events and restore captured files changed by those turns.
+        ConversationAndFiles => "conversation-and-files",
+    }
+
+    /// Private transition in an admitted host's credential lifecycle.
+    pub enum HostCredentialLifecycleAction {
+        /// Start a credential transaction for session creation or resume.
+        Begin => "begin",
+        /// Bind the transaction's registration to its session.
+        Bind => "bind",
+        /// Adopt the session's current registration.
+        Adopt => "adopt",
+        /// Restore a displaced registration after a failed transaction.
+        Restore => "restore",
+        /// Discard an unaccepted credential transaction.
+        Discard => "discard",
+        /// Accept the transaction and retain its session registration.
+        Accept => "accept",
+        /// Read the transaction's resolved auth information.
+        Auth => "auth",
+        /// Read a session's current credential registration.
+        Session => "session",
+        /// Release a session's credential registration.
+        Release => "release",
+        /// Restore a session's previous credential registration.
+        RestoreSession => "restoreSession",
+    }
+
+    /// The cached host error-reporting policy. Pending means startup policy has not resolved. This does not describe network delivery.
+    pub enum HostErrorReportingStatus {
+        /// Startup policy resolution is incomplete.
+        Pending => "pending",
+        /// The host policy permits error reports.
+        Enabled => "enabled",
+        /// The host policy blocks error reports.
+        Disabled => "disabled",
+    }
+
+    pub enum HostExitReason {
+        /// The owner requested disposal.
+        Disposed => "disposed",
+        /// The hosting task or its SDK transport exited; this does not mean the runtime process exited.
+        Exited => "exited",
+        /// The owning SDK connection disconnected.
+        OwnerDisconnected => "ownerDisconnected",
+        /// The runtime is shutting down.
+        RuntimeShutdown => "runtimeShutdown",
+    }
+
+    /// Non-prompting host-policy decision. Defer preserves the runtime's existing judge and permission-handler path.
+    pub enum HostPolicyPreCheckDecision {
+        /// Host policy settles the request as approved without prompting.
+        Approve => "approve",
+        /// The runtime continues through its existing judge and permission-handler path.
+        Defer => "defer",
+    }
+
+    /// Byte transport for a runtime-owned protocol server.
+    pub enum HostTransportKind {
+        /// Bind a TCP listener; zero or omitted port selects an available port.
+        Tcp => "tcp",
+        /// Own the runtime process's standard input and output. Incomplete output prevents reuse until the process restarts.
+        Stdio => "stdio",
+    }
+
+    /// Protocol served by a runtime-owned transport.
+    pub enum HostTransportProtocol {
+        /// Serve the SDK JSON-RPC protocol on the existing runtime engine.
+        JsonRpc => "json-rpc",
+        /// Serve Agent Client Protocol on the existing runtime engine.
+        Acp => "acp",
+    }
+
+    /// Whether the target is a single file or a directory of instruction files
+    pub enum InstructionDiscoveryPathKind {
+        /// The target is a single instruction file.
+        File => "file",
+        /// The target is a directory that holds instruction files.
+        Directory => "directory",
+    }
+
+    /// Which tier this target belongs to
+    pub enum InstructionDiscoveryPathLocation {
+        /// Instructions live in user-level configuration.
+        User => "user",
+        /// Instructions live in repository-level configuration.
+        Repository => "repository",
+        /// Instructions live under the current working directory.
+        WorkingDirectory => "working-directory",
+        /// Instructions live in plugin-provided configuration.
+        Plugin => "plugin",
+    }
+
+    /// Active acquisition or removal stage.
+    pub enum LocalModelOperation {
+        /// Install the inference engine.
+        Installing => "installing",
+        /// Resolve the model and inspect existing files.
+        Probing => "probing",
+        /// Transfer the model files.
+        Downloading => "downloading",
+        /// Save or activate the model registration.
+        Registering => "registering",
+        /// Remove registration and files.
+        Deleting => "deleting",
+    }
+
+    /// Log severity level. Determines how the message is displayed in the timeline. Defaults to "info".
+    pub enum SessionLogLevel {
+        /// Informational message.
+        Info => "info",
+        /// Warning message that may require attention.
+        Warning => "warning",
+        /// Error message describing a failure.
+        Error => "error",
+    }
+
+    /// Structured MCP elicitation mode.
+    pub enum McpElicitationFormMode {
+        Form => "form",
+    }
+
+    /// Conflict handling for a semantic memory import.
+    pub enum SemanticMemoryConflictPolicy {
+        /// Skip duplicate or conflicting memories.
+        Skip => "skip",
+        /// Report duplicate or conflicting memories as failures.
+        Error => "error",
+    }
+
+    /// Outcome for one validated semantic memory record.
+    pub enum SemanticMemoryImportItemStatus {
+        /// The dry run accepted the record without submission.
+        Validated => "validated",
+        /// The memory service accepted the record.
+        Imported => "imported",
+        /// The selected conflict policy skipped the record.
+        Skipped => "skipped",
+        /// Validation or submission failed for this record.
+        Failed => "failed",
+    }
+
+    /// Selects which traffic a client's network callbacks serve.
+    pub enum NetworkScope {
+        /// Serve only requests made for this connection and its sessions.
+        Connection => "connection",
+        /// Also serve the runtime's shared background traffic. Only one connection at a time may claim this scope.
+        Runtime => "runtime",
+    }
+
+    /// What the user did with a Next Action Prediction suggestion.
+    pub enum NextActionInteractionAction {
+        /// The client showed it.
+        Shown => "shown",
+        /// The user copied it into their input; this does not claim it was sent.
+        Accepted => "accepted",
+        /// The user dismissed it.
+        Dismissed => "dismissed",
+        /// The user sent or answered with it. Supply exactly one ordinary messageId or requestId; actual text is recovered from authoritative history, including for a recently ended suggestion.
+        Applied => "applied",
+    }
+
+    pub enum ProtocolAppendMode {
+        Append => "append",
+    }
+
+    pub enum ProtocolCustomizeMode {
+        Customize => "customize",
+    }
+
+    pub enum ProtocolReplaceMode {
+        Replace => "replace",
+    }
+
+    pub enum ProtocolStaticSectionAction {
+        /// Replace the section content.
+        Replace => "replace",
+        /// Remove the section content.
+        Remove => "remove",
+        /// Append content to the section.
+        Append => "append",
+        /// Prepend content to the section.
+        Prepend => "prepend",
+    }
+
+    /// Type of GitHub reference
+    pub enum PushAttachmentGitHubReferenceType {
+        /// GitHub issue reference.
+        Issue => "issue",
+        /// GitHub pull request reference.
+        Pr => "pr",
+        /// GitHub discussion reference.
+        Discussion => "discussion",
+    }
+
+    /// How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
+    pub enum SendMode {
+        /// Append the message to the normal session queue.
+        Enqueue => "enqueue",
+        /// Interject the message during the in-progress turn.
+        Immediate => "immediate",
+    }
+
+    /// Which repository settings file to edit.
+    pub(crate) enum RepoSettingsEditScope {
+        /// The shared repository settings file.
+        Repo => "repo",
+        /// The local repository settings file.
+        Local => "local",
+    }
+
+    /// A session-scoped sandbox transition applied while handling a slash command
+    pub enum SandboxSessionChange {
+        /// The sandbox is off for the rest of this session; nothing was persisted and a new session starts from saved and managed policy.
+        Disabled => "disabled",
+        /// The sandbox is enabled for this session; nothing was persisted.
+        Restored => "restored",
+    }
+
+    /// Representation of content submitted to the runtime redaction filter.
+    pub enum SecretFilterFormat {
+        /// Redacts plain text.
+        Text => "text",
+        /// Redacts decoded JSON values. Malformed JSON uses plain-text redaction.
+        Json => "json",
+    }
+
+    /// How long a message in a `session.sendMessages` batch stays in the conversation.
+    pub enum SendMessageLifetime {
+        /// Stays in the conversation history for later turns. This is the default when no lifetime is supplied.
+        Session => "session",
+        /// Applies only to the agent turn the batch starts and is never persisted.
+        Turn => "turn",
+    }
+
+    /// Where a host instruction is placed relative to the conversation before its batch.
+    pub enum SendMessagePosition {
+        /// Before the existing conversation, after the runtime system prefix. Requires turn lifetime.
+        Start => "start",
+        /// In the appended portion, in submitted batch order.
+        End => "end",
+    }
+
+    /// Model-facing role of a message in a `session.sendMessages` batch.
+    pub enum SendMessageRole {
+        /// Ordinary user prompt. This is the default when no role is supplied.
+        User => "user",
+        /// System instruction supplied by the owning host.
+        System => "system",
+        /// Developer instruction supplied by the owning host.
+        Developer => "developer",
+    }
+
+    /// Signal to send (default: SIGTERM)
+    pub enum ShellKillSignal {
+        /// Request graceful process termination.
+        SIGTERM => "SIGTERM",
+        /// Forcefully terminate the process.
+        SIGKILL => "SIGKILL",
+        /// Send an interrupt signal to the process.
+        SIGINT => "SIGINT",
+    }
+
+    /// User's choice for auto-mode switching: yes (allow this turn), yes_always (allow + persist as setting), or no (decline).
+    pub enum UIAutoModeSwitchResponse {
+        /// Allow the automatic mode switch for this turn.
+        Yes => "yes",
+        /// Allow this mode switch and persist the preference.
+        YesAlways => "yes_always",
+        /// Decline the automatic mode switch.
+        No => "no",
+    }
+
+    /// Numeric type accepted by the field.
+    pub enum UIElicitationSchemaPropertyNumberType {
+        /// Any JSON number.
+        Number => "number",
+        /// Integer JSON number.
+        Integer => "integer",
+    }
+
+    /// Optional format hint that constrains the accepted input.
+    pub enum UIElicitationSchemaPropertyStringFormat {
+        /// Email address string format.
+        Email => "email",
+        /// URI string format.
+        Uri => "uri",
+        /// Calendar date string format.
+        Date => "date",
+        /// Date-time string format.
+        DateTime => "date-time",
+    }
+
+    /// User action selected for an exhausted session limit.
+    pub enum UISessionLimitsExhaustedResponseAction {
+        /// Increase the current max by an exact AI Credits amount.
+        Add => "add",
+        /// Set a new absolute max AI Credits value.
+        Set => "set",
+        /// Remove the current session limit.
+        Unset => "unset",
+        /// Leave the limit unchanged and cancel the blocked model request.
+        Cancel => "cancel",
+    }
+}
+
+constant_enum! {
+    /// Agent metadata generation outcome.
+    pub(crate) enum AgentMetadataGenerationResultSuccessKind { Success => "success" }
+
+    /// Agent metadata generation outcome.
+    pub(crate) enum AgentMetadataGenerationResultErrorKind { Error => "error" }
+
+    /// Discriminator: child_process.spawn itself failed
+    pub enum AgentRegistrySpawnErrorKind { SpawnError => "spawn-error" }
+
+    /// Discriminator: spawn succeeded but child never registered
+    pub enum AgentRegistrySpawnRegistryTimeoutKind { RegistryTimeout => "registry-timeout" }
+
+    /// Discriminator: managed-server child spawned successfully
+    pub enum AgentRegistrySpawnSpawnedKind { Spawned => "spawned" }
+
+    /// Discriminator: synchronous pre-validation rejected the request
+    pub enum AgentRegistrySpawnValidationErrorKind { ValidationError => "validation-error" }
+
+    /// Agent file creation outcome.
+    pub enum AgentsCreateFileResultSuccessKind { Success => "success" }
+
+    /// Agent file creation outcome.
+    pub enum AgentsCreateFileResultErrorKind { Error => "error" }
+
+    /// Agent Markdown validation outcome.
+    pub(crate) enum AgentsParseMarkdownResultSuccessKind { Success => "success" }
+
+    /// Agent Markdown validation outcome.
+    pub(crate) enum AgentsParseMarkdownResultErrorKind { Error => "error" }
+
+    /// Outgoing AHP transport discriminator.
+    pub enum AhpConnectionTransportDirectKind { Direct => "direct" }
+
+    /// Outgoing AHP transport discriminator.
+    pub enum AhpConnectionTransportMissionControlKind { MissionControl => "missionControl" }
+
+    /// Outgoing AHP event discriminator.
+    pub enum AhpConnectionEventStateKind { State => "state" }
+
+    /// Outgoing AHP event discriminator.
+    pub enum AhpConnectionEventProjectedKind { Projected => "projected" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentBlobType { Blob => "blob" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentDirectoryType { Directory => "directory" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentExtensionContextType { ExtensionContext => "extension_context" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentFileType { File => "file" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubCommitType { GitHubCommit => "github_commit" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubFileType { GitHubFile => "github_file" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubReleaseType { GitHubRelease => "github_release" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubRepositoryType { GitHubRepository => "github_repository" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentGitHubUrlType { GitHubUrl => "github_url" }
+
+    /// Attachment type discriminator
+    pub enum AttachmentSelectionType { Selection => "selection" }
+
+    /// Attachment type discriminator.
+    pub enum AttachmentSessionReferenceType { SessionReference => "session_reference" }
+
+    pub enum CafeMetricsResolveAdmissionRequestSuccessKind { Success => "success" }
+
+    pub enum CafeMetricsResolveAdmissionRequestFailedKind { Failed => "failed" }
+
+    pub enum CafeMetricsResolveAdmissionResultAppliedKind { Applied => "applied" }
+
+    pub enum CafeMetricsResolveAdmissionResultNotStartedKind { NotStarted => "not-started" }
+
+    pub enum CafeMetricsResolveAdmissionResultAlreadyResolvedKind { AlreadyResolved => "already-resolved" }
+
+    pub enum CafeMetricsResolveAdmissionResultShutdownKind { Shutdown => "shutdown" }
+
+    /// Discriminator: the card is URL-backed, and carries no embedded data
+    pub enum CatalogCandidateSourceUrlKind { Url => "url" }
+
+    /// Discriminator: the card is embedded, and carries no URL
+    pub enum CatalogCandidateSourceEmbeddedKind { Embedded => "embedded" }
+
+    /// Discriminator: the feed was retrieved
+    pub enum CatalogGetGeneratedFeedSucceededKind { Succeeded => "succeeded" }
+
+    /// Discriminator: the feed was retrieved
+    pub enum CatalogGetSavedFeedSucceededKind { Succeeded => "succeeded" }
+
+    /// Reference planning outcome discriminator naming the planned kind.
+    pub enum CatalogReferenceInstallationOutcomeSkillInstallPlannedKind { SkillInstallPlanned => "skill-install-planned" }
+
+    /// Reference planning outcome discriminator naming the planned kind.
+    pub enum CatalogReferenceInstallationOutcomePluginInstallPlannedKind { PluginInstallPlanned => "plugin-install-planned" }
+
+    /// Reference planning outcome discriminator naming the planned kind.
+    pub enum CatalogReferenceInstallationOutcomeMcpInstallPlannedKind { McpInstallPlanned => "mcp-install-planned" }
+
+    /// Reference planning outcome discriminator naming the planned kind.
+    pub enum CatalogReferenceInstallationOutcomeRefusedKind { Refused => "refused" }
+
+    /// Discriminator: handled planning outcome.
+    pub enum CatalogReferenceInstallationResultOutcomeKind { Outcome => "outcome" }
+
+    /// Discriminator: the search completed
+    pub enum CatalogSearchSucceededKind { Succeeded => "succeeded" }
+
+    /// Discriminator: an unsupported candidate kind was requested
+    pub enum CatalogUnsupportedKindErrorKind { UnsupportedKind => "unsupported-kind" }
+
+    /// Discriminator: selection was cancelled
+    pub enum CatalogSelectionCancelledKind { Cancelled => "cancelled" }
+
+    /// Discriminator: the candidates were declined
+    pub enum CatalogSelectionDeclinedKind { Declined => "declined" }
+
+    /// Discriminator for this typed selection rejection
+    pub enum CatalogSelectionForeignKind { Foreign => "foreign" }
+
+    /// Discriminator for this typed selection rejection
+    pub enum CatalogSelectionInvalidKind { Invalid => "invalid" }
+
+    /// Discriminator for this typed selection rejection
+    pub enum CatalogSelectionReplayedKind { Replayed => "replayed" }
+
+    /// Discriminator: one candidate was selected
+    pub enum CatalogSelectionSelectedKind { Selected => "selected" }
+
+    /// Discriminator: the host's live interaction timed out
+    pub enum CatalogSelectionTimedOutKind { TimedOut => "timed-out" }
+
+    /// Discriminator for this typed selection rejection
+    pub enum CatalogSelectionStaleKind { Stale => "stale" }
+
+    /// Discriminator for this typed selection rejection
+    pub enum CatalogSelectionWrongKindKind { WrongKind => "wrong-kind" }
+
+    /// The service is connected and the session MCP graph was reconciled.
+    pub enum ConnectorConnectResultConnectedKind { Connected => "connected" }
+
+    /// Host-owned consent is required before bounded continuation can complete.
+    pub enum ConnectorConnectResultConsentRequiredKind { ConsentRequired => "consent_required" }
+
+    /// The service is still completing the connection without a consent URL.
+    pub enum ConnectorConnectResultPendingKind { Pending => "pending" }
+
+    /// Destination variant discriminator.
+    pub enum DebugCollectLogsDestinationArchiveKind { Archive => "archive" }
+
+    /// Destination variant discriminator.
+    pub enum DebugCollectLogsDestinationDirectoryKind { Directory => "directory" }
+
+    /// Answered question kind discriminator.
+    pub enum DecisionAnswerBooleanKind { Boolean => "boolean" }
+
+    /// Answered question kind discriminator.
+    pub enum DecisionAnswerChoiceKind { Choice => "choice" }
+
+    /// Answered question kind discriminator.
+    pub enum DecisionAnswerScoreKind { Score => "score" }
+
+    /// Answered question kind discriminator.
+    pub enum DecisionAnswerRefusedKind { Refused => "refused" }
+
+    /// Context format discriminator.
+    pub enum DecisionContextTextKind { Text => "text" }
+
+    /// Context format discriminator.
+    pub enum DecisionContextJsonKind { Json => "json" }
+
+    /// Question kind discriminator.
+    pub enum DecisionQuestionBooleanKind { Boolean => "boolean" }
+
+    /// Question kind discriminator.
+    pub enum DecisionQuestionChoiceKind { Choice => "choice" }
+
+    /// Question kind discriminator.
+    pub enum DecisionQuestionScoreKind { Score => "score" }
+
+    /// Controller delegate result or error classification.
+    pub enum EmbedderAgentRegistrySpawnResultResultKind { Result => "result" }
+
+    /// Controller delegate result or error classification.
+    pub enum EmbedderAgentRegistrySpawnResultResponseKind { Response => "response" }
+
+    /// Controller delegate result or error classification.
+    pub enum EmbedderAgentRegistrySpawnResultMessageKind { Message => "message" }
+
+    /// Controller delegate result or error classification.
+    pub enum EmbedderAgentRegistrySpawnResultUnexpectedKind { Unexpected => "unexpected" }
+
+    /// Entra identity or resource-token acquisition discriminator.
+    pub enum EntraTokenAcquireRequestIdentityKind { Identity => "identity" }
+
+    /// Entra identity or resource-token acquisition discriminator.
+    pub enum EntraTokenAcquireRequestTokenKind { Token => "token" }
+
+    /// Entra acquisition response variant discriminator.
+    pub enum EntraTokenAcquireResultIdentityKind { Identity => "identity" }
+
+    /// Entra acquisition response variant discriminator.
+    pub enum EntraTokenAcquireResultTokenKind { Token => "token" }
+
+    /// Entra acquisition response variant discriminator.
+    pub enum EntraTokenAcquireResultUnavailableKind { Unavailable => "unavailable" }
+
+    /// Entra acquisition response variant discriminator.
+    pub enum EntraTokenAcquireResultCancelledKind { Cancelled => "cancelled" }
+
+    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentAudioType { Audio => "audio" }
+
+    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentImageType { Image => "image" }
+
+    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentResourceType { Resource => "resource" }
+
+    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentResourceLinkType { ResourceLink => "resource_link" }
+
+    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentShellExitType { ShellExit => "shell_exit" }
+
+    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentTerminalType { Terminal => "terminal" }
+
+    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentTextType { Text => "text" }
+
+    /// Discriminator for successful pure validation, not launch authorization.
+    pub enum HostAgentRegistrySpawnPreparedKind { Prepared => "prepared" }
+
+    /// Rendered cleanup error or a native error from failed rendering.
+    pub(crate) enum HostSessionCleanupErrorRenderedKind { Rendered => "rendered" }
+
+    /// Rendered cleanup error or a native error from failed rendering.
+    pub(crate) enum HostSessionCleanupErrorRenderingFailureKind { RenderingFailure => "renderingFailure" }
+
+    /// A callback failed at the Node native boundary.
+    pub(crate) enum HostSessionCleanupRenderingFailureKind { Napi => "napi" }
+
+    /// Constant value. Always "github".
+    pub enum InstalledPluginSourceGitHubSource { GitHub => "github" }
+
+    /// Constant value. Always "local".
+    pub enum InstalledPluginSourceLocalSource { Local => "local" }
+
+    /// Constant value. Always "url".
+    pub enum InstalledPluginSourceUrlSource { Url => "url" }
+
+    /// Local disk requirement evaluation.
+    pub enum LocalModelDiskRequirementUnknownKind { Unknown => "unknown" }
+
+    /// Local disk requirement evaluation.
+    pub enum LocalModelDiskRequirementOkKind { Ok => "ok" }
+
+    /// Local disk requirement evaluation.
+    pub enum LocalModelDiskRequirementInsufficientKind { Insufficient => "insufficient" }
+
+    /// Graphics memory requirement evaluation.
+    pub enum LocalModelGpuRequirementUnknownKind { Unknown => "unknown" }
+
+    /// Graphics memory requirement evaluation.
+    pub enum LocalModelGpuRequirementUnspecifiedKind { Unspecified => "unspecified" }
+
+    /// Graphics memory requirement evaluation.
+    pub enum LocalModelGpuRequirementOkKind { Ok => "ok" }
+
+    /// Graphics memory requirement evaluation.
+    pub enum LocalModelGpuRequirementInsufficientKind { Insufficient => "insufficient" }
+
+    /// Effective local installation or transfer state.
+    pub enum LocalModelStatusNotDownloadedKind { NotDownloaded => "not-downloaded" }
+
+    /// Effective local installation or transfer state.
+    pub enum LocalModelStatusDownloadedKind { Downloaded => "downloaded" }
+
+    /// Effective local installation or transfer state.
+    pub enum LocalModelStatusDownloadingKind { Downloading => "downloading" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentBlobType { Blob => "blob" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentDirectoryType { Directory => "directory" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentFileType { File => "file" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubCommitType { GitHubCommit => "github_commit" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubFileType { GitHubFile => "github_file" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubReleaseType { GitHubRelease => "github_release" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubRepositoryType { GitHubRepository => "github_repository" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentGitHubUrlType { GitHubUrl => "github_url" }
+
+    /// Attachment type discriminator
+    pub enum PushAttachmentSelectionType { Selection => "selection" }
+
+    /// Output format discriminator. Currently only json_schema is supported.
+    pub enum ResponseFormatType { JsonSchema => "json_schema" }
+
+    /// Output format discriminator. Currently only json_schema is supported.
+    pub enum SendMessagesRequestResponseFormatType { JsonSchema => "json_schema" }
+
+    /// Output format discriminator. Currently only json_schema is supported.
+    pub enum SendRequestResponseFormatType { JsonSchema => "json_schema" }
+
+    /// Discriminator for an add-timeline-entry result.
+    pub enum SlashCommandAddTimelineEntryResultKind { AddTimelineEntry => "add-timeline-entry" }
+
+    /// Agent prompt result discriminator
+    pub enum SlashCommandAgentPromptResultKind { AgentPrompt => "agent-prompt" }
+
+    /// Completed result discriminator
+    pub enum SlashCommandCompletedResultKind { Completed => "completed" }
+
+    /// Text result discriminator
+    pub enum SlashCommandTextResultKind { Text => "text" }
+
+    /// Select subcommand result discriminator
+    pub enum SlashCommandSelectSubcommandResultKind { SelectSubcommand => "select-subcommand" }
+
+    /// Discriminator for a model-picker dialog.
+    pub enum SlashCommandModelPickerDialogKind { ModelPicker => "model-picker" }
+
+    /// Discriminator for a show-dialog result.
+    pub enum SlashCommandShowDialogResultKind { ShowDialog => "show-dialog" }
+
+    /// Discriminator for a set-model result.
+    pub enum SlashCommandSetModelResultKind { SetModel => "set-model" }
+
+    /// Discriminator for a set-plan-model result.
+    pub enum SlashCommandSetPlanModelResultKind { SetPlanModel => "set-plan-model" }
+
+    /// Type discriminator. Always "array".
+    pub enum UIElicitationArrayAnyOfFieldType { Array => "array" }
+
+    /// Type discriminator. Always "string".
+    pub enum UIElicitationArrayEnumFieldItemsType { String => "string" }
+
+    /// Type discriminator. Always "array".
+    pub enum UIElicitationArrayEnumFieldType { Array => "array" }
+
+    /// Schema type indicator (always 'object')
+    pub enum UIElicitationSchemaType { Object => "object" }
+
+    /// Type discriminator. Always "boolean".
+    pub enum UIElicitationSchemaPropertyBooleanType { Boolean => "boolean" }
+
+    /// Type discriminator. Always "string".
+    pub enum UIElicitationSchemaPropertyStringType { String => "string" }
+
+    /// Type discriminator. Always "string".
+    pub enum UIElicitationStringEnumFieldType { String => "string" }
+
+    /// Type discriminator. Always "string".
+    pub enum UIElicitationStringOneOfFieldType { String => "string" }
+}
+
+/// The validated metadata or the existing model-generation error.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum AgentMetadataGenerationResult {
+    Success(AgentMetadataGenerationResultSuccess),
+    Error(AgentMetadataGenerationResultError),
+}
+
+/// Outcome of an agentRegistry.spawn call.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AgentRegistrySpawnResult {
+    Spawned(AgentRegistrySpawnSpawned),
+    SpawnError(AgentRegistrySpawnError),
+    RegistryTimeout(AgentRegistrySpawnRegistryTimeout),
+    ValidationError(AgentRegistrySpawnValidationError),
+}
+
+/// The outcome of agent file creation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AgentsCreateFileResult {
+    Success(AgentsCreateFileResultSuccess),
+    Error(AgentsCreateFileResultError),
+}
+
+/// The parser outcome, including warnings or an accumulated validation error.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum AgentsParseMarkdownResult {
+    Success(AgentsParseMarkdownResultSuccess),
+    Error(AgentsParseMarkdownResultError),
+}
+
+/// Transport selected for an outgoing connection.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AhpConnectionTransport {
+    Direct(AhpConnectionTransportDirect),
+    MissionControl(AhpConnectionTransportMissionControl),
+}
+
+/// An event from the runtime-owned protocol engine.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AhpConnectionEvent {
+    State(AhpConnectionEventState),
+    Projected(AhpConnectionEventProjected),
+}
+
+/// Immutable release lookup result.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum CafeMetricsResolveAdmissionRequest {
+    Success(CafeMetricsResolveAdmissionRequestSuccess),
+    Failed(CafeMetricsResolveAdmissionRequestFailed),
+}
+
+/// Admission result.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum CafeMetricsResolveAdmissionResult {
+    Applied(CafeMetricsResolveAdmissionResultApplied),
+    NotStarted(CafeMetricsResolveAdmissionResultNotStarted),
+    AlreadyResolved(CafeMetricsResolveAdmissionResultAlreadyResolved),
+    Shutdown(CafeMetricsResolveAdmissionResultShutdown),
+}
+
+/// One place an Agent Plugin can install from: Agent Finder's materialisation, a marketplace, or a GitHub repository. Each variant carries only its own fields.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogAgentPluginInstallSource {
+    Materialization(CatalogAgentPluginMaterializationSource),
+    Marketplace(CatalogAgentPluginMarketplaceSource),
+    Repository(CatalogAgentPluginRepositorySource),
+}
+
+/// Where a candidate's card came from. Exactly one of a URL or embedded data: the union has no variant carrying both, and no variant carrying neither, so the rule holds structurally rather than by validation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogCandidateSource {
+    Url(CatalogCandidateSourceUrl),
+    Embedded(CatalogCandidateSourceEmbedded),
+}
+
+/// One inert catalog result, represented as an MCP server, discovery-only AI skill, or opt-in Agent Plugin variant so kind, media type, provenance, and available operations cannot contradict each other.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogCandidate {
+    McpServer(CatalogMcpServerCandidate),
+    AiSkill(CatalogAiSkillCandidate),
+    Plugin(CatalogAgentPluginCandidate),
+}
+
+/// One feed entry, in its feed position. Only available entries carry a candidate.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogFeedEntry {
+    Available(CatalogFeedAvailableEntry),
+    Unavailable(CatalogFeedUnavailableEntry),
+    Filtered(CatalogFeedFilteredEntry),
+}
+
+/// Planning outcome for a materialisation reference. A plan names its kind, so the caller applies it with that kind's apply method.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogReferenceInstallationOutcome {
+    SkillInstallPlanned(CatalogReferenceInstallationOutcomeSkillInstallPlanned),
+    PluginInstallPlanned(CatalogReferenceInstallationOutcomePluginInstallPlanned),
+    McpInstallPlanned(CatalogReferenceInstallationOutcomeMcpInstallPlanned),
+    Refused(CatalogReferenceInstallationOutcomeRefused),
+}
+
+/// Planning result for a materialisation reference with the honoured contract, or a typed refusal.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogReferenceInstallationResult {
+    Outcome(CatalogReferenceInstallationResultOutcome),
+    NegotiationRefused(CatalogNegotiationRefusedError),
+    InvalidRequest(CatalogInvalidRequestError),
+    NetworkFailure(CatalogNetworkFailureError),
+}
+
+/// Outcome of catalog.getGeneratedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogResourceGeneratedFeedResult {
+    Succeeded(CatalogGetGeneratedFeedSucceeded),
+    NegotiationRefused(CatalogNegotiationRefusedError),
+    InvalidRequest(CatalogInvalidRequestError),
+    AuthenticationRequired(CatalogAuthenticationRequiredError),
+    PolicyRejected(CatalogPolicyRejectedError),
+    NetworkFailure(CatalogNetworkFailureError),
+    UnsafeRetrieval(CatalogUnsafeRetrievalError),
+    MalformedCard(CatalogMalformedCardError),
+    Unavailable(CatalogUnavailableError),
+}
+
+/// Outcome of catalog.getSavedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogResourceSavedFeedResult {
+    Succeeded(CatalogGetSavedFeedSucceeded),
+    NegotiationRefused(CatalogNegotiationRefusedError),
+    InvalidRequest(CatalogInvalidRequestError),
+    AuthenticationRequired(CatalogAuthenticationRequiredError),
+    PolicyRejected(CatalogPolicyRejectedError),
+    NetworkFailure(CatalogNetworkFailureError),
+    UnsafeRetrieval(CatalogUnsafeRetrievalError),
+    MalformedCard(CatalogMalformedCardError),
+    Unavailable(CatalogUnavailableError),
+}
+
+/// Outcome of catalog.search or catalog.recommend: either bounded inert candidates, or one typed refusal. Never a partial success.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogSearchResult {
+    Succeeded(CatalogSearchSucceeded),
+    NegotiationRefused(CatalogNegotiationRefusedError),
+    UnsupportedKind(CatalogUnsupportedKindError),
+    InvalidRequest(CatalogInvalidRequestError),
+    AuthenticationRequired(CatalogAuthenticationRequiredError),
+    PolicyRejected(CatalogPolicyRejectedError),
+    NetworkFailure(CatalogNetworkFailureError),
+    UnsafeRetrieval(CatalogUnsafeRetrievalError),
+    MalformedCard(CatalogMalformedCardError),
+    ContractViolation(CatalogContractViolationError),
+    Unavailable(CatalogUnavailableError),
+}
+
+/// Typed outcome of catalog.select. Only the selected host result carries a fresh candidate handle; the model-facing projection removes both that handle and searchId.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CatalogSelectionResult {
+    Selected(CatalogSelectionSelected),
+    Declined(CatalogSelectionDeclined),
+    Cancelled(CatalogSelectionCancelled),
+    TimedOut(CatalogSelectionTimedOut),
+    Invalid(CatalogSelectionInvalid),
+    Stale(CatalogSelectionStale),
+    Replayed(CatalogSelectionReplayed),
+    Foreign(CatalogSelectionForeign),
+    WrongKind(CatalogSelectionWrongKind),
+    NegotiationRefused(CatalogNegotiationRefusedError),
+    InvalidRequest(CatalogInvalidRequestError),
+    Unavailable(CatalogUnavailableError),
+}
+
+/// Typed result of initiating or continuing a Connector connection.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ConnectorConnectResult {
+    Connected(ConnectorConnectResultConnected),
+    ConsentRequired(ConnectorConnectResultConsentRequired),
+    Pending(ConnectorConnectResultPending),
 }
 
 /// Result of reloading a customization component.
@@ -12466,14 +12042,6 @@ impl From<CustomizationReloadSubsystem> for String {
     }
 }
 
-constant_enum! {
-    /// Destination variant discriminator.
-    pub enum DebugCollectLogsDestinationArchiveKind { Archive => "archive" }
-
-    /// Destination variant discriminator.
-    pub enum DebugCollectLogsDestinationDirectoryKind { Directory => "directory" }
-}
-
 /// Destination for the session debug bundle.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -12481,40 +12049,6 @@ constant_enum! {
 pub enum DebugCollectLogsDestination {
     Archive(DebugCollectLogsDestinationArchive),
     Directory(DebugCollectLogsDestinationDirectory),
-}
-
-experimental_wire! { closed_enum;
-    /// Kind of caller-provided debug log entry.
-    pub enum DebugCollectLogsEntryKind {
-        /// Include a single server-local file.
-        File => "file",
-        /// Include files from a server-local directory recursively.
-        Directory => "directory",
-    }
-
-    /// How a collected debug entry should be redacted before being staged.
-    pub enum DebugCollectLogsRedaction {
-        /// Redact the file as plain UTF-8 log text.
-        PlainText => "plain-text",
-        /// Redact each non-empty line as a session event JSON object, falling back to plain-text redaction for malformed lines.
-        EventsJsonl => "events-jsonl",
-        /// No redaction is applied. The caller must ensure any necessary redaction is performed before this call.
-        None => "none",
-    }
-}
-
-constant_enum! {
-    /// Answered question kind discriminator.
-    pub enum DecisionAnswerBooleanKind { Boolean => "boolean" }
-
-    /// Answered question kind discriminator.
-    pub enum DecisionAnswerChoiceKind { Choice => "choice" }
-
-    /// Answered question kind discriminator.
-    pub enum DecisionAnswerScoreKind { Score => "score" }
-
-    /// Answered question kind discriminator.
-    pub enum DecisionAnswerRefusedKind { Refused => "refused" }
 }
 
 /// The answer to one question. Probabilities are normalized the same way for every backend.
@@ -12526,14 +12060,6 @@ pub enum DecisionAnswer {
     Choice(DecisionAnswerChoice),
     Score(DecisionAnswerScore),
     Refused(DecisionAnswerRefused),
-}
-
-constant_enum! {
-    /// Context format discriminator.
-    pub enum DecisionContextTextKind { Text => "text" }
-
-    /// Context format discriminator.
-    pub enum DecisionContextJsonKind { Json => "json" }
 }
 
 /// Context shared by every question in a request.
@@ -12618,17 +12144,6 @@ impl<'de> Deserialize<'de> for DecisionErrorKind {
     }
 }
 
-constant_enum! {
-    /// Question kind discriminator.
-    pub enum DecisionQuestionBooleanKind { Boolean => "boolean" }
-
-    /// Question kind discriminator.
-    pub enum DecisionQuestionChoiceKind { Choice => "choice" }
-
-    /// Question kind discriminator.
-    pub enum DecisionQuestionScoreKind { Score => "score" }
-}
-
 /// One question for the decision model to answer about the context.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -12637,68 +12152,6 @@ pub enum DecisionQuestion {
     Boolean(DecisionQuestionBoolean),
     Choice(DecisionQuestionChoice),
     Score(DecisionQuestionScore),
-}
-
-experimental_wire! { closed_enum;
-    /// Hook event name. Discovery emits the file-configurable subset; SDK callbacks additionally support callback-only events.
-    pub enum HookType {
-        /// Runs before a tool is invoked.
-        PreToolUse => "preToolUse",
-        /// Runs before an MCP tool is invoked.
-        PreMcpToolCall => "preMcpToolCall",
-        /// Runs after a tool completes successfully.
-        PostToolUse => "postToolUse",
-        /// Runs after a tool fails.
-        PostToolUseFailure => "postToolUseFailure",
-        /// Runs after the user submits a prompt.
-        UserPromptSubmitted => "userPromptSubmitted",
-        /// Runs after the runtime transforms the submitted prompt for the model, before it is added to session history.
-        UserPromptTransformed => "userPromptTransformed",
-        /// Runs when a session starts.
-        SessionStart => "sessionStart",
-        /// Runs when a session ends.
-        SessionEnd => "sessionEnd",
-        /// Runs when the agent encounters an error.
-        ErrorOccurred => "errorOccurred",
-        /// Runs when the agent stops.
-        AgentStop => "agentStop",
-        /// Runs when a subagent starts.
-        SubagentStart => "subagentStart",
-        /// Runs when a subagent stops.
-        SubagentStop => "subagentStop",
-        /// Runs before conversation context is compacted.
-        PreCompact => "preCompact",
-        /// Runs when the agent requests permission.
-        PermissionRequest => "permissionRequest",
-        /// Runs when the agent emits a notification.
-        Notification => "notification",
-    }
-
-    /// Configuration tier that contributed a discovered hook action.
-    pub enum HookOrigin {
-        /// Hook loaded from user settings or the user's hook directory.
-        User => "user",
-        /// Hook loaded from repository settings or the repository hook directory.
-        Repository => "repository",
-        /// Hook provided by an enabled installed or explicit plugin. Projectless rows omit projectPath and do not expand a project directory.
-        Plugin => "plugin",
-        /// Hook enforced by centrally managed policy.
-        Policy => "policy",
-    }
-}
-
-constant_enum! {
-    /// Controller delegate result or error classification.
-    pub enum EmbedderAgentRegistrySpawnResultResultKind { Result => "result" }
-
-    /// Controller delegate result or error classification.
-    pub enum EmbedderAgentRegistrySpawnResultResponseKind { Response => "response" }
-
-    /// Controller delegate result or error classification.
-    pub enum EmbedderAgentRegistrySpawnResultMessageKind { Message => "message" }
-
-    /// Controller delegate result or error classification.
-    pub enum EmbedderAgentRegistrySpawnResultUnexpectedKind { Unexpected => "unexpected" }
 }
 
 /// Reply from the original controller's process-launch delegate.
@@ -12711,26 +12164,6 @@ pub enum EmbedderAgentRegistrySpawnResult {
     Unexpected(EmbedderAgentRegistrySpawnResultUnexpected),
 }
 
-experimental_wire! { closed_enum;
-    /// Interaction policy for host-owned Microsoft Entra acquisition.
-    pub enum EntraTokenAcquireReason {
-        /// Establish an identity; interaction is permitted if necessary.
-        SignIn => "signIn",
-        /// Renew the pinned identity silently; never select another account or prompt.
-        Renewal => "renewal",
-        /// Explicitly show account selection rather than satisfying identity selection from cache.
-        ForceInteractive => "forceInteractive",
-    }
-}
-
-constant_enum! {
-    /// Entra identity or resource-token acquisition discriminator.
-    pub enum EntraTokenAcquireRequestIdentityKind { Identity => "identity" }
-
-    /// Entra identity or resource-token acquisition discriminator.
-    pub enum EntraTokenAcquireRequestTokenKind { Token => "token" }
-}
-
 /// Requests a host-selected Entra identity or a resource token for that exact identity. Host account ids are opaque and distinct from runtime account-selection ids.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -12738,20 +12171,6 @@ constant_enum! {
 pub enum EntraTokenAcquireRequest {
     Identity(EntraTokenAcquireRequestIdentity),
     Token(EntraTokenAcquireRequestToken),
-}
-
-constant_enum! {
-    /// Entra acquisition response variant discriminator.
-    pub enum EntraTokenAcquireResultIdentityKind { Identity => "identity" }
-
-    /// Entra acquisition response variant discriminator.
-    pub enum EntraTokenAcquireResultTokenKind { Token => "token" }
-
-    /// Entra acquisition response variant discriminator.
-    pub enum EntraTokenAcquireResultUnavailableKind { Unavailable => "unavailable" }
-
-    /// Entra acquisition response variant discriminator.
-    pub enum EntraTokenAcquireResultCancelledKind { Cancelled => "cancelled" }
 }
 
 /// Host response to Entra acquisition. Unavailable, cancellation and errors are terminal: the runtime must not substitute another account or sign-in transport.
@@ -12765,146 +12184,6 @@ pub enum EntraTokenAcquireResult {
     Cancelled(EntraTokenAcquireResultCancelled),
 }
 
-experimental_wire! { closed_enum;
-    /// GitHub Mission Control compute kind.
-    pub enum EnvironmentKind {
-        /// A user-managed environment on a local machine.
-        UserLocal => "user-local",
-        /// A user-managed environment in a GitHub Codespace.
-        UserCodespace => "user-codespace",
-        /// A GitHub-managed environment backed by GitHub Actions.
-        ManagedActions => "managed-actions",
-        /// A GitHub-managed sandbox environment.
-        ManagedSandbox => "managed-sandbox",
-        /// A GitHub-managed cloud coding agent environment.
-        ManagedCca => "managed-cca",
-    }
-
-    /// Agent-scope filter: 'primary' returns only main-agent events plus events whose type starts with 'subagent.' (matching the typed-subscription default behavior); 'all' returns events from all agents (matching wildcard-subscription behavior). Default is 'all' to preserve wildcard semantics for catch-up callers.
-    pub enum EventsAgentScope {
-        /// Return main-agent events and typed subagent lifecycle events.
-        Primary => "primary",
-        /// Return events from all agents.
-        All => "all",
-    }
-
-    /// Original linked history or the self-contained active replay head.
-    pub enum EventsReadView {
-        /// Original events across linked journals, excluding checkpoint copies.
-        History => "history",
-        /// The active replay head, including checkpoint state, without predecessor journals.
-        Replay => "replay",
-    }
-}
-
-constant_enum! {
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentAudioType { Audio => "audio" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentImageType { Image => "image" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentResourceType { Resource => "resource" }
-}
-
-experimental_wire! { closed_enum;
-    /// Theme variant this icon is intended for
-    pub enum ExternalToolTextResultForLlmContentResourceLinkIconTheme {
-        /// Icon intended for light themes.
-        Light => "light",
-        /// Icon intended for dark themes.
-        Dark => "dark",
-    }
-}
-
-constant_enum! {
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentResourceLinkType { ResourceLink => "resource_link" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentShellExitType { ShellExit => "shell_exit" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentTerminalType { Terminal => "terminal" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentTextType { Text => "text" }
-}
-
-experimental_wire! { closed_enum;
-    /// Final acceptance-only upload outcome.
-    pub(crate) enum FeedbackUploadStatus {
-        /// Accepted for processing, not necessarily processed.
-        Accepted => "accepted",
-        /// Failed, possibly after partial transmission.
-        Failed => "failed",
-        /// Canceled locally, not proof of remote erasure.
-        Canceled => "canceled",
-    }
-
-    /// Current phase of the archive upload.
-    pub(crate) enum FeedbackUploadPhase {
-        /// Waiting to start.
-        Created => "created",
-        /// Opening and hashing the saved archive.
-        Packaging => "packaging",
-        /// Creating the remote job.
-        CreatingJob => "creating_job",
-        /// Sending archive parts.
-        StagingBlocks => "staging_blocks",
-        /// Requesting service acceptance.
-        CompletingJob => "completing_job",
-        /// Stopping upload work.
-        Canceling => "canceling",
-        /// Accepted for processing.
-        Accepted => "accepted",
-        /// Upload failed.
-        Failed => "failed",
-        /// Upload canceled locally.
-        Canceled => "canceled",
-    }
-
-    /// Identifies a local filesystem failure, not a network failure or retry decision.
-    pub enum FetchFileErrorKind {
-        FileSystem => "fileSystem",
-    }
-
-    /// The filesystem operation that failed while producing or cleaning up a response file.
-    pub enum FetchFileOperation {
-        /// Create the destination file without overwriting an existing path.
-        Create => "create",
-        /// Write decoded response bytes.
-        Write => "write",
-        /// Flush, synchronize, and close the completed file.
-        Flush => "flush",
-        /// Remove the incomplete response file.
-        Remove => "remove",
-    }
-
-    /// HTTP redirect policy.
-    pub enum FetchRedirect {
-        /// Follow redirects, up to the transport's limit of 20.
-        Follow => "follow",
-        /// Follow only redirects within the original origin.
-        SameOrigin => "sameOrigin",
-        /// Return the redirect response without following it.
-        Manual => "manual",
-        /// Reject redirect responses.
-        Error => "error",
-    }
-
-    /// How fetch.send delivers the HTTP response.
-    pub enum FetchResponseMode {
-        /// Return headers immediately. Read body chunks with fetch.read or cancel without reading.
-        Stream => "stream",
-        /// Return the complete UTF-8 response text.
-        Text => "text",
-        /// Write the response directly to a new caller-owned file on the runtime host.
-        File => "file",
-    }
-}
-
 /// HTTP response metadata and the selected body representation. HTTP error statuses remain successful transport outcomes.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -12913,55 +12192,6 @@ pub enum FetchSendResult {
     Stream(FetchSendResultStream),
     Text(FetchSendResultText),
     File(FetchSendResultFile),
-}
-
-experimental_wire! { closed_enum;
-    /// Shared HTTP engine failure categories. HTTP response statuses are not errors in this enumeration.
-    pub enum FetchTransportErrorKind {
-        /// An HTTP client request or response-body failure.
-        Request => "request",
-        /// The request deadline expired.
-        Timeout => "timeout",
-        /// A proxy tunnel failed.
-        Tunnel => "tunnel",
-        /// Proxy authentication failed.
-        ProxyAuthentication => "proxy_authentication",
-        /// A request or transport configuration is invalid.
-        RequestConfiguration => "request_configuration",
-        /// The response exceeded the caller's body limit.
-        ResponseBodyLimit => "response_body_limit",
-        /// The redirect policy or transport rejected a redirect.
-        Redirect => "redirect",
-        /// The request was canceled.
-        Canceled => "canceled",
-        /// The response stream is closed.
-        StreamClosed => "stream_closed",
-    }
-}
-
-closed_enum! {
-    /// What initiated this compaction request, recorded as the `trigger` on the persisted `session.compaction_start` / `session.compaction_complete` events. When absent, the compaction is persisted without trigger attribution (initiator unknown).
-    pub enum HistoryCompactRequestTrigger {
-        /// User-requested compaction, e.g. the /compact command or a direct history.compact call.
-        Manual => "manual",
-        /// Compaction requested while switching to a model with a smaller context window.
-        ModelSwitch => "model_switch",
-    }
-}
-
-experimental_wire! { closed_enum;
-    /// Scope of a rewind operation.
-    pub enum HistoryRewindMode {
-        /// Discard conversation events while leaving files unchanged.
-        Conversation => "conversation",
-        /// Discard conversation events and restore captured files changed by those turns.
-        ConversationAndFiles => "conversation-and-files",
-    }
-}
-
-constant_enum! {
-    /// Discriminator for successful pure validation, not launch authorization.
-    pub enum HostAgentRegistrySpawnPreparedKind { Prepared => "prepared" }
 }
 
 /// Pure preparation outcome before the runtime admits a launch commit.
@@ -12973,72 +12203,6 @@ pub enum HostAgentRegistryPrepareSpawnResult {
     ValidationError(AgentRegistrySpawnValidationError),
 }
 
-experimental_wire! { closed_enum;
-    /// Private transition in an admitted host's credential lifecycle.
-    pub enum HostCredentialLifecycleAction {
-        /// Start a credential transaction for session creation or resume.
-        Begin => "begin",
-        /// Bind the transaction's registration to its session.
-        Bind => "bind",
-        /// Adopt the session's current registration.
-        Adopt => "adopt",
-        /// Restore a displaced registration after a failed transaction.
-        Restore => "restore",
-        /// Discard an unaccepted credential transaction.
-        Discard => "discard",
-        /// Accept the transaction and retain its session registration.
-        Accept => "accept",
-        /// Read the transaction's resolved auth information.
-        Auth => "auth",
-        /// Read a session's current credential registration.
-        Session => "session",
-        /// Release a session's credential registration.
-        Release => "release",
-        /// Restore a session's previous credential registration.
-        RestoreSession => "restoreSession",
-    }
-
-    /// The cached host error-reporting policy. Pending means startup policy has not resolved. This does not describe network delivery.
-    pub enum HostErrorReportingStatus {
-        /// Startup policy resolution is incomplete.
-        Pending => "pending",
-        /// The host policy permits error reports.
-        Enabled => "enabled",
-        /// The host policy blocks error reports.
-        Disabled => "disabled",
-    }
-
-    pub enum HostExitReason {
-        /// The owner requested disposal.
-        Disposed => "disposed",
-        /// The hosting task or its SDK transport exited; this does not mean the runtime process exited.
-        Exited => "exited",
-        /// The owning SDK connection disconnected.
-        OwnerDisconnected => "ownerDisconnected",
-        /// The runtime is shutting down.
-        RuntimeShutdown => "runtimeShutdown",
-    }
-
-    /// Non-prompting host-policy decision. Defer preserves the runtime's existing judge and permission-handler path.
-    pub enum HostPolicyPreCheckDecision {
-        /// Host policy settles the request as approved without prompting.
-        Approve => "approve",
-        /// The runtime continues through its existing judge and permission-handler path.
-        Defer => "defer",
-    }
-}
-
-constant_enum! {
-    /// Rendered cleanup error or a native error from failed rendering.
-    pub(crate) enum HostSessionCleanupErrorRenderedKind { Rendered => "rendered" }
-
-    /// Rendered cleanup error or a native error from failed rendering.
-    pub(crate) enum HostSessionCleanupErrorRenderingFailureKind { RenderingFailure => "renderingFailure" }
-
-    /// A callback failed at the Node native boundary.
-    pub(crate) enum HostSessionCleanupRenderingFailureKind { Napi => "napi" }
-}
-
 /// A rendered application shutdown error.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -13046,78 +12210,6 @@ constant_enum! {
 pub(crate) enum HostSessionCleanupError {
     Rendered(HostSessionCleanupErrorRendered),
     RenderingFailure(HostSessionCleanupErrorRenderingFailure),
-}
-
-experimental_wire! { closed_enum;
-    /// Byte transport for a runtime-owned protocol server.
-    pub enum HostTransportKind {
-        /// Bind a TCP listener; zero or omitted port selects an available port.
-        Tcp => "tcp",
-        /// Own the runtime process's standard input and output. Incomplete output prevents reuse until the process restarts.
-        Stdio => "stdio",
-    }
-
-    /// Protocol served by a runtime-owned transport.
-    pub enum HostTransportProtocol {
-        /// Serve the SDK JSON-RPC protocol on the existing runtime engine.
-        JsonRpc => "json-rpc",
-        /// Serve Agent Client Protocol on the existing runtime engine.
-        Acp => "acp",
-    }
-}
-
-constant_enum! {
-    /// Constant value. Always "github".
-    pub enum InstalledPluginSourceGitHubSource { GitHub => "github" }
-
-    /// Constant value. Always "local".
-    pub enum InstalledPluginSourceLocalSource { Local => "local" }
-
-    /// Constant value. Always "url".
-    pub enum InstalledPluginSourceUrlSource { Url => "url" }
-}
-
-experimental_wire! { closed_enum;
-    /// Whether the target is a single file or a directory of instruction files
-    pub enum InstructionDiscoveryPathKind {
-        /// The target is a single instruction file.
-        File => "file",
-        /// The target is a directory that holds instruction files.
-        Directory => "directory",
-    }
-
-    /// Which tier this target belongs to
-    pub enum InstructionDiscoveryPathLocation {
-        /// Instructions live in user-level configuration.
-        User => "user",
-        /// Instructions live in repository-level configuration.
-        Repository => "repository",
-        /// Instructions live under the current working directory.
-        WorkingDirectory => "working-directory",
-        /// Instructions live in plugin-provided configuration.
-        Plugin => "plugin",
-    }
-}
-
-closed_enum! {
-    /// Transport the runtime would otherwise use for this request. `http` (the default when absent) covers plain HTTP and SSE responses; `websocket` indicates a full-duplex message channel where each body chunk maps to one WebSocket message and the `binary` flag distinguishes text from binary frames. The SDK consumer uses this to decide whether to service the request with an HTTP client or a WebSocket client. It is the one piece of request metadata the consumer cannot reliably infer from the URL or headers alone.
-    pub enum LlmInferenceHttpRequestStartTransport {
-        /// Plain HTTP or SSE response. Each body chunk is an opaque byte range; the response is a status line, headers, and a (possibly streamed) body.
-        Http => "http",
-        /// Full-duplex WebSocket channel. Each body chunk maps to exactly one WebSocket message and the `binary` flag distinguishes text from binary frames; request and response chunks flow concurrently.
-        Websocket => "websocket",
-    }
-}
-
-constant_enum! {
-    /// Local disk requirement evaluation.
-    pub enum LocalModelDiskRequirementUnknownKind { Unknown => "unknown" }
-
-    /// Local disk requirement evaluation.
-    pub enum LocalModelDiskRequirementOkKind { Ok => "ok" }
-
-    /// Local disk requirement evaluation.
-    pub enum LocalModelDiskRequirementInsufficientKind { Insufficient => "insufficient" }
 }
 
 /// Local disk requirement evaluation.
@@ -13128,20 +12220,6 @@ pub enum LocalModelDiskRequirement {
     Unknown(LocalModelDiskRequirementUnknown),
     Ok(LocalModelDiskRequirementOk),
     Insufficient(LocalModelDiskRequirementInsufficient),
-}
-
-constant_enum! {
-    /// Graphics memory requirement evaluation.
-    pub enum LocalModelGpuRequirementUnknownKind { Unknown => "unknown" }
-
-    /// Graphics memory requirement evaluation.
-    pub enum LocalModelGpuRequirementUnspecifiedKind { Unspecified => "unspecified" }
-
-    /// Graphics memory requirement evaluation.
-    pub enum LocalModelGpuRequirementOkKind { Ok => "ok" }
-
-    /// Graphics memory requirement evaluation.
-    pub enum LocalModelGpuRequirementInsufficientKind { Insufficient => "insufficient" }
 }
 
 /// Graphics memory requirement evaluation.
@@ -13155,17 +12233,6 @@ pub enum LocalModelGpuRequirement {
     Insufficient(LocalModelGpuRequirementInsufficient),
 }
 
-constant_enum! {
-    /// Effective local installation or transfer state.
-    pub enum LocalModelStatusNotDownloadedKind { NotDownloaded => "not-downloaded" }
-
-    /// Effective local installation or transfer state.
-    pub enum LocalModelStatusDownloadedKind { Downloaded => "downloaded" }
-
-    /// Effective local installation or transfer state.
-    pub enum LocalModelStatusDownloadingKind { Downloading => "downloading" }
-}
-
 /// Effective file or download state.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -13174,303 +12241,6 @@ pub enum LocalModelStatus {
     NotDownloaded(LocalModelStatusNotDownloaded),
     Downloaded(LocalModelStatusDownloaded),
     Downloading(LocalModelStatusDownloading),
-}
-
-experimental_wire! { closed_enum;
-    /// Active acquisition or removal stage.
-    pub enum LocalModelOperation {
-        /// Install the inference engine.
-        Installing => "installing",
-        /// Resolve the model and inspect existing files.
-        Probing => "probing",
-        /// Transfer the model files.
-        Downloading => "downloading",
-        /// Save or activate the model registration.
-        Registering => "registering",
-        /// Remove registration and files.
-        Deleting => "deleting",
-    }
-}
-
-closed_enum! {
-    /// Information, warning, or error.
-    pub enum LocalModelTimelineMessageType {
-        /// Inform the user about progress or completion.
-        Info => "info",
-        /// Report a condition that requires attention.
-        Warning => "warning",
-        /// Report a failed operation.
-        Error => "error",
-    }
-
-    /// Host notification or model-list refresh.
-    pub enum LocalModelsEventType {
-        /// Display a model-management message.
-        Notify => "notify",
-        /// Refresh the host's available model list.
-        Refresh => "refresh",
-    }
-
-    /// Download, update, or repair intent.
-    pub enum LocalModelsSetupRequestIntent {
-        /// Acquire and register an available model.
-        Download => "download",
-        /// Acquire the latest version of an installed model.
-        Update => "update",
-        /// Restore registration for an existing installation without downloading a missing model.
-        Repair => "repair",
-    }
-}
-
-experimental_wire! { closed_enum;
-    /// Log severity level. Determines how the message is displayed in the timeline. Defaults to "info".
-    pub enum SessionLogLevel {
-        /// Informational message.
-        Info => "info",
-        /// Warning message that may require attention.
-        Warning => "warning",
-        /// Error message describing a failure.
-        Error => "error",
-    }
-
-    /// Structured MCP elicitation mode.
-    pub enum McpElicitationFormMode {
-        Form => "form",
-    }
-
-    /// Conflict handling for a semantic memory import.
-    pub enum SemanticMemoryConflictPolicy {
-        /// Skip duplicate or conflicting memories.
-        Skip => "skip",
-        /// Report duplicate or conflicting memories as failures.
-        Error => "error",
-    }
-
-    /// Outcome for one validated semantic memory record.
-    pub enum SemanticMemoryImportItemStatus {
-        /// The dry run accepted the record without submission.
-        Validated => "validated",
-        /// The memory service accepted the record.
-        Imported => "imported",
-        /// The selected conflict policy skipped the record.
-        Skipped => "skipped",
-        /// Validation or submission failed for this record.
-        Failed => "failed",
-    }
-
-    /// Selects which traffic a client's network callbacks serve.
-    pub enum NetworkScope {
-        /// Serve only requests made for this connection and its sessions.
-        Connection => "connection",
-        /// Also serve the runtime's shared background traffic. Only one connection at a time may claim this scope.
-        Runtime => "runtime",
-    }
-
-    /// What the user did with a Next Action Prediction suggestion.
-    pub enum NextActionInteractionAction {
-        /// The client showed it.
-        Shown => "shown",
-        /// The user copied it into their input; this does not claim it was sent.
-        Accepted => "accepted",
-        /// The user dismissed it.
-        Dismissed => "dismissed",
-        /// The user sent or answered with it. Supply exactly one ordinary messageId or requestId; actual text is recovered from authoritative history, including for a recently ended suggestion.
-        Applied => "applied",
-    }
-
-    pub enum ProtocolAppendMode {
-        Append => "append",
-    }
-
-    pub enum ProtocolCustomizeMode {
-        Customize => "customize",
-    }
-
-    pub enum ProtocolReplaceMode {
-        Replace => "replace",
-    }
-
-    pub enum ProtocolStaticSectionAction {
-        /// Replace the section content.
-        Replace => "replace",
-        /// Remove the section content.
-        Remove => "remove",
-        /// Append content to the section.
-        Append => "append",
-        /// Prepend content to the section.
-        Prepend => "prepend",
-    }
-}
-
-constant_enum! {
-    /// Attachment type discriminator
-    pub enum PushAttachmentBlobType { Blob => "blob" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentDirectoryType { Directory => "directory" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentFileType { File => "file" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubCommitType { GitHubCommit => "github_commit" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubFileType { GitHubFile => "github_file" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" }
-}
-
-experimental_wire! { closed_enum;
-    /// Type of GitHub reference
-    pub enum PushAttachmentGitHubReferenceType {
-        /// GitHub issue reference.
-        Issue => "issue",
-        /// GitHub pull request reference.
-        Pr => "pr",
-        /// GitHub discussion reference.
-        Discussion => "discussion",
-    }
-}
-
-constant_enum! {
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubReleaseType { GitHubRelease => "github_release" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubRepositoryType { GitHubRepository => "github_repository" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubUrlType { GitHubUrl => "github_url" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentSelectionType { Selection => "selection" }
-}
-
-experimental_wire! { closed_enum;
-    /// How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
-    pub enum SendMode {
-        /// Append the message to the normal session queue.
-        Enqueue => "enqueue",
-        /// Interject the message during the in-progress turn.
-        Immediate => "immediate",
-    }
-
-    /// Which repository settings file to edit.
-    pub(crate) enum RepoSettingsEditScope {
-        /// The shared repository settings file.
-        Repo => "repo",
-        /// The local repository settings file.
-        Local => "local",
-    }
-}
-
-constant_enum! {
-    /// Output format discriminator. Currently only json_schema is supported.
-    pub enum ResponseFormatType { JsonSchema => "json_schema" }
-}
-
-experimental_wire! { closed_enum;
-    /// A session-scoped sandbox transition applied while handling a slash command
-    pub enum SandboxSessionChange {
-        /// The sandbox is off for the rest of this session; nothing was persisted and a new session starts from saved and managed policy.
-        Disabled => "disabled",
-        /// The sandbox is enabled for this session; nothing was persisted.
-        Restored => "restored",
-    }
-
-    /// Representation of content submitted to the runtime redaction filter.
-    pub enum SecretFilterFormat {
-        /// Redacts plain text.
-        Text => "text",
-        /// Redacts decoded JSON values. Malformed JSON uses plain-text redaction.
-        Json => "json",
-    }
-
-    /// How long a message in a `session.sendMessages` batch stays in the conversation.
-    pub enum SendMessageLifetime {
-        /// Stays in the conversation history for later turns. This is the default when no lifetime is supplied.
-        Session => "session",
-        /// Applies only to the agent turn the batch starts and is never persisted.
-        Turn => "turn",
-    }
-
-    /// Where a host instruction is placed relative to the conversation before its batch.
-    pub enum SendMessagePosition {
-        /// Before the existing conversation, after the runtime system prefix. Requires turn lifetime.
-        Start => "start",
-        /// In the appended portion, in submitted batch order.
-        End => "end",
-    }
-
-    /// Model-facing role of a message in a `session.sendMessages` batch.
-    pub enum SendMessageRole {
-        /// Ordinary user prompt. This is the default when no role is supplied.
-        User => "user",
-        /// System instruction supplied by the owning host.
-        System => "system",
-        /// Developer instruction supplied by the owning host.
-        Developer => "developer",
-    }
-}
-
-constant_enum! {
-    /// Output format discriminator. Currently only json_schema is supported.
-    pub enum SendMessagesRequestResponseFormatType { JsonSchema => "json_schema" }
-
-    /// Output format discriminator. Currently only json_schema is supported.
-    pub enum SendRequestResponseFormatType { JsonSchema => "json_schema" }
-}
-
-experimental_wire! { closed_enum;
-    /// Signal to send (default: SIGTERM)
-    pub enum ShellKillSignal {
-        /// Request graceful process termination.
-        SIGTERM => "SIGTERM",
-        /// Forcefully terminate the process.
-        SIGKILL => "SIGKILL",
-        /// Send an interrupt signal to the process.
-        SIGINT => "SIGINT",
-    }
-}
-
-constant_enum! {
-    /// Discriminator for an add-timeline-entry result.
-    pub enum SlashCommandAddTimelineEntryResultKind { AddTimelineEntry => "add-timeline-entry" }
-
-    /// Agent prompt result discriminator
-    pub enum SlashCommandAgentPromptResultKind { AgentPrompt => "agent-prompt" }
-
-    /// Completed result discriminator
-    pub enum SlashCommandCompletedResultKind { Completed => "completed" }
-
-    /// Text result discriminator
-    pub enum SlashCommandTextResultKind { Text => "text" }
-
-    /// Select subcommand result discriminator
-    pub enum SlashCommandSelectSubcommandResultKind { SelectSubcommand => "select-subcommand" }
-
-    /// Discriminator for a model-picker dialog.
-    pub enum SlashCommandModelPickerDialogKind { ModelPicker => "model-picker" }
-
-    /// Discriminator for a show-dialog result.
-    pub enum SlashCommandShowDialogResultKind { ShowDialog => "show-dialog" }
-
-    /// Discriminator for a set-model result.
-    pub enum SlashCommandSetModelResultKind { SetModel => "set-model" }
-
-    /// Discriminator for a set-plan-model result.
-    pub enum SlashCommandSetPlanModelResultKind { SetPlanModel => "set-plan-model" }
 }
 
 /// Result of invoking the slash command (text output, prompt to send to the agent, completion, or subcommand selection).
@@ -13488,78 +12258,526 @@ pub enum SlashCommandInvocationResult {
     SetPlanModel(SlashCommandSetPlanModelResult),
 }
 
-experimental_wire! { closed_enum;
-    /// User's choice for auto-mode switching: yes (allow this turn), yes_always (allow + persist as setting), or no (decline).
-    pub enum UIAutoModeSwitchResponse {
-        /// Allow the automatic mode switch for this turn.
-        Yes => "yes",
-        /// Allow this mode switch and persist the preference.
-        YesAlways => "yes_always",
-        /// Decline the automatic mode switch.
-        No => "no",
-    }
-}
-
-constant_enum! {
-    /// Type discriminator. Always "array".
-    pub enum UIElicitationArrayAnyOfFieldType { Array => "array" }
-
-    /// Type discriminator. Always "string".
-    pub enum UIElicitationArrayEnumFieldItemsType { String => "string" }
-
-    /// Type discriminator. Always "array".
-    pub enum UIElicitationArrayEnumFieldType { Array => "array" }
-
-    /// Schema type indicator (always 'object')
-    pub enum UIElicitationSchemaType { Object => "object" }
-
-    /// Type discriminator. Always "boolean".
-    pub enum UIElicitationSchemaPropertyBooleanType { Boolean => "boolean" }
-}
-
-experimental_wire! { closed_enum;
-    /// Numeric type accepted by the field.
-    pub enum UIElicitationSchemaPropertyNumberType {
-        /// Any JSON number.
-        Number => "number",
-        /// Integer JSON number.
-        Integer => "integer",
+shared_wire_struct! {
+    /// Canonical locations where custom agents can be created so the runtime will recognize them.
+    #[doc = experimental_type_docs!()]
+    pub struct AgentDiscoveryPathList,
+    pub struct AgentsGetDiscoveryPathsResult {
+        /// Canonical agent create/discovery directories, in priority order
+        "paths" => pub paths: Vec<AgentDiscoveryPath>,
     }
 
-    /// Optional format hint that constrains the accepted input.
-    pub enum UIElicitationSchemaPropertyStringFormat {
-        /// Email address string format.
-        Email => "email",
-        /// URI string format.
-        Uri => "uri",
-        /// Calendar date string format.
-        Date => "date",
-        /// Date-time string format.
-        DateTime => "date-time",
+    /// A session created at the remote source and its refreshed connection snapshot.
+    #[doc = experimental_type_docs!()]
+    pub struct AhpConnectionCreateSessionResult,
+    pub struct AhpConnectionsCreateSessionResult {
+        /// Connection state after the source refreshed its catalog.
+        "stateJson" => pub state_json: String,
+        /// Remote AHP session URI.
+        "uri" => pub uri: String,
     }
-}
 
-constant_enum! {
-    /// Type discriminator. Always "string".
-    pub enum UIElicitationSchemaPropertyStringType { String => "string" }
+    /// Identifies a diagnostic log owned by the originating SDK connection.
+    #[doc = experimental_type_docs!()]
+    pub struct AhpConnectionLogRequest,
+    pub struct AhpConnectionLogsOpenResult {
+        /// Opaque identifier returned by ahp.connectionLogs.open.
+        "logId" => pub log_id: String,
+    }
 
-    /// Type discriminator. Always "string".
-    pub enum UIElicitationStringEnumFieldType { String => "string" }
+    /// Events admitted for this connection, in protocol order.
+    #[doc = experimental_type_docs!()]
+    pub struct AhpConnectionReadEventsResult,
+    pub struct AhpConnectionsReadEventsResult {
+        /// The next queued events. Empty only after disposal.
+        "events" => pub events: Vec<AhpConnectionEvent>,
+    }
 
-    /// Type discriminator. Always "string".
-    pub enum UIElicitationStringOneOfFieldType { String => "string" }
-}
+    /// The selected source catalog row.
+    #[doc = experimental_type_docs!()]
+    pub struct AhpConnectionSelectSessionResult,
+    pub struct AhpConnectionsSelectSessionResult {
+        /// Serialized AHP session summary, or null when no row matches.
+        "summaryJson" => pub summary_json: Option<String>,
+    }
 
-experimental_wire! { closed_enum;
-    /// User action selected for an exhausted session limit.
-    pub enum UISessionLimitsExhaustedResponseAction {
-        /// Increase the current max by an exact AI Credits amount.
-        Add => "add",
-        /// Set a new absolute max AI Credits value.
-        Set => "set",
-        /// Remove the current session limit.
-        Unset => "unset",
-        /// Leave the limit unchanged and cancel the blocked model request.
-        Cancel => "cancel",
+    /// The connection's current protocol snapshot and negotiated client identity.
+    #[doc = experimental_type_docs!()]
+    pub struct AhpConnectionStateResult,
+    pub struct AhpConnectionsCreateResult,
+    pub struct AhpConnectionsConnectResult,
+    pub struct AhpConnectionsReconnectResult,
+    pub struct AhpConnectionsRefreshResult {
+        /// Effective client identity, including any Mission Control assignment.
+        "clientId" => pub client_id: String,
+        /// Opaque connection identifier scoped to the originating SDK connection.
+        "connectionId" => pub connection_id: String,
+        /// Serialized AHP relay state, including its monotonic revision.
+        "stateJson" => pub state_json: String,
+    }
+
+    /// A registered runtime session and its independent attachment lease.
+    /// Read session.remote.readProjection before using host state.
+    /// The first read waits for subscription readiness and reports initialization errors.
+    /// Release the lease if initialization fails.
+    #[doc = experimental_type_docs!()]
+    pub struct AhpSessionAttachResult,
+    pub struct AhpConnectionsAttachSessionResult {
+        /// Lease for independent facade teardown on this SDK connection.
+        "attachmentId" => pub attachment_id: String,
+        /// Host metadata used for the SDK attachment.
+        "metadata" => pub metadata: AhpSessionMetadata,
+        /// Runtime identity, distinct from the host's AHP URI.
+        "sessionId" => pub session_id: SessionId,
+    }
+
+    /// Optional line range to scope the attachment to a specific section of the file
+    #[doc = experimental_type_docs!()]
+    pub struct AttachmentFileLineRange,
+    pub struct PushAttachmentFileLineRange {
+        /// End line number (1-based, inclusive)
+        "end" => pub end: i64,
+        /// Start line number (1-based)
+        "start" => pub start: i64,
+    }
+
+    /// End position of the selection
+    #[doc = experimental_type_docs!()]
+    pub struct AttachmentSelectionDetailsEnd,
+    pub struct PushAttachmentSelectionDetailsEnd {
+        /// End character offset within the line (0-based)
+        "character" => pub character: i64,
+        /// End line number (0-based)
+        "line" => pub line: i64,
+    }
+
+    /// Start position of the selection
+    #[doc = experimental_type_docs!()]
+    pub struct AttachmentSelectionDetailsStart,
+    pub struct PushAttachmentSelectionDetailsStart {
+        /// Start character offset within the line (0-based)
+        "character" => pub character: i64,
+        /// Start line number (0-based)
+        "line" => pub line: i64,
+    }
+
+    /// Eligible Azure ML model version and its provider metadata.
+    #[doc = experimental_type_docs!()]
+    pub struct AzureMlModel,
+    pub struct AzureMlLatestResult {
+        /// Provider metadata retained for registration.
+        "metadata" => pub metadata: serde_json::Value,
+        /// Stable model-family name.
+        "name" => pub name: String,
+        /// Validated Windows ML requirements.
+        "profile" => pub profile: AzureMlProfile,
+        /// Registry that owns this model version.
+        "registry" => pub registry: AzureMlRegistry,
+        /// Exact published model version.
+        "version" => pub version: String,
+    }
+
+    /// Opaque handle to a connection-owned family mutation interval.
+    #[doc = experimental_type_docs!()]
+    pub struct AzureMlFamilyLeaseResult,
+    pub struct AzureMlAcquireFamilyResult {
+        /// Server-generated handle, valid only on the originating SDK connection.
+        "leaseId" => pub lease_id: String,
+    }
+
+    /// The HTTP outcome of reading a cloud task, rather than the task alone. A 404 arrives here as a non-ok result with `statusCode` 404, not as an error, so a caller can tell an absent task apart from a failed call.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct CloudTasksGetResult,
+    pub(crate) struct CloudTasksGetSessionResult {
+        /// Categorised failure kind, when the call failed.
+        "errorKind" if is_none => pub error_kind: Option<String>,
+        /// Human-readable failure explanation, when the call failed.
+        "errorMessage" if is_none => pub error_message: Option<String>,
+        /// The error body the API returned, preserved verbatim so a host can surface the service's own message.
+        "errorPayloadJson" if is_none => pub error_payload_json: Option<String>,
+        /// Whether the API returned the task successfully.
+        "ok" => pub ok: bool,
+        /// The task record, as returned by the API. Present only when `ok` is true; a caller parses it itself because the runtime does not narrow the API's own shape.
+        "payloadJson" if is_none => pub payload_json: Option<String>,
+        /// HTTP status code of the response, when one was received.
+        "statusCode" if is_none => pub status_code: Option<i32>,
+    }
+
+    /// The sharing status a cloud task carries after the call. Read `credentialResolved` first: when it is false no request was attempted at all, which is a different outcome from a request the service declined.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct CloudTasksSharingStatusResult,
+    pub(crate) struct CloudTasksGetSharingStatusResult,
+    pub(crate) struct CloudTasksSetSharingStatusResult {
+        /// Whether a credential could be resolved for the supplied `authInfo` at all. When false no request was attempted and every other field is absent, which a caller must not report as a transport failure: the account simply has no usable credential.
+        "credentialResolved" => pub credential_resolved: bool,
+        /// Whether the service returned the task successfully. Meaningful only when `credentialResolved` is true.
+        "ok" => pub ok: bool,
+        /// The task's sharing status, as the service reported it. Absent when the call did not succeed, and also when the service returned a task that carries no sharing status at all. It is a free-form string rather than a closed set because the service owns these values; a caller that only understands some of them should treat an unrecognized one as unknown rather than as an error.
+        "sharingStatus" if is_none => pub sharing_status: Option<String>,
+    }
+
+    /// Slash commands available in the session, after applying any include/exclude filters.
+    #[doc = experimental_type_docs!()]
+    pub struct CommandList,
+    pub struct CommandsListResult {
+        /// Commands available in this session
+        "commands" => pub commands: Vec<SlashCommandInfo>,
+    }
+
+    /// Eligible accounts.
+    #[doc = experimental_type_docs!()]
+    pub struct ConnectorDiscoveryAccountList,
+    pub struct ConnectorsGetAccountsResult {
+        /// Eligible accounts.
+        "accounts" => pub accounts: Vec<ConnectorDiscoveryAccount>,
+        /// Availability.
+        "availability" => pub availability: ConnectorDiscoveryAvailability,
+    }
+
+    /// Feature availability.
+    #[doc = experimental_type_docs!()]
+    pub struct ConnectorDiscoveryCapabilities,
+    pub struct ConnectorsGetCapabilitiesResult {
+        /// API version.
+        "apiVersion" => pub api_version: i64,
+        /// Availability.
+        "availability" => pub availability: ConnectorDiscoveryAvailability,
+        /// Whether results are cached.
+        "conditionalCache" => pub conditional_cache: bool,
+        /// Whether accounts are selected by opaque ID.
+        "opaqueAccountSelection" => pub opaque_account_selection: bool,
+    }
+
+    /// Entries for the selected account.
+    #[doc = experimental_type_docs!()]
+    pub struct ConnectorDiscoveryCatalogResult,
+    pub struct ConnectorsListResult,
+    pub struct ConnectorsRefreshResult {
+        /// Opaque account ID.
+        "accountId" => pub account_id: String,
+        /// Entries.
+        "connectors" => pub connectors: Vec<ConnectorDiscoveryCatalogEntry>,
+        /// Refresh time in Unix epoch milliseconds.
+        "refreshedAtMs" => pub refreshed_at_ms: i64,
+        /// Revision.
+        "revision" => pub revision: i64,
+    }
+
+    /// Feedback upload destination resolved from the connection's credential environment. Exactly one field is present.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct FeedbackUploadConfigurationResult,
+    pub(crate) struct FeedbackUploadGetConfigurationResult {
+        /// Validated feedback upload service origin.
+        "apiUrl" if is_none => pub api_url: Option<String>,
+        /// Fixed safe text that explains why the configured destination is invalid.
+        "errorMessage" if is_none => pub error_message: Option<String>,
+    }
+
+    /// Connection-owned upload state. A launch-bound upload is retained until host shutdown; an account upload until its connection closes.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct FeedbackUploadSnapshot,
+    pub(crate) struct FeedbackUploadStartResult,
+    pub(crate) struct FeedbackUploadStartForAccountResult,
+    pub(crate) struct FeedbackUploadReadResult {
+        /// Opaque identifier scoped to the owning connection.
+        "operationId" => pub operation_id: String,
+        /// Present exactly when the operation is terminal.
+        #[doc(hidden)]
+        "outcome" if is_none => pub(crate) outcome: Option<FeedbackUploadOutcome>,
+        /// Current local upload progress.
+        #[doc(hidden)]
+        "progress" => pub(crate) progress: FeedbackUploadProgress,
+        /// Monotonically increasing revision of the local snapshot.
+        "revision" => pub revision: i64,
+    }
+
+    /// Read-only state health for hosts that report recovery problems or first-launch status.
+    #[doc = experimental_type_docs!()]
+    pub struct GlobalStateDiagnosticsResult,
+    pub struct GlobalStateGetDiagnosticsResult {
+        /// Whether the normalized state contains any keys, including keys excluded from SDK reads.
+        "hasState" => pub has_state: bool,
+        /// State file that JSONC recovery cannot read as an object; absent for missing or readable files.
+        "unreadablePath" if is_none => pub unreadable_path: Option<String>,
+    }
+
+    /// The host's machine-wide state. Every field is optional because a fresh install has recorded nothing yet, so a reader must treat an absent field as `not yet`, never as a negative answer. Stored credentials are deliberately absent from this shape.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct GlobalStateLoadResult,
+    pub(crate) struct GlobalStateLoadForConfigDirResult {
+        /// Whether the app tip has been shown.
+        "appTipShown" if is_none => pub app_tip_shown: Option<bool>,
+        /// Terminals the user has already been asked to set up, so the host does not ask twice.
+        "askedSetupTerminals" if is_none => pub asked_setup_terminals: Option<Vec<String>>,
+        /// When the Auto-feedback hint was last shown, as an ISO 8601 timestamp. It enforces the once-per-day cap for non-staff users across restarts.
+        "autoFeedbackLastPromptedAt" if is_none => pub auto_feedback_last_prompted_at: Option<String>,
+        /// When the bad-session feedback nudge was last shown, as an ISO 8601 timestamp. It enforces the nudge's roughly monthly cap (weekly for staff) across restarts.
+        "feedbackNudgeLastShownAt" if is_none => pub feedback_nudge_last_shown_at: Option<String>,
+        /// When the host first ran on this machine.
+        "firstLaunchAt" if is_none => pub first_launch_at: Option<String>,
+        /// Plugins installed on this machine.
+        "installedPlugins" if is_none => pub installed_plugins: Option<Vec<InstalledPlugin>>,
+        /// Account used for the most recent sign-in.
+        #[doc(hidden)]
+        "lastLoggedInUser" if is_none => pub(crate) last_logged_in_user: Option<LoggedInUser>,
+        /// Every account the host has signed in to on this machine.
+        #[doc(hidden)]
+        "loggedInUsers" if is_none => pub(crate) logged_in_users: Option<Vec<LoggedInUser>>,
+        /// Whether the one-off cleanup of stored reasoning summaries has run.
+        "reasoningSummariesCleanupDone" if is_none => pub reasoning_summaries_cleanup_done: Option<bool>,
+        /// Models the user selected recently, most recent first.
+        "recentModelIds" if is_none => pub recent_model_ids: Option<Vec<String>>,
+        /// Whether the user declined to trust the sandbox credential proxy CA.
+        "sandboxCredentialProxyCaDeclined" if is_none => pub sandbox_credential_proxy_ca_declined: Option<bool>,
+        /// Whether the sandbox onboarding has been shown.
+        "sandboxOnboardingShown" if is_none => pub sandbox_onboarding_shown: Option<bool>,
+        /// Whether the user is a GitHub or Microsoft staff member, which unlocks internal-only behavior.
+        "staff" if is_none => pub staff: Option<bool>,
+        /// Whether the user was recognized as GitHub staff.
+        "staffGithub" if is_none => pub staff_github: Option<bool>,
+        /// When the staff-only log level migration last ran.
+        "staffLogLevelMigrationAt" if is_none => pub staff_log_level_migration_at: Option<String>,
+        /// Whether the user was recognized as Microsoft staff.
+        "staffMicrosoft" if is_none => pub staff_microsoft: Option<bool>,
+        /// When the staff-only model reset last ran.
+        "staffModelResetAt" if is_none => pub staff_model_reset_at: Option<String>,
+        /// When the staff-only update channel migration last ran.
+        "staffUpdateChannelMigrationAt" if is_none => pub staff_update_channel_migration_at: Option<String>,
+        /// Folders where the user declined the init prompt, so it stays hidden there.
+        "suppressInitFolders" if is_none => pub suppress_init_folders: Option<Vec<String>>,
+        /// Folders the user has marked as trusted.
+        "trustedFolders" if is_none => pub trusted_folders: Option<Vec<String>>,
+    }
+
+    /// Stable compute identity stored atomically in the canonical settings document.
+    #[doc = experimental_type_docs!()]
+    pub struct HostComputeIdentityResult,
+    pub struct HostGetOrCreateComputeIdResult {
+        /// Existing or newly allocated UUID; malformed existing identities are never replaced.
+        "computeId" => pub compute_id: String,
+    }
+
+    /// Normalized listener settings delivered only to the supervised hosting participant.
+    #[doc = experimental_type_docs!()]
+    pub struct HostConfiguration,
+    pub struct HostGetConfigurationResult {
+        /// Initial remote creation policy, independent of application session factories. Defaults to denied when omitted.
+        "allowCreatingNewSessions" if is_none => pub allow_creating_new_sessions: Option<bool>,
+        /// Explicit host-wide admission policy. Always supplied by the runtime after validating host.start.
+        "authentication" if is_none => pub authentication: Option<serde_json::Value>,
+        /// Requested GitHub Mission Control registration.
+        "githubEnvironment" if is_none => pub github_environment: Option<HostGitHubEnvironmentOptions>,
+        /// Normalized local listener settings, absent for relay-only hosts.
+        "localServer" if is_none => pub local_server: Option<HostLocalServerConfiguration>,
+        /// Whether app-owned durable sessions are resumed by the owning application.
+        "resumeFactory" => pub resume_factory: bool,
+        /// Whether session materialization is delegated to the owning application.
+        "sessionFactory" => pub session_factory: bool,
+    }
+
+    /// Projection of the authoritative runtime credential transaction.
+    #[doc = experimental_type_docs!()]
+    pub struct HostCredentialLifecycleResult,
+    pub struct HostCredentialsResult {
+        /// Pinned identity resolved through the original credential owner.
+        "authInfo" if is_none => pub auth_info: Option<serde_json::Value>,
+        /// Whether the runtime transaction bound its registration.
+        "committed" if is_none => pub committed: Option<bool>,
+        /// Current registration when one exists.
+        "registrationId" if is_none => pub registration_id: Option<String>,
+        /// Whether rollback restored the displaced mapping.
+        "restored" if is_none => pub restored: Option<bool>,
+        /// Whether resume retains the session's existing registration.
+        "reusingSessionRegistration" if is_none => pub reusing_session_registration: Option<bool>,
+        /// Opaque runtime transaction capability.
+        "transactionId" if is_none => pub transaction_id: Option<String>,
+    }
+
+    /// Private credentials delivered only to a runtime-owned Mission Control hosting participant.
+    #[doc = experimental_type_docs!()]
+    pub struct HostEnvironmentCredentials,
+    pub struct HostGetEnvironmentCredentialsResult,
+    pub struct HostGetAuthenticationCredentialsResult {
+        /// GitHub API base URL for the authenticated service.
+        "githubApiUrl" => pub github_api_url: String,
+        /// Hostname of the authenticated GitHub service.
+        "githubHost" => pub github_host: String,
+        /// Mission Control API origin for environment registration and management.
+        "missionControlUrl" => pub mission_control_url: String,
+        /// Current bearer token for the authenticated GitHub identity.
+        "token" => pub token: String,
+    }
+
+    /// The resident session the application has materialized on its own connection.
+    #[doc = experimental_type_docs!()]
+    pub struct HostSessionCreateResult,
+    pub struct HostCreateSessionResult {
+        /// Runtime session UUID materialized on the application's SDK connection.
+        "sessionId" => pub session_id: SessionId,
+    }
+
+    /// A transport that is ready to accept requests on the existing runtime engine.
+    #[doc = experimental_type_docs!()]
+    pub struct HostTransportStartResult,
+    pub struct HostTransportsStartResult {
+        /// Actual TCP socket address. Absent for standard streams.
+        "address" if is_none => pub address: Option<String>,
+        /// Runtime-generated identity, scoped to the owning SDK connection.
+        "transportId" => pub transport_id: String,
+    }
+
+    /// Canonical files and directories where custom instructions can be created so the runtime will recognize them.
+    #[doc = experimental_type_docs!()]
+    pub struct InstructionDiscoveryPathList,
+    pub struct InstructionsGetDiscoveryPathsResult {
+        /// Canonical instruction create/discovery files and directories, in priority order
+        "paths" => pub paths: Vec<InstructionDiscoveryPath>,
+    }
+
+    /// The prompt the init command runs.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct InstructionsInitPromptResult,
+    pub(crate) struct InstructionsGetInitPromptResult {
+        /// Prompt text authoring repository instructions.
+        "prompt" => pub prompt: String,
+    }
+
+    /// Runtime catalog entry, including installation and inference metadata.
+    #[doc = experimental_type_docs!()]
+    pub struct LocalModelDescriptor,
+    pub struct LocalModelsPrepareResult {
+        /// Published download size, when known.
+        "approximateBytes" if is_none => pub approximate_bytes: Option<f64>,
+        /// Recommended graphics memory, when published.
+        "approximateVramBytes" if is_none => pub approximate_vram_bytes: Option<f64>,
+        /// Automatic registration metadata, when applicable.
+        "autoLocal" if is_none => pub auto_local: Option<LocalModelAutoRegistration>,
+        /// Exact registry asset identity.
+        "azureMl" => pub azure_ml: LocalModelAzureMlIdentity,
+        /// Model display name.
+        "displayName" => pub display_name: String,
+        /// Default primary filename.
+        "fileName" => pub file_name: String,
+        /// Catalog identifier, distinct from the inference selection identifier.
+        "id" => pub id: String,
+        /// Published license name.
+        "license" => pub license: String,
+        /// Catalog lifecycle category.
+        "lifecycle" if is_none => pub lifecycle: Option<String>,
+        /// Published token limits.
+        "limits" => pub limits: LocalModelLimits,
+        /// Registry metadata, preserved without mutation.
+        "metadata" => pub metadata: serde_json::Value,
+        /// Published peak installation size, when known.
+        "peakDiskBytes" if is_none => pub peak_disk_bytes: Option<f64>,
+        /// Model publisher display name.
+        "provider" => pub provider: String,
+        /// Stable BYOK provider name.
+        "providerName" => pub provider_name: String,
+        /// Inference runtime name.
+        "runtime" => pub runtime: String,
+        /// Whether acquisition installs the inference runtime.
+        "runtimeProvisioned" if is_none => pub runtime_provisioned: Option<bool>,
+        /// Provider-qualified selection identifier.
+        "selectionId" if is_none => pub selection_id: Option<String>,
+        /// Published inference options, preserved without mutation.
+        "serveOptions" => pub serve_options: serde_json::Value,
+        /// Source and display order.
+        "source" => pub source: LocalModelSource,
+        /// Registry display label.
+        "sourceLabel" => pub source_label: String,
+        /// Whether the model supports tool calls.
+        "supportsToolCalls" => pub supports_tool_calls: bool,
+    }
+
+    /// Snapshot and transient notifications for one connection-owned manager.
+    #[doc = experimental_type_docs!()]
+    pub struct LocalModelsSnapshot,
+    pub struct LocalModelsConfigureResult,
+    pub struct LocalModelsInspectResult,
+    pub struct LocalModelsWatchResult {
+        /// Transient host notifications since the acknowledged revision.
+        "events" => pub events: Vec<LocalModelsEvent>,
+        /// Revision to acknowledge in the next watch call.
+        "revision" => pub revision: i64,
+        /// Current catalog, machine state, active operations, progress, and notices.
+        "state" => pub state: LocalModelsView,
+    }
+
+    /// Runtime-owned configuration inventory and configuration diagnostics.
+    #[doc = experimental_type_docs!()]
+    pub struct LspConfigurationSnapshot,
+    pub struct LspListResult {
+        /// Effective servers in merge order.
+        "configs" => pub configs: Vec<LspServerSummary>,
+        /// Effective plugin entries.
+        "pluginServers" => pub plugin_servers: Vec<LspServerSummary>,
+        /// Plugin configuration diagnostics.
+        "pluginWarnings" => pub plugin_warnings: Vec<String>,
+        /// Nearest project configuration file path.
+        "projectConfigPath" if is_none => pub project_config_path: Option<String>,
+        /// Failure to inspect project configuration.
+        "projectInspectionError" if is_none => pub project_inspection_error: Option<String>,
+        /// Project files rejected by the loader.
+        "projectProblems" => pub project_problems: Vec<LspConfigurationProblem>,
+        /// Project entries, including disabled entries absent from the effective set.
+        "projectServers" => pub project_servers: Vec<LspServerSummary>,
+        /// User configuration read or validation failure.
+        "userConfigError" if is_none => pub user_config_error: Option<String>,
+        /// User configuration file path.
+        "userConfigPath" => pub user_config_path: String,
+        /// Identifiers disabled through the user toggle list.
+        "userDisabledServers" => pub user_disabled_servers: Vec<String>,
+        /// User entries, including entries disabled by project configuration.
+        "userServers" => pub user_servers: Vec<LspServerSummary>,
+        /// Configuration loader diagnostics.
+        "warnings" => pub warnings: Vec<String>,
+    }
+
+    /// Result of a semantic memory import.
+    #[doc = experimental_type_docs!()]
+    pub struct MemoryImportResult,
+    pub struct MemoriesImportResult {
+        /// Stable batch result code.
+        "code" => pub code: String,
+        /// Input validation diagnostics.
+        "diagnostics" => pub diagnostics: Vec<ImportDiagnostic>,
+        /// Whether validation ran without submission.
+        "dryRun" => pub dry_run: bool,
+        /// Batch outcome counts.
+        "imported" => pub imported: MemoryImportCounts,
+        /// Description of the batch outcome.
+        "message" => pub message: String,
+        /// Whether every record succeeded or was skipped.
+        "ok" => pub ok: bool,
+        /// Individual outcomes in input order.
+        "records" => pub records: Vec<MemoryImportItemResult>,
+    }
+
+    /// Content after runtime-owned redaction.
+    #[doc = experimental_type_docs!()]
+    pub struct SecretsFilterResult,
+    pub struct SecretsFilterForHostResult {
+        /// Whether the returned content differs from the submitted text.
+        "changed" => pub changed: bool,
+        /// Redacted content. JSON mode preserves the runtime's JSON serialization behavior.
+        "value" => pub value: String,
+    }
+
+    /// Outcome of an atomic user or repository settings edit.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct SettingsEditResult,
+    pub(crate) struct RepoSettingsEditResult {
+        /// Changed, unchanged or invalid existing file. Rejected input, validation failures and I/O errors remain RPC errors.
+        #[doc(hidden)]
+        "status" => pub(crate) status: SettingsEditStatus,
+    }
+
+    /// Instruction sources discovered across user, repository, and plugin sources.
+    #[doc = experimental_type_docs!()]
+    pub struct InstructionsDiscoverResult,
+    pub struct InstructionsDiscoverRepoSourcesResult {
+        /// All discovered instruction sources
+        "sources" => pub sources: Vec<InstructionSource>,
     }
 }

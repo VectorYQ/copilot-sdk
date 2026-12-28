@@ -25,7 +25,7 @@ public record McpOauthHttpResponse(
     @JsonProperty("statusCode") Long statusCode,
     /** HTTP response headers as observed by the runtime. Order and casing are transport-dependent, and duplicate header names may appear multiple times. */
     @JsonProperty("headers") List<HeaderEntry> headers,
-    /** Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8; body read failures fail the HTTP operation rather than exposing a partial response. */
+    /** Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8 or is larger than 1 MiB; body read failures fail the HTTP operation rather than exposing a partial response. */
     @JsonProperty("body") String body
 ) {
 

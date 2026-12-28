@@ -396,24 +396,19 @@ def test_internal_logging_types_stay_outside_rpc_aggregate():
     ],
 )
 def test_rpc_optional_additions_serialization(monkeypatch, field, wire_name, value, expected):
-    placeholder = Mock()
-    placeholder.to_dict.return_value = None
-    for name in (
-        "_to_provider_endpoint_type",
-        "from_bool",
-        "from_dict",
-        "from_int",
-        "from_list",
-        "from_str",
-        "to_class",
-        "to_enum",
-    ):
-        original = getattr(generated_rpc, name)
+    placeholder = object()
 
-        def allow_placeholder(*args, original=original):
-            return None if args[-1] is placeholder else original(*args)
+    def allow_placeholder(write):
+        return lambda item: None if item is placeholder else write(item)
 
-        monkeypatch.setattr(generated_rpc, name, allow_placeholder)
+    monkeypatch.setitem(
+        generated_rpc._fields,
+        RPC,
+        tuple(
+            (key, name, required, read, allow_placeholder(write))
+            for key, name, required, read, write in generated_rpc._fields[RPC]
+        ),
+    )
 
     positional_count = sum(
         parameter.kind == Parameter.POSITIONAL_OR_KEYWORD
@@ -444,6 +439,63 @@ def test_optional_collections_validate_nested_values(monkeypatch):
         request.to_dict()
     with pytest.raises(AssertionError):
         event.to_dict()
+
+
+def test_wire_lists_validate_members_without_restricting_opaque_values():
+    wire = {"field": "category", "selectedOptions": ["", "other"]}
+    answer = generated_events.NextActionSuggestionAnswerField.from_dict(wire)
+    assert answer.selected_options == ["", "other"]
+    assert answer.to_dict() == wire
+    with pytest.raises(AssertionError):
+        generated_events.NextActionSuggestionAnswerField.from_dict({"selectedOptions": [False]})
+
+    registration = generated_rpc.CanvasProviderRegisterRequest.from_dict(
+        {"canvases": [], "connectionId": "provider", "info": [False, None, {"value": 1}]}
+    )
+    assert registration.to_dict()["info"] == [False, None, {"value": 1}]
+
+
+def test_managed_operations_decode_typed_list_members_and_reject_unrelated_url_kinds(monkeypatch):
+    wire = {
+        "context": {"failClosed": False},
+        "operations": [{"kind": "url", "url": "https://example.com"}],
+    }
+    request = generated_rpc.ManagedPermissionsEvaluateRequest.from_dict(wire)
+    (operation,) = request.operations
+    assert isinstance(operation, generated_rpc.ManagedPermissionOperation)
+    assert operation.kind is generated_rpc.ManagedPermissionOperationKind.URL
+    assert request.to_dict() == wire
+    with pytest.raises(AssertionError):
+        generated_rpc.ManagedPermissionsEvaluateRequest.from_dict({**wire, "operations": [None]})
+    monkeypatch.setattr(operation, "kind", generated_rpc.MCPServerCardURLKind.URL)
+    with pytest.raises(AssertionError):
+        request.to_dict()
+
+
+def test_empty_callback_options_are_distinct_from_absent_options():
+    request = generated_rpc.NetworkSetProviderRequest.from_dict({"resolveProxy": {}})
+    assert isinstance(request.resolve_proxy, generated_rpc.NetworkResolveProxyOptions)
+    assert request.authenticate_basic is None
+    assert request.to_dict() == {"resolveProxy": {}}
+
+
+def test_assistant_tool_requests_keep_nested_caller_and_enum_identity():
+    tool = {
+        "name": "edit",
+        "toolCallId": "child",
+        "type": "custom",
+        "caller": {"callerId": "parent", "type": "program"},
+    }
+    wire = {"content": "", "messageId": "msg", "toolRequests": [tool]}
+    message = generated_events.AssistantMessageData.from_dict(wire)
+    assert message.tool_requests is not None
+    (request,) = message.tool_requests
+    assert request.type is generated_events.AssistantMessageToolRequestType.CUSTOM
+    assert request.caller is not None
+    assert request.caller.type is generated_events.AssistantMessageToolRequestCallerType.PROGRAM
+    assert message.to_dict() == wire
+    with pytest.raises(AssertionError):
+        generated_events.AssistantMessageToolRequest.from_dict({**tool, "type": "program"})
 
 
 def test_rpc_internal_model_list_types_stay_out_of_public_surface():
@@ -1172,6 +1224,28 @@ def test_legacy_provider_type_remains_compatible_with_named_config_and_endpoint(
     assert rpc.NamedProviderConfig.from_dict(named_current.to_dict()) == named_current
 
 
+def test_optional_provider_protocol_omits_null_and_rejects_winml():
+    adapter = {"adapterId": "a", "providerKind": "local"}
+    wire = {
+        "displayName": "Local",
+        "provenance": {**adapter, "source": "configured"},
+        "reference": {**adapter, "id": "local", "managementEndpoint": "http://localhost"},
+    }
+    for payload in (wire, {**wire, "inferenceType": None}):
+        instance = generated_rpc.ModelProviderInstance.from_dict(payload)
+        assert instance.inference_type is None
+        assert instance.to_dict() == wire
+
+    valid = {**wire, "inferenceType": "openai"}
+    instance = generated_rpc.ModelProviderInstance.from_dict(valid)
+    assert instance.to_dict() == valid
+    with pytest.raises(AssertionError):
+        generated_rpc.ModelProviderInstance.from_dict({**wire, "inferenceType": "winml"})
+    instance.inference_type = generated_rpc.ProviderConfigType.WINML
+    with pytest.raises(AssertionError):
+        instance.to_dict()
+
+
 def test_winml_provider_type_keeps_its_named_config_representation():
     from copilot import rpc
 
@@ -1257,10 +1331,10 @@ def test_mcp_config_list_update_round_trip_preserves_auth_redirect_path():
     # Saving an unrelated edit via mcp.config.update must preserve auth.redirectPath.
     server.display_name = "Updated Remote"
     update = MCPConfigUpdateRequest(config=server, name="remote")
-    assert update.to_dict()["config"]["auth"] == {
-        "redirectPort": 3118,
-        "redirectPath": "/callback",
-    }
+    assert list(update.to_dict()["config"]["auth"].items()) == [
+        ("redirectPath", "/callback"),
+        ("redirectPort", 3118),
+    ]
     assert update.to_dict()["config"]["displayName"] == "Updated Remote"
 
 
@@ -1920,11 +1994,12 @@ async def test_commands_invoke_deserializes_slash_command_result():
         },
     ],
 )
-async def test_tools_execute_returns_a_value_of_its_annotated_type(payload):
+@pytest.mark.parametrize("arguments", [{}, None])
+async def test_tools_execute_returns_a_value_of_its_annotated_type(payload, arguments):
     client = Mock(request=AsyncMock(return_value=payload))
 
     result = await SessionRpc(client, "tools-session").tools.execute(
-        ToolsExecuteRequest(name="missing", arguments={})
+        ToolsExecuteRequest(name="missing", arguments=arguments)
     )
 
     assert result == payload
@@ -1933,7 +2008,7 @@ async def test_tools_execute_returns_a_value_of_its_annotated_type(payload):
     assert isinstance(result, allowed), f"{type(result).__name__} is not {annotation}"
     client.request.assert_awaited_once_with(
         "session.tools.execute",
-        {"name": "missing", "arguments": {}, "sessionId": "tools-session"},
+        {"name": "missing", "arguments": arguments, "sessionId": "tools-session"},
     )
 
 
@@ -2088,3 +2163,17 @@ def test_queued_command_result_serializes_boolean_discriminator(
 
     assert request.to_dict()["result"]["handled"] is expected_handled
     assert isinstance(round_tripped.result, type(variant))
+
+
+@pytest.mark.parametrize("payload", [{}, {"handled": False}, {"handled": "unknown"}])
+def test_direct_variant_uses_its_own_tag_but_union_dispatch_checks_the_wire_tag(payload):
+    direct = QueuedCommandHandled.from_dict(payload)
+    assert direct.to_dict() == {"handled": True}
+
+    request = {"requestId": "example-request", "result": payload}
+    if payload.get("handled") is False:
+        decoded = CommandsRespondToQueuedCommandRequest.from_dict(request)
+        assert isinstance(decoded.result, QueuedCommandNotHandled)
+    else:
+        with pytest.raises(ValueError, match="Unknown QueuedCommandResult handled"):
+            CommandsRespondToQueuedCommandRequest.from_dict(request)

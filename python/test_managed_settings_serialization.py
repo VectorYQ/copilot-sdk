@@ -32,7 +32,6 @@ def test_generated_managed_permissions_reject_other_json_kinds(value):
         SessionManagedPermissions.from_dict({"disableBypassPermissionsMode": value})
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("method", ["session.create", "session.resume"])
 @pytest.mark.parametrize("root", [True, False, "disable", "future-fail-closed-mode"])
 async def test_managed_bypass_injection_serialization(method, root):

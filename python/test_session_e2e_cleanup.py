@@ -9,7 +9,6 @@ import pytest
 from copilot.session import CopilotSession
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("detach_success", [True, False], ids=["detach-ok", "detach-error"])
 async def test_timeout_e2e_cleanup_without_idle(monkeypatch, detach_success):
     # Import the E2E body without preparing or launching a runtime.

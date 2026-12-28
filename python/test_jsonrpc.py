@@ -21,7 +21,6 @@ import copilot
 from copilot._jsonrpc import JsonRpcClient, ProcessExitedError
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("method", ["sessions.import", "memories.import", "ping"])
 async def test_import_error_logs_preserve_caller_error_without_payload(method, monkeypatch, caplog):
     assert "JsonRpcError" in copilot.__all__
@@ -72,7 +71,6 @@ class MockProcess:
         return self.returncode
 
 
-@pytest.mark.asyncio
 async def test_notification_burst_shares_wakeup_and_preserves_delivery(monkeypatch):
     client = JsonRpcClient(MockProcess())
     loop = client._loop = asyncio.get_running_loop()
@@ -128,7 +126,6 @@ async def test_notification_burst_shares_wakeup_and_preserves_delivery(monkeypat
         await client.stop()
 
 
-@pytest.mark.asyncio
 async def test_notification_arriving_during_delivery_gets_a_later_callback():
     client = JsonRpcClient(MockProcess())
     loop = client._loop = asyncio.get_running_loop()
@@ -216,7 +213,6 @@ def test_notification_after_loop_close_is_not_queued_into_discarded_batch():
         client._handle_message({"method": "after-close"})
 
 
-@pytest.mark.asyncio
 async def test_notification_batches_preserve_rpc_and_close_order(monkeypatch):
     client = JsonRpcClient(MockProcess())
     loop = client._loop = asyncio.get_running_loop()
@@ -282,7 +278,6 @@ async def test_notification_batches_preserve_rpc_and_close_order(monkeypatch):
         await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("prepare_inline", [False, True])
 async def test_notification_preparation_keeps_delivery_on_event_loop(prepare_inline):
     client = JsonRpcClient(MockProcess())
@@ -327,7 +322,6 @@ async def test_notification_preparation_keeps_delivery_on_event_loop(prepare_inl
         await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("cleanup_outcome", "abandon"),
     [
@@ -446,7 +440,6 @@ async def test_typed_transport_start_retains_canceled_response(
     assert client.pending_requests == {}
 
 
-@pytest.mark.asyncio
 async def test_stop_fails_all_pending_requests_without_eof(monkeypatch):
     read_fd, write_fd = os.pipe()
     with os.fdopen(read_fd, "rb") as stdout, os.fdopen(write_fd, "wb") as writer:
@@ -505,7 +498,6 @@ async def test_stop_fails_all_pending_requests_without_eof(monkeypatch):
             await client.stop()
 
 
-@pytest.mark.asyncio
 async def test_stop_does_not_wait_for_process_exit_diagnostics(monkeypatch):
     loop = asyncio.get_running_loop()
     progress = threading.Event()
@@ -543,7 +535,6 @@ async def test_stop_does_not_wait_for_process_exit_diagnostics(monkeypatch):
         await client.stop()
 
 
-@pytest.mark.asyncio
 async def test_client_stop_closes_transport_with_blocked_write():
     loop = asyncio.get_running_loop()
     entered = asyncio.Event()
@@ -589,7 +580,6 @@ async def test_client_stop_closes_transport_with_blocked_write():
         await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("arrival", ["after-stop", "during-inline-callback"])
 async def test_stop_ignores_late_response_completion(monkeypatch, arrival):
     client = JsonRpcClient(MockProcess())
@@ -643,7 +633,6 @@ async def test_stop_ignores_late_response_completion(monkeypatch, arrival):
         await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("completion", ["response", "cancellation", "timeout"])
 async def test_stop_preserves_request_completion(monkeypatch, completion):
     client = JsonRpcClient(MockProcess())
@@ -682,7 +671,6 @@ async def test_stop_preserves_request_completion(monkeypatch, completion):
         await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("error", ["not an object", 42, [], None, {"message": "readable"}])
 async def test_unreadable_error_fails_request_and_keeps_reading(error, monkeypatch):
     read_fd, write_fd = os.pipe()
@@ -717,7 +705,6 @@ async def test_unreadable_error_fails_request_and_keeps_reading(error, monkeypat
             await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("phase", ["during-write", "after-write", "blocked-cancellation"])
 @pytest.mark.parametrize(
     "method",
@@ -795,7 +782,6 @@ async def test_completion_cancellation_preserves_frame_order_without_blocking_ca
         await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("abandon", ["timeout", "cancel"])
 async def test_abandoned_revision_read_cancels_its_transport_request(abandon, monkeypatch):
     loop = asyncio.get_running_loop()
@@ -842,7 +828,6 @@ async def test_abandoned_revision_read_cancels_its_transport_request(abandon, mo
         await client.stop()
 
 
-@pytest.mark.asyncio
 async def test_send_message_supports_streams_without_process_poll():
     class StreamProcess:
         def __init__(self):
@@ -860,7 +845,6 @@ async def test_send_message_supports_streams_without_process_poll():
     )
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("operation", ["request", "notify"])
 @pytest.mark.parametrize("eof", ["before-request", "after-request"])
 async def test_rejects_messages_after_stdout_eof_while_process_is_alive(operation, eof):
@@ -913,7 +897,6 @@ sys.stdin.buffer.read()
             await client.stop()
 
 
-@pytest.mark.asyncio
 async def test_terminal_error_includes_stderr_when_stdout_closes_during_start(monkeypatch):
     process = MockProcess()
     process.returncode = 1
@@ -938,7 +921,6 @@ async def test_terminal_error_includes_stderr_when_stdout_closes_during_start(mo
         await client.stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("operation", ["request", "notify"])
 @pytest.mark.parametrize("phase", ["collecting-diagnostics", "queued-write"])
 async def test_eof_rejects_writes_across_diagnostic_and_executor_windows(
@@ -1068,7 +1050,6 @@ class TestReadExact:
             client._read_exact(100)
 
 
-@pytest.mark.asyncio
 async def test_process_exit_waits_for_stderr_reader():
     process = MockProcess()
     process.returncode = 1
@@ -1166,7 +1147,6 @@ class TestOnClose:
         finally:
             loop.close()
 
-    @pytest.mark.asyncio
     async def test_pending_requests_fail_after_on_close_returns(self):
         """A caller reacting to a lost connection sees the close already reported."""
         read_fd, write_fd = os.pipe()
@@ -1212,7 +1192,6 @@ class TestOnClose:
                     await asyncio.gather(new_request, return_exceptions=True)
                 await client.stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("operation", ["request", "notify"])
     async def test_write_failure_reports_close_before_reader_eof(self, operation):
         read_fd, write_fd = os.pipe()
@@ -1233,7 +1212,6 @@ class TestOnClose:
                 writer.close()
                 await client.stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("connection_lost", [False, True])
     async def test_inline_callback_does_not_block_connection_loss(
         self, monkeypatch, connection_lost
@@ -1319,7 +1297,6 @@ class TestOnClose:
                     task.cancel()
                 await asyncio.gather(request, pending, return_exceptions=True)
 
-    @pytest.mark.asyncio
     async def test_write_failure_retires_notification_already_being_read(self, monkeypatch):
         read_fd, write_fd = os.pipe()
         with os.fdopen(read_fd, "rb") as stdout, os.fdopen(write_fd, "wb") as writer:

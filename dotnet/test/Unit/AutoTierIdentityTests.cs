@@ -19,6 +19,22 @@ public class AutoTierIdentityTests
     };
 
     [Fact]
+    public void ClosedEnumKeysIgnoreCaseWithoutChangingWireSpelling()
+    {
+        var mode = JsonSerializer.Deserialize<SessionMode>("\"PLAN\"", JsonOptions);
+        var account = JsonSerializer.Deserialize<AccountKind>("\"GitHub\"", JsonOptions);
+        var accounts = new Dictionary<AccountKind, string> { [AccountKind.GitHub] = "github.com" };
+
+        Assert.Equal(SessionMode.Plan, mode);
+        Assert.Equal("github.com", accounts[account]);
+        Assert.DoesNotContain(AccountKind.Entra, accounts.Keys);
+        Assert.Equal(StringComparer.OrdinalIgnoreCase.GetHashCode("plan"), mode.GetHashCode());
+        Assert.Equal(StringComparer.OrdinalIgnoreCase.GetHashCode("gitHub"), account.GetHashCode());
+        Assert.Equal("\"PLAN\"", JsonSerializer.Serialize(mode, JsonOptions));
+        Assert.Equal("\"GitHub\"", JsonSerializer.Serialize(account, JsonOptions));
+    }
+
+    [Fact]
     public void CaseDistinctTierIdsRemainDistinctAcrossCollectionsAndJson()
     {
         var custom = new AutoTier("BALANCE");

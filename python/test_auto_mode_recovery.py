@@ -62,7 +62,6 @@ async def open_session(client, resume, **kwargs):
     return await client.create_session(**kwargs)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "failure_method", ["session.eventLog.registerInterest", "session.options.update"]
 )
@@ -112,7 +111,6 @@ async def test_post_create_failure_rolls_back_only_server_assigned_sessions(
             await client.resume_session("cloud-setup-failed")
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "setup_method", ["session.eventLog.registerInterest", "session.options.update"]
 )
@@ -199,7 +197,6 @@ async def test_cancelled_cloud_setup_returns_before_owned_rollback(setup_method,
         await asyncio.gather(*client._auto_mode_recovery_cleanup_tasks, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("threaded", [False, True])
 @pytest.mark.parametrize("cancel_waiter", [False, True])
 async def test_cloud_setup_fences_server_assigned_id(threaded, cancel_waiter):
@@ -291,7 +288,6 @@ async def test_cloud_setup_fences_server_assigned_id(threaded, cancel_waiter):
             await asyncio.gather(resumed, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("recovery", [False, True])
 async def test_prefix_lookup_uses_configured_storage(recovery):
     canonical = "abcdef12-abcd-4123-8123-123456789abc"
@@ -327,7 +323,6 @@ async def test_prefix_lookup_uses_configured_storage(recovery):
         await session.disconnect()
 
 
-@pytest.mark.asyncio
 async def test_exact_hex_provider_resume_skips_host_lookup():
     requests = []
 
@@ -357,7 +352,6 @@ async def test_exact_hex_provider_resume_skips_host_lookup():
         await session.disconnect()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 async def test_requires_handler_before_starting(resume):
     client = client_for(None)
@@ -372,7 +366,6 @@ async def test_requires_handler_before_starting(resume):
         start.assert_not_awaited()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 async def test_legacy_handler_does_not_enroll(resume):
     runtime = Runtime()
@@ -398,7 +391,6 @@ async def test_legacy_handler_does_not_enroll(resume):
         await session.disconnect()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("caps", [None, {"ui": {"autoModeRecovery": False}}])
 async def test_unsupported_enrollment_detaches_and_unregisters(resume, caps):
@@ -420,7 +412,6 @@ async def test_unsupported_enrollment_detaches_and_unregisters(resume, caps):
     assert not client._sessions
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("cleanup_failure", [False, True])
 async def test_rejected_cloud_enrollment_deletes_server_assigned_session(cleanup_failure, caplog):
     class CloudRuntime(Runtime):
@@ -460,7 +451,6 @@ async def test_rejected_cloud_enrollment_deletes_server_assigned_session(cleanup
         assert "cloud rollback rejected" in caplog.text
 
 
-@pytest.mark.asyncio
 async def test_cancelled_cloud_enrollment_keeps_reuse_behind_deletion():
     delete_started = asyncio.Event()
     release_delete = asyncio.Event()
@@ -530,7 +520,6 @@ async def test_cancelled_cloud_enrollment_keeps_reuse_behind_deletion():
                 await session.disconnect()
 
 
-@pytest.mark.asyncio
 async def test_rejected_resume_keeps_the_resumed_callback_owner():
     runtime = Runtime()
     client = client_for(runtime)
@@ -559,7 +548,6 @@ async def test_rejected_resume_keeps_the_resumed_callback_owner():
         await resident.disconnect()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("cleanup_failure", [False, True])
 async def test_cancelled_enrollment_keeps_callbacks_until_cleanup_settles(resume, cleanup_failure):
@@ -629,7 +617,6 @@ async def test_cancelled_enrollment_keeps_callbacks_until_cleanup_settles(resume
         await asyncio.gather(*client._auto_mode_recovery_cleanup_tasks, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume,cancel_request", [(False, False), (False, True), (True, True)])
 async def test_unsupported_enrollment_does_not_wait_for_detach(resume, cancel_request):
     started = asyncio.Event()
@@ -690,7 +677,6 @@ async def test_unsupported_enrollment_does_not_wait_for_detach(resume, cancel_re
     assert rejected_session._auto_mode_switch_handler is None
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 async def test_cancellation_before_cleanup_write_still_detaches(resume):
     release_write = asyncio.Event()
@@ -731,7 +717,6 @@ async def test_cancellation_before_cleanup_write_still_detaches(resume):
     assert not client._sessions
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("retry_resume", [False, True])
 async def test_late_cleanup_finishes_before_same_id_reuse(resume, retry_resume):
@@ -814,7 +799,6 @@ async def test_late_cleanup_finishes_before_same_id_reuse(resume, retry_resume):
                 await session.disconnect()
 
 
-@pytest.mark.asyncio
 async def test_public_deletion_waits_for_cleanup_and_fences_resume():
     cleanup_started = asyncio.Event()
     release_cleanup = asyncio.Event()
@@ -896,7 +880,6 @@ async def test_public_deletion_waits_for_cleanup_and_fences_resume():
             await replacement.disconnect()
 
 
-@pytest.mark.asyncio
 async def test_public_deletion_preserves_owner_from_replacement_connection():
     delete_started = asyncio.Event()
     release_delete = asyncio.Event()
@@ -937,7 +920,6 @@ async def test_public_deletion_preserves_owner_from_replacement_connection():
         await replacement.disconnect()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("shutdown", ["stop", "force_stop", "connection_loss"])
 async def test_failed_cleanup_blocks_same_id_reuse_until_connection_retires(shutdown):
     cleanup_started = asyncio.Event()
@@ -1053,7 +1035,6 @@ async def test_failed_cleanup_blocks_same_id_reuse_until_connection_retires(shut
             await replacement.disconnect()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("retry_resume", [False, True])
 async def test_same_id_initialization_waits_before_replacing_provisional_owner(retry_resume):
     first_created = asyncio.Event()
@@ -1136,7 +1117,6 @@ async def test_same_id_initialization_waits_before_replacing_provisional_owner(r
                 await results[0].disconnect()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 async def test_complete_context_round_trip(resume):
     runtime = Runtime({"ui": {"autoModeRecovery": True}})
@@ -1187,7 +1167,6 @@ def dispatch(session, event_type, data):
     session._dispatch_event(event)
 
 
-@pytest.mark.asyncio
 async def test_capability_changes_preserve_and_revoke_acknowledgment():
     runtime = Runtime({"ui": {"autoModeRecovery": True, "elicitation": True}})
     session = await open_session(client_for(runtime), False)
@@ -1307,7 +1286,6 @@ async def session_fs_peer(on_create=None, on_request=None, *, session_fs=True):
         await server.wait_closed()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("operation", ["create", "resume", "delete"])
 async def test_callback_rejects_same_id_initialization(operation):
     observed = []
@@ -1357,7 +1335,6 @@ async def test_callback_rejects_same_id_initialization(operation):
             await session.disconnect()
 
 
-@pytest.mark.asyncio
 async def test_canonical_callback_rejects_wait_on_its_alias_permit():
     canonical_id = "abcdef12-3456-4789-abcd-0123456789ab"
     observed = []
@@ -1407,7 +1384,6 @@ async def test_canonical_callback_rejects_wait_on_its_alias_permit():
             await session.disconnect()
 
 
-@pytest.mark.asyncio
 async def test_rejected_cleanup_hook_rejects_same_id_resume():
     observed = []
     cleanup_entered = asyncio.Event()
@@ -1456,7 +1432,6 @@ async def test_rejected_cleanup_hook_rejects_same_id_resume():
         await replacement.disconnect()
 
 
-@pytest.mark.asyncio
 async def test_recovery_resume_waits_for_failed_ordinary_resume():
     ordinary_entered = asyncio.Event()
     release_ordinary = asyncio.Event()
@@ -1513,7 +1488,6 @@ async def test_recovery_resume_waits_for_failed_ordinary_resume():
             await asyncio.gather(ordinary, recovery, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_cancelling_recovery_wait_does_not_cancel_ordinary_resume():
     ordinary_entered = asyncio.Event()
     release_ordinary = asyncio.Event()
@@ -1559,7 +1533,6 @@ async def test_cancelling_recovery_wait_does_not_cancel_ordinary_resume():
             await asyncio.gather(ordinary, recovery, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resident", [False, True])
 @pytest.mark.parametrize("rpc_rejected", [False, True])
 async def test_abbreviated_recovery_resume_uses_canonical_owner(resident, rpc_rejected):
@@ -1634,7 +1607,6 @@ async def test_abbreviated_recovery_resume_uses_canonical_owner(resident, rpc_re
         assert all(reply.get("result") == {"response": "yes"} for reply in cleanup_replies)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resident", [False, True])
 @pytest.mark.parametrize("outcome", ["accepted", "lookup-rejected", "resume-rejected", "ambiguous"])
 async def test_uuid_prefix_callback_ownership(resident, outcome):
@@ -1757,7 +1729,6 @@ async def test_uuid_prefix_callback_ownership(resident, outcome):
         )
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "session_id,lookup",
     [
@@ -1807,7 +1778,6 @@ async def test_resume_session_prefix_lookup_guard(session_id, lookup):
         )
 
 
-@pytest.mark.asyncio
 async def test_cancelled_prefix_lookup_releases_canonical_admission():
     canonical_id = "abcdef12-3456-4789-abcd-0123456789ab"
     lookup_entered = asyncio.Event()
@@ -1863,7 +1833,6 @@ async def test_cancelled_prefix_lookup_releases_canonical_admission():
             await asyncio.gather(first, replacement, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("recovery", [False, True])
 async def test_options_patch_failure_cannot_detach_replacement(resume, recovery):
@@ -1954,7 +1923,6 @@ async def test_options_patch_failure_cannot_detach_replacement(resume, recovery)
             await asyncio.gather(first, replacement, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("recovery_first", [False, True])
 async def test_in_flight_alias_resume_cannot_be_detached_by_rejected_recovery(recovery_first):
     canonical_id = "abcdef12-3456-4789-abcd-0123456789ab"
@@ -2029,7 +1997,6 @@ async def test_in_flight_alias_resume_cannot_be_detached_by_rejected_recovery(re
             await asyncio.gather(first, second, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_pending_consent_allows_independent_resume():
     entered = asyncio.Event()
     release = asyncio.Event()
@@ -2075,7 +2042,6 @@ async def test_pending_consent_allows_independent_resume():
             await offer
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 async def test_cancelled_options_patch_keeps_canonical_cleanup_fenced(resume):
     patch_entered = asyncio.Event()
@@ -2170,7 +2136,6 @@ async def test_cancelled_options_patch_keeps_canonical_cleanup_fenced(resume):
                 await asyncio.gather(replacement, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_initialization_still_serializes_outside_callbacks():
     entered = asyncio.Queue()
     release = asyncio.Queue()
@@ -2221,7 +2186,6 @@ async def test_initialization_still_serializes_outside_callbacks():
             await asyncio.gather(first, second, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_independent_same_id_rejects_until_all_callbacks_finish():
     entered = asyncio.Queue()
     releases = asyncio.Queue()

@@ -7,7 +7,11 @@
 
 package com.microsoft.copilot.generated.rpc;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -229,4 +233,204 @@ public final class SessionHistoryApi {
         return caller.invoke("session.history.clearContext", RpcMapper.sessionParams(params, this.sessionId), SessionHistoryClearContextResult.class);
     }
 
+}
+
+/**
+ * The session's chat history with deferred shell output hydrated.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record HistoryGetChatMessagesResult(
+    /** Chat completion messages in conversation order, without runtime-private fields. */
+    @JsonProperty("messages") List<Object> messages
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private List<Object> messages;
+
+        /**
+         * Sets the {@code messages} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder messages(List<Object> value) {
+            this.messages = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public HistoryGetChatMessagesResult build() {
+            return new HistoryGetChatMessagesResult(WireJson.required(messages, "messages"));
+        }
+    }
+}
+
+/**
+ * Whether the session's local state directory holds durable evidence of earlier file-change tracking.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record HistoryWasFileChangeTrackingActiveResult(
+    /** True when file-change tracking was active in an earlier run of this session, so a resume can continue tracking without a capture gap. */
+    @JsonProperty("active") Boolean active
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private Boolean active;
+
+        /**
+         * Sets the {@code active} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder active(Boolean value) {
+            this.active = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public HistoryWasFileChangeTrackingActiveResult build() {
+            return new HistoryWasFileChangeTrackingActiveResult(WireJson.required(active, "active"));
+        }
+    }
+}
+
+/**
+ * Where deferred shell output is written while the chat history is hydrated.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionHistoryGetChatMessagesParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Session filesystem directory that receives deferred shell output that is too large to return inline. */
+    @JsonProperty("outputDir") String outputDir,
+    /** Path separator of the session filesystem. */
+    @JsonProperty("pathSeparator") String pathSeparator
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private String outputDir;
+        private String pathSeparator;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code outputDir} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder outputDir(String value) {
+            this.outputDir = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code pathSeparator} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder pathSeparator(String value) {
+            this.pathSeparator = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionHistoryGetChatMessagesParams build() {
+            return new SessionHistoryGetChatMessagesParams(sessionId, WireJson.required(outputDir, "outputDir"), WireJson.required(pathSeparator, "pathSeparator"));
+        }
+    }
 }

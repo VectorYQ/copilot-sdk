@@ -20,7 +20,6 @@ class GroupedRuntime:
         return result
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 async def test_grouped_options_preserve_wire_values_and_callback_ownership(resume):
     runtime = GroupedRuntime()
@@ -73,7 +72,6 @@ async def test_grouped_options_preserve_wire_values_and_callback_ownership(resum
         await session.disconnect()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize(
     ("permissions", "expected"),
@@ -127,7 +125,6 @@ def test_default_runtime_resolves_at_invocation_and_only_accepts_owned_settings(
         RuntimeConnection.for_inprocess(env={})
 
 
-@pytest.mark.asyncio
 async def test_grouped_surface_rejects_flat_options():
     with pytest.raises(TypeError, match="log_level"):
         CopilotClient(mode="coding-agent", log_level="debug")
@@ -138,7 +135,6 @@ async def test_grouped_surface_rejects_flat_options():
         await client.create_session(hooks={"on_session_start": lambda *_: None})
 
 
-@pytest.mark.asyncio
 async def test_protocol_three_is_rejected_before_grouped_session_requests():
     runtime = GroupedRuntime()
 

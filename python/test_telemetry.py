@@ -44,7 +44,6 @@ class TestTraceContext:
                 pass  # should not raise
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("async_handler", [False, True])
 @pytest.mark.parametrize("fails", [False, True])
 async def test_hook_restores_runtime_trace_context(async_handler: bool, fails: bool):
@@ -81,7 +80,6 @@ async def test_hook_restores_runtime_trace_context(async_handler: bool, fails: b
 
 
 class TestTelemetryConfig:
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("capture,mode", [(True, "SPAN_ONLY"), (False, "NO_CONTENT")])
     async def test_explicit_capture_overrides_inherited_mode(self, capture: bool, mode: str):
         client = CopilotClient(

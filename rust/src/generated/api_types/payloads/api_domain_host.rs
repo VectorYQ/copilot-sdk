@@ -38,62 +38,6 @@ experimental_wire! { wire_struct;
         /// Identifier returned by account.authenticate.begin.
         "flowId" => pub flow_id: String,
     }
-}
-
-wire_struct! {
-    /// Authenticate to github.com.
-    pub struct AccountAuthenticateBeginRequestGitHub {
-        /// Account provider to authenticate.
-        "kind" => pub kind: AccountAuthenticateBeginRequestGitHubKind,
-        /// Authorization method; omitted means web.
-        "method" if is_none => pub method: Option<AuthenticateMethod>,
-    }
-
-    /// Authenticate to a GitHub Enterprise Cloud host.
-    pub struct AccountAuthenticateBeginRequestGitHubEnterpriseCloud {
-        /// GitHub Enterprise Cloud hostname or URL.
-        "host" => pub host: String,
-        /// Account provider to authenticate.
-        "kind" => pub kind: AccountAuthenticateBeginRequestGitHubEnterpriseCloudKind,
-        /// Authorization method; omitted means web.
-        "method" if is_none => pub method: Option<AuthenticateMethod>,
-    }
-
-    /// Establish a Microsoft Entra base identity.
-    pub struct AccountAuthenticateBeginRequestEntra {
-        /// Existing Entra account to authenticate, if one was selected.
-        "accountId" if is_none => pub account_id: Option<String>,
-        /// When to prompt; omitted means silent then interactive.
-        "interaction" if is_none => pub interaction: Option<AuthenticateInteraction>,
-        /// Account provider to authenticate.
-        "kind" => pub kind: AccountAuthenticateBeginRequestEntraKind,
-    }
-
-    /// Authenticate a GitHub Enterprise Managed User linked to an Entra identity.
-    pub struct AccountAuthenticateBeginRequestEntraEmu {
-        /// The saved Entra base account to use.
-        "baseAccountId" => pub base_account_id: String,
-        /// When to prompt; omitted means silent then interactive.
-        "interaction" if is_none => pub interaction: Option<AuthenticateInteraction>,
-        /// Account provider to authenticate.
-        "kind" => pub kind: AccountAuthenticateBeginRequestEntraEmuKind,
-    }
-
-    /// Silently authenticate Microsoft 365 Copilot with a saved Entra identity.
-    pub struct AccountAuthenticateBeginRequestMicrosoft365Copilot {
-        /// The saved Entra base account to use.
-        "baseAccountId" => pub base_account_id: String,
-        /// Account provider to authenticate.
-        "kind" => pub kind: AccountAuthenticateBeginRequestMicrosoft365CopilotKind,
-    }
-}
-
-experimental_wire! { wire_struct;
-    /// An opaque authentication identifier owned by the SDK connection.
-    pub struct AccountAuthenticateFlow {
-        /// Identifier returned by account.authenticate.begin.
-        "flowId" => pub flow_id: String,
-    }
 
     /// Open the GitHub authorization URL.
     pub struct AccountAuthenticateStepOpenUrl {
@@ -205,61 +149,7 @@ experimental_wire! { wire_struct;
         /// Explicit GitHub token. Do not combine with accountId.
         "gitHubToken" if is_none => pub git_hub_token: Option<String>,
     }
-}
 
-/// Extensible [`AccountGetQuotaRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`AccountGetQuotaOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AccountGetQuotaOptions {
-    #[serde(flatten)]
-    legacy: AccountGetQuotaRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    account_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cache_policy: Option<QuotaCachePolicy>,
-}
-
-impl AccountGetQuotaOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: AccountGetQuotaRequest {
-                git_hub_token: None,
-            },
-            account_id: None,
-            cache_policy: None,
-        }
-    }
-
-    /// Explicit GitHub token. Do not combine with accountId.
-    pub fn git_hub_token(mut self, value: impl Into<String>) -> Self {
-        self.legacy.git_hub_token = Some(value.into());
-        self
-    }
-
-    /// Saved account ID from account.list. Do not combine with gitHubToken.
-    pub fn account_id(mut self, value: impl Into<String>) -> Self {
-        self.account_id = Some(value.into());
-        self
-    }
-
-    /// Omit to reuse recent readings and fetch missing or stale data.
-    pub fn cache_policy(mut self, value: QuotaCachePolicy) -> Self {
-        self.cache_policy = Some(value);
-        self
-    }
-}
-
-impl Default for AccountGetQuotaOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Quota usage snapshot for a Copilot quota type, including entitlement, used requests, overage, reset date, and remaining percentage.
     pub struct AccountQuotaSnapshot {
         /// Number of requests included in the entitlement, or -1 for unlimited entitlements
@@ -319,78 +209,7 @@ experimental_wire! { wire_struct;
         /// The host environment snapshot used throughout credential resolution.
         "environment" => pub environment: HashMap<String, String>,
     }
-}
 
-wire_struct! {
-    /// Creates a connection-owned authentication handle without starting a login flow.
-    pub(crate) struct AccountLoginProcessRequestOpen {
-        /// The original immutable authentication configuration.
-        #[doc(hidden)]
-        "context" => pub(crate) context: ProcessLoginContext,
-        "operation" => pub operation: AccountLoginProcessRequestOpenOperation,
-    }
-
-    /// Validates and persists a token through the original authentication handle.
-    pub(crate) struct AccountLoginProcessRequestToken {
-        /// The normalized GitHub host.
-        "host" => pub host: String,
-        "operation" => pub operation: AccountLoginProcessRequestTokenOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-        /// The user-supplied token. It is never returned.
-        "token" => pub token: String,
-    }
-
-    /// Starts the original device-code flow.
-    pub(crate) struct AccountLoginProcessRequestStartDevice {
-        /// The normalized GitHub host.
-        "host" => pub host: String,
-        "operation" => pub operation: AccountLoginProcessRequestStartDeviceOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// Starts the original loopback browser flow with its existing deadline and PKCE behavior.
-    pub(crate) struct AccountLoginProcessRequestStartWeb {
-        /// The normalized GitHub host.
-        "host" => pub host: String,
-        "operation" => pub operation: AccountLoginProcessRequestStartWebOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// Completes the owner's current authorization flow.
-    pub(crate) struct AccountLoginProcessRequestComplete {
-        "operation" => pub operation: AccountLoginProcessRequestCompleteOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// Opens the authorization page for the owner's current flow.
-    pub(crate) struct AccountLoginProcessRequestOpenBrowser {
-        "operation" => pub operation: AccountLoginProcessRequestOpenBrowserOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// Cancels the owner's active login operation or authorization flow without closing its credential owner.
-    pub(crate) struct AccountLoginProcessRequestCancelFlow {
-        "operation" => pub operation: AccountLoginProcessRequestCancelFlowOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// Continues the same pending persistence operation after plaintext consent.
-    pub(crate) struct AccountLoginProcessRequestContinue {
-        /// Whether the user consented to plaintext credential storage.
-        "allowPlaintext" => pub allow_plaintext: bool,
-        "operation" => pub operation: AccountLoginProcessRequestContinueOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// The host facts used for the post-login organization policy evaluation.
     pub(crate) struct ProcessLoginPolicyContext {
         /// The current host environment, including policy provenance restrictions.
@@ -402,58 +221,7 @@ experimental_wire! { wire_struct;
         /// The original host's Node.js version for the existing policy user agent.
         "processVersion" => pub process_version: String,
     }
-}
 
-wire_struct! {
-    /// Evaluates both organization policy channels against the owner's current credential.
-    pub(crate) struct AccountLoginProcessRequestPolicy {
-        /// The original host's current policy inputs.
-        #[doc(hidden)]
-        "context" => pub(crate) context: ProcessLoginPolicyContext,
-        "operation" => pub operation: AccountLoginProcessRequestPolicyOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// Removes only the credential that this owner currently resolves.
-    pub(crate) struct AccountLoginProcessRequestDiscard {
-        "operation" => pub operation: AccountLoginProcessRequestDiscardOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// Cancels pending authorization and releases this owner.
-    pub(crate) struct AccountLoginProcessRequestClose {
-        "operation" => pub operation: AccountLoginProcessRequestCloseOperation,
-        /// The opaque handle returned by open.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// The original authentication owner is ready.
-    pub(crate) struct AccountLoginProcessResultOpened {
-        "kind" => pub kind: AccountLoginProcessResultOpenedKind,
-        /// The opaque owner identifier, usable only by this connection.
-        "ownerId" => pub owner_id: String,
-    }
-
-    /// The device-code instructions to present to the user.
-    pub(crate) struct AccountLoginProcessResultDeviceCode {
-        "kind" => pub kind: AccountLoginProcessResultDeviceCodeKind,
-        /// The code the user enters.
-        "userCode" => pub user_code: String,
-        /// The authorization page.
-        "verificationUri" => pub verification_uri: String,
-    }
-
-    /// The authorization page for the original loopback flow.
-    pub(crate) struct AccountLoginProcessResultWeb {
-        "kind" => pub kind: AccountLoginProcessResultWebKind,
-        /// The authorization URL.
-        "url" => pub url: String,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// An account offered by the original login persistence operation.
     pub(crate) struct ProcessLoginAccount {
         /// The account host.
@@ -480,41 +248,7 @@ experimental_wire! { wire_struct;
         /// The original completed, needs-plaintext-consent, needs-account-selection, or declined status.
         "status" => pub status: String,
     }
-}
 
-wire_struct! {
-    /// A persistence operation completed or requires user input.
-    pub(crate) struct AccountLoginProcessResultPersistence {
-        "kind" => pub kind: AccountLoginProcessResultPersistenceKind,
-        /// The original persistence result.
-        #[doc(hidden)]
-        "result" => pub(crate) result: ProcessLoginPersistence,
-    }
-
-    /// The organization policy verdict.
-    pub(crate) struct AccountLoginProcessResultPolicy {
-        /// The verdict from both original policy channels.
-        #[doc(hidden)]
-        "decision" => pub(crate) decision: ForceLoginOrgsDecision,
-        "kind" => pub kind: AccountLoginProcessResultPolicyKind,
-        /// Original policy warnings for the host's configured logger.
-        "warnings" => pub warnings: Vec<String>,
-    }
-
-    /// The current credential removal result.
-    pub(crate) struct AccountLoginProcessResultDiscarded {
-        "kind" => pub kind: AccountLoginProcessResultDiscardedKind,
-        /// Whether a credential was removed.
-        "removed" => pub removed: bool,
-    }
-
-    /// The requested browser or cleanup action completed.
-    pub(crate) struct AccountLoginProcessResultDone {
-        "kind" => pub kind: AccountLoginProcessResultDoneKind,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Credentials to validate and store. Omit login to resolve the authenticated user from the token.
     pub struct AccountLoginRequest {
         /// GitHub host URL
@@ -537,68 +271,6 @@ experimental_wire! { wire_struct;
         "authInfo" if is_none => pub auth_info: Option<AuthIdentity>,
         /// Opaque credential selector returned by `account.getAllUsers`
         "selectionId" if is_none => pub selection_id: Option<String>,
-    }
-}
-
-/// Extensible [`AccountLogoutRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`AccountLogoutOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AccountLogoutOptions {
-    #[serde(flatten)]
-    legacy: AccountLogoutRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    account_id: Option<String>,
-}
-
-impl AccountLogoutOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: AccountLogoutRequest {
-                selection_id: None,
-                auth_info: None,
-            },
-            account_id: None,
-        }
-    }
-
-    /// Opaque credential selector returned by `account.getAllUsers`
-    pub fn selection_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.selection_id = Some(value.into());
-        self
-    }
-
-    /// Authentication identity accepted for compatibility with existing SDK clients
-    pub fn auth_info(mut self, value: AuthIdentity) -> Self {
-        self.legacy.auth_info = Some(value);
-        self
-    }
-
-    /// Opaque account identifier from account.list. Removes saved accounts even when their credentials are unavailable.
-    pub fn account_id(mut self, value: impl Into<String>) -> Self {
-        self.account_id = Some(value.into());
-        self
-    }
-}
-
-impl Default for AccountLogoutOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-experimental_wire! { wire_struct;
-    /// Relay endpoints from the original account owner and its captured credential environment.
-    pub struct AccountRelayBootstrapConfig {
-        /// Mission Control endpoint, including a configured endpoint override.
-        "missionControlUrl" => pub mission_control_url: String,
-        /// GitHub host of the active account.
-        "relayHost" => pub relay_host: String,
-        /// Whether an interactive flow can upgrade the active credential.
-        "tokenUpgradeable" => pub token_upgradeable: bool,
     }
 
     /// Select a signed-in account for this session.
@@ -717,20 +389,7 @@ experimental_wire! { wire_struct;
         /// Page where the user enters the one-time code (consumer-driven browser-open).
         "verificationUri" => pub verification_uri: String,
     }
-}
 
-/// A started login flow: its opaque id and first step.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AuthLoginBegun {
-    /// Opaque flow id used to advance or cancel this login.
-    pub flow_id: String,
-    /// The first step of the flow.
-    pub step: AuthLoginStep,
-}
-
-experimental_wire! { wire_struct;
     /// An authentication provider offered for interactive login.
     pub struct AuthProviderDescriptor {
         /// Whether this transport currently supports signing in with this provider.
@@ -804,30 +463,7 @@ experimental_wire! { wire_struct;
         /// Maximum time in milliseconds to wait for a new record, from 0 through 30000.
         "waitMs" if is_none => pub wait_ms: Option<i32>,
     }
-}
 
-wire_struct! {
-    pub struct DiagnosticsReadResultEntriesItem {
-        /// Agent identifier for a subagent host. Omitted for the root agent.
-        "agentId" if is_none => pub agent_id: Option<String>,
-        /// Typed MCP diagnostic detail.
-        "details" => pub details: McpDiagnosticDetails,
-        /// Severity of this emitted diagnostic record.
-        "level" => pub level: DiagnosticSeverity,
-        /// Human-readable diagnostic summary.
-        "message" => pub message: String,
-        /// Original byte count when a known-size message or data value was truncated.
-        "originalBytes" if is_none => pub original_bytes: Option<i64>,
-        /// Diagnostic source identifying the typed details payload.
-        "source" => pub source: DiagnosticsReadResultEntriesItemSource,
-        /// UTC RFC 3339 timestamp captured at the diagnostic source.
-        "timestamp" => pub timestamp: String,
-        /// Whether message or data was truncated to the record-size bound.
-        "truncated" if is_none => pub truncated: Option<bool>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// One cursor-addressed page of retained session diagnostics.
     pub struct DiagnosticsReadResult {
         /// Opaque cursor for the next independent read.
@@ -874,12 +510,6 @@ experimental_wire! { wire_struct;
         "message" => pub message: String,
         /// Operation whose level and category the runtime applies.
         "operation" => pub operation: FileLogOperation,
-    }
-
-    /// The answer to a repository predicate.
-    pub struct GitBooleanResult {
-        /// Whether the predicate holds.
-        "value" => pub value: bool,
     }
 
     /// A branch in a local repository.
@@ -936,16 +566,6 @@ experimental_wire! { wire_struct;
         "cwd" => pub cwd: String,
         /// Remote name. Omission selects origin.
         "remote" if is_none => pub remote: Option<String>,
-    }
-
-    /// A new worktree and the base ref actually used.
-    pub struct GitCreatedWorktree {
-        /// Actual base ref, including the HEAD fallback.
-        "baseRef" => pub base_ref: String,
-        /// Actual branch name, including any collision suffix.
-        "branch" => pub branch: String,
-        /// Worktree directory.
-        "path" => pub path: String,
     }
 
     /// The remote the checked-out branch tracks.
@@ -1091,15 +711,6 @@ experimental_wire! { wire_struct;
         "includeClosed" => pub include_closed: bool,
     }
 
-    /// Outcome of a branch pull-request lookup. `status` carries why, because 'not authenticated', 'no pull request' and 'the search failed' are three different answers and only the first two are conclusive.
-    pub(crate) struct GitHubBranchPullRequestLookupResult {
-        /// The matching pull request, or null for every status other than `found`.
-        "pullRequest" if is_none => pub pull_request: Option<GitHubBranchPullRequest>,
-        /// Why the lookup reported what it did.
-        #[doc(hidden)]
-        "status" => pub(crate) status: GitHubBranchPullRequestLookupStatus,
-    }
-
     /// The text content of one secret gist file.
     pub(crate) struct GitHubSecretGistFile {
         /// The complete text content of the file.
@@ -1231,58 +842,6 @@ experimental_wire! { wire_struct;
         "url" => pub url: String,
     }
 
-    /// One registered GitHub request, shared by execution and cancellation.
-    pub(crate) struct GitHubFetchRequestId {
-        /// One fresh id from `gitHubFetch.allocateRequestId`.
-        "requestId" => pub request_id: i64,
-    }
-}
-
-wire_struct! {
-    pub struct GitHubFetchResultResponse {
-        /// Complete response bytes encoded as base64.
-        "bodyBase64" => pub body_base64: String,
-        /// Response headers.
-        #[doc(hidden)]
-        "headers" => pub(crate) headers: Vec<GitHubFetchHeader>,
-        /// Formatted non-success response for a named operation.
-        #[doc(hidden)]
-        "httpError" if is_none => pub(crate) http_error: Option<GitHubFetchHttpError>,
-        "kind" => pub kind: GitHubFetchResultResponseKind,
-        /// HTTP status, including non-success responses.
-        "status" => pub status: i32,
-        /// HTTP status text.
-        "statusText" => pub status_text: String,
-        /// Final response URL.
-        "url" => pub url: String,
-    }
-
-    pub struct GitHubFetchResultCircuitBreaker {
-        /// Host whose breaker is open.
-        "host" => pub host: String,
-        "kind" => pub kind: GitHubFetchResultCircuitBreakerKind,
-        /// Complete circuit-breaker message.
-        "message" => pub message: String,
-        /// Remaining backoff in milliseconds.
-        "timeUntilRetryMs" => pub time_until_retry_ms: i64,
-    }
-
-    pub struct GitHubFetchResultProxyResponse {
-        "kind" => pub kind: GitHubFetchResultProxyResponseKind,
-        /// Complete proxy failure message.
-        "message" => pub message: String,
-        /// HTTP proxy status.
-        "status" => pub status: i32,
-    }
-
-    pub struct GitHubFetchResultFailed {
-        "kind" => pub kind: GitHubFetchResultFailedKind,
-        /// Authentication, transport, or cancellation error.
-        "message" => pub message: String,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// A GitHub login the authenticated user may act as: their own account, or an organization they belong to.
     pub(crate) struct GitHubOwnerOption {
         /// The owner's GitHub login.
@@ -1322,12 +881,6 @@ experimental_wire! { wire_struct;
         "throwError" if is_none => pub throw_error: Option<String>,
         /// A line the caller should log. Present only alongside `message`, and only for failures worth recording.
         "warning" if is_none => pub warning: Option<String>,
-    }
-
-    /// A freshly registered request id. Registering it before the listing starts is what lets a cancel that races the request still find the owner listing slot. The id serves one listing only. Long-abandoned unused ids can be released by later allocations.
-    pub(crate) struct GitHubOwnersRequestIdResult {
-        /// Request id to pass to `gitHubOwners.list` and, to abandon it, `gitHubOwners.cancel`.
-        "requestId" => pub request_id: i64,
     }
 
     /// An unused release allocation that this caller will never dispatch. This is separate from cancellation before a request arrives.
@@ -1395,14 +948,6 @@ experimental_wire! { wire_struct;
         "requestId" => pub request_id: i64,
     }
 
-    /// Byte progress of a running download.
-    pub(crate) struct GitHubReleaseDownloadProgressResult {
-        /// Bytes written so far.
-        "receivedBytes" => pub received_bytes: i64,
-        /// Size the server announced for the body. Omitted when it announced none.
-        "totalBytes" if is_none => pub total_bytes: Option<i64>,
-    }
-
     /// Which release to look up, the credential to look it up under, and the request id that makes the lookup cancellable.
     pub(crate) struct GitHubReleaseLookupRequest {
         /// The credential the lookup runs under, carried opaquely because its shape is the host's own and the runtime only resolves a token and a GitHub host from it. No credential travels: this selects one the runtime already holds. Omitted when the caller has no credential, which still succeeds against the public release repository at a lower rate limit.
@@ -1427,12 +972,6 @@ experimental_wire! { wire_struct;
         "message" if is_none => pub message: Option<String>,
         /// The release as GitHub's own JSON, verbatim. Carried as text rather than a modelled type so the contract does not have to track every field of GitHub's release payload, and so a caller reads the same shape the REST API documents.
         "releaseJson" if is_none => pub release_json: Option<String>,
-    }
-
-    /// A freshly registered request id. Registering it before the work starts is what lets a cancel that races the request still find something to cancel.
-    pub(crate) struct GitHubReleaseRequestIdResult {
-        /// Request id to pass to `gitHubRelease.lookup` or `gitHubRelease.downloadAsset` and, to abandon the work, `gitHubRelease.cancel`.
-        "requestId" => pub request_id: i64,
     }
 
     /// An asset in the release snapshot. GitHub field names remain unchanged.
@@ -1539,12 +1078,6 @@ experimental_wire! { wire_struct;
         "repositoryId" => pub repository_id: i64,
     }
 
-    /// The repository the requested id names, when the credential can see one.
-    pub(crate) struct GitHubRepositoryByIdResult {
-        /// Owner and name of the repository, or null when the id names no repository visible to the credential.
-        "repository" if is_none => pub repository: Option<GitHubRepositoryOwnerName>,
-    }
-
     /// Client environment metadata describing the process that produced a telemetry event.
     pub struct GitHubTelemetryClientInfo {
         /// Copilot CLI version string.
@@ -1618,27 +1151,7 @@ experimental_wire! { wire_struct;
         /// Session receiving the token. Absent only before a cloud session has been assigned its id.
         "sessionId" if is_none => pub session_id: Option<SessionId>,
     }
-}
 
-wire_struct! {
-    pub struct GitHubTokenAcquireResultToken {
-        /// GitHub access token acquired by the SDK host.
-        "accessToken" => pub access_token: String,
-        /// Remaining token lifetime in seconds when callback execution completes. It must exceed the one-hour preflight refresh threshold, and still exceed it after the runtime validates the token: validation time counts against this lifetime, so a value just above 3600 can be rejected.
-        "expiresIn" => pub expires_in: i64,
-        /// GitHub credential response variant discriminator.
-        "kind" => pub kind: GitHubTokenAcquireResultTokenKind,
-        /// OAuth token type. Defaults to bearer when omitted.
-        "tokenType" if is_none => pub token_type: Option<String>,
-    }
-
-    pub struct GitHubTokenAcquireResultCancelled {
-        /// GitHub credential response variant discriminator.
-        "kind" => pub kind: GitHubTokenAcquireResultCancelledKind,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Carry persisted trust from a repository root to a new worktree, without granting trust from a narrower subdirectory.
     pub struct GitInheritTrustRequest {
         /// Host configuration directory. Omission uses the normal configuration root.
@@ -1675,14 +1188,6 @@ experimental_wire! { wire_struct;
         "pathTemplate" if is_none => pub path_template: Option<String>,
     }
 
-    /// A completed move or an actionable recovery message.
-    pub struct GitMoveWorktreeResult {
-        /// Recovery instructions when the move failed.
-        "failureMessage" if is_none => pub failure_message: Option<String>,
-        /// Successful move, when present.
-        "moved" if is_none => pub moved: Option<GitMovedWorktree>,
-    }
-
     /// A named worktree to create, reuse, or check for collisions.
     pub struct GitNamedWorktreeRequest {
         /// Base ref. Omission resolves the default branch with a HEAD fallback.
@@ -1695,38 +1200,12 @@ experimental_wire! { wire_struct;
         "pathTemplate" if is_none => pub path_template: Option<String>,
     }
 
-    /// A Git value, or null when the requested identity does not exist.
-    pub struct GitOptionalStringResult {
-        /// The resolved value. Null represents an absent root or branch identity.
-        "value" if is_none => pub value: Option<String>,
-    }
-
-    /// A created or reused worktree.
-    pub struct GitPreparedWorktree {
-        /// Actual branch name.
-        "branch" => pub branch: String,
-        /// Worktree directory.
-        "path" => pub path: String,
-        /// Whether an existing worktree was reused.
-        "reused" => pub reused: bool,
-    }
-
     /// Read a file from the HEAD tree, without changing the checkout.
     pub struct GitReadHeadFileRequest {
         /// Absolute checkout directory.
         "cwd" => pub cwd: String,
         /// Repository-relative file path.
         "path" => pub path: String,
-    }
-
-    /// Known forge hosts reachable through repository remotes.
-    pub struct GitRemoteHostDetection {
-        /// The Azure DevOps URL, when present.
-        "azureDevOpsUrl" if is_none => pub azure_dev_ops_url: Option<String>,
-        /// Whether a remote points to Azure DevOps.
-        "hasAzureDevOps" => pub has_azure_dev_ops: bool,
-        /// Whether a remote points to GitHub.
-        "hasGitHub" => pub has_git_hub: bool,
     }
 
     /// A GitHub repository one of a working tree's remotes points at.
@@ -1757,12 +1236,6 @@ experimental_wire! { wire_struct;
         "identifier" => pub identifier: String,
     }
 
-    /// Repository identity, or null when no supported forge is configured.
-    pub struct GitRepoIdentifierResult {
-        /// The detected repository.
-        "repository" if is_none => pub repository: Option<GitRepoIdentifierInfo>,
-    }
-
     /// Git working tree whose GitHub remotes should be listed.
     pub(crate) struct GitReposFromRemotesRequest {
         /// Absolute path to the root of the git working tree.
@@ -1788,30 +1261,6 @@ experimental_wire! { wire_struct;
         "remote" if is_none => pub remote: Option<String>,
         /// Resource title used in the branch name.
         "title" => pub title: String,
-    }
-
-    /// Repository discovery, including the explicit not-found result.
-    pub struct GitRootResult {
-        /// Whether the directory belongs to a repository.
-        "found" => pub found: bool,
-        /// Root path, or the resolver's empty path when no repository exists.
-        "gitRoot" => pub git_root: String,
-    }
-
-    /// A textual result of a Git operation.
-    pub struct GitStringResult {
-        /// The operation's text.
-        "value" => pub value: String,
-    }
-
-    /// Tracked and untracked changes in a checkout.
-    pub struct GitWorkingTreeStatus {
-        /// Whether the index has staged changes.
-        "hasStagedChanges" => pub has_staged_changes: bool,
-        /// Whether tracked files have unstaged changes.
-        "hasUnstagedChanges" => pub has_unstaged_changes: bool,
-        /// Whether untracked files exist.
-        "hasUntrackedFiles" => pub has_untracked_files: bool,
     }
 
     /// Working-tree status and explicit failure policy.
@@ -1968,12 +1417,6 @@ experimental_wire! { wire_struct;
         "attachId" if is_none => pub attach_id: Option<i64>,
     }
 
-    /// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
-    pub struct RemoteGetFrontendUrlResult {
-        /// Registered task URL, including its configured frontend origin, or null without an attachment.
-        "frontendUrl" => pub frontend_url: Option<String>,
-    }
-
     /// Reads the task link this host registered for a session it does not own.
     pub(crate) struct RemoteGetRegisteredFrontendUrlRequest {
         /// Public identity of the session that the task link was registered for.
@@ -1998,14 +1441,595 @@ experimental_wire! { wire_struct;
         "resource" => pub resource: String,
     }
 
-    /// Independent authentication outcomes; one failure does not hide other outcomes.
-    pub struct RemoteHostAuthenticateResourcesResult {
-        /// One outcome for every resource answered.
-        "resources" => pub resources: Vec<RemoteHostResourceAuthentication>,
+    /// Create a session on the existing remote host.
+    pub struct RemoteHostCreateSessionRequest {
+        /// Owned outgoing connection UUID.
+        "hostId" => pub host_id: String,
+        /// Native AHP session options, including model, provider, directory, and project selection.
+        "options" if is_none => pub options: Option<serde_json::Value>,
+        /// Optional initial prompt, sent exactly once by the owning engine.
+        "text" if is_none => pub text: Option<String>,
+    }
+
+    /// Address an outgoing connection owned by this SDK connection.
+    pub struct RemoteHostRequest {
+        /// Outgoing connection UUID returned by create.
+        "hostId" => pub host_id: String,
+    }
+
+    /// Operate on a session belonging to an owned outgoing connection.
+    pub struct RemoteHostSessionRequest {
+        /// Owned outgoing connection UUID.
+        "hostId" => pub host_id: String,
+        /// AHP session URI advertised by that connection.
+        "sessionUri" => pub session_uri: String,
+    }
+
+    /// New remote-steerability state to persist as a `session.remote_steerable_changed` event.
+    pub struct RemoteNotifySteerableChangedRequest {
+        /// Whether the session now supports remote steering via GitHub. The runtime persists this as a `session.remote_steerable_changed` event so resume/replay sees the up-to-date capability.
+        "remoteSteerable" => pub remote_steerable: bool,
+    }
+
+    /// Remote session connection result.
+    pub struct RemoteSessionConnectionResult {
+        /// Metadata for a connected remote session.
+        "metadata" => pub metadata: ConnectedRemoteSessionMetadata,
+        /// SDK session ID for the connected remote session.
+        "sessionId" => pub session_id: SessionId,
+    }
+
+    /// Waits for the attached cloud task to publish session.start. Does not create a task or shut down the retained session.
+    pub(crate) struct RemoteWaitForStartRequest {
+        /// Maximum wait in milliseconds; omission uses the cloud startup default.
+        "timeoutMs" if is_none => pub timeout_ms: Option<i64>,
+    }
+
+    /// Reports cloud host readiness and the existing startup error when the host did not start. The caller retains cleanup ownership.
+    pub(crate) struct RemoteWaitForStartResult {
+        /// Startup error when started is false; absent on success.
+        "errorMessage" if is_none => pub error_message: Option<String>,
+        /// True only after the attached cloud task publishes session.start.
+        "started" => pub started: bool,
+    }
+
+    /// Agents discovered across user, project, plugin, and remote sources.
+    pub struct ServerAgentList {
+        /// All discovered agents across all sources
+        "agents" => pub agents: Vec<AgentInfo>,
+    }
+
+    /// Instruction sources discovered across user, repository, and plugin sources.
+    pub struct ServerInstructionSourceList {
+        /// All discovered instruction sources
+        "sources" => pub sources: Vec<InstructionSource>,
+    }
+
+    /// Skills discovered across global and project sources.
+    pub struct ServerSkillList {
+        /// Messages for skills that failed to load (e.g. malformed SKILL.md). Empty when host skills are excluded so host-local paths are not disclosed to multitenant callers.
+        "errors" if is_none => pub errors: Option<Vec<String>>,
+        /// All discovered skills across all sources
+        "skills" => pub skills: Vec<ServerSkill>,
+    }
+
+    /// Compaction summary checkpoint to persist.
+    pub struct WorkspacesAddSummaryRequest {
+        /// Markdown summary content to persist.
+        "content" => pub content: String,
+        /// Summary title shown in checkpoint listings.
+        "title" => pub title: String,
+    }
+
+    /// Persisted summary metadata and refreshed workspace metadata.
+    pub struct WorkspacesAddSummaryResult {
+        /// Metadata for the persisted summary.
+        "summary" if is_none => pub summary: Option<serde_json::Value>,
+        /// Refreshed metadata for the containing workspace.
+        "workspace" if is_none => pub workspace: Option<serde_json::Value>,
+    }
+
+    /// Whether the autopilot objective file exists.
+    pub struct WorkspacesAutopilotObjectiveExistsResult {
+        /// True when the objective file exists.
+        "exists" => pub exists: bool,
+    }
+
+    /// Directory to create within the session workspace files directory.
+    pub struct WorkspacesCreateDirectoryRequest {
+        /// Slash-separated relative path within the workspace files directory
+        "path" => pub path: String,
+        /// Whether to create missing parent directories. Defaults to false.
+        "recursive" if is_none => pub recursive: Option<bool>,
+    }
+
+    /// Relative path and UTF-8 content for the workspace file to create or overwrite.
+    pub struct WorkspacesCreateFileRequest {
+        /// File content to write as a UTF-8 string
+        "content" => pub content: String,
+        /// Slash-separated relative path within the workspace files directory
+        "path" => pub path: String,
+    }
+
+    /// Result of deleting the autopilot objective file.
+    pub struct WorkspacesDeleteAutopilotObjectiveResult {
+        /// True when a file was deleted.
+        "deleted" => pub deleted: bool,
+    }
+
+    /// Parameters for computing a workspace diff.
+    pub struct WorkspacesDiffRequest {
+        /// When true, ignore whitespace-only changes (git `--ignore-all-space`). Defaults to false.
+        "ignoreWhitespace" if is_none => pub ignore_whitespace: Option<bool>,
+        /// Include the full before/after text used to compute each session diff. Defaults to false; true is accepted only for session mode. Existing capture/read limits still apply, and binary or unavailable contents are not returned. This can substantially increase response size.
+        "includeContents" if is_none => pub include_contents: Option<bool>,
+        /// Diff mode requested by the client.
+        "mode" => pub mode: WorkspaceDiffMode,
+    }
+
+    /// Optional session context used when creating a local workspace.
+    pub struct WorkspacesEnsureRequest {
+        /// Opaque workspace context supplied by the session host.
+        "context" if is_none => pub context: Option<serde_json::Value>,
+    }
+
+    /// Current workspace metadata for the session, including its absolute filesystem path when available.
+    pub struct WorkspacesGetWorkspaceResult {
+        /// Absolute filesystem path to the workspace directory. Omitted when the session has no workspace (e.g. remote sessions).
+        "path" if is_none => pub path: Option<String>,
+        /// Current workspace metadata, or null if not available
+        "workspace" => pub workspace: Option<WorkspacesGetWorkspaceResultWorkspace>,
+    }
+
+    /// Workspace checkpoints in chronological order; empty when the workspace is not enabled.
+    pub struct WorkspacesListCheckpointsResult {
+        /// Workspace checkpoints in chronological order. Empty when workspace is not enabled.
+        "checkpoints" => pub checkpoints: Vec<WorkspacesCheckpoints>,
+    }
+
+    /// Relative paths of files stored in the session workspace files directory.
+    pub struct WorkspacesListFilesResult {
+        /// Slash-separated relative file paths in the workspace files directory
+        "files" => pub files: Vec<String>,
+    }
+
+    /// Autopilot objective file content, or null when missing.
+    pub struct WorkspacesReadAutopilotObjectiveResult {
+        /// Autopilot objective file content, or null when missing.
+        "content" => pub content: Option<String>,
+    }
+
+    /// Checkpoint number to read.
+    pub struct WorkspacesReadCheckpointRequest {
+        /// Checkpoint number to read
+        "number" => pub number: i64,
+    }
+
+    /// Checkpoint content as a UTF-8 string, or null when the checkpoint or workspace is missing.
+    pub struct WorkspacesReadCheckpointResult {
+        /// Checkpoint content as a UTF-8 string, or null when the checkpoint or workspace is missing
+        "content" => pub content: Option<String>,
+    }
+
+    /// Relative path of the workspace file to read.
+    pub struct WorkspacesReadFileRequest {
+        /// Slash-separated relative path within the workspace files directory
+        "path" => pub path: String,
+    }
+
+    /// Contents of the requested workspace file as a UTF-8 string.
+    pub struct WorkspacesReadFileResult {
+        /// File content as a UTF-8 string
+        "content" => pub content: String,
+    }
+
+    /// File or directory to remove from the session workspace files directory.
+    pub struct WorkspacesRemovePathRequest {
+        /// Whether a missing path should be treated as success. Defaults to false.
+        "force" if is_none => pub force: Option<bool>,
+        /// Slash-separated relative path within the workspace files directory
+        "path" => pub path: String,
+        /// Whether to remove directory contents recursively. Defaults to false.
+        "recursive" if is_none => pub recursive: Option<bool>,
+    }
+
+    /// Source and destination paths for a rename within the session workspace files directory.
+    pub struct WorkspacesRenamePathRequest {
+        /// Slash-separated destination path relative to the workspace files directory
+        "destination" => pub destination: String,
+        /// Slash-separated source path relative to the workspace files directory
+        "source" => pub source: String,
+    }
+
+    /// Pasted content to save as a UTF-8 file in the session workspace.
+    pub struct WorkspacesSaveLargePasteRequest {
+        /// Pasted content to save as a UTF-8 file
+        "content" => pub content: String,
+    }
+
+    /// Descriptor for the saved paste file, or null when the workspace is unavailable.
+    pub struct WorkspacesSaveLargePasteResult {
+        /// Saved-paste descriptor, or null when the workspace is unavailable (e.g. CCA runtime, non-infinite sessions, remote sessions)
+        "saved" => pub saved: Option<WorkspacesSaveLargePasteResultSaved>,
+    }
+
+    /// Relative path of the workspace file or directory to inspect.
+    pub struct WorkspacesStatFileRequest {
+        /// Slash-separated relative path within the workspace files directory
+        "path" => pub path: String,
+    }
+
+    /// Filesystem metadata for a path in the session workspace files directory.
+    pub struct WorkspacesStatFileResult {
+        /// Creation time in Unix epoch milliseconds
+        "birthtimeMs" => pub birthtime_ms: f64,
+        /// Whether the path identifies a directory
+        "isDirectory" => pub is_directory: bool,
+        /// Whether the path identifies a regular file
+        "isFile" => pub is_file: bool,
+        /// Last modification time in Unix epoch milliseconds
+        "mtimeMs" => pub mtime_ms: f64,
+        /// Size in bytes
+        "size" => pub size: f64,
+    }
+
+    /// Rollback point for local workspace summaries.
+    pub struct WorkspacesTruncateSummariesRequest {
+        /// Highest checkpoint number to keep. Checkpoints 1 through keepCount (the oldest) are kept and every later checkpoint is deleted; 0 deletes all.
+        "keepCount" => pub keep_count: i64,
+    }
+
+    /// Public-facing workspace metadata for this session, or null if the session has no associated workspace. Excludes runtime-internal fields (GitHub IDs, summary count, internal flags).
+    pub struct WorkspaceSummary {
+        /// Branch checked out at session start, if any
+        "branch" if is_none => pub branch: Option<String>,
+        /// ISO 8601 timestamp when the workspace was created
+        "created_at" if is_none => pub created_at: Option<String>,
+        /// Current working directory at session start
+        "cwd" if is_none => pub cwd: Option<String>,
+        /// Resolved git root for cwd, if any
+        "git_root" if is_none => pub git_root: Option<String>,
+        /// Repository host type, if known
+        "host_type" if is_none => pub host_type: Option<WorkspaceSummaryHostType>,
+        /// Workspace identifier (1:1 with sessionId)
+        "id" => pub id: String,
+        /// Display name for the session, if set
+        "name" if is_none => pub name: Option<String>,
+        /// Repository identifier in 'owner/repo' or 'org/project/repo' format, if any
+        "repository" if is_none => pub repository: Option<String>,
+        /// ISO 8601 timestamp when the workspace was last updated
+        "updated_at" if is_none => pub updated_at: Option<String>,
+        /// Whether the display name was explicitly set by the user
+        "user_named" if is_none => pub user_named: Option<bool>,
+    }
+
+    /// Workspace metadata fields to update.
+    pub struct WorkspacesUpdateMetadataRequest {
+        /// Opaque workspace context supplied by the session host.
+        "context" if is_none => pub context: Option<serde_json::Value>,
+        /// Optional workspace display name override.
+        "name" if is_none => pub name: Option<String>,
+    }
+
+    /// Autopilot objective file content to persist.
+    pub struct WorkspacesWriteAutopilotObjectiveRequest {
+        /// Autopilot objective file content.
+        "content" => pub content: String,
+    }
+
+    /// Result of writing the autopilot objective file.
+    pub struct WorkspacesWriteAutopilotObjectiveResult {
+        /// Filesystem operation performed.
+        "operation" => pub operation: String,
+    }
+
+    /// Session host's working directory and optional repository context.
+    pub struct GitWorkingDirectoryContextResult {
+        /// Merge-base commit, when available.
+        "baseCommit" if is_none => pub base_commit: Option<String>,
+        /// Current branch, when available.
+        "branch" if is_none => pub branch: Option<String>,
+        /// Requested working directory.
+        "cwd" => pub cwd: String,
+        /// Default branch, only when requested and available.
+        "defaultBranch" if is_none => pub default_branch: Option<String>,
+        /// Repository working tree root.
+        "gitRoot" if is_none => pub git_root: Option<String>,
+        /// Current HEAD commit, when available.
+        "headCommit" if is_none => pub head_commit: Option<String>,
+        /// Recognized repository host platform.
+        "hostType" if is_none => pub host_type: Option<SessionWorkingDirectoryContextHostType>,
+        /// Repository identifier from the existing Git owner.
+        "repository" if is_none => pub repository: Option<String>,
+        /// Repository remote host.
+        "repositoryHost" if is_none => pub repository_host: Option<String>,
+    }
+
+    /// One request-owned admission decision, sent only to its originating SDK connection.
+    pub(crate) struct RemoteCheckSendAdmissionParams {
+        /// Target session identifier
+        "sessionId" => pub session_id: SessionId,
+        /// Invocation identity supplied by the same client that owns the send.
+        "admissionId" => pub admission_id: String,
+        /// Recheck a deferred guard, or acknowledge the final irreversible admission.
+        "phase" => pub phase: AhpSessionAdmissionPhase,
+    }
+
+    /// A decision for one callback, with JavaScript errors retained by its originating client.
+    pub(crate) struct RemoteCheckSendAdmissionResult {
+        /// Whether this invocation may cross the requested admission boundary.
+        "allowed" => pub allowed: bool,
     }
 }
 
 wire_struct! {
+    /// Authenticate to github.com.
+    pub struct AccountAuthenticateBeginRequestGitHub {
+        /// Account provider to authenticate.
+        "kind" => pub kind: AccountAuthenticateBeginRequestGitHubKind,
+        /// Authorization method; omitted means web.
+        "method" if is_none => pub method: Option<AuthenticateMethod>,
+    }
+
+    /// Authenticate to a GitHub Enterprise Cloud host.
+    pub struct AccountAuthenticateBeginRequestGitHubEnterpriseCloud {
+        /// GitHub Enterprise Cloud hostname or URL.
+        "host" => pub host: String,
+        /// Account provider to authenticate.
+        "kind" => pub kind: AccountAuthenticateBeginRequestGitHubEnterpriseCloudKind,
+        /// Authorization method; omitted means web.
+        "method" if is_none => pub method: Option<AuthenticateMethod>,
+    }
+
+    /// Establish a Microsoft Entra base identity.
+    pub struct AccountAuthenticateBeginRequestEntra {
+        /// Existing Entra account to authenticate, if one was selected.
+        "accountId" if is_none => pub account_id: Option<String>,
+        /// When to prompt; omitted means silent then interactive.
+        "interaction" if is_none => pub interaction: Option<AuthenticateInteraction>,
+        /// Account provider to authenticate.
+        "kind" => pub kind: AccountAuthenticateBeginRequestEntraKind,
+    }
+
+    /// Authenticate a GitHub Enterprise Managed User linked to an Entra identity.
+    pub struct AccountAuthenticateBeginRequestEntraEmu {
+        /// The saved Entra base account to use.
+        "baseAccountId" => pub base_account_id: String,
+        /// When to prompt; omitted means silent then interactive.
+        "interaction" if is_none => pub interaction: Option<AuthenticateInteraction>,
+        /// Account provider to authenticate.
+        "kind" => pub kind: AccountAuthenticateBeginRequestEntraEmuKind,
+    }
+
+    /// Silently authenticate Microsoft 365 Copilot with a saved Entra identity.
+    pub struct AccountAuthenticateBeginRequestMicrosoft365Copilot {
+        /// The saved Entra base account to use.
+        "baseAccountId" => pub base_account_id: String,
+        /// Account provider to authenticate.
+        "kind" => pub kind: AccountAuthenticateBeginRequestMicrosoft365CopilotKind,
+    }
+
+    /// Creates a connection-owned authentication handle without starting a login flow.
+    pub(crate) struct AccountLoginProcessRequestOpen {
+        /// The original immutable authentication configuration.
+        #[doc(hidden)]
+        "context" => pub(crate) context: ProcessLoginContext,
+        "operation" => pub operation: AccountLoginProcessRequestOpenOperation,
+    }
+
+    /// Validates and persists a token through the original authentication handle.
+    pub(crate) struct AccountLoginProcessRequestToken {
+        /// The normalized GitHub host.
+        "host" => pub host: String,
+        "operation" => pub operation: AccountLoginProcessRequestTokenOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+        /// The user-supplied token. It is never returned.
+        "token" => pub token: String,
+    }
+
+    /// Starts the original device-code flow.
+    pub(crate) struct AccountLoginProcessRequestStartDevice {
+        /// The normalized GitHub host.
+        "host" => pub host: String,
+        "operation" => pub operation: AccountLoginProcessRequestStartDeviceOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Starts the original loopback browser flow with its existing deadline and PKCE behavior.
+    pub(crate) struct AccountLoginProcessRequestStartWeb {
+        /// The normalized GitHub host.
+        "host" => pub host: String,
+        "operation" => pub operation: AccountLoginProcessRequestStartWebOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Completes the owner's current authorization flow.
+    pub(crate) struct AccountLoginProcessRequestComplete {
+        "operation" => pub operation: AccountLoginProcessRequestCompleteOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Opens the authorization page for the owner's current flow.
+    pub(crate) struct AccountLoginProcessRequestOpenBrowser {
+        "operation" => pub operation: AccountLoginProcessRequestOpenBrowserOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Cancels the owner's active login operation or authorization flow without closing its credential owner.
+    pub(crate) struct AccountLoginProcessRequestCancelFlow {
+        "operation" => pub operation: AccountLoginProcessRequestCancelFlowOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Continues the same pending persistence operation after plaintext consent.
+    pub(crate) struct AccountLoginProcessRequestContinue {
+        /// Whether the user consented to plaintext credential storage.
+        "allowPlaintext" => pub allow_plaintext: bool,
+        "operation" => pub operation: AccountLoginProcessRequestContinueOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Evaluates both organization policy channels against the owner's current credential.
+    pub(crate) struct AccountLoginProcessRequestPolicy {
+        /// The original host's current policy inputs.
+        #[doc(hidden)]
+        "context" => pub(crate) context: ProcessLoginPolicyContext,
+        "operation" => pub operation: AccountLoginProcessRequestPolicyOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Removes only the credential that this owner currently resolves.
+    pub(crate) struct AccountLoginProcessRequestDiscard {
+        "operation" => pub operation: AccountLoginProcessRequestDiscardOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// Cancels pending authorization and releases this owner.
+    pub(crate) struct AccountLoginProcessRequestClose {
+        "operation" => pub operation: AccountLoginProcessRequestCloseOperation,
+        /// The opaque handle returned by open.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// The original authentication owner is ready.
+    pub(crate) struct AccountLoginProcessResultOpened {
+        "kind" => pub kind: AccountLoginProcessResultOpenedKind,
+        /// The opaque owner identifier, usable only by this connection.
+        "ownerId" => pub owner_id: String,
+    }
+
+    /// The device-code instructions to present to the user.
+    pub(crate) struct AccountLoginProcessResultDeviceCode {
+        "kind" => pub kind: AccountLoginProcessResultDeviceCodeKind,
+        /// The code the user enters.
+        "userCode" => pub user_code: String,
+        /// The authorization page.
+        "verificationUri" => pub verification_uri: String,
+    }
+
+    /// The authorization page for the original loopback flow.
+    pub(crate) struct AccountLoginProcessResultWeb {
+        "kind" => pub kind: AccountLoginProcessResultWebKind,
+        /// The authorization URL.
+        "url" => pub url: String,
+    }
+
+    /// A persistence operation completed or requires user input.
+    pub(crate) struct AccountLoginProcessResultPersistence {
+        "kind" => pub kind: AccountLoginProcessResultPersistenceKind,
+        /// The original persistence result.
+        #[doc(hidden)]
+        "result" => pub(crate) result: ProcessLoginPersistence,
+    }
+
+    /// The organization policy verdict.
+    pub(crate) struct AccountLoginProcessResultPolicy {
+        /// The verdict from both original policy channels.
+        #[doc(hidden)]
+        "decision" => pub(crate) decision: ForceLoginOrgsDecision,
+        "kind" => pub kind: AccountLoginProcessResultPolicyKind,
+        /// Original policy warnings for the host's configured logger.
+        "warnings" => pub warnings: Vec<String>,
+    }
+
+    /// The current credential removal result.
+    pub(crate) struct AccountLoginProcessResultDiscarded {
+        "kind" => pub kind: AccountLoginProcessResultDiscardedKind,
+        /// Whether a credential was removed.
+        "removed" => pub removed: bool,
+    }
+
+    /// The requested browser or cleanup action completed.
+    pub(crate) struct AccountLoginProcessResultDone {
+        "kind" => pub kind: AccountLoginProcessResultDoneKind,
+    }
+
+    pub struct DiagnosticsReadResultEntriesItem {
+        /// Agent identifier for a subagent host. Omitted for the root agent.
+        "agentId" if is_none => pub agent_id: Option<String>,
+        /// Typed MCP diagnostic detail.
+        "details" => pub details: McpDiagnosticDetails,
+        /// Severity of this emitted diagnostic record.
+        "level" => pub level: DiagnosticSeverity,
+        /// Human-readable diagnostic summary.
+        "message" => pub message: String,
+        /// Original byte count when a known-size message or data value was truncated.
+        "originalBytes" if is_none => pub original_bytes: Option<i64>,
+        /// Diagnostic source identifying the typed details payload.
+        "source" => pub source: DiagnosticsReadResultEntriesItemSource,
+        /// UTC RFC 3339 timestamp captured at the diagnostic source.
+        "timestamp" => pub timestamp: String,
+        /// Whether message or data was truncated to the record-size bound.
+        "truncated" if is_none => pub truncated: Option<bool>,
+    }
+
+    pub struct GitHubFetchResultResponse {
+        /// Complete response bytes encoded as base64.
+        "bodyBase64" => pub body_base64: String,
+        /// Response headers.
+        #[doc(hidden)]
+        "headers" => pub(crate) headers: Vec<GitHubFetchHeader>,
+        /// Formatted non-success response for a named operation.
+        #[doc(hidden)]
+        "httpError" if is_none => pub(crate) http_error: Option<GitHubFetchHttpError>,
+        "kind" => pub kind: GitHubFetchResultResponseKind,
+        /// HTTP status, including non-success responses.
+        "status" => pub status: i32,
+        /// HTTP status text.
+        "statusText" => pub status_text: String,
+        /// Final response URL.
+        "url" => pub url: String,
+    }
+
+    pub struct GitHubFetchResultCircuitBreaker {
+        /// Host whose breaker is open.
+        "host" => pub host: String,
+        "kind" => pub kind: GitHubFetchResultCircuitBreakerKind,
+        /// Complete circuit-breaker message.
+        "message" => pub message: String,
+        /// Remaining backoff in milliseconds.
+        "timeUntilRetryMs" => pub time_until_retry_ms: i64,
+    }
+
+    pub struct GitHubFetchResultProxyResponse {
+        "kind" => pub kind: GitHubFetchResultProxyResponseKind,
+        /// Complete proxy failure message.
+        "message" => pub message: String,
+        /// HTTP proxy status.
+        "status" => pub status: i32,
+    }
+
+    pub struct GitHubFetchResultFailed {
+        "kind" => pub kind: GitHubFetchResultFailedKind,
+        /// Authentication, transport, or cancellation error.
+        "message" => pub message: String,
+    }
+
+    pub struct GitHubTokenAcquireResultToken {
+        /// GitHub access token acquired by the SDK host.
+        "accessToken" => pub access_token: String,
+        /// Remaining token lifetime in seconds when callback execution completes. It must exceed the one-hour preflight refresh threshold, and still exceed it after the runtime validates the token: validation time counts against this lifetime, so a value just above 3600 can be rejected.
+        "expiresIn" => pub expires_in: i64,
+        /// GitHub credential response variant discriminator.
+        "kind" => pub kind: GitHubTokenAcquireResultTokenKind,
+        /// OAuth token type. Defaults to bearer when omitted.
+        "tokenType" if is_none => pub token_type: Option<String>,
+    }
+
+    pub struct GitHubTokenAcquireResultCancelled {
+        /// GitHub credential response variant discriminator.
+        "kind" => pub kind: GitHubTokenAcquireResultCancelledKind,
+    }
+
     /// Select a session from the engine's existing catalog.
     pub struct RemoteHostCommandSelectSession {
         /// Optional session identifier; absence selects the engine's default.
@@ -2329,31 +2353,7 @@ wire_struct! {
         /// Native operation executed by the owning remote connection.
         "type" => pub r#type: RemoteHostCommandAuthorizeMcpResourceType,
     }
-}
 
-/// Execute a closed native operation on an owned remote host.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoteHostCommandRequest {
-    /// Native engine command; arbitrary protocol methods are not accepted.
-    pub command: RemoteHostCommand,
-    /// Owned outgoing connection UUID.
-    pub host_id: String,
-    /// AHP session or chat URI; absent only for connection-wide commands.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub session_uri: Option<String>,
-}
-
-experimental_wire! { wire_struct;
-    /// Result of a closed native relay operation.
-    pub struct RemoteHostCommandResult {
-        /// Native operation result; null indicates an absent optional host feature.
-        "value" => pub value: serde_json::Value,
-    }
-}
-
-wire_struct! {
     /// Connect directly without sharing a GitHub credential unless explicitly allowed.
     pub struct RemoteHostTransportDirect {
         /// Explicit user permission to share the owner's GitHub credential with this endpoint.
@@ -2373,74 +2373,7 @@ wire_struct! {
         /// Outgoing AHP transport selected by the application.
         "kind" => pub kind: RemoteHostTransportMissionControlKind,
     }
-}
 
-/// Allocate an inert outgoing connection under the calling SDK connection.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoteHostCreateRequest {
-    /// Optional stable application client identity for the AHP handshake.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub client_id: Option<String>,
-    /// Optional file logger owned by this SDK connection, with its filter and flush boundary.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub diagnostic_log_id: Option<String>,
-    /// Application-generated UUID, also usable to dispose a canceled creation.
-    pub host_id: String,
-    /// The single endpoint this connection may contact.
-    pub transport: RemoteHostTransport,
-}
-
-experimental_wire! { wire_struct;
-    /// An allocated, inert outgoing connection.
-    pub struct RemoteHostCreateResult {
-        /// Initial effective client identity.
-        "clientId" => pub client_id: String,
-        /// Application-selected connection UUID.
-        "hostId" => pub host_id: String,
-        /// Correlation identifier for existing host event consumers.
-        "relayId" => pub relay_id: i64,
-        /// Canonical initial engine state.
-        "state" => pub state: serde_json::Value,
-    }
-
-    /// Create a session on the existing remote host.
-    pub struct RemoteHostCreateSessionRequest {
-        /// Owned outgoing connection UUID.
-        "hostId" => pub host_id: String,
-        /// Native AHP session options, including model, provider, directory, and project selection.
-        "options" if is_none => pub options: Option<serde_json::Value>,
-        /// Optional initial prompt, sent exactly once by the owning engine.
-        "text" if is_none => pub text: Option<String>,
-    }
-
-    /// The created session and the refresh already performed by its owning engine.
-    pub struct RemoteHostCreateSessionResult {
-        /// Effective client identity after the connection's negotiation.
-        "clientId" => pub client_id: String,
-        /// Canonical engine state after creation.
-        "state" => pub state: serde_json::Value,
-        /// Newly created AHP session URI.
-        "uri" => pub uri: String,
-    }
-}
-
-/// Completion of an outgoing connection operation with no result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoteHostEmptyResult {}
-
-experimental_wire! { wire_struct;
-    /// Address an outgoing connection owned by this SDK connection.
-    pub struct RemoteHostRequest {
-        /// Outgoing connection UUID returned by create.
-        "hostId" => pub host_id: String,
-    }
-}
-
-wire_struct! {
     /// A session action projected by the existing relay engine.
     pub struct RemoteHostSessionChanged {
         /// Existing engine projection of the remote action.
@@ -2450,19 +2383,7 @@ wire_struct! {
         /// Subscribed AHP session URI.
         "sessionUri" => pub session_uri: String,
     }
-}
 
-experimental_wire! { wire_struct;
-    /// Operate on a session belonging to an owned outgoing connection.
-    pub struct RemoteHostSessionRequest {
-        /// Owned outgoing connection UUID.
-        "hostId" => pub host_id: String,
-        /// AHP session URI advertised by that connection.
-        "sessionUri" => pub session_uri: String,
-    }
-}
-
-wire_struct! {
     /// Revisioned connection notification, delivered only to its owning SDK peer.
     pub struct RemoteHostStateChanged {
         /// Owned outgoing connection UUID.
@@ -2470,151 +2391,7 @@ wire_struct! {
         /// Canonical engine state.
         "state" => pub state: serde_json::Value,
     }
-}
 
-experimental_wire! { wire_struct;
-    /// An outgoing connection's canonical engine snapshot.
-    pub struct RemoteHostStateResult {
-        /// Effective client identity assigned by the same relay engine.
-        "clientId" => pub client_id: String,
-        /// The runtime engine's revisioned AHP state, not another session model.
-        "state" => pub state: serde_json::Value,
-    }
-
-    /// New remote-steerability state to persist as a `session.remote_steerable_changed` event.
-    pub struct RemoteNotifySteerableChangedRequest {
-        /// Whether the session now supports remote steering via GitHub. The runtime persists this as a `session.remote_steerable_changed` event so resume/replay sees the up-to-date capability.
-        "remoteSteerable" => pub remote_steerable: bool,
-    }
-}
-
-/// Persist a steerability change as a `session.remote_steerable_changed` event. Used by the host (CLI / SDK consumer) when it has just finished enabling or disabling steering on a remote exporter that the runtime does not directly own.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoteNotifySteerableChangedResult {}
-
-experimental_wire! { wire_struct;
-    /// Remote session connection result.
-    pub struct RemoteSessionConnectionResult {
-        /// Metadata for a connected remote session.
-        "metadata" => pub metadata: ConnectedRemoteSessionMetadata,
-        /// SDK session ID for the connected remote session.
-        "sessionId" => pub session_id: SessionId,
-    }
-
-    /// Waits for the attached cloud task to publish session.start. Does not create a task or shut down the retained session.
-    pub(crate) struct RemoteWaitForStartRequest {
-        /// Maximum wait in milliseconds; omission uses the cloud startup default.
-        "timeoutMs" if is_none => pub timeout_ms: Option<i64>,
-    }
-
-    /// Reports cloud host readiness and the existing startup error when the host did not start. The caller retains cleanup ownership.
-    pub(crate) struct RemoteWaitForStartResult {
-        /// Startup error when started is false; absent on success.
-        "errorMessage" if is_none => pub error_message: Option<String>,
-        /// True only after the attached cloud task publishes session.start.
-        "started" => pub started: bool,
-    }
-
-    /// Agents discovered across user, project, plugin, and remote sources.
-    pub struct ServerAgentList {
-        /// All discovered agents across all sources
-        "agents" => pub agents: Vec<AgentInfo>,
-    }
-
-    /// Instruction sources discovered across user, repository, and plugin sources.
-    pub struct ServerInstructionSourceList {
-        /// All discovered instruction sources
-        "sources" => pub sources: Vec<InstructionSource>,
-    }
-
-    /// Skills discovered across global and project sources.
-    pub struct ServerSkillList {
-        /// Messages for skills that failed to load (e.g. malformed SKILL.md). Empty when host skills are excluded so host-local paths are not disclosed to multitenant callers.
-        "errors" if is_none => pub errors: Option<Vec<String>>,
-        /// All discovered skills across all sources
-        "skills" => pub skills: Vec<ServerSkill>,
-    }
-
-    /// Workspace diff result for the requested mode.
-    pub struct WorkspaceDiffResult {
-        /// Default branch used for a branch diff, when branch mode was requested.
-        "baseBranch" if is_none => pub base_branch: Option<String>,
-        /// Changed files and their unified diffs.
-        "changes" => pub changes: Vec<WorkspaceDiffFileChange>,
-        /// Whether the requested diff fell back to unstaged changes, either because branch diff failed or session diff was unavailable.
-        "isFallback" => pub is_fallback: bool,
-        /// Effective mode used for the returned changes.
-        "mode" => pub mode: WorkspaceDiffMode,
-        /// Diff mode requested by the client.
-        "requestedMode" => pub requested_mode: WorkspaceDiffMode,
-        /// Why the session diff could not be produced, when applicable. Set only when `session` mode was requested and `isFallback` is true, so a client can tell the permanent `file-change-tracking-disabled` apart from the transient `session-busy`, which the same request answers once the session settles. Never set for `unstaged` or `branch` mode, and never `unsupported-remote-session`: a remote session's captures live on its own host, so a `session`-mode diff is rejected for one rather than answered with a controller-side fallback.
-        "unavailableReason" if is_none => pub unavailable_reason: Option<HistoryRewindUnavailableReason>,
-    }
-
-    /// Compaction summary checkpoint to persist.
-    pub struct WorkspacesAddSummaryRequest {
-        /// Markdown summary content to persist.
-        "content" => pub content: String,
-        /// Summary title shown in checkpoint listings.
-        "title" => pub title: String,
-    }
-
-    /// Persisted summary metadata and refreshed workspace metadata.
-    pub struct WorkspacesAddSummaryResult {
-        /// Metadata for the persisted summary.
-        "summary" if is_none => pub summary: Option<serde_json::Value>,
-        /// Refreshed metadata for the containing workspace.
-        "workspace" if is_none => pub workspace: Option<serde_json::Value>,
-    }
-
-    /// Whether the autopilot objective file exists.
-    pub struct WorkspacesAutopilotObjectiveExistsResult {
-        /// True when the objective file exists.
-        "exists" => pub exists: bool,
-    }
-
-    /// Directory to create within the session workspace files directory.
-    pub struct WorkspacesCreateDirectoryRequest {
-        /// Slash-separated relative path within the workspace files directory
-        "path" => pub path: String,
-        /// Whether to create missing parent directories. Defaults to false.
-        "recursive" if is_none => pub recursive: Option<bool>,
-    }
-
-    /// Relative path and UTF-8 content for the workspace file to create or overwrite.
-    pub struct WorkspacesCreateFileRequest {
-        /// File content to write as a UTF-8 string
-        "content" => pub content: String,
-        /// Slash-separated relative path within the workspace files directory
-        "path" => pub path: String,
-    }
-
-    /// Result of deleting the autopilot objective file.
-    pub struct WorkspacesDeleteAutopilotObjectiveResult {
-        /// True when a file was deleted.
-        "deleted" => pub deleted: bool,
-    }
-
-    /// Parameters for computing a workspace diff.
-    pub struct WorkspacesDiffRequest {
-        /// When true, ignore whitespace-only changes (git `--ignore-all-space`). Defaults to false.
-        "ignoreWhitespace" if is_none => pub ignore_whitespace: Option<bool>,
-        /// Include the full before/after text used to compute each session diff. Defaults to false; true is accepted only for session mode. Existing capture/read limits still apply, and binary or unavailable contents are not returned. This can substantially increase response size.
-        "includeContents" if is_none => pub include_contents: Option<bool>,
-        /// Diff mode requested by the client.
-        "mode" => pub mode: WorkspaceDiffMode,
-    }
-
-    /// Optional session context used when creating a local workspace.
-    pub struct WorkspacesEnsureRequest {
-        /// Opaque workspace context supplied by the session host.
-        "context" if is_none => pub context: Option<serde_json::Value>,
-    }
-}
-
-wire_struct! {
     pub struct WorkspacesGetWorkspaceResultWorkspace {
         /// Current Git branch.
         "branch" if is_none => pub branch: Option<String>,
@@ -2651,85 +2428,7 @@ wire_struct! {
         /// Whether the workspace name was explicitly chosen by the user.
         "user_named" if is_none => pub user_named: Option<bool>,
     }
-}
 
-experimental_wire! { wire_struct;
-    /// Current workspace metadata for the session, including its absolute filesystem path when available.
-    pub struct WorkspacesGetWorkspaceResult {
-        /// Absolute filesystem path to the workspace directory. Omitted when the session has no workspace (e.g. remote sessions).
-        "path" if is_none => pub path: Option<String>,
-        /// Current workspace metadata, or null if not available
-        "workspace" => pub workspace: Option<WorkspacesGetWorkspaceResultWorkspace>,
-    }
-
-    /// Workspace checkpoints in chronological order; empty when the workspace is not enabled.
-    pub struct WorkspacesListCheckpointsResult {
-        /// Workspace checkpoints in chronological order. Empty when workspace is not enabled.
-        "checkpoints" => pub checkpoints: Vec<WorkspacesCheckpoints>,
-    }
-
-    /// Relative paths of files stored in the session workspace files directory.
-    pub struct WorkspacesListFilesResult {
-        /// Slash-separated relative file paths in the workspace files directory
-        "files" => pub files: Vec<String>,
-    }
-
-    /// Autopilot objective file content, or null when missing.
-    pub struct WorkspacesReadAutopilotObjectiveResult {
-        /// Autopilot objective file content, or null when missing.
-        "content" => pub content: Option<String>,
-    }
-
-    /// Checkpoint number to read.
-    pub struct WorkspacesReadCheckpointRequest {
-        /// Checkpoint number to read
-        "number" => pub number: i64,
-    }
-
-    /// Checkpoint content as a UTF-8 string, or null when the checkpoint or workspace is missing.
-    pub struct WorkspacesReadCheckpointResult {
-        /// Checkpoint content as a UTF-8 string, or null when the checkpoint or workspace is missing
-        "content" => pub content: Option<String>,
-    }
-
-    /// Relative path of the workspace file to read.
-    pub struct WorkspacesReadFileRequest {
-        /// Slash-separated relative path within the workspace files directory
-        "path" => pub path: String,
-    }
-
-    /// Contents of the requested workspace file as a UTF-8 string.
-    pub struct WorkspacesReadFileResult {
-        /// File content as a UTF-8 string
-        "content" => pub content: String,
-    }
-
-    /// File or directory to remove from the session workspace files directory.
-    pub struct WorkspacesRemovePathRequest {
-        /// Whether a missing path should be treated as success. Defaults to false.
-        "force" if is_none => pub force: Option<bool>,
-        /// Slash-separated relative path within the workspace files directory
-        "path" => pub path: String,
-        /// Whether to remove directory contents recursively. Defaults to false.
-        "recursive" if is_none => pub recursive: Option<bool>,
-    }
-
-    /// Source and destination paths for a rename within the session workspace files directory.
-    pub struct WorkspacesRenamePathRequest {
-        /// Slash-separated destination path relative to the workspace files directory
-        "destination" => pub destination: String,
-        /// Slash-separated source path relative to the workspace files directory
-        "source" => pub source: String,
-    }
-
-    /// Pasted content to save as a UTF-8 file in the session workspace.
-    pub struct WorkspacesSaveLargePasteRequest {
-        /// Pasted content to save as a UTF-8 file
-        "content" => pub content: String,
-    }
-}
-
-wire_struct! {
     pub struct WorkspacesSaveLargePasteResultSaved {
         /// Filename within the workspace files directory
         "filename" => pub filename: String,
@@ -2740,157 +2439,167 @@ wire_struct! {
     }
 }
 
-experimental_wire! { wire_struct;
-    /// Descriptor for the saved paste file, or null when the workspace is unavailable.
-    pub struct WorkspacesSaveLargePasteResult {
-        /// Saved-paste descriptor, or null when the workspace is unavailable (e.g. CCA runtime, non-infinite sessions, remote sessions)
-        "saved" => pub saved: Option<WorkspacesSaveLargePasteResultSaved>,
+/// Extensible [`AccountGetQuotaRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`AccountGetQuotaOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountGetQuotaOptions {
+    #[serde(flatten)]
+    legacy: AccountGetQuotaRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cache_policy: Option<QuotaCachePolicy>,
+}
+
+impl AccountGetQuotaOptions {
+    /// Creates options with the required inputs.
+    pub fn new() -> Self {
+        Self {
+            legacy: AccountGetQuotaRequest {
+                git_hub_token: None,
+            },
+            account_id: None,
+            cache_policy: None,
+        }
     }
 
-    /// Relative path of the workspace file or directory to inspect.
-    pub struct WorkspacesStatFileRequest {
-        /// Slash-separated relative path within the workspace files directory
-        "path" => pub path: String,
+    /// Explicit GitHub token. Do not combine with accountId.
+    pub fn git_hub_token(mut self, value: impl Into<String>) -> Self {
+        self.legacy.git_hub_token = Some(value.into());
+        self
     }
 
-    /// Filesystem metadata for a path in the session workspace files directory.
-    pub struct WorkspacesStatFileResult {
-        /// Creation time in Unix epoch milliseconds
-        "birthtimeMs" => pub birthtime_ms: f64,
-        /// Whether the path identifies a directory
-        "isDirectory" => pub is_directory: bool,
-        /// Whether the path identifies a regular file
-        "isFile" => pub is_file: bool,
-        /// Last modification time in Unix epoch milliseconds
-        "mtimeMs" => pub mtime_ms: f64,
-        /// Size in bytes
-        "size" => pub size: f64,
+    /// Saved account ID from account.list. Do not combine with gitHubToken.
+    pub fn account_id(mut self, value: impl Into<String>) -> Self {
+        self.account_id = Some(value.into());
+        self
     }
 
-    /// Rollback point for local workspace summaries.
-    pub struct WorkspacesTruncateSummariesRequest {
-        /// Highest checkpoint number to keep. Checkpoints 1 through keepCount (the oldest) are kept and every later checkpoint is deleted; 0 deletes all.
-        "keepCount" => pub keep_count: i64,
+    /// Omit to reuse recent readings and fetch missing or stale data.
+    pub fn cache_policy(mut self, value: QuotaCachePolicy) -> Self {
+        self.cache_policy = Some(value);
+        self
+    }
+}
+
+impl Default for AccountGetQuotaOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Extensible [`AccountLogoutRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`AccountLogoutOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountLogoutOptions {
+    #[serde(flatten)]
+    legacy: AccountLogoutRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account_id: Option<String>,
+}
+
+impl AccountLogoutOptions {
+    /// Creates options with the required inputs.
+    pub fn new() -> Self {
+        Self {
+            legacy: AccountLogoutRequest {
+                selection_id: None,
+                auth_info: None,
+            },
+            account_id: None,
+        }
     }
 
-    /// Public-facing workspace metadata for this session, or null if the session has no associated workspace. Excludes runtime-internal fields (GitHub IDs, summary count, internal flags).
-    pub struct WorkspaceSummary {
-        /// Branch checked out at session start, if any
-        "branch" if is_none => pub branch: Option<String>,
-        /// ISO 8601 timestamp when the workspace was created
-        "created_at" if is_none => pub created_at: Option<String>,
-        /// Current working directory at session start
-        "cwd" if is_none => pub cwd: Option<String>,
-        /// Resolved git root for cwd, if any
-        "git_root" if is_none => pub git_root: Option<String>,
-        /// Repository host type, if known
-        "host_type" if is_none => pub host_type: Option<WorkspaceSummaryHostType>,
-        /// Workspace identifier (1:1 with sessionId)
-        "id" => pub id: String,
-        /// Display name for the session, if set
-        "name" if is_none => pub name: Option<String>,
-        /// Repository identifier in 'owner/repo' or 'org/project/repo' format, if any
-        "repository" if is_none => pub repository: Option<String>,
-        /// ISO 8601 timestamp when the workspace was last updated
-        "updated_at" if is_none => pub updated_at: Option<String>,
-        /// Whether the display name was explicitly set by the user
-        "user_named" if is_none => pub user_named: Option<bool>,
+    /// Opaque credential selector returned by `account.getAllUsers`
+    pub fn selection_id(mut self, value: impl Into<String>) -> Self {
+        self.legacy.selection_id = Some(value.into());
+        self
     }
 
-    /// Workspace metadata fields to update.
-    pub struct WorkspacesUpdateMetadataRequest {
-        /// Opaque workspace context supplied by the session host.
-        "context" if is_none => pub context: Option<serde_json::Value>,
-        /// Optional workspace display name override.
-        "name" if is_none => pub name: Option<String>,
+    /// Authentication identity accepted for compatibility with existing SDK clients
+    pub fn auth_info(mut self, value: AuthIdentity) -> Self {
+        self.legacy.auth_info = Some(value);
+        self
     }
 
-    /// Autopilot objective file content to persist.
-    pub struct WorkspacesWriteAutopilotObjectiveRequest {
-        /// Autopilot objective file content.
-        "content" => pub content: String,
+    /// Opaque account identifier from account.list. Removes saved accounts even when their credentials are unavailable.
+    pub fn account_id(mut self, value: impl Into<String>) -> Self {
+        self.account_id = Some(value.into());
+        self
     }
+}
 
-    /// Result of writing the autopilot objective file.
-    pub struct WorkspacesWriteAutopilotObjectiveResult {
-        /// Filesystem operation performed.
-        "operation" => pub operation: String,
+impl Default for AccountLogoutOptions {
+    fn default() -> Self {
+        Self::new()
     }
+}
 
-    /// Result of a closed native relay operation.
-    pub struct RemoteHostsCommandResult {
-        /// Native operation result; null indicates an absent optional host feature.
-        "value" => pub value: serde_json::Value,
-    }
+/// A started login flow: its opaque id and first step.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthLoginBegun {
+    /// Opaque flow id used to advance or cancel this login.
+    pub flow_id: String,
+    /// The first step of the flow.
+    pub step: AuthLoginStep,
+}
 
-    /// An allocated, inert outgoing connection.
-    pub struct RemoteHostsCreateResult {
-        /// Initial effective client identity.
-        "clientId" => pub client_id: String,
-        /// Application-selected connection UUID.
-        "hostId" => pub host_id: String,
-        /// Correlation identifier for existing host event consumers.
-        "relayId" => pub relay_id: i64,
-        /// Canonical initial engine state.
-        "state" => pub state: serde_json::Value,
-    }
+/// Execute a closed native operation on an owned remote host.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteHostCommandRequest {
+    /// Native engine command; arbitrary protocol methods are not accepted.
+    pub command: RemoteHostCommand,
+    /// Owned outgoing connection UUID.
+    pub host_id: String,
+    /// AHP session or chat URI; absent only for connection-wide commands.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_uri: Option<String>,
+}
 
-    /// An outgoing connection's canonical engine snapshot.
-    pub struct RemoteHostsConnectResult {
-        /// Effective client identity assigned by the same relay engine.
-        "clientId" => pub client_id: String,
-        /// The runtime engine's revisioned AHP state, not another session model.
-        "state" => pub state: serde_json::Value,
-    }
-
-    /// An outgoing connection's canonical engine snapshot.
-    pub struct RemoteHostsReconnectResult {
-        /// Effective client identity assigned by the same relay engine.
-        "clientId" => pub client_id: String,
-        /// The runtime engine's revisioned AHP state, not another session model.
-        "state" => pub state: serde_json::Value,
-    }
-
-    /// An outgoing connection's canonical engine snapshot.
-    pub struct RemoteHostsGetStateResult {
-        /// Effective client identity assigned by the same relay engine.
-        "clientId" => pub client_id: String,
-        /// The runtime engine's revisioned AHP state, not another session model.
-        "state" => pub state: serde_json::Value,
-    }
-
-    /// An outgoing connection's canonical engine snapshot.
-    pub struct RemoteHostsListSessionsResult {
-        /// Effective client identity assigned by the same relay engine.
-        "clientId" => pub client_id: String,
-        /// The runtime engine's revisioned AHP state, not another session model.
-        "state" => pub state: serde_json::Value,
-    }
+/// Allocate an inert outgoing connection under the calling SDK connection.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteHostCreateRequest {
+    /// Optional stable application client identity for the AHP handshake.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    /// Optional file logger owned by this SDK connection, with its filter and flush boundary.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagnostic_log_id: Option<String>,
+    /// Application-generated UUID, also usable to dispose a canceled creation.
+    pub host_id: String,
+    /// The single endpoint this connection may contact.
+    pub transport: RemoteHostTransport,
 }
 
 /// Completion of an outgoing connection operation with no result.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RemoteHostEmptyResult {}
+
+/// Persist a steerability change as a `session.remote_steerable_changed` event. Used by the host (CLI / SDK consumer) when it has just finished enabling or disabling steering on a remote exporter that the runtime does not directly own.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteNotifySteerableChangedResult {}
+
+/// Completion of an outgoing connection operation with no result.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RemoteHostsDisposeResult {}
-
-experimental_wire! { wire_struct;
-    /// Independent authentication outcomes; one failure does not hide other outcomes.
-    pub struct RemoteHostsAuthenticateResourcesResult {
-        /// One outcome for every resource answered.
-        "resources" => pub resources: Vec<RemoteHostResourceAuthentication>,
-    }
-
-    /// The created session and the refresh already performed by its owning engine.
-    pub struct RemoteHostsCreateSessionResult {
-        /// Effective client identity after the connection's negotiation.
-        "clientId" => pub client_id: String,
-        /// Canonical engine state after creation.
-        "state" => pub state: serde_json::Value,
-        /// Newly created AHP session URI.
-        "uri" => pub uri: String,
-    }
-}
 
 /// Completion of an outgoing connection operation with no result.
 #[doc = experimental_type_docs!()]
@@ -2910,24 +2619,6 @@ pub struct RemoteHostsSubscribeSessionResult {}
 #[serde(rename_all = "camelCase")]
 pub struct RemoteHostsUnsubscribeSessionResult {}
 
-experimental_wire! { wire_struct;
-    /// Relay endpoints from the original account owner and its captured credential environment.
-    pub struct AccountGetRelayBootstrapConfigResult {
-        /// Mission Control endpoint, including a configured endpoint override.
-        "missionControlUrl" => pub mission_control_url: String,
-        /// GitHub host of the active account.
-        "relayHost" => pub relay_host: String,
-        /// Whether an interactive flow can upgrade the active credential.
-        "tokenUpgradeable" => pub token_upgradeable: bool,
-    }
-
-    /// An opaque authentication identifier owned by the SDK connection.
-    pub struct AccountAuthenticateBeginResult {
-        /// Identifier returned by account.authenticate.begin.
-        "flowId" => pub flow_id: String,
-    }
-}
-
 /// A started login flow: its opaque id and first step.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2937,251 +2628,6 @@ pub struct AccountWebReauthorizeBeginResult {
     pub flow_id: String,
     /// The first step of the flow.
     pub step: AuthLoginStep,
-}
-
-experimental_wire! { wire_struct;
-    /// A textual result of a Git operation.
-    pub struct GitBranchNameResult {
-        /// The operation's text.
-        "value" => pub value: String,
-    }
-
-    /// A textual result of a Git operation.
-    pub struct GitRemoteUrlResult {
-        /// The operation's text.
-        "value" => pub value: String,
-    }
-
-    /// The answer to a repository predicate.
-    pub struct GitBranchExistsResult {
-        /// Whether the predicate holds.
-        "value" => pub value: bool,
-    }
-
-    /// A textual result of a Git operation.
-    pub struct GitReadHeadFileResult {
-        /// The operation's text.
-        "value" => pub value: String,
-    }
-
-    /// A created or reused worktree.
-    pub struct GitCreateWorktreeResult {
-        /// Actual branch name.
-        "branch" => pub branch: String,
-        /// Worktree directory.
-        "path" => pub path: String,
-        /// Whether an existing worktree was reused.
-        "reused" => pub reused: bool,
-    }
-
-    /// The answer to a repository predicate.
-    pub struct GitWorktreeNameAvailableResult {
-        /// Whether the predicate holds.
-        "value" => pub value: bool,
-    }
-
-    /// Repository discovery, including the explicit not-found result.
-    pub struct GitFindRootResult {
-        /// Whether the directory belongs to a repository.
-        "found" => pub found: bool,
-        /// Root path, or the resolver's empty path when no repository exists.
-        "gitRoot" => pub git_root: String,
-    }
-
-    /// A Git value, or null when the requested identity does not exist.
-    pub struct GitFindRootCheckedResult {
-        /// The resolved value. Null represents an absent root or branch identity.
-        "value" if is_none => pub value: Option<String>,
-    }
-
-    /// A Git value, or null when the requested identity does not exist.
-    pub struct GitCurrentBranchResult {
-        /// The resolved value. Null represents an absent root or branch identity.
-        "value" if is_none => pub value: Option<String>,
-    }
-
-    /// A textual result of a Git operation.
-    pub struct GitDefaultBranchResult {
-        /// The operation's text.
-        "value" => pub value: String,
-    }
-
-    /// Known forge hosts reachable through repository remotes.
-    pub struct GitDetectRemoteHostsResult {
-        /// The Azure DevOps URL, when present.
-        "azureDevOpsUrl" if is_none => pub azure_dev_ops_url: Option<String>,
-        /// Whether a remote points to Azure DevOps.
-        "hasAzureDevOps" => pub has_azure_dev_ops: bool,
-        /// Whether a remote points to GitHub.
-        "hasGitHub" => pub has_git_hub: bool,
-    }
-
-    /// Repository identity, or null when no supported forge is configured.
-    pub struct GitRepositoryIdentifierResult {
-        /// The detected repository.
-        "repository" if is_none => pub repository: Option<GitRepoIdentifierInfo>,
-    }
-
-    /// Tracked and untracked changes in a checkout.
-    pub struct GitWorkingTreeStatusResult {
-        /// Whether the index has staged changes.
-        "hasStagedChanges" => pub has_staged_changes: bool,
-        /// Whether tracked files have unstaged changes.
-        "hasUnstagedChanges" => pub has_unstaged_changes: bool,
-        /// Whether untracked files exist.
-        "hasUntrackedFiles" => pub has_untracked_files: bool,
-    }
-
-    /// A textual result of a Git operation.
-    pub struct GitWorktreeChangeSummaryResult {
-        /// The operation's text.
-        "value" => pub value: String,
-    }
-
-    /// The answer to a repository predicate.
-    pub struct GitIsValidBranchNameResult {
-        /// Whether the predicate holds.
-        "value" => pub value: bool,
-    }
-
-    /// A completed move or an actionable recovery message.
-    pub struct GitMoveWorktreeChangesResult {
-        /// Recovery instructions when the move failed.
-        "failureMessage" if is_none => pub failure_message: Option<String>,
-        /// Successful move, when present.
-        "moved" if is_none => pub moved: Option<GitMovedWorktree>,
-    }
-
-    /// A new worktree and the base ref actually used.
-    pub struct GitCreateWorktreeFromBaseResult {
-        /// Actual base ref, including the HEAD fallback.
-        "baseRef" => pub base_ref: String,
-        /// Actual branch name, including any collision suffix.
-        "branch" => pub branch: String,
-        /// Worktree directory.
-        "path" => pub path: String,
-    }
-
-    /// A created or reused worktree.
-    pub struct GitCreatePullRequestWorktreeResult {
-        /// Actual branch name.
-        "branch" => pub branch: String,
-        /// Worktree directory.
-        "path" => pub path: String,
-        /// Whether an existing worktree was reused.
-        "reused" => pub reused: bool,
-    }
-
-    /// A created or reused worktree.
-    pub struct GitCreateIssueWorktreeResult {
-        /// Actual branch name.
-        "branch" => pub branch: String,
-        /// Worktree directory.
-        "path" => pub path: String,
-        /// Whether an existing worktree was reused.
-        "reused" => pub reused: bool,
-    }
-
-    /// Workspace diff result for the requested mode.
-    pub struct GitDiffResult {
-        /// Default branch used for a branch diff, when branch mode was requested.
-        "baseBranch" if is_none => pub base_branch: Option<String>,
-        /// Changed files and their unified diffs.
-        "changes" => pub changes: Vec<WorkspaceDiffFileChange>,
-        /// Whether the requested diff fell back to unstaged changes, either because branch diff failed or session diff was unavailable.
-        "isFallback" => pub is_fallback: bool,
-        /// Effective mode used for the returned changes.
-        "mode" => pub mode: WorkspaceDiffMode,
-        /// Diff mode requested by the client.
-        "requestedMode" => pub requested_mode: WorkspaceDiffMode,
-        /// Why the session diff could not be produced, when applicable. Set only when `session` mode was requested and `isFallback` is true, so a client can tell the permanent `file-change-tracking-disabled` apart from the transient `session-busy`, which the same request answers once the session settles. Never set for `unstaged` or `branch` mode, and never `unsupported-remote-session`: a remote session's captures live on its own host, so a `session`-mode diff is rejected for one rather than answered with a controller-side fallback.
-        "unavailableReason" if is_none => pub unavailable_reason: Option<HistoryRewindUnavailableReason>,
-    }
-
-    /// Session host's working directory and optional repository context.
-    pub struct GitWorkingDirectoryContextResult {
-        /// Merge-base commit, when available.
-        "baseCommit" if is_none => pub base_commit: Option<String>,
-        /// Current branch, when available.
-        "branch" if is_none => pub branch: Option<String>,
-        /// Requested working directory.
-        "cwd" => pub cwd: String,
-        /// Default branch, only when requested and available.
-        "defaultBranch" if is_none => pub default_branch: Option<String>,
-        /// Repository working tree root.
-        "gitRoot" if is_none => pub git_root: Option<String>,
-        /// Current HEAD commit, when available.
-        "headCommit" if is_none => pub head_commit: Option<String>,
-        /// Recognized repository host platform.
-        "hostType" if is_none => pub host_type: Option<SessionWorkingDirectoryContextHostType>,
-        /// Repository identifier from the existing Git owner.
-        "repository" if is_none => pub repository: Option<String>,
-        /// Repository remote host.
-        "repositoryHost" if is_none => pub repository_host: Option<String>,
-    }
-
-    /// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
-    pub struct RemoteGetRegisteredFrontendUrlResult {
-        /// Registered task URL, including its configured frontend origin, or null without an attachment.
-        "frontendUrl" => pub frontend_url: Option<String>,
-    }
-
-    /// The repository the requested id names, when the credential can see one.
-    pub(crate) struct GitHubRepositoryGetByIdResult {
-        /// Owner and name of the repository, or null when the id names no repository visible to the credential.
-        "repository" if is_none => pub repository: Option<GitHubRepositoryOwnerName>,
-    }
-
-    /// Outcome of a branch pull-request lookup. `status` carries why, because 'not authenticated', 'no pull request' and 'the search failed' are three different answers and only the first two are conclusive.
-    pub(crate) struct GitHubRepositoryLookupBranchPullRequestResult {
-        /// The matching pull request, or null for every status other than `found`.
-        "pullRequest" if is_none => pub pull_request: Option<GitHubBranchPullRequest>,
-        /// Why the lookup reported what it did.
-        #[doc(hidden)]
-        "status" => pub(crate) status: GitHubBranchPullRequestLookupStatus,
-    }
-
-    /// A freshly registered request id. Registering it before the listing starts is what lets a cancel that races the request still find the owner listing slot. The id serves one listing only. Long-abandoned unused ids can be released by later allocations.
-    pub(crate) struct GitHubOwnersNextRequestIdResult {
-        /// Request id to pass to `gitHubOwners.list` and, to abandon it, `gitHubOwners.cancel`.
-        "requestId" => pub request_id: i64,
-    }
-
-    /// One registered GitHub request, shared by execution and cancellation.
-    pub(crate) struct GitHubFetchAllocateRequestIdResult {
-        /// One fresh id from `gitHubFetch.allocateRequestId`.
-        "requestId" => pub request_id: i64,
-    }
-
-    /// A freshly registered request id. Registering it before the work starts is what lets a cancel that races the request still find something to cancel.
-    pub(crate) struct GitHubReleaseAllocateRequestIdResult {
-        /// Request id to pass to `gitHubRelease.lookup` or `gitHubRelease.downloadAsset` and, to abandon the work, `gitHubRelease.cancel`.
-        "requestId" => pub request_id: i64,
-    }
-
-    /// Byte progress of a running download.
-    pub(crate) struct GitHubReleaseGetDownloadProgressResult {
-        /// Bytes written so far.
-        "receivedBytes" => pub received_bytes: i64,
-        /// Size the server announced for the body. Omitted when it announced none.
-        "totalBytes" if is_none => pub total_bytes: Option<i64>,
-    }
-
-    /// One request-owned admission decision, sent only to its originating SDK connection.
-    pub(crate) struct RemoteCheckSendAdmissionParams {
-        /// Target session identifier
-        "sessionId" => pub session_id: SessionId,
-        /// Invocation identity supplied by the same client that owns the send.
-        "admissionId" => pub admission_id: String,
-        /// Recheck a deferred guard, or acknowledge the final irreversible admission.
-        "phase" => pub phase: AhpSessionAdmissionPhase,
-    }
-
-    /// A decision for one callback, with JavaScript errors retained by its originating client.
-    pub(crate) struct RemoteCheckSendAdmissionResult {
-        /// Whether this invocation may cross the requested admission boundary.
-        "allowed" => pub allowed: bool,
-    }
 }
 
 /// The selected account, or null when none is active.
@@ -3231,36 +2677,10 @@ pub type AccountGetGitHubApiUrlIfAuthenticatedResult = Option<String>;
 constant_enum! {
     /// Account provider to authenticate.
     pub enum AccountAuthenticateBeginRequestGitHubKind { GitHub => "gitHub" }
-}
 
-experimental_wire! { closed_enum;
-    /// How to authorize a GitHub account; defaults to web.
-    pub enum AuthenticateMethod {
-        /// Browser authorization with a loopback callback.
-        Web => "web",
-        /// Authorize a code at the GitHub device verification URL.
-        DeviceCode => "device-code",
-    }
-}
-
-constant_enum! {
     /// Account provider to authenticate.
     pub enum AccountAuthenticateBeginRequestGitHubEnterpriseCloudKind { GitHubEnterpriseCloud => "gitHubEnterpriseCloud" }
-}
 
-experimental_wire! { closed_enum;
-    /// When Microsoft authentication can interact with the user; defaults to silentThenInteractive.
-    pub enum AuthenticateInteraction {
-        /// Do not prompt the user.
-        SilentOnly => "silentOnly",
-        /// Use a cached credential if possible, otherwise prompt.
-        SilentThenInteractive => "silentThenInteractive",
-        /// Prompt even if the credential is available silently.
-        ForceInteractive => "forceInteractive",
-    }
-}
-
-constant_enum! {
     /// Account provider to authenticate.
     pub enum AccountAuthenticateBeginRequestEntraKind { Entra => "entra" }
 
@@ -3269,41 +2689,7 @@ constant_enum! {
 
     /// Account provider to authenticate.
     pub enum AccountAuthenticateBeginRequestMicrosoft365CopilotKind { Microsoft365Copilot => "microsoft365Copilot" }
-}
 
-/// Provider and optional identity for a connection-owned authentication flow.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AccountAuthenticateBeginRequest {
-    GitHub(AccountAuthenticateBeginRequestGitHub),
-    GitHubEnterpriseCloud(AccountAuthenticateBeginRequestGitHubEnterpriseCloud),
-    Entra(AccountAuthenticateBeginRequestEntra),
-    EntraEmu(AccountAuthenticateBeginRequestEntraEmu),
-    Microsoft365Copilot(AccountAuthenticateBeginRequestMicrosoft365Copilot),
-}
-
-experimental_wire! { closed_enum;
-    /// The terminal authentication failure reason.
-    pub enum AccountAuthenticateFailure {
-        /// The provider needs user interaction.
-        InteractionRequired => "interaction-required",
-        /// The user or calling connection cancelled authentication.
-        Cancelled => "cancelled",
-        /// The user declined plaintext credential storage.
-        StorageDeclined => "storage-declined",
-        /// Tenant policy denies this provider.
-        TenantDenied => "tenant-denied",
-        /// GitHub could not verify the account due to a temporary failure.
-        GitHubVerificationUnavailable => "github-verification-unavailable",
-        /// The requested account or provider is unavailable.
-        Unavailable => "unavailable",
-        /// Authentication failed for another reason.
-        Other => "other",
-    }
-}
-
-constant_enum! {
     /// Authentication step variant discriminator.
     pub enum AccountAuthenticateStepOpenUrlKind { OpenUrl => "open-url" }
 
@@ -3318,21 +2704,7 @@ constant_enum! {
 
     /// Authentication step variant discriminator.
     pub enum AccountAuthenticateStepFailedKind { Failed => "failed" }
-}
 
-/// The next action or terminal result of a connection-owned authentication flow.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AccountAuthenticateStep {
-    OpenUrl(AccountAuthenticateStepOpenUrl),
-    DeviceCode(AccountAuthenticateStepDeviceCode),
-    PlaintextConsentRequired(AccountAuthenticateStepPlaintextConsentRequired),
-    Completed(AccountAuthenticateStepCompleted),
-    Failed(AccountAuthenticateStepFailed),
-}
-
-constant_enum! {
     pub(crate) enum AccountLoginProcessRequestOpenOperation { Open => "open" }
 
     pub(crate) enum AccountLoginProcessRequestTokenOperation { Token => "token" }
@@ -3354,27 +2726,7 @@ constant_enum! {
     pub(crate) enum AccountLoginProcessRequestDiscardOperation { Discard => "discard" }
 
     pub(crate) enum AccountLoginProcessRequestCloseOperation { Close => "close" }
-}
 
-/// A pre-session login action. Every action after open retains the same credential and persistence owner.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum AccountLoginProcessRequest {
-    Open(AccountLoginProcessRequestOpen),
-    Token(AccountLoginProcessRequestToken),
-    StartDevice(AccountLoginProcessRequestStartDevice),
-    StartWeb(AccountLoginProcessRequestStartWeb),
-    Complete(AccountLoginProcessRequestComplete),
-    OpenBrowser(AccountLoginProcessRequestOpenBrowser),
-    CancelFlow(AccountLoginProcessRequestCancelFlow),
-    Continue(AccountLoginProcessRequestContinue),
-    Policy(AccountLoginProcessRequestPolicy),
-    Discard(AccountLoginProcessRequestDiscard),
-    Close(AccountLoginProcessRequestClose),
-}
-
-constant_enum! {
     pub(crate) enum AccountLoginProcessResultOpenedKind { Opened => "opened" }
 
     pub(crate) enum AccountLoginProcessResultDeviceCodeKind { DeviceCode => "deviceCode" }
@@ -3388,23 +2740,7 @@ constant_enum! {
     pub(crate) enum AccountLoginProcessResultDiscardedKind { Discarded => "discarded" }
 
     pub(crate) enum AccountLoginProcessResultDoneKind { Done => "done" }
-}
 
-/// The result of one connection-owned pre-session login action.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum AccountLoginProcessResult {
-    Opened(AccountLoginProcessResultOpened),
-    DeviceCode(AccountLoginProcessResultDeviceCode),
-    Web(AccountLoginProcessResultWeb),
-    Persistence(AccountLoginProcessResultPersistence),
-    Policy(AccountLoginProcessResultPolicy),
-    Discarded(AccountLoginProcessResultDiscarded),
-    Done(AccountLoginProcessResultDone),
-}
-
-constant_enum! {
     /// Login flow step variant discriminator.
     pub enum AuthLoginStepOpenUrlKind { OpenUrl => "open-url" }
 
@@ -3419,9 +2755,195 @@ constant_enum! {
 
     /// Login flow step variant discriminator.
     pub enum AuthLoginStepCompletedKind { Completed => "completed" }
+
+    /// Login flow step variant discriminator.
+    pub enum AuthLoginStepErrorKind { Error => "error" }
+
+    /// Login flow step variant discriminator.
+    pub enum AuthLoginStepDeviceCodeKind { DeviceCode => "device-code" }
+
+    /// Diagnostic source identifying the typed details payload.
+    pub enum DiagnosticEntrySource { Mcp => "mcp" }
+
+    /// Diagnostic source identifying the typed details payload.
+    pub enum DiagnosticsReadResultEntriesItemSource { Mcp => "mcp" }
+
+    pub enum GitHubFetchResultResponseKind { Response => "response" }
+
+    pub enum GitHubFetchResultCircuitBreakerKind { CircuitBreaker => "circuit-breaker" }
+
+    pub enum GitHubFetchResultProxyResponseKind { ProxyResponse => "proxy-response" }
+
+    pub enum GitHubFetchResultFailedKind { Failed => "failed" }
+
+    pub(crate) enum GitHubReleaseSnapshotResultSuccessOutcome { Success => "success" }
+
+    pub(crate) enum GitHubReleaseSnapshotResultFailedOutcome { Failed => "failed" }
+
+    /// GitHub credential response variant discriminator.
+    pub enum GitHubTokenAcquireResultTokenKind { Token => "token" }
+
+    /// GitHub credential response variant discriminator.
+    pub enum GitHubTokenAcquireResultCancelledKind { Cancelled => "cancelled" }
+
+    /// Remote control state tag: active.
+    pub enum RemoteControlStatusActiveState { Active => "active" }
+
+    /// Remote control state tag: connecting.
+    pub enum RemoteControlStatusConnectingState { Connecting => "connecting" }
+
+    /// Remote control state tag: setup failed.
+    pub enum RemoteControlStatusErrorState { Error => "error" }
+
+    /// Remote control state tag: not connected.
+    pub enum RemoteControlStatusOffState { Off => "off" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSelectSessionType { SelectSession => "selectSession" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandClientIdType { ClientId => "clientId" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandPrepareAttachmentsType { PrepareAttachments => "prepareAttachments" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandStartTurnType { StartTurn => "startTurn" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandCancelTurnType { CancelTurn => "cancelTurn" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandConfirmToolCallType { ConfirmToolCall => "confirmToolCall" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandConfirmToolResultType { ConfirmToolResult => "confirmToolResult" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandCompleteToolCallType { CompleteToolCall => "completeToolCall" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetModeType { SetMode => "setMode" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetAllowedModelsType { SetAllowedModels => "setAllowedModels" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandGetSessionModelsType { GetSessionModels => "getSessionModels" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetApprovalModeType { SetApprovalMode => "setApprovalMode" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetSessionApproveAllType { SetSessionApproveAll => "setSessionApproveAll" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandCompleteExitPlanInputType { CompleteExitPlanInput => "completeExitPlanInput" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandCompleteUserInputType { CompleteUserInput => "completeUserInput" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetModelType { SetModel => "setModel" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetDraftTextType { SetDraftText => "setDraftText" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandPublishViewStateType { PublishViewState => "publishViewState" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSelectAgentType { SelectAgent => "selectAgent" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetPendingMessageType { SetPendingMessage => "setPendingMessage" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandRemovePendingMessageType { RemovePendingMessage => "removePendingMessage" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSessionDiffType { SessionDiff => "sessionDiff" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandAnnounceActiveClientType { AnnounceActiveClient => "announceActiveClient" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandRemoveActiveClientType { RemoveActiveClient => "removeActiveClient" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandSetTitleType { SetTitle => "setTitle" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandGetAutopilotObjectiveStateType { GetAutopilotObjectiveState => "getAutopilotObjectiveState" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandDisableSandboxForSessionType { DisableSandboxForSession => "disableSandboxForSession" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandGetPlanType { GetPlan => "getPlan" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandListCheckpointsType { ListCheckpoints => "listCheckpoints" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandReadCheckpointType { ReadCheckpoint => "readCheckpoint" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandListWorkspaceFilesType { ListWorkspaceFiles => "listWorkspaceFiles" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandCompletionsType { Completions => "completions" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandBindUserRequestedShellType { BindUserRequestedShell => "bindUserRequestedShell" }
+
+    /// Native operation executed by the owning remote connection.
+    pub enum RemoteHostCommandAuthorizeMcpResourceType { AuthorizeMcpResource => "authorizeMcpResource" }
+
+    /// Outgoing AHP transport selected by the application.
+    pub enum RemoteHostTransportDirectKind { Direct => "direct" }
+
+    /// Outgoing AHP transport selected by the application.
+    pub enum RemoteHostTransportMissionControlKind { MissionControl => "missionControl" }
 }
 
 experimental_wire! { closed_enum;
+    /// How to authorize a GitHub account; defaults to web.
+    pub enum AuthenticateMethod {
+        /// Browser authorization with a loopback callback.
+        Web => "web",
+        /// Authorize a code at the GitHub device verification URL.
+        DeviceCode => "device-code",
+    }
+
+    /// When Microsoft authentication can interact with the user; defaults to silentThenInteractive.
+    pub enum AuthenticateInteraction {
+        /// Do not prompt the user.
+        SilentOnly => "silentOnly",
+        /// Use a cached credential if possible, otherwise prompt.
+        SilentThenInteractive => "silentThenInteractive",
+        /// Prompt even if the credential is available silently.
+        ForceInteractive => "forceInteractive",
+    }
+
+    /// The terminal authentication failure reason.
+    pub enum AccountAuthenticateFailure {
+        /// The provider needs user interaction.
+        InteractionRequired => "interaction-required",
+        /// The user or calling connection cancelled authentication.
+        Cancelled => "cancelled",
+        /// The user declined plaintext credential storage.
+        StorageDeclined => "storage-declined",
+        /// Tenant policy denies this provider.
+        TenantDenied => "tenant-denied",
+        /// GitHub could not verify the account due to a temporary failure.
+        GitHubVerificationUnavailable => "github-verification-unavailable",
+        /// The requested account or provider is unavailable.
+        Unavailable => "unavailable",
+        /// Authentication failed for another reason.
+        Other => "other",
+    }
+
     /// Disposition of a login attempt, including pending user decisions.
     pub enum AuthLoginResultStatus {
         /// The credential was persisted and the selected account is signed in.
@@ -3433,31 +2955,7 @@ experimental_wire! { closed_enum;
         /// The user declined plaintext persistence.
         Declined => "declined",
     }
-}
 
-constant_enum! {
-    /// Login flow step variant discriminator.
-    pub enum AuthLoginStepErrorKind { Error => "error" }
-
-    /// Login flow step variant discriminator.
-    pub enum AuthLoginStepDeviceCodeKind { DeviceCode => "device-code" }
-}
-
-/// One step in an interactive login flow. The consumer acts on the step and calls advance to proceed. Browser-open is encoded as two distinct steps by design: `open-url` is CONSUMER-driven (the provider surfaces the authorize URL and the consumer opens it — github.com/GHEC web), while `needs-interaction` is PROVIDER-driven (the provider opens the browser or broker UI itself and does not surface a URL — Entra). A device-code flow surfaces its one-time code as `device-code`; the consumer shows the code, may open the verification URI, and calls advance, which resolves once the user has authorized the device.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AuthLoginStep {
-    OpenUrl(AuthLoginStepOpenUrl),
-    InputRequired(AuthLoginStepInputRequired),
-    Awaiting(AuthLoginStepAwaiting),
-    NeedsInteraction(AuthLoginStepNeedsInteraction),
-    Completed(AuthLoginStepCompleted),
-    Error(AuthLoginStepError),
-    DeviceCode(AuthLoginStepDeviceCode),
-}
-
-experimental_wire! { closed_enum;
     /// A provider a consumer may interactively sign in with.
     pub enum LoginProviderKind {
         /// OAuth github.com sign-in, in the browser (web loopback + PKCE) or by device code — see the login method.
@@ -3475,26 +2973,12 @@ experimental_wire! { closed_enum;
         /// The session is shutting down.
         SessionShutdown => "session_shutdown",
     }
-}
 
-constant_enum! {
-    /// Diagnostic source identifying the typed details payload.
-    pub enum DiagnosticEntrySource { Mcp => "mcp" }
-}
-
-experimental_wire! { closed_enum;
     /// A supported diagnostic source.
     pub enum DiagnosticSource {
         Mcp => "mcp",
     }
-}
 
-constant_enum! {
-    /// Diagnostic source identifying the typed details payload.
-    pub enum DiagnosticsReadResultEntriesItemSource { Mcp => "mcp" }
-}
-
-experimental_wire! { closed_enum;
     /// Operation applied by the runtime logger, including its filtering and category formatting.
     pub enum FileLogOperation {
         /// Writes an unconditional LOG record.
@@ -3582,30 +3066,7 @@ experimental_wire! { closed_enum;
         /// Read pull request files.
         PullRequestFiles => "pull-request-files",
     }
-}
 
-constant_enum! {
-    pub enum GitHubFetchResultResponseKind { Response => "response" }
-
-    pub enum GitHubFetchResultCircuitBreakerKind { CircuitBreaker => "circuit-breaker" }
-
-    pub enum GitHubFetchResultProxyResponseKind { ProxyResponse => "proxy-response" }
-
-    pub enum GitHubFetchResultFailedKind { Failed => "failed" }
-}
-
-/// The HTTP response or a classified request failure.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum GitHubFetchResult {
-    Response(GitHubFetchResultResponse),
-    CircuitBreaker(GitHubFetchResultCircuitBreaker),
-    ProxyResponse(GitHubFetchResultProxyResponse),
-    Failed(GitHubFetchResultFailed),
-}
-
-experimental_wire! { closed_enum;
     /// How an asset download ended. A caller tells a refused response from a transport failure or a cancellation by this alone, without parsing `message`.
     pub(crate) enum GitHubReleaseDownloadKind {
         /// The asset is on disk at `path`.
@@ -3663,12 +3124,105 @@ experimental_wire! { closed_enum;
         /// Select the newest published release marked as a prerelease. A stable-only feed has no candidate.
         Prerelease => "prerelease",
     }
+
+    /// Per-session remote mode. "off" disables remote, "export" exports session events to GitHub without enabling remote steering, "on" enables both export and remote steering.
+    pub enum RemoteSessionMode {
+        /// Disable remote session export and steering.
+        Off => "off",
+        /// Export session events to GitHub without enabling remote steering.
+        Export => "export",
+        /// Enable both remote session export and remote steering.
+        On => "on",
+    }
+
+    /// AHP message queue selection.
+    pub enum RemoteHostPendingMessageKind {
+        /// Steer the active turn.
+        Steering => "steering",
+        /// Dispatch after the active turn settles.
+        Queued => "queued",
+    }
 }
 
-constant_enum! {
-    pub(crate) enum GitHubReleaseSnapshotResultSuccessOutcome { Success => "success" }
+/// Provider and optional identity for a connection-owned authentication flow.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AccountAuthenticateBeginRequest {
+    GitHub(AccountAuthenticateBeginRequestGitHub),
+    GitHubEnterpriseCloud(AccountAuthenticateBeginRequestGitHubEnterpriseCloud),
+    Entra(AccountAuthenticateBeginRequestEntra),
+    EntraEmu(AccountAuthenticateBeginRequestEntraEmu),
+    Microsoft365Copilot(AccountAuthenticateBeginRequestMicrosoft365Copilot),
+}
 
-    pub(crate) enum GitHubReleaseSnapshotResultFailedOutcome { Failed => "failed" }
+/// The next action or terminal result of a connection-owned authentication flow.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AccountAuthenticateStep {
+    OpenUrl(AccountAuthenticateStepOpenUrl),
+    DeviceCode(AccountAuthenticateStepDeviceCode),
+    PlaintextConsentRequired(AccountAuthenticateStepPlaintextConsentRequired),
+    Completed(AccountAuthenticateStepCompleted),
+    Failed(AccountAuthenticateStepFailed),
+}
+
+/// A pre-session login action. Every action after open retains the same credential and persistence owner.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum AccountLoginProcessRequest {
+    Open(AccountLoginProcessRequestOpen),
+    Token(AccountLoginProcessRequestToken),
+    StartDevice(AccountLoginProcessRequestStartDevice),
+    StartWeb(AccountLoginProcessRequestStartWeb),
+    Complete(AccountLoginProcessRequestComplete),
+    OpenBrowser(AccountLoginProcessRequestOpenBrowser),
+    CancelFlow(AccountLoginProcessRequestCancelFlow),
+    Continue(AccountLoginProcessRequestContinue),
+    Policy(AccountLoginProcessRequestPolicy),
+    Discard(AccountLoginProcessRequestDiscard),
+    Close(AccountLoginProcessRequestClose),
+}
+
+/// The result of one connection-owned pre-session login action.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum AccountLoginProcessResult {
+    Opened(AccountLoginProcessResultOpened),
+    DeviceCode(AccountLoginProcessResultDeviceCode),
+    Web(AccountLoginProcessResultWeb),
+    Persistence(AccountLoginProcessResultPersistence),
+    Policy(AccountLoginProcessResultPolicy),
+    Discarded(AccountLoginProcessResultDiscarded),
+    Done(AccountLoginProcessResultDone),
+}
+
+/// One step in an interactive login flow. The consumer acts on the step and calls advance to proceed. Browser-open is encoded as two distinct steps by design: `open-url` is CONSUMER-driven (the provider surfaces the authorize URL and the consumer opens it — github.com/GHEC web), while `needs-interaction` is PROVIDER-driven (the provider opens the browser or broker UI itself and does not surface a URL — Entra). A device-code flow surfaces its one-time code as `device-code`; the consumer shows the code, may open the verification URI, and calls advance, which resolves once the user has authorized the device.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AuthLoginStep {
+    OpenUrl(AuthLoginStepOpenUrl),
+    InputRequired(AuthLoginStepInputRequired),
+    Awaiting(AuthLoginStepAwaiting),
+    NeedsInteraction(AuthLoginStepNeedsInteraction),
+    Completed(AuthLoginStepCompleted),
+    Error(AuthLoginStepError),
+    DeviceCode(AuthLoginStepDeviceCode),
+}
+
+/// The HTTP response or a classified request failure.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum GitHubFetchResult {
+    Response(GitHubFetchResultResponse),
+    CircuitBreaker(GitHubFetchResultCircuitBreaker),
+    ProxyResponse(GitHubFetchResultProxyResponse),
+    Failed(GitHubFetchResultFailed),
 }
 
 /// The shared release result with its original lookup duration. Runtime worker faults remain RPC errors.
@@ -3690,14 +3244,6 @@ closed_enum! {
     }
 }
 
-constant_enum! {
-    /// GitHub credential response variant discriminator.
-    pub enum GitHubTokenAcquireResultTokenKind { Token => "token" }
-
-    /// GitHub credential response variant discriminator.
-    pub enum GitHubTokenAcquireResultCancelledKind { Cancelled => "cancelled" }
-}
-
 /// SDK host response to a GitHub credential request.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -3705,148 +3251,6 @@ constant_enum! {
 pub enum GitHubTokenAcquireResult {
     Token(GitHubTokenAcquireResultToken),
     Cancelled(GitHubTokenAcquireResultCancelled),
-}
-
-constant_enum! {
-    /// Remote control state tag: active.
-    pub enum RemoteControlStatusActiveState { Active => "active" }
-
-    /// Remote control state tag: connecting.
-    pub enum RemoteControlStatusConnectingState { Connecting => "connecting" }
-
-    /// Remote control state tag: setup failed.
-    pub enum RemoteControlStatusErrorState { Error => "error" }
-
-    /// Remote control state tag: not connected.
-    pub enum RemoteControlStatusOffState { Off => "off" }
-}
-
-experimental_wire! { closed_enum;
-    /// Per-session remote mode. "off" disables remote, "export" exports session events to GitHub without enabling remote steering, "on" enables both export and remote steering.
-    pub enum RemoteSessionMode {
-        /// Disable remote session export and steering.
-        Off => "off",
-        /// Export session events to GitHub without enabling remote steering.
-        Export => "export",
-        /// Enable both remote session export and remote steering.
-        On => "on",
-    }
-}
-
-constant_enum! {
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSelectSessionType { SelectSession => "selectSession" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandClientIdType { ClientId => "clientId" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandPrepareAttachmentsType { PrepareAttachments => "prepareAttachments" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandStartTurnType { StartTurn => "startTurn" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandCancelTurnType { CancelTurn => "cancelTurn" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandConfirmToolCallType { ConfirmToolCall => "confirmToolCall" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandConfirmToolResultType { ConfirmToolResult => "confirmToolResult" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandCompleteToolCallType { CompleteToolCall => "completeToolCall" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetModeType { SetMode => "setMode" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetAllowedModelsType { SetAllowedModels => "setAllowedModels" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandGetSessionModelsType { GetSessionModels => "getSessionModels" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetApprovalModeType { SetApprovalMode => "setApprovalMode" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetSessionApproveAllType { SetSessionApproveAll => "setSessionApproveAll" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandCompleteExitPlanInputType { CompleteExitPlanInput => "completeExitPlanInput" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandCompleteUserInputType { CompleteUserInput => "completeUserInput" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetModelType { SetModel => "setModel" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetDraftTextType { SetDraftText => "setDraftText" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandPublishViewStateType { PublishViewState => "publishViewState" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSelectAgentType { SelectAgent => "selectAgent" }
-}
-
-experimental_wire! { closed_enum;
-    /// AHP message queue selection.
-    pub enum RemoteHostPendingMessageKind {
-        /// Steer the active turn.
-        Steering => "steering",
-        /// Dispatch after the active turn settles.
-        Queued => "queued",
-    }
-}
-
-constant_enum! {
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetPendingMessageType { SetPendingMessage => "setPendingMessage" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandRemovePendingMessageType { RemovePendingMessage => "removePendingMessage" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSessionDiffType { SessionDiff => "sessionDiff" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandAnnounceActiveClientType { AnnounceActiveClient => "announceActiveClient" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandRemoveActiveClientType { RemoveActiveClient => "removeActiveClient" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandSetTitleType { SetTitle => "setTitle" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandGetAutopilotObjectiveStateType { GetAutopilotObjectiveState => "getAutopilotObjectiveState" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandDisableSandboxForSessionType { DisableSandboxForSession => "disableSandboxForSession" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandGetPlanType { GetPlan => "getPlan" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandListCheckpointsType { ListCheckpoints => "listCheckpoints" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandReadCheckpointType { ReadCheckpoint => "readCheckpoint" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandListWorkspaceFilesType { ListWorkspaceFiles => "listWorkspaceFiles" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandCompletionsType { Completions => "completions" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandBindUserRequestedShellType { BindUserRequestedShell => "bindUserRequestedShell" }
-
-    /// Native operation executed by the owning remote connection.
-    pub enum RemoteHostCommandAuthorizeMcpResourceType { AuthorizeMcpResource => "authorizeMcpResource" }
 }
 
 /// A native relay operation, not an arbitrary remote JSON-RPC method.
@@ -3890,14 +3294,6 @@ pub enum RemoteHostCommand {
     AuthorizeMcpResource(RemoteHostCommandAuthorizeMcpResource),
 }
 
-constant_enum! {
-    /// Outgoing AHP transport selected by the application.
-    pub enum RemoteHostTransportDirectKind { Direct => "direct" }
-
-    /// Outgoing AHP transport selected by the application.
-    pub enum RemoteHostTransportMissionControlKind { MissionControl => "missionControl" }
-}
-
 /// Exactly one outgoing AHP transport.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -3905,4 +3301,269 @@ constant_enum! {
 pub enum RemoteHostTransport {
     Direct(RemoteHostTransportDirect),
     MissionControl(RemoteHostTransportMissionControl),
+}
+
+shared_wire_struct! {
+    /// An opaque authentication identifier owned by the SDK connection.
+    #[doc = experimental_type_docs!()]
+    pub struct AccountAuthenticateFlow,
+    pub struct AccountAuthenticateBeginResult {
+        /// Identifier returned by account.authenticate.begin.
+        "flowId" => pub flow_id: String,
+    }
+
+    /// Relay endpoints from the original account owner and its captured credential environment.
+    #[doc = experimental_type_docs!()]
+    pub struct AccountRelayBootstrapConfig,
+    pub struct AccountGetRelayBootstrapConfigResult {
+        /// Mission Control endpoint, including a configured endpoint override.
+        "missionControlUrl" => pub mission_control_url: String,
+        /// GitHub host of the active account.
+        "relayHost" => pub relay_host: String,
+        /// Whether an interactive flow can upgrade the active credential.
+        "tokenUpgradeable" => pub token_upgradeable: bool,
+    }
+
+    /// The answer to a repository predicate.
+    #[doc = experimental_type_docs!()]
+    pub struct GitBooleanResult,
+    pub struct GitBranchExistsResult,
+    pub struct GitWorktreeNameAvailableResult,
+    pub struct GitIsValidBranchNameResult {
+        /// Whether the predicate holds.
+        "value" => pub value: bool,
+    }
+
+    /// A new worktree and the base ref actually used.
+    #[doc = experimental_type_docs!()]
+    pub struct GitCreatedWorktree,
+    pub struct GitCreateWorktreeFromBaseResult {
+        /// Actual base ref, including the HEAD fallback.
+        "baseRef" => pub base_ref: String,
+        /// Actual branch name, including any collision suffix.
+        "branch" => pub branch: String,
+        /// Worktree directory.
+        "path" => pub path: String,
+    }
+
+    /// Outcome of a branch pull-request lookup. `status` carries why, because 'not authenticated', 'no pull request' and 'the search failed' are three different answers and only the first two are conclusive.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct GitHubBranchPullRequestLookupResult,
+    pub(crate) struct GitHubRepositoryLookupBranchPullRequestResult {
+        /// The matching pull request, or null for every status other than `found`.
+        "pullRequest" if is_none => pub pull_request: Option<GitHubBranchPullRequest>,
+        /// Why the lookup reported what it did.
+        #[doc(hidden)]
+        "status" => pub(crate) status: GitHubBranchPullRequestLookupStatus,
+    }
+
+    /// One registered GitHub request, shared by execution and cancellation.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct GitHubFetchRequestId,
+    pub(crate) struct GitHubFetchAllocateRequestIdResult {
+        /// One fresh id from `gitHubFetch.allocateRequestId`.
+        "requestId" => pub request_id: i64,
+    }
+
+    /// A freshly registered request id. Registering it before the listing starts is what lets a cancel that races the request still find the owner listing slot. The id serves one listing only. Long-abandoned unused ids can be released by later allocations.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct GitHubOwnersRequestIdResult,
+    pub(crate) struct GitHubOwnersNextRequestIdResult {
+        /// Request id to pass to `gitHubOwners.list` and, to abandon it, `gitHubOwners.cancel`.
+        "requestId" => pub request_id: i64,
+    }
+
+    /// Byte progress of a running download.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct GitHubReleaseDownloadProgressResult,
+    pub(crate) struct GitHubReleaseGetDownloadProgressResult {
+        /// Bytes written so far.
+        "receivedBytes" => pub received_bytes: i64,
+        /// Size the server announced for the body. Omitted when it announced none.
+        "totalBytes" if is_none => pub total_bytes: Option<i64>,
+    }
+
+    /// A freshly registered request id. Registering it before the work starts is what lets a cancel that races the request still find something to cancel.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct GitHubReleaseRequestIdResult,
+    pub(crate) struct GitHubReleaseAllocateRequestIdResult {
+        /// Request id to pass to `gitHubRelease.lookup` or `gitHubRelease.downloadAsset` and, to abandon the work, `gitHubRelease.cancel`.
+        "requestId" => pub request_id: i64,
+    }
+
+    /// The repository the requested id names, when the credential can see one.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct GitHubRepositoryByIdResult,
+    pub(crate) struct GitHubRepositoryGetByIdResult {
+        /// Owner and name of the repository, or null when the id names no repository visible to the credential.
+        "repository" if is_none => pub repository: Option<GitHubRepositoryOwnerName>,
+    }
+
+    /// A completed move or an actionable recovery message.
+    #[doc = experimental_type_docs!()]
+    pub struct GitMoveWorktreeResult,
+    pub struct GitMoveWorktreeChangesResult {
+        /// Recovery instructions when the move failed.
+        "failureMessage" if is_none => pub failure_message: Option<String>,
+        /// Successful move, when present.
+        "moved" if is_none => pub moved: Option<GitMovedWorktree>,
+    }
+
+    /// A Git value, or null when the requested identity does not exist.
+    #[doc = experimental_type_docs!()]
+    pub struct GitOptionalStringResult,
+    pub struct GitFindRootCheckedResult,
+    pub struct GitCurrentBranchResult {
+        /// The resolved value. Null represents an absent root or branch identity.
+        "value" if is_none => pub value: Option<String>,
+    }
+
+    /// A created or reused worktree.
+    #[doc = experimental_type_docs!()]
+    pub struct GitPreparedWorktree,
+    pub struct GitCreateWorktreeResult,
+    pub struct GitCreatePullRequestWorktreeResult,
+    pub struct GitCreateIssueWorktreeResult {
+        /// Actual branch name.
+        "branch" => pub branch: String,
+        /// Worktree directory.
+        "path" => pub path: String,
+        /// Whether an existing worktree was reused.
+        "reused" => pub reused: bool,
+    }
+
+    /// Known forge hosts reachable through repository remotes.
+    #[doc = experimental_type_docs!()]
+    pub struct GitRemoteHostDetection,
+    pub struct GitDetectRemoteHostsResult {
+        /// The Azure DevOps URL, when present.
+        "azureDevOpsUrl" if is_none => pub azure_dev_ops_url: Option<String>,
+        /// Whether a remote points to Azure DevOps.
+        "hasAzureDevOps" => pub has_azure_dev_ops: bool,
+        /// Whether a remote points to GitHub.
+        "hasGitHub" => pub has_git_hub: bool,
+    }
+
+    /// Repository identity, or null when no supported forge is configured.
+    #[doc = experimental_type_docs!()]
+    pub struct GitRepoIdentifierResult,
+    pub struct GitRepositoryIdentifierResult {
+        /// The detected repository.
+        "repository" if is_none => pub repository: Option<GitRepoIdentifierInfo>,
+    }
+
+    /// Repository discovery, including the explicit not-found result.
+    #[doc = experimental_type_docs!()]
+    pub struct GitRootResult,
+    pub struct GitFindRootResult {
+        /// Whether the directory belongs to a repository.
+        "found" => pub found: bool,
+        /// Root path, or the resolver's empty path when no repository exists.
+        "gitRoot" => pub git_root: String,
+    }
+
+    /// A textual result of a Git operation.
+    #[doc = experimental_type_docs!()]
+    pub struct GitStringResult,
+    pub struct GitBranchNameResult,
+    pub struct GitRemoteUrlResult,
+    pub struct GitReadHeadFileResult,
+    pub struct GitDefaultBranchResult,
+    pub struct GitWorktreeChangeSummaryResult {
+        /// The operation's text.
+        "value" => pub value: String,
+    }
+
+    /// Tracked and untracked changes in a checkout.
+    #[doc = experimental_type_docs!()]
+    pub struct GitWorkingTreeStatus,
+    pub struct GitWorkingTreeStatusResult {
+        /// Whether the index has staged changes.
+        "hasStagedChanges" => pub has_staged_changes: bool,
+        /// Whether tracked files have unstaged changes.
+        "hasUnstagedChanges" => pub has_unstaged_changes: bool,
+        /// Whether untracked files exist.
+        "hasUntrackedFiles" => pub has_untracked_files: bool,
+    }
+
+    /// The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists.
+    #[doc = experimental_type_docs!()]
+    pub struct RemoteGetFrontendUrlResult,
+    pub struct RemoteGetRegisteredFrontendUrlResult {
+        /// Registered task URL, including its configured frontend origin, or null without an attachment.
+        "frontendUrl" => pub frontend_url: Option<String>,
+    }
+
+    /// Independent authentication outcomes; one failure does not hide other outcomes.
+    #[doc = experimental_type_docs!()]
+    pub struct RemoteHostAuthenticateResourcesResult,
+    pub struct RemoteHostsAuthenticateResourcesResult {
+        /// One outcome for every resource answered.
+        "resources" => pub resources: Vec<RemoteHostResourceAuthentication>,
+    }
+
+    /// Result of a closed native relay operation.
+    #[doc = experimental_type_docs!()]
+    pub struct RemoteHostCommandResult,
+    pub struct RemoteHostsCommandResult {
+        /// Native operation result; null indicates an absent optional host feature.
+        "value" => pub value: serde_json::Value,
+    }
+
+    /// An allocated, inert outgoing connection.
+    #[doc = experimental_type_docs!()]
+    pub struct RemoteHostCreateResult,
+    pub struct RemoteHostsCreateResult {
+        /// Initial effective client identity.
+        "clientId" => pub client_id: String,
+        /// Application-selected connection UUID.
+        "hostId" => pub host_id: String,
+        /// Correlation identifier for existing host event consumers.
+        "relayId" => pub relay_id: i64,
+        /// Canonical initial engine state.
+        "state" => pub state: serde_json::Value,
+    }
+
+    /// The created session and the refresh already performed by its owning engine.
+    #[doc = experimental_type_docs!()]
+    pub struct RemoteHostCreateSessionResult,
+    pub struct RemoteHostsCreateSessionResult {
+        /// Effective client identity after the connection's negotiation.
+        "clientId" => pub client_id: String,
+        /// Canonical engine state after creation.
+        "state" => pub state: serde_json::Value,
+        /// Newly created AHP session URI.
+        "uri" => pub uri: String,
+    }
+
+    /// An outgoing connection's canonical engine snapshot.
+    #[doc = experimental_type_docs!()]
+    pub struct RemoteHostStateResult,
+    pub struct RemoteHostsConnectResult,
+    pub struct RemoteHostsReconnectResult,
+    pub struct RemoteHostsGetStateResult,
+    pub struct RemoteHostsListSessionsResult {
+        /// Effective client identity assigned by the same relay engine.
+        "clientId" => pub client_id: String,
+        /// The runtime engine's revisioned AHP state, not another session model.
+        "state" => pub state: serde_json::Value,
+    }
+
+    /// Workspace diff result for the requested mode.
+    #[doc = experimental_type_docs!()]
+    pub struct WorkspaceDiffResult,
+    pub struct GitDiffResult {
+        /// Default branch used for a branch diff, when branch mode was requested.
+        "baseBranch" if is_none => pub base_branch: Option<String>,
+        /// Changed files and their unified diffs.
+        "changes" => pub changes: Vec<WorkspaceDiffFileChange>,
+        /// Whether the requested diff fell back to unstaged changes, either because branch diff failed or session diff was unavailable.
+        "isFallback" => pub is_fallback: bool,
+        /// Effective mode used for the returned changes.
+        "mode" => pub mode: WorkspaceDiffMode,
+        /// Diff mode requested by the client.
+        "requestedMode" => pub requested_mode: WorkspaceDiffMode,
+        /// Why the session diff could not be produced, when applicable. Set only when `session` mode was requested and `isFallback` is true, so a client can tell the permanent `file-change-tracking-disabled` apart from the transient `session-busy`, which the same request answers once the session settles. Never set for `unstaged` or `branch` mode, and never `unsupported-remote-session`: a remote session's captures live on its own host, so a `session`-mode diff is rejected for one rather than answered with a controller-side fallback.
+        "unavailableReason" if is_none => pub unavailable_reason: Option<HistoryRewindUnavailableReason>,
+    }
 }

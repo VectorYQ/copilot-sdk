@@ -29,13 +29,7 @@ record SettingsEditResult(
 ) {
 
     /**
-     * Creates a record positionally.
-     * Use {@link #builder()} for named construction.
-     */
-    SettingsEditResult {}
-
-    /**
-     * Returns a named builder.
+     * Returns a named builder as an alternative to the implicit positional constructor.
      * @return a new builder
      * @since 2.0.0
      */
@@ -72,5 +66,32 @@ record SettingsEditResult(
         public SettingsEditResult build() {
             return new SettingsEditResult(WireJson.required(status, "status"));
         }
+    }
+}
+
+/**
+ * Whether one atomic settings edit changed a file.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+enum SettingsEditStatus {
+    /** The {@code changed} variant. */
+    CHANGED("changed"),
+    /** The {@code unchanged} variant. */
+    UNCHANGED("unchanged"),
+    /** The {@code invalid} variant. */
+    INVALID("invalid");
+
+    private final String value;
+    SettingsEditStatus(String value) { this.value = value; }
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String getValue() { return value; }
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static SettingsEditStatus fromValue(String value) {
+        return WireJson.enumValue(values(), SettingsEditStatus::getValue, value, "SettingsEditStatus");
     }
 }

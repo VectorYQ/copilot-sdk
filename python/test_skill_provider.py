@@ -139,7 +139,6 @@ def test_skill_provider_is_runtime_checkable_and_exported() -> None:
     }
 
 
-@pytest.mark.asyncio
 async def test_create_and_resume_send_skill_provider_flag_only_when_configured() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -169,7 +168,6 @@ async def test_create_and_resume_send_skill_provider_flag_only_when_configured()
     )
 
 
-@pytest.mark.asyncio
 async def test_empty_mode_keeps_skill_provider_dormant_by_default() -> None:
     client = CopilotClient(mode="empty", runtime=RuntimeConnection.for_tcp("localhost", 1234))
     captured: list[tuple[str, dict]] = []
@@ -195,7 +193,6 @@ async def test_empty_mode_keeps_skill_provider_dormant_by_default() -> None:
     assert payloads[("session.resume", "empty-resume")]["skills"]["hasProvider"] is True
 
 
-@pytest.mark.asyncio
 async def test_cloud_create_rejects_skill_provider_before_connecting() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -212,7 +209,6 @@ async def test_cloud_create_rejects_skill_provider_before_connecting() -> None:
     assert provider.read_calls == []
 
 
-@pytest.mark.asyncio
 async def test_early_skill_provider_callbacks_are_served_during_create_and_resume() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -249,7 +245,6 @@ async def test_early_skill_provider_callbacks_are_served_during_create_and_resum
 
 
 @pytest.mark.parametrize("provider_cls", [_SyncSkillProvider, _AsyncSkillProvider])
-@pytest.mark.asyncio
 async def test_skill_provider_dispatch_serializes_descriptors_and_reads_markdown(
     provider_cls: type[_SyncSkillProvider] | type[_AsyncSkillProvider],
 ) -> None:
@@ -293,7 +288,6 @@ async def test_skill_provider_dispatch_serializes_descriptors_and_reads_markdown
     assert read == {"markdown": "# Alpha"}
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_null_list_becomes_empty_catalog() -> None:
     session = CopilotSession("session-1", Mock())
     session._register_skill_provider(_SyncSkillProvider(skills=None))
@@ -301,7 +295,6 @@ async def test_skill_provider_null_list_becomes_empty_catalog() -> None:
     assert await session._handle_skill_provider_list() == {"skills": []}
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_failures_are_generic_and_logged_with_session_id(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -342,7 +335,6 @@ class _SelfCancellingSkillProvider:
         raise asyncio.CancelledError
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_cancelled_error_raised_by_provider_is_a_failure() -> None:
     session = CopilotSession("session-1", Mock())
     session._register_skill_provider(_SelfCancellingSkillProvider())
@@ -367,7 +359,6 @@ class _RaisingSkillProvider:
         raise self._error("read")
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_interrupt_propagates() -> None:
     session = CopilotSession("session-1", Mock())
     session._register_skill_provider(_RaisingSkillProvider(KeyboardInterrupt))
@@ -376,7 +367,6 @@ async def test_skill_provider_interrupt_propagates() -> None:
         await session._handle_skill_provider_list()
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_dispatch_closes_without_answering() -> None:
     class PendingSkillProvider:
         async def list_skills(self) -> list[SkillProviderDescriptor]:
@@ -407,7 +397,6 @@ class _BlockingSkillProvider:
         return ""
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_dispatch_cancellation_propagates() -> None:
     session = CopilotSession("session-1", Mock())
     provider = _BlockingSkillProvider()
@@ -429,7 +418,6 @@ class _JsonRpcErrorSkillProvider:
         raise JsonRpcError(-32000, "secret-read-token", data={"code": "provider_secret"})
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_json_rpc_errors_from_provider_are_not_forwarded() -> None:
     session = CopilotSession("session-1", Mock())
     session._register_skill_provider(_JsonRpcErrorSkillProvider())
@@ -451,7 +439,6 @@ async def test_skill_provider_json_rpc_errors_from_provider_are_not_forwarded() 
     )
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_unknown_session_and_no_provider_return_generic_errors() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -480,7 +467,6 @@ async def test_skill_provider_unknown_session_and_no_provider_return_generic_err
 
 
 @pytest.mark.parametrize("method", ["list", "read"])
-@pytest.mark.asyncio
 async def test_skill_provider_invalid_params_are_json_rpc_invalid_params(method: str) -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -500,7 +486,6 @@ async def test_skill_provider_invalid_params_are_json_rpc_invalid_params(method:
     assert exc_info.value.data is None
 
 
-@pytest.mark.asyncio
 async def test_skill_provider_read_none_is_written_to_json_rpc_result() -> None:
     sdk_client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -533,7 +518,6 @@ async def test_skill_provider_read_none_is_written_to_json_rpc_result() -> None:
 
 
 @pytest.mark.parametrize("method", ["list", "read"])
-@pytest.mark.asyncio
 async def test_skill_provider_task_is_cancelled_by_runtime_cancel_request(
     method: str, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -601,7 +585,6 @@ async def test_skill_provider_task_is_cancelled_by_runtime_cancel_request(
 
 
 @pytest.mark.parametrize("teardown", ["disconnect", "mark", "force_stop", "delete", "close"])
-@pytest.mark.asyncio
 async def test_skill_provider_is_cleared_on_teardown_paths(teardown: str) -> None:
     provider = _SyncSkillProvider(skills=[_descriptor("demo")])
     client = CopilotClient(
@@ -636,7 +619,6 @@ async def test_skill_provider_is_cleared_on_teardown_paths(teardown: str) -> Non
 
 
 @pytest.mark.parametrize("operation", ["create", "resume"])
-@pytest.mark.asyncio
 async def test_skill_provider_is_cleared_after_failed_create_or_resume(operation: str) -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -664,7 +646,6 @@ async def test_skill_provider_is_cleared_after_failed_create_or_resume(operation
     await _assert_no_provider_error(captured_session, provider)
 
 
-@pytest.mark.asyncio
 async def test_failed_resume_restores_the_resident_skill_provider() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -690,7 +671,6 @@ async def test_failed_resume_restores_the_resident_skill_provider() -> None:
     assert (resident.list_calls, replacement.list_calls) == (1, 0)
 
 
-@pytest.mark.asyncio
 async def test_resume_rebinds_or_unbinds_skill_provider() -> None:
     client = CopilotClient(
         mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)

@@ -29,13 +29,7 @@ record SkillResourceRemoveResult(
 ) {
 
     /**
-     * Creates a record positionally.
-     * Use {@link #builder()} for named construction.
-     */
-    SkillResourceRemoveResult {}
-
-    /**
-     * Returns a named builder.
+     * Returns a named builder as an alternative to the implicit positional constructor.
      * @return a new builder
      * @since 2.0.0
      */
@@ -93,5 +87,29 @@ record SkillResourceRemoveResult(
         public SkillResourceRemoveResult build() {
             return new SkillResourceRemoveResult(WireJson.required(kind, "kind"), WireJson.required(path, "path"), name);
         }
+    }
+}
+
+/**
+ * The removed skill's storage tier.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+enum SkillResourceRemoveKind {
+    /** The {@code directory} variant. */
+    DIRECTORY("directory"),
+    /** The {@code personal} variant. */
+    PERSONAL("personal"),
+    /** The {@code project} variant. */
+    PROJECT("project");
+
+    private final String value;
+    SkillResourceRemoveKind(String value) { this.value = value; }
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String getValue() { return value; }
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static SkillResourceRemoveKind fromValue(String value) {
+        return WireJson.enumValue(values(), SkillResourceRemoveKind::getValue, value, "SkillResourceRemoveKind");
     }
 }

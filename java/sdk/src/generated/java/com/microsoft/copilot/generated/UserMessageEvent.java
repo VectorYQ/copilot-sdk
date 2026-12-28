@@ -63,7 +63,7 @@ public final class UserMessageEvent extends SessionEvent {
         @JsonProperty("nativeDocumentPathFallbackPaths") List<String> nativeDocumentPathFallbackPaths,
         /** Origin of this message, used for timeline filtering and attribution (e.g., `skill-pdf` for hidden skill injection or `agent-&lt;agent-id>` for an inter-agent prompt) */
         @JsonProperty("source") String source,
-        /** True when the host marked this message as written by an agent and delivered in the user role, such as the kickoff of a session another agent created. Only automatic permission decisions read it; absent in other messages and in older events. */
+        /** True when the host marked this message as written by an agent, not the user, such as the kickoff of a session another agent created. Automatic permission decisions never treat it as the user's own words. Compaction gives the user's own messages priority over it, unless it is the conversation's first message. Absent in other messages and in older events. */
         @JsonProperty("agentAuthored") Boolean agentAuthored,
         /** How this message was delivered to the agentic loop relative to loop state (idle-start vs. steering/queued while busy). The timing axis; combine with `source` (origin) for the full picture. Used for telemetry attribution. */
         @JsonProperty("delivery") UserMessageDelivery delivery,

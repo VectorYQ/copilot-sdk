@@ -237,7 +237,6 @@ async def test_elicitation_image_metadata_survives_event_handler_and_rpc(labeled
     assert observed_metadata == [{key: {"version": 1, "fieldNames": ["redacted"]}}]
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("metadata", [None, {}, {"example.com/form": {"receipt": ["saved"]}}])
 async def test_public_elicitation_preserves_application_result_metadata(metadata) -> None:
     wire_result = {"action": "accept", "content": {"name": "Ada"}}

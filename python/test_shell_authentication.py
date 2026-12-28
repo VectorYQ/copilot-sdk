@@ -66,7 +66,6 @@ def _session_awaiting_cancel() -> tuple[CopilotSession, asyncio.Event]:
 
 
 class TestShellAuthenticationHandler:
-    @pytest.mark.asyncio
     async def test_returns_a_secret_only_for_a_well_formed_answer(
         self, caplog: pytest.LogCaptureFixture
     ):
@@ -111,14 +110,12 @@ class TestShellAuthenticationHandler:
         ]
         assert "HUNTER2" not in caplog.text
 
-    @pytest.mark.asyncio
     async def test_cancels_without_a_handler(self):
         session = CopilotSession("session-1", Mock())
         assert await session._handle_shell_authentication_request(REQUEST, asyncio.Event()) == {
             "action": "cancel"
         }
 
-    @pytest.mark.asyncio
     async def test_a_handler_whose_answer_is_cancelled_cancels_the_prompt(
         self, caplog: pytest.LogCaptureFixture
     ):
@@ -144,7 +141,6 @@ class TestShellAuthenticationHandler:
             "Shell authentication handler failed with CancelledError"
         ] * 2
 
-    @pytest.mark.asyncio
     async def test_cancelling_the_request_task_still_propagates(self):
         session = CopilotSession("session-1", Mock())
         started = asyncio.Event()
@@ -166,7 +162,6 @@ class TestShellAuthenticationHandler:
         released.set()
         await asyncio.sleep(0)
 
-    @pytest.mark.asyncio
     async def test_runtime_cancel_aborts_a_pending_request(self):
         client = _client()
         session, started = _session_awaiting_cancel()
@@ -195,7 +190,6 @@ class TestShellAuthenticationHandler:
             pending.cancel()
             await asyncio.gather(ready, pending, return_exceptions=True)
 
-    @pytest.mark.asyncio
     async def test_a_duplicate_request_is_cancelled_without_closing_the_open_one(self):
         client = _client()
         session, started = _session_awaiting_cancel()
@@ -215,7 +209,6 @@ class TestShellAuthenticationHandler:
         )
         assert await asyncio.wait_for(pending, timeout=1) == {"action": "cancel"}
 
-    @pytest.mark.asyncio
     async def test_cancels_a_request_whose_handler_never_finishes(self):
         client = _client()
         session = CopilotSession("session-1", Mock())
@@ -242,7 +235,6 @@ class TestShellAuthenticationHandler:
         assert await asyncio.wait_for(pending, timeout=1) == {"action": "cancel"}
         await asyncio.wait_for(handler_cancelled.wait(), timeout=1)
 
-    @pytest.mark.asyncio
     async def test_a_handler_that_fails_after_its_prompt_closes_is_not_reported(
         self, caplog: pytest.LogCaptureFixture
     ):
@@ -279,7 +271,6 @@ class TestShellAuthenticationHandler:
         assert [str(report.get("exception")) for report in reports] == []
         assert "HUNTER2" not in caplog.text
 
-    @pytest.mark.asyncio
     async def test_a_handler_that_ignores_cancellation_is_not_collected_while_running(
         self, monkeypatch: pytest.MonkeyPatch
     ):
@@ -321,7 +312,6 @@ class TestShellAuthenticationHandler:
         await asyncio.wait({task})
         assert not task.cancelled() and task.exception() is None
 
-    @pytest.mark.asyncio
     async def test_passes_the_runtime_request_to_the_handler(self):
         client = _client()
         session = CopilotSession("session-1", Mock())
@@ -345,7 +335,6 @@ class TestShellAuthenticationHandler:
             }
         ]
 
-    @pytest.mark.asyncio
     async def test_cancels_a_malformed_request_without_asking(self):
         client = _client()
         session = CopilotSession("session-1", Mock())
@@ -360,7 +349,6 @@ class TestShellAuthenticationHandler:
             assert await client._handle_shell_authentication_request(params) == {"action": "cancel"}
         handler.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_cancel_reaches_the_session_that_took_the_request_after_a_resume(self):
         client = _client()
         session, started = _session_awaiting_cancel()
@@ -377,7 +365,6 @@ class TestShellAuthenticationHandler:
         )
         assert await asyncio.wait_for(pending, timeout=1) == {"action": "cancel"}
 
-    @pytest.mark.asyncio
     async def test_force_stop_cancels_open_requests(self):
         client = _client()
         session, started = _session_awaiting_cancel()
@@ -390,7 +377,6 @@ class TestShellAuthenticationHandler:
         await client.force_stop()
         assert await asyncio.wait_for(pending, timeout=1) == {"action": "cancel"}
 
-    @pytest.mark.asyncio
     async def test_connection_close_cancels_open_requests(self):
         client = _client()
         session, started = _session_awaiting_cancel()
@@ -405,7 +391,6 @@ class TestShellAuthenticationHandler:
         await asyncio.to_thread(client._handle_connection_close)
         assert await asyncio.wait_for(pending, timeout=1) == {"action": "cancel"}
 
-    @pytest.mark.asyncio
     async def test_a_request_dispatched_after_connection_close_is_cancelled_without_asking(self):
         client = _client()
         session = CopilotSession("session-1", Mock())
@@ -423,7 +408,6 @@ class TestShellAuthenticationHandler:
         handler.assert_not_called()
         assert client._pending_shell_authentication_requests == {}
 
-    @pytest.mark.asyncio
     async def test_disconnecting_the_session_cancels_its_open_requests(self):
         session, started = _session_awaiting_cancel()
         pending = asyncio.create_task(
@@ -436,7 +420,6 @@ class TestShellAuthenticationHandler:
 
 
 class TestShellAuthenticationWireFlag:
-    @pytest.mark.asyncio
     async def test_requests_shell_authentication_only_with_a_handler(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)

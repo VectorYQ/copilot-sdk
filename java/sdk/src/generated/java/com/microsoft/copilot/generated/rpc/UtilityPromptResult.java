@@ -33,13 +33,7 @@ record UtilityPromptResult(
 ) {
 
     /**
-     * Creates a record positionally.
-     * Use {@link #builder()} for named construction.
-     */
-    UtilityPromptResult {}
-
-    /**
-     * Returns a named builder.
+     * Returns a named builder as an alternative to the implicit positional constructor.
      * @return a new builder
      * @since 2.0.0
      */
@@ -102,5 +96,30 @@ record UtilityPromptResult(
         public UtilityPromptResult build() {
             return new UtilityPromptResult(WireJson.required(kind, "kind"), value, message);
         }
+    }
+}
+
+/**
+ * Availability of the utility-model result.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+enum UtilityPromptResultKind {
+    /** The {@code success} variant. */
+    SUCCESS("success"),
+    /** The {@code unavailable} variant. */
+    UNAVAILABLE("unavailable");
+
+    private final String value;
+    UtilityPromptResultKind(String value) { this.value = value; }
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String getValue() { return value; }
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static UtilityPromptResultKind fromValue(String value) {
+        return WireJson.enumValue(values(), UtilityPromptResultKind::getValue, value, "UtilityPromptResultKind");
     }
 }

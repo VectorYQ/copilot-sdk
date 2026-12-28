@@ -2956,7 +2956,7 @@ wire_struct! {
     pub struct UserMessageData {
         /// GitHub login attributed by the host to the multiplayer participant who sent this message. Absent when the host did not provide participant attribution.
         "actorLogin" if is_none => pub actor_login: Option<String>,
-        /// True when the host marked this message as written by an agent and delivered in the user role, such as the kickoff of a session another agent created. Only automatic permission decisions read it; absent in other messages and in older events.
+        /// True when the host marked this message as written by an agent, not the user, such as the kickoff of a session another agent created. Automatic permission decisions never treat it as the user's own words. Compaction gives the user's own messages priority over it, unless it is the conversation's first message. Absent in other messages and in older events.
         #[doc(hidden)]
         "agentAuthored" if is_none => pub agent_authored: Option<bool>,
         /// The agent mode that was active when this message was sent
@@ -6869,7 +6869,7 @@ wire_struct! {
 
     /// Raw HTTP response details from the OAuth auth challenge, as observed by the runtime.
     pub struct McpOauthHttpResponse {
-        /// Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8; body read failures fail the HTTP operation rather than exposing a partial response.
+        /// Complete UTF-8 response body for host-specific challenge handling, including an empty string for an empty body. Omitted when the complete body is not valid UTF-8 or is larger than 1 MiB; body read failures fail the HTTP operation rather than exposing a partial response.
         "body" if is_none => pub body: Option<String>,
         /// HTTP response headers as observed by the runtime. Order and casing are transport-dependent, and duplicate header names may appear multiple times.
         "headers" => pub headers: Vec<HeaderEntry>,

@@ -208,12 +208,13 @@ impl SendRequest {
         self
     }
 
-    /// Mark a message an agent wrote that the host delivers in the user role,
-    /// such as the kickoff of a session another agent created.
+    /// Mark a message that an agent, not the user, wrote, such as the kickoff of
+    /// a session another agent created.
     ///
-    /// Only automatic permission decisions read the mark: they treat the text
-    /// as another agent's message, never as the user's own words. Passing
-    /// `false` omits the field, as when this is not called.
+    /// Automatic permission decisions treat it as another agent's message, never
+    /// as the user's own words. Compaction gives the user's own messages priority
+    /// over it, unless it is the conversation's first message. Passing `false`
+    /// omits the field, as when this is not called.
     pub fn with_agent_authored(mut self, agent_authored: bool) -> Self {
         self.agent_authored = agent_authored.then_some(true);
         self

@@ -71,7 +71,6 @@ MESSAGE_SOURCE_CASES = [
 ]
 
 
-@pytest.mark.asyncio
 async def test_raw_history_preserves_analytics_archive():
     original = {
         "id": "00000000-0000-4000-8000-000000000001",
@@ -153,7 +152,6 @@ async def _wait_for_tool_result(session: CopilotSession, client: Mock, request_i
 
 
 @pytest.mark.parametrize("use_send_and_wait", [False, True])
-@pytest.mark.asyncio
 async def test_completion_captures_live_idle_before_send_reply_without_idle_in_history(
     use_send_and_wait,
 ):
@@ -232,7 +230,6 @@ async def test_completion_captures_live_idle_before_send_reply_without_idle_in_h
         unsubscribe()
 
 
-@pytest.mark.asyncio
 async def test_event_waiters_capture_abort_and_recovery_before_rpc_replies():
     client = Mock()
     session = CopilotSession("session-1", client)
@@ -294,7 +291,6 @@ def test_event_handlers_are_called_in_registration_order():
 @pytest.mark.parametrize(
     "outcome", ["success", "error", "timeout", "cancel-before-start", "cancel-after-start"]
 )
-@pytest.mark.asyncio
 async def test_event_waiter_unsubscribes_for_every_outcome(outcome):
     session = Mock(spec=CopilotSession)
     unsubscribe = session.on.return_value
@@ -335,7 +331,6 @@ async def test_event_waiter_unsubscribes_for_every_outcome(outcome):
 
 
 @pytest.mark.parametrize("fail_on_session_error", [None, False, True])
-@pytest.mark.asyncio
 async def test_event_waiter_preserves_caller_error_policy(fail_on_session_error):
     session = Mock(spec=CopilotSession)
     options = (
@@ -363,7 +358,6 @@ async def test_event_waiter_preserves_caller_error_policy(fail_on_session_error)
 
 
 @pytest.mark.parametrize(("source", "wire"), MESSAGE_SOURCE_CASES)
-@pytest.mark.asyncio
 async def test_send_source_is_optional(source: MessageSource | None, wire, monkeypatch):
     monkeypatch.setattr("copilot.session.get_trace_context", lambda: {})
     client = Mock()
@@ -377,7 +371,6 @@ async def test_send_source_is_optional(source: MessageSource | None, wire, monke
     client.request.assert_awaited_once_with("session.send", expected)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("generated_label", [False, True])
 async def test_send_preserves_extension_context_sensitivity_label(generated_label, monkeypatch):
     monkeypatch.setattr("copilot.session.get_trace_context", lambda: {})
@@ -416,7 +409,6 @@ async def test_send_preserves_extension_context_sensitivity_label(generated_labe
 
 
 @pytest.mark.parametrize(("source", "wire"), MESSAGE_SOURCE_CASES)
-@pytest.mark.asyncio
 async def test_send_source_preserves_other_options(source: MessageSource | None, wire, monkeypatch):
     trace = {
         "traceparent": "00-fedcba0987654321fedcba0987654321-abcdef1234567890-01",
@@ -456,7 +448,6 @@ async def test_send_source_preserves_other_options(source: MessageSource | None,
 
 
 @pytest.mark.parametrize(("source", "wire"), MESSAGE_SOURCE_CASES)
-@pytest.mark.asyncio
 async def test_send_and_wait_source_allows_idle_without_assistant(
     source: MessageSource | None, wire, monkeypatch
 ):
@@ -480,7 +471,6 @@ async def test_send_and_wait_source_allows_idle_without_assistant(
     )
 
 
-@pytest.mark.asyncio
 async def test_send_and_wait_waits_for_matching_request_before_idle():
     client = Mock()
     admitted = asyncio.Event()
@@ -511,7 +501,6 @@ async def test_send_and_wait_waits_for_matching_request_before_idle():
     assert await pending is None
 
 
-@pytest.mark.asyncio
 async def test_send_and_wait_completes_policy_blocked_prompt_on_correlated_warning():
     client = Mock()
     admitted = asyncio.Event()
@@ -557,7 +546,6 @@ async def test_send_and_wait_completes_policy_blocked_prompt_on_correlated_warni
 
 
 @pytest.mark.parametrize("mode", [None, "enqueue", "immediate"])
-@pytest.mark.asyncio
 async def test_send_and_wait_forwards_agent_source_and_other_options(mode, monkeypatch):
     trace = {"traceparent": "00-fedcba0987654321fedcba0987654321-abcdef1234567890-01"}
     monkeypatch.setattr("copilot.session.get_trace_context", lambda: trace)
@@ -623,7 +611,6 @@ async def test_send_and_wait_forwards_agent_source_and_other_options(mode, monke
 
 @pytest.mark.parametrize(("source", "wire"), MESSAGE_SOURCE_CASES[2:])
 @pytest.mark.parametrize("rpc_error", [True, False])
-@pytest.mark.asyncio
 async def test_send_and_wait_source_preserves_errors(source, wire, rpc_error):
     client = Mock()
     session = CopilotSession("session-1", client)
@@ -645,7 +632,6 @@ async def test_send_and_wait_source_preserves_errors(source, wire, rpc_error):
         await session.send_and_wait("context updated", source=source, timeout=float("inf"))
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("retired", [False, True])
 @pytest.mark.parametrize("error_type", [ProcessExitedError, OSError])
 async def test_send_and_wait_preserves_transport_failure_unless_retired(retired, error_type):
@@ -669,7 +655,6 @@ async def test_send_and_wait_preserves_transport_failure_unless_retired(retired,
         assert failure.value is transport_error
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("autopilot", [False, True])
 @pytest.mark.parametrize("aborted", [False, True])
 async def test_send_and_wait_preserves_completed_response_during_retirement(autopilot, aborted):
@@ -709,7 +694,6 @@ async def test_send_and_wait_preserves_completed_response_during_retirement(auto
         assert await session.send_and_wait("question", timeout=float("inf")) == assistant
 
 
-@pytest.mark.asyncio
 async def test_send_and_wait_skips_autopilot_continuation_idle():
     client = Mock()
     request_sent = asyncio.Event()
@@ -766,7 +750,6 @@ async def test_send_and_wait_skips_autopilot_continuation_idle():
     assert result.data.content == "final"
 
 
-@pytest.mark.asyncio
 async def test_send_and_wait_ignores_child_events():
     client = Mock()
     sent = asyncio.Event()
@@ -817,7 +800,6 @@ async def test_send_and_wait_ignores_child_events():
         await asyncio.gather(pending, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_set_tools_sends_complete_wire_payload_and_installs_handlers_on_success():
     client = Mock()
     client.request = AsyncMock(return_value={})
@@ -872,7 +854,6 @@ async def test_set_tools_sends_complete_wire_payload_and_installs_handlers_on_su
     assert session._get_tool_handler("declaration_only") is None
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("has_handler", [None, True])
 async def test_falsey_tool_handler_is_advertised_and_dispatched(has_handler):
     class FalseyHandler:
@@ -893,7 +874,6 @@ async def test_falsey_tool_handler_is_advertised_and_dispatched(has_handler):
     assert result["result"]["textResultForLlm"] == "falsey handler result"
 
 
-@pytest.mark.asyncio
 async def test_tool_handler_report_progress_sends_request_id_and_verbatim_message():
     message = "  Step 1/2: indexing…\n"
     serialized = []
@@ -922,7 +902,6 @@ async def test_tool_handler_report_progress_sends_request_id_and_verbatim_messag
     assert "_report_progress" not in serialized[0]
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("has_handler", [None, True, False])
 async def test_set_tools_dispatch_honors_request_ownership_before_acknowledgement(has_handler):
     rpc_started = asyncio.Event()
@@ -959,7 +938,6 @@ async def test_set_tools_dispatch_honors_request_ownership_before_acknowledgemen
         await replacement
 
 
-@pytest.mark.asyncio
 async def test_set_tools_keeps_previous_handlers_while_rpc_is_pending_then_swaps():
     rpc_started = asyncio.Event()
     release_rpc = asyncio.Event()
@@ -1007,7 +985,6 @@ async def test_set_tools_keeps_previous_handlers_while_rpc_is_pending_then_swaps
         await asyncio.gather(replace, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_set_tools_rejects_a_disconnected_session_without_sending():
     client = Mock()
     client.request = AsyncMock(return_value={})
@@ -1025,7 +1002,6 @@ async def test_set_tools_rejects_a_disconnected_session_without_sending():
     assert not session._set_tools_lock.locked()
 
 
-@pytest.mark.asyncio
 async def test_set_tools_rejects_an_acknowledgement_after_disconnection():
     rpc_started = asyncio.Event()
     release_rpc = asyncio.Event()
@@ -1062,7 +1038,6 @@ async def test_set_tools_rejects_an_acknowledgement_after_disconnection():
         await asyncio.gather(replacement, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_set_tools_rejects_a_queued_replacement_after_disconnection():
     rpc_started = asyncio.Event()
     release_rpc = asyncio.Event()
@@ -1108,7 +1083,6 @@ async def test_set_tools_rejects_a_queued_replacement_after_disconnection():
         await asyncio.gather(*pending, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_set_tools_rejection_leaves_handlers_unchanged():
     client = Mock()
     client.request = AsyncMock(side_effect=JsonRpcError(-32602, "invalid params"))
@@ -1129,7 +1103,6 @@ async def test_set_tools_rejection_leaves_handlers_unchanged():
     assert session._get_tool_handler("new_tool") is None
 
 
-@pytest.mark.asyncio
 async def test_set_tools_empty_list_removes_handlers_after_success():
     client = Mock()
     client.request = AsyncMock(return_value={})
@@ -1148,7 +1121,6 @@ async def test_set_tools_empty_list_removes_handlers_after_success():
     assert session._get_tool_handler("old_tool") is None
 
 
-@pytest.mark.asyncio
 async def test_set_tools_serializes_concurrent_calls_and_allows_later_after_failure():
     set_requests: list[dict] = []
     releases = [asyncio.Event(), asyncio.Event()]
@@ -1202,7 +1174,6 @@ async def test_set_tools_serializes_concurrent_calls_and_allows_later_after_fail
         await asyncio.gather(first, second, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_set_tools_caller_cancellation_after_request_still_installs_accepted_handlers():
     rpc_started = asyncio.Event()
     release_rpc = asyncio.Event()
@@ -1238,7 +1209,6 @@ async def test_set_tools_caller_cancellation_after_request_still_installs_accept
         release_rpc.set()
 
 
-@pytest.mark.asyncio
 async def test_set_tools_cancelled_while_queued_sends_nothing():
     set_requests: list[dict] = []
     release_first = asyncio.Event()
@@ -1283,7 +1253,6 @@ async def test_set_tools_cancelled_while_queued_sends_nothing():
         await asyncio.gather(first, queued, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_external_tool_completed_cancels_blocked_handler():
     client = Mock()
     client.request = AsyncMock()
@@ -1338,7 +1307,6 @@ async def test_external_tool_completed_cancels_blocked_handler():
         "disconnected",
     ],
 )
-@pytest.mark.asyncio
 async def test_external_tool_request_ownership_during_response(case):
     client = Mock()
     session = CopilotSession("session-1", client)
@@ -1415,7 +1383,6 @@ async def test_external_tool_request_ownership_during_response(case):
         assert all(reply["result"]["textResultForLlm"] == "updated" for reply in replies)
 
 
-@pytest.mark.asyncio
 async def test_external_tool_response_cancellation_releases_request_ownership():
     client = Mock()
     session = CopilotSession("session-1", client)
@@ -1502,7 +1469,6 @@ async def _answer_tool_call(
     return [frame["params"] for frame in frames]
 
 
-@pytest.mark.asyncio
 async def test_tool_result_with_encodable_telemetry_is_sent():
     tool_result = ToolResult(text_result_for_llm="ok", tool_telemetry={"metrics": {"ms": 5}})
 
@@ -1519,7 +1485,6 @@ async def test_tool_result_with_encodable_telemetry_is_sent():
     ]
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("skip", [None, False, True])
 async def test_tool_result_preserves_large_output_policy(skip):
     result = {"textResultForLlm": "large output", "resultType": "success"}
@@ -1531,7 +1496,6 @@ async def test_tool_result_preserves_large_output_policy(skip):
     ) == [{"sessionId": "session-1", "requestId": "request-1", "result": result}]
 
 
-@pytest.mark.asyncio
 async def test_tool_result_that_fails_to_send_is_reported_and_answered_with_the_error(caplog):
     caplog.set_level(logging.ERROR, logger="copilot.session")
 
@@ -1556,7 +1520,6 @@ async def test_tool_result_that_fails_to_send_is_reported_and_answered_with_the_
     ]
 
 
-@pytest.mark.asyncio
 async def test_handler_error_reply_that_fails_to_send_is_retried_once(caplog):
     caplog.set_level(logging.ERROR, logger="copilot.session")
 
@@ -1593,7 +1556,6 @@ def _circular_telemetry() -> dict:
         pytest.param({"tags": {"a"}}, "Object of type set is not JSON serializable", id="set"),
     ],
 )
-@pytest.mark.asyncio
 async def test_tool_result_with_unencodable_telemetry_is_answered_with_error(telemetry, message):
     tool_result = ToolResult(text_result_for_llm="ok", tool_telemetry=telemetry)
 
@@ -1607,7 +1569,6 @@ async def test_tool_result_with_unencodable_telemetry_is_answered_with_error(tel
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
-@pytest.mark.asyncio
 async def test_tool_result_with_nonfinite_telemetry_is_answered_with_error(value):
     tool_result = ToolResult(text_result_for_llm="ok", tool_telemetry={"metric": value})
 
@@ -1624,7 +1585,6 @@ async def test_tool_result_with_nonfinite_telemetry_is_answered_with_error(value
     }
 
 
-@pytest.mark.asyncio
 async def test_tool_invocation_names_the_sub_agent_and_request_behind_the_call():
     client = Mock()
     client.request = AsyncMock(return_value={"success": True})
@@ -1670,7 +1630,6 @@ async def test_tool_invocation_names_the_sub_agent_and_request_behind_the_call()
     ]
 
 
-@pytest.mark.asyncio
 async def test_disconnect_from_tool_task_does_not_cancel_detach_request():
     client = Mock()
     client.request = AsyncMock(return_value={"success": True})
@@ -1720,7 +1679,6 @@ def test_capabilities_changed_without_ui_leaves_capabilities_unchanged():
     assert session.capabilities["ui"].get("elicitation") is True
 
 
-@pytest.mark.asyncio
 async def test_system_message_transform_without_a_value_keeps_the_section():
     async def async_no_value(_content: str) -> None:
         return None
@@ -1747,7 +1705,6 @@ async def test_system_message_transform_without_a_value_keeps_the_section():
     }
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("async_handler", [False, True], ids=["sync", "async"])
 async def test_elicitation_handler_self_cancellation_sends_cancel(async_handler: bool):
     client = Mock(request=AsyncMock(return_value={"success": True}))
@@ -1780,7 +1737,6 @@ async def test_elicitation_handler_self_cancellation_sends_cancel(async_handler:
     )
 
 
-@pytest.mark.asyncio
 async def test_elicitation_dispatch_cancellation_cancels_handler_without_answer():
     client = Mock(request=AsyncMock())
     session = CopilotSession("session-1", client)
@@ -1839,7 +1795,6 @@ def _cancelled_handler(cancel_own_task: bool) -> Callable[..., Any]:
     return await_cancelled_future_handler
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("cancel_own_task", CANCELLED_HANDLER_SHAPES)
 async def test_cancelled_tool_handler_answers_the_call_with_an_error(cancel_own_task: bool):
     client = Mock(request=AsyncMock(return_value={"success": True}))
@@ -1855,7 +1810,6 @@ async def test_cancelled_tool_handler_answers_the_call_with_an_error(cancel_own_
     }
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("cancel_own_task", CANCELLED_HANDLER_SHAPES)
 async def test_cancelled_command_handler_answers_the_command_with_an_error(cancel_own_task: bool):
     client = Mock(request=AsyncMock(return_value={"success": True}))
@@ -1874,7 +1828,6 @@ async def test_cancelled_command_handler_answers_the_command_with_an_error(cance
     )
 
 
-@pytest.mark.asyncio
 async def test_cancelling_a_command_dispatch_cancels_the_handler_without_an_answer():
     client = Mock(request=AsyncMock())
     session = CopilotSession("session-1", client)
@@ -1904,7 +1857,6 @@ async def test_cancelling_a_command_dispatch_cancels_the_handler_without_an_answ
         await asyncio.gather(dispatch, return_exceptions=True)
 
 
-@pytest.mark.asyncio
 async def test_decorated_tool_with_empty_exception_answers_with_nonempty_error():
     client = Mock(request=AsyncMock(return_value={"success": True}))
     session = CopilotSession("session-1", client)
@@ -1941,7 +1893,6 @@ async def _dispatch_permission_or_mcp_auth(session, kind, handler):
         )
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["permission", "mcp-auth"])
 @pytest.mark.parametrize("cancel_own_task", CANCELLED_HANDLER_SHAPES)
 async def test_cancelled_permission_or_mcp_auth_handler_answers(kind, cancel_own_task):
@@ -1964,7 +1915,6 @@ async def test_cancelled_permission_or_mcp_auth_handler_answers(kind, cancel_own
     )
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["permission", "mcp-auth"])
 async def test_cancelling_permission_or_mcp_auth_dispatch_cancels_handler_without_answer(kind):
     client = Mock(request=AsyncMock())
@@ -1997,7 +1947,6 @@ async def _base_exception_handler(*_args: Any) -> Any:
     pytest.fail("handler assertion failed")
 
 
-@pytest.mark.asyncio
 async def test_tool_handler_raising_base_exception_answers_the_call_with_an_error():
     client = Mock(request=AsyncMock(return_value={"success": True}))
     session = CopilotSession("session-1", client)
@@ -2012,7 +1961,6 @@ async def test_tool_handler_raising_base_exception_answers_the_call_with_an_erro
     }
 
 
-@pytest.mark.asyncio
 async def test_command_handler_raising_base_exception_answers_the_command():
     client = Mock(request=AsyncMock(return_value={"success": True}))
     session = CopilotSession("session-1", client)
@@ -2028,7 +1976,6 @@ async def test_command_handler_raising_base_exception_answers_the_command():
     )
 
 
-@pytest.mark.asyncio
 async def test_elicitation_handler_raising_base_exception_sends_cancel():
     client = Mock(request=AsyncMock(return_value={"success": True}))
     session = CopilotSession("session-1", client)
@@ -2046,7 +1993,6 @@ async def test_elicitation_handler_raising_base_exception_sends_cancel():
     )
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("outcome", ["force", "detached", "rejected", "timed out"])
 async def test_tool_can_stop_its_client_without_interrupting_cleanup(
     monkeypatch, tmp_path, outcome
@@ -2138,7 +2084,6 @@ async def test_tool_can_stop_its_client_without_interrupting_cleanup(
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "ownership", ["direct", "task", "gather", "wait_for_gather", "scheduled", "scheduled_gather"]
 )
@@ -2238,7 +2183,6 @@ async def test_tool_shutdown_preserves_cleanup_when_detach_fails(monkeypatch, tm
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("interrupt", ["connection-close", "tool-completed"])
 async def test_handler_owned_shutdown_finishes_after_external_cancellation(
     monkeypatch, tmp_path, interrupt
@@ -2302,7 +2246,6 @@ async def test_handler_owned_shutdown_finishes_after_external_cancellation(
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("join", ["task-group", "wait"])
 async def test_handler_can_rejoin_shutdown_after_a_gather_sibling_fails(
     monkeypatch, tmp_path, join
@@ -2389,7 +2332,6 @@ async def test_handler_can_rejoin_shutdown_after_a_gather_sibling_fails(
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("callback_kind", "dispatch_owner"),
     [

@@ -91,24 +91,12 @@ experimental_wire! { wire_struct;
         "success" => pub success: bool,
     }
 
-    /// The documentation URL a host cites when it declines or downgrades a sandbox setting.
-    pub struct SandboxDocsUrlResult {
-        /// Documentation URL describing the sandbox and the settings that control it.
-        "url" => pub url: String,
-    }
-
     /// A sandbox config and the per-feature routing flag to resolve it for.
     pub(crate) struct SandboxEffectiveForOptionalParams {
         /// The routing flag naming the feature being launched, such as `sandboxMcpServers` or `sandboxLspServers`.
         "routingFlag" => pub routing_flag: String,
         /// The session's resolved `sandbox` slice. Omitted when the host has none, which yields a disabled sandbox rather than an error.
         "sandbox" if is_none => pub sandbox: Option<serde_json::Value>,
-    }
-
-    /// The sandbox a named feature actually launches under.
-    pub(crate) struct SandboxEffectiveForOptionalResult {
-        /// The effective sandbox config for the requested feature, or a disabled sandbox when the feature is routed out of it.
-        "sandboxJson" => pub sandbox_json: serde_json::Value,
     }
 
     /// One slash command, as typed, to test against the enforcement-block allowlist.
@@ -202,16 +190,6 @@ experimental_wire! { wire_struct;
         "supported" => pub supported: bool,
     }
 
-    /// Whether the host running this runtime can run the command sandbox. The runtime checks `supported` once per process. A capability answer can change while the process runs, for example after the user installs a missing package.
-    pub struct SandboxHostSupport {
-        /// Sandbox policy features whose availability varies between hosts that can run the backend. Empty when `supported` is false, because no feature can run without a backend. Later runtimes can add entries; ignore an entry whose `name` you do not recognize.
-        "capabilities" => pub capabilities: Vec<SandboxHostCapability>,
-        /// Human-readable reason the sandbox cannot run on this host. Present only when `supported` is false.
-        "reason" if is_none => pub reason: Option<String>,
-        /// Whether a process-containment backend is usable on this host: Seatbelt on macOS, Bubblewrap on Linux, or ProcessContainer on Windows.
-        "supported" => pub supported: bool,
-    }
-
     /// The fixed command that installs every requirement whose fix is `install`. The runtime builds it only from its own package table.
     pub struct SandboxInstallPlan {
         /// Program and arguments to run without a surrounding shell, in an interactive terminal. Starts with `sudo` unless the runtime runs as root, so any password prompt appears in that terminal; the package manager itself runs non-interactively.
@@ -221,22 +199,7 @@ experimental_wire! { wire_struct;
         /// Packages the command installs.
         "packages" => pub packages: Vec<String>,
     }
-}
 
-/// Request for an admitted host to use its original remote sandbox owner.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct SandboxInvokeOwnedRequest {
-    /// Typed operation and its existing request parameters.
-    #[doc(hidden)]
-    pub(crate) operation: serde_json::Value,
-    /// Transport selector; runtime authority and bindings still govern access.
-    #[doc(hidden)]
-    pub(crate) owner: SandboxTransportOwner,
-}
-
-experimental_wire! { wire_struct;
     /// Existing result of the sandbox operation on its original transport owner.
     pub(crate) struct SandboxInvokeOwnedResult {
         /// Operation-specific result, including null for operations without a value.
@@ -249,14 +212,6 @@ experimental_wire! { wire_struct;
         "config" => pub config: serde_json::Value,
         /// Authoritative managed sandbox floor.
         "managedSandbox" if is_none => pub managed_sandbox: Option<serde_json::Value>,
-    }
-
-    /// How shell commands start under the managed learning policy.
-    pub(crate) struct SandboxLearningModeStartResult {
-        /// Explanation when the host cannot apply the managed learning policy.
-        "notice" if is_none => pub notice: Option<String>,
-        /// Whether the host can allow and record denials.
-        "relaxed" => pub relaxed: bool,
     }
 
     /// One sandbox value to normalize before saving it.
@@ -279,12 +234,6 @@ experimental_wire! { wire_struct;
         "readOnly" if is_none => pub read_only: Option<bool>,
         /// The grant as it will reach the sandbox: unquoted, anchored to the session's working directory and normalized. A relative path can give a false negative.
         "resolvedPath" => pub resolved_path: String,
-    }
-
-    /// Advice for a path grant, when it needs any.
-    pub(crate) struct SandboxPathGrantWarningResult {
-        /// The user-facing warning. Absent when the grant needs none, so a host can call unconditionally and show only what it gets.
-        "warning" if is_none => pub warning: Option<String>,
     }
 
     /// Sparse entry-level add/remove delta for one authored sandbox filesystem path list.
@@ -317,18 +266,6 @@ experimental_wire! { wire_struct;
         "userSandboxEnabled" if is_none => pub user_sandbox_enabled: Option<bool>,
     }
 
-    /// Authoritative policy labels and opt-out capability for a host.
-    pub(crate) struct SandboxPolicyPresentationResult {
-        /// Notice used when the user declines an advisory managed floor.
-        "advisoryFloorDeclinedNotice" => pub advisory_floor_declined_notice: String,
-        /// Whether the effective policy permits a session opt-out.
-        "allowsOptOut" => pub allows_opt_out: bool,
-        /// Notice when managed policy overrides an explicit flag.
-        "flagOverriddenByPolicyNotice" if is_none => pub flag_overridden_by_policy_notice: Option<String>,
-        /// Notice when managed policy enables the sandbox.
-        "managedFloorNotice" if is_none => pub managed_floor_notice: Option<String>,
-    }
-
     /// The working directory and sandbox settings to build a file-picker policy from.
     pub(crate) struct SandboxPreparePickerPolicyParams {
         /// The session's working directory. Git discovery and grant canonicalization are resolved against it.
@@ -341,12 +278,6 @@ experimental_wire! { wire_struct;
     pub(crate) struct SandboxPreparePickerPolicyResult {
         /// The prepared policy to pass back to `sandbox.filterPickerCandidates`. Absent when the sandbox is disabled or absent, in which case filtering keeps every candidate.
         "sandboxJson" if is_none => pub sandbox_json: Option<serde_json::Value>,
-    }
-
-    /// Result of creating the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaCreateResult {
-        /// Absolute path of the public certificate of the certificate authority, in PEM format.
-        "certificatePath" => pub certificate_path: String,
     }
 
     /// Selects a Copilot profile and the credential hosts that its sandbox credential-proxy certificate authority must cover. The runtime always adds the hosts from that profile's saved user settings.
@@ -363,16 +294,6 @@ experimental_wire! { wire_struct;
         "sandboxConfig" if is_none => pub sandbox_config: Option<SandboxConfig>,
     }
 
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaStatus {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
     /// A certificate file and the credential hosts permitted by the caller for OS trust.
     pub struct SandboxProxyCaTrustCertificateRequest {
         /// Additional permitted credential hosts. The runtime always includes the selected profile's saved credential hosts and validates the certificate constraints before it changes OS trust.
@@ -387,14 +308,6 @@ experimental_wire! { wire_struct;
     pub struct SandboxProxySecretGetResult {
         /// The stored password. Absent when no entry exists in either the keychain or the on-disk fallback store.
         "value" if is_none => pub value: Option<String>,
-    }
-
-    /// Where this runtime keeps the sandbox proxy password.
-    pub struct SandboxProxySecretLocation {
-        /// Absolute path of the credential store holding the sandbox proxy password. The proxy password belongs to no MCP server, so it is kept in its own directory rather than in the MCP secret store.
-        "configDir" => pub config_dir: String,
-        /// Identifier of the proxy password entry within that store. Derived from the configuration directory, so two Copilot homes on one machine never share an entry. Use it to recognize a `${secret:…}` reference in stored settings as this runtime's own proxy password.
-        "secretId" => pub secret_id: String,
     }
 
     /// The sandbox proxy password to store.
@@ -433,16 +346,6 @@ experimental_wire! { wire_struct;
         "status" => pub status: SandboxRequirementStatus,
     }
 
-    /// Every host dependency of the command sandbox and how to install the missing ones. Only Linux has installable dependencies; other platforms report no requirements.
-    pub struct SandboxRequirementsReport {
-        /// Why the sandbox cannot run on this host whatever is installed, such as Alpine Linux, or on other platforms the host's unsupported reason.
-        "blockedReason" if is_none => pub blocked_reason: Option<String>,
-        /// Command that installs the requirements whose fix is `install`. Absent when nothing can be installed.
-        "install" if is_none => pub install: Option<SandboxInstallPlan>,
-        /// Each requirement, in display order. Empty when `blockedReason` is set and on platforms other than Linux.
-        "requirements" => pub requirements: Vec<SandboxRequirement>,
-    }
-
     /// One step of sandbox verification.
     pub struct SandboxVerificationCheck {
         /// Why the check failed. Present only when `passed` is false.
@@ -453,16 +356,6 @@ experimental_wire! { wire_struct;
         "passed" => pub passed: bool,
     }
 
-    /// Result of running the sandbox for real to check that its host dependencies work.
-    pub struct SandboxRequirementsVerification {
-        /// The checks that ran, in order. Empty on platforms other than Linux, where `passed` reports host support.
-        "checks" => pub checks: Vec<SandboxVerificationCheck>,
-        /// Whether every check except `network` passed. Whether the host is online says nothing about the sandbox, so `network` never decides readiness.
-        "passed" => pub passed: bool,
-        /// True when every check passed but this runtime process still reports the sandbox as unsupported, because it probed the host before the fix. Restart the process so sessions can use the sandbox and the unsupported warning stops. A network capability the process refused is re-checked in place and never requires a restart.
-        "restartRequired" => pub restart_required: bool,
-    }
-
     /// Saved preference to adopt after clearing this session's temporary choices.
     pub struct SandboxResetSessionChoicesRequest {
         /// Host preference before the runtime applies the managed floor.
@@ -470,41 +363,7 @@ experimental_wire! { wire_struct;
         /// Origin of the saved preference; this field grants no bypass authority.
         "configSource" => pub config_source: SandboxConfigSource,
     }
-}
 
-/// Extensible [`SandboxResetSessionChoicesRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SandboxResetSessionChoicesOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SandboxResetSessionChoicesOptions {
-    #[serde(flatten)]
-    legacy: SandboxResetSessionChoicesRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    expected_choice: Option<SandboxSessionChoice>,
-}
-
-impl SandboxResetSessionChoicesOptions {
-    /// Creates options with the required inputs.
-    pub fn new(config: serde_json::Value, config_source: SandboxConfigSource) -> Self {
-        Self {
-            legacy: SandboxResetSessionChoicesRequest {
-                config,
-                config_source,
-            },
-            expected_choice: None,
-        }
-    }
-
-    /// Reset only while this owner and explicit choice still match. A mismatch leaves the session unchanged.
-    pub fn expected_choice(mut self, value: SandboxSessionChoice) -> Self {
-        self.expected_choice = Some(value);
-        self
-    }
-}
-
-experimental_wire! { wire_struct;
     /// The user's sandbox settings and the managed sandbox floor to raise them to.
     pub(crate) struct SandboxResolveFlooredConfigParams {
         /// The effective managed `sandbox` slice acting as a floor. Omitted when no administrator policy applies, in which case the user's own settings stand unchanged.
@@ -536,35 +395,7 @@ experimental_wire! { wire_struct;
         /// Explicit session enable choice, when one exists.
         "sessionOverride" => pub session_override: Option<bool>,
     }
-}
 
-wire_struct! {
-    /// Effective session policy and runtime-owned session choices.
-    ///
-    /// Expanded projection for the existing `Client::call` API. It includes fields added after `SandboxSessionState` was published.
-    #[doc = experimental_type_docs!()]
-    #[non_exhaustive]
-    pub struct SandboxSessionStateDetails {
-        /// Whether queued sandbox bypass requests may use this session opt-out.
-        "autoApproveBypass" => pub auto_approve_bypass: bool,
-        /// Revision of explicit session choices, unchanged by policy refreshes.
-        "choiceRevision" if is_none => pub choice_revision: Option<i64>,
-        /// Effective sandbox configuration after managed composition.
-        "config" => pub config: serde_json::Value,
-        /// Exact runtime attribution of the effective sandbox choice.
-        "configSource" => pub config_source: String,
-        /// Whether this session holds an authorized or local session opt-out.
-        "disabledForSession" => pub disabled_for_session: bool,
-        /// Runtime incarnation of the live session.
-        "incarnation" => pub incarnation: i64,
-        /// Monotonic revision of this live session's sandbox projection.
-        "revision" => pub revision: i64,
-        /// Explicit session enable choice, when one exists.
-        "sessionOverride" => pub session_override: Option<bool>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// The host context to read sandbox settings from.
     pub struct SandboxSettingsLoadRequest {
         /// The configuration directory, home directory, and environment used to resolve settings.json.
@@ -614,189 +445,76 @@ experimental_wire! { wire_struct;
         /// The managed `sandbox` slice, when a policy supplies one. The notice treats the sandbox as enforced only when this both enables it and sets `failIfUnavailable`, because a managed sandbox that tolerates being unavailable still leaves the user able to turn it off.
         "managedSandbox" if is_none => pub managed_sandbox: Option<serde_json::Value>,
     }
+}
 
-    /// The startup warning, absent when the machine can run a sandbox.
-    pub(crate) struct SandboxUnsupportedStartupNoticeResult {
-        /// The user-facing warning, carrying the platform remedy and the recovery the policy in force actually allows. Absent when this machine supports a sandbox, so a host can call unconditionally and print only what it gets.
-        "notice" if is_none => pub notice: Option<String>,
+/// Request for an admitted host to use its original remote sandbox owner.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SandboxInvokeOwnedRequest {
+    /// Typed operation and its existing request parameters.
+    #[doc(hidden)]
+    pub(crate) operation: serde_json::Value,
+    /// Transport selector; runtime authority and bindings still govern access.
+    #[doc(hidden)]
+    pub(crate) owner: SandboxTransportOwner,
+}
+
+/// Extensible [`SandboxResetSessionChoicesRequest`], including inputs added after it was published.
+///
+/// Required inputs are [`SandboxResetSessionChoicesOptions::new`] arguments; optional inputs have fluent setters.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SandboxResetSessionChoicesOptions {
+    #[serde(flatten)]
+    legacy: SandboxResetSessionChoicesRequest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    expected_choice: Option<SandboxSessionChoice>,
+}
+
+impl SandboxResetSessionChoicesOptions {
+    /// Creates options with the required inputs.
+    pub fn new(config: serde_json::Value, config_source: SandboxConfigSource) -> Self {
+        Self {
+            legacy: SandboxResetSessionChoicesRequest {
+                config,
+                config_source,
+            },
+            expected_choice: None,
+        }
     }
 
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaRemoveForConfigDirResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
+    /// Reset only while this owner and explicit choice still match. A mismatch leaves the session unchanged.
+    pub fn expected_choice(mut self, value: SandboxSessionChoice) -> Self {
+        self.expected_choice = Some(value);
+        self
     }
+}
 
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaGetStatusResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaRotateResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaTrustResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaGetStatusForConfigDirResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Result of creating the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaCreateForConfigDirResult {
-        /// Absolute path of the public certificate of the certificate authority, in PEM format.
-        "certificatePath" => pub certificate_path: String,
-    }
-
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaRotateForConfigDirResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaTrustForConfigDirResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaTrustCertificateResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Status of the persistent certificate authority of the sandbox credential proxy.
-    pub struct SandboxProxyCaRemoveResult {
-        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
-        "canInstall" => pub can_install: bool,
-        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
-        "detail" if is_none => pub detail: Option<String>,
-        /// The state of the certificate authority.
-        "state" => pub state: SandboxProxyCaState,
-    }
-
-    /// Where this runtime keeps the sandbox proxy password.
-    pub struct SandboxProxySecretGetLocationResult {
-        /// Absolute path of the credential store holding the sandbox proxy password. The proxy password belongs to no MCP server, so it is kept in its own directory rather than in the MCP secret store.
-        "configDir" => pub config_dir: String,
-        /// Identifier of the proxy password entry within that store. Derived from the configuration directory, so two Copilot homes on one machine never share an entry. Use it to recognize a `${secret:…}` reference in stored settings as this runtime's own proxy password.
-        "secretId" => pub secret_id: String,
-    }
-
-    /// Authoritative policy labels and opt-out capability for a host.
-    pub(crate) struct SandboxGetPolicyPresentationResult {
-        /// Notice used when the user declines an advisory managed floor.
-        "advisoryFloorDeclinedNotice" => pub advisory_floor_declined_notice: String,
-        /// Whether the effective policy permits a session opt-out.
-        "allowsOptOut" => pub allows_opt_out: bool,
-        /// Notice when managed policy overrides an explicit flag.
-        "flagOverriddenByPolicyNotice" if is_none => pub flag_overridden_by_policy_notice: Option<String>,
-        /// Notice when managed policy enables the sandbox.
-        "managedFloorNotice" if is_none => pub managed_floor_notice: Option<String>,
-    }
-
-    /// How shell commands start under the managed learning policy.
-    pub(crate) struct SandboxGetLearningModeStartResult {
-        /// Explanation when the host cannot apply the managed learning policy.
-        "notice" if is_none => pub notice: Option<String>,
-        /// Whether the host can allow and record denials.
-        "relaxed" => pub relaxed: bool,
-    }
-
-    /// The sandbox a named feature actually launches under.
-    pub(crate) struct SandboxResolveForOptionalResult {
-        /// The effective sandbox config for the requested feature, or a disabled sandbox when the feature is routed out of it.
-        "sandboxJson" => pub sandbox_json: serde_json::Value,
-    }
-
-    /// The startup warning, absent when the machine can run a sandbox.
-    pub(crate) struct SandboxGetUnsupportedStartupNoticeResult {
-        /// The user-facing warning, carrying the platform remedy and the recovery the policy in force actually allows. Absent when this machine supports a sandbox, so a host can call unconditionally and print only what it gets.
-        "notice" if is_none => pub notice: Option<String>,
-    }
-
-    /// Advice for a path grant, when it needs any.
-    pub(crate) struct SandboxGetPathGrantWarningResult {
-        /// The user-facing warning. Absent when the grant needs none, so a host can call unconditionally and show only what it gets.
-        "warning" if is_none => pub warning: Option<String>,
-    }
-
-    /// The documentation URL a host cites when it declines or downgrades a sandbox setting.
-    pub struct SandboxGetDocsUrlResult {
-        /// Documentation URL describing the sandbox and the settings that control it.
-        "url" => pub url: String,
-    }
-
-    /// Whether the host running this runtime can run the command sandbox. The runtime checks `supported` once per process. A capability answer can change while the process runs, for example after the user installs a missing package.
-    pub struct SandboxGetHostSupportResult {
-        /// Sandbox policy features whose availability varies between hosts that can run the backend. Empty when `supported` is false, because no feature can run without a backend. Later runtimes can add entries; ignore an entry whose `name` you do not recognize.
-        "capabilities" => pub capabilities: Vec<SandboxHostCapability>,
-        /// Human-readable reason the sandbox cannot run on this host. Present only when `supported` is false.
-        "reason" if is_none => pub reason: Option<String>,
-        /// Whether a process-containment backend is usable on this host: Seatbelt on macOS, Bubblewrap on Linux, or ProcessContainer on Windows.
-        "supported" => pub supported: bool,
-    }
-
-    /// Every host dependency of the command sandbox and how to install the missing ones. Only Linux has installable dependencies; other platforms report no requirements.
-    pub struct SandboxCheckRequirementsResult {
-        /// Why the sandbox cannot run on this host whatever is installed, such as Alpine Linux, or on other platforms the host's unsupported reason.
-        "blockedReason" if is_none => pub blocked_reason: Option<String>,
-        /// Command that installs the requirements whose fix is `install`. Absent when nothing can be installed.
-        "install" if is_none => pub install: Option<SandboxInstallPlan>,
-        /// Each requirement, in display order. Empty when `blockedReason` is set and on platforms other than Linux.
-        "requirements" => pub requirements: Vec<SandboxRequirement>,
-    }
-
-    /// Result of running the sandbox for real to check that its host dependencies work.
-    pub struct SandboxVerifyRequirementsResult {
-        /// The checks that ran, in order. Empty on platforms other than Linux, where `passed` reports host support.
-        "checks" => pub checks: Vec<SandboxVerificationCheck>,
-        /// Whether every check except `network` passed. Whether the host is online says nothing about the sandbox, so `network` never decides readiness.
-        "passed" => pub passed: bool,
-        /// True when every check passed but this runtime process still reports the sandbox as unsupported, because it probed the host before the fix. Restart the process so sessions can use the sandbox and the unsupported warning stops. A network capability the process refused is re-checked in place and never requires a restart.
-        "restartRequired" => pub restart_required: bool,
+wire_struct! {
+    /// Effective session policy and runtime-owned session choices.
+    ///
+    /// Expanded projection for the existing `Client::call` API. It includes fields added after `SandboxSessionState` was published.
+    #[doc = experimental_type_docs!()]
+    #[non_exhaustive]
+    pub struct SandboxSessionStateDetails {
+        /// Whether queued sandbox bypass requests may use this session opt-out.
+        "autoApproveBypass" => pub auto_approve_bypass: bool,
+        /// Revision of explicit session choices, unchanged by policy refreshes.
+        "choiceRevision" if is_none => pub choice_revision: Option<i64>,
+        /// Effective sandbox configuration after managed composition.
+        "config" => pub config: serde_json::Value,
+        /// Exact runtime attribution of the effective sandbox choice.
+        "configSource" => pub config_source: String,
+        /// Whether this session holds an authorized or local session opt-out.
+        "disabledForSession" => pub disabled_for_session: bool,
+        /// Runtime incarnation of the live session.
+        "incarnation" => pub incarnation: i64,
+        /// Monotonic revision of this live session's sandbox projection.
+        "revision" => pub revision: i64,
+        /// Explicit session enable choice, when one exists.
+        "sessionOverride" => pub session_override: Option<bool>,
     }
 }
 
@@ -947,5 +665,137 @@ experimental_wire! { closed_enum;
         Blocked => "blocked",
         /// The runtime could not check it.
         UnknownValue => "unknown",
+    }
+}
+
+shared_wire_struct! {
+    /// The documentation URL a host cites when it declines or downgrades a sandbox setting.
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxDocsUrlResult,
+    pub struct SandboxGetDocsUrlResult {
+        /// Documentation URL describing the sandbox and the settings that control it.
+        "url" => pub url: String,
+    }
+
+    /// The sandbox a named feature actually launches under.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct SandboxEffectiveForOptionalResult,
+    pub(crate) struct SandboxResolveForOptionalResult {
+        /// The effective sandbox config for the requested feature, or a disabled sandbox when the feature is routed out of it.
+        "sandboxJson" => pub sandbox_json: serde_json::Value,
+    }
+
+    /// Whether the host running this runtime can run the command sandbox. The runtime checks `supported` once per process. A capability answer can change while the process runs, for example after the user installs a missing package.
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxHostSupport,
+    pub struct SandboxGetHostSupportResult {
+        /// Sandbox policy features whose availability varies between hosts that can run the backend. Empty when `supported` is false, because no feature can run without a backend. Later runtimes can add entries; ignore an entry whose `name` you do not recognize.
+        "capabilities" => pub capabilities: Vec<SandboxHostCapability>,
+        /// Human-readable reason the sandbox cannot run on this host. Present only when `supported` is false.
+        "reason" if is_none => pub reason: Option<String>,
+        /// Whether a process-containment backend is usable on this host: Seatbelt on macOS, Bubblewrap on Linux, or ProcessContainer on Windows.
+        "supported" => pub supported: bool,
+    }
+
+    /// How shell commands start under the managed learning policy.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct SandboxLearningModeStartResult,
+    pub(crate) struct SandboxGetLearningModeStartResult {
+        /// Explanation when the host cannot apply the managed learning policy.
+        "notice" if is_none => pub notice: Option<String>,
+        /// Whether the host can allow and record denials.
+        "relaxed" => pub relaxed: bool,
+    }
+
+    /// Advice for a path grant, when it needs any.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct SandboxPathGrantWarningResult,
+    pub(crate) struct SandboxGetPathGrantWarningResult {
+        /// The user-facing warning. Absent when the grant needs none, so a host can call unconditionally and show only what it gets.
+        "warning" if is_none => pub warning: Option<String>,
+    }
+
+    /// Authoritative policy labels and opt-out capability for a host.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct SandboxPolicyPresentationResult,
+    pub(crate) struct SandboxGetPolicyPresentationResult {
+        /// Notice used when the user declines an advisory managed floor.
+        "advisoryFloorDeclinedNotice" => pub advisory_floor_declined_notice: String,
+        /// Whether the effective policy permits a session opt-out.
+        "allowsOptOut" => pub allows_opt_out: bool,
+        /// Notice when managed policy overrides an explicit flag.
+        "flagOverriddenByPolicyNotice" if is_none => pub flag_overridden_by_policy_notice: Option<String>,
+        /// Notice when managed policy enables the sandbox.
+        "managedFloorNotice" if is_none => pub managed_floor_notice: Option<String>,
+    }
+
+    /// Result of creating the persistent certificate authority of the sandbox credential proxy.
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxProxyCaCreateResult,
+    pub struct SandboxProxyCaCreateForConfigDirResult {
+        /// Absolute path of the public certificate of the certificate authority, in PEM format.
+        "certificatePath" => pub certificate_path: String,
+    }
+
+    /// Status of the persistent certificate authority of the sandbox credential proxy.
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxProxyCaStatus,
+    pub struct SandboxProxyCaRemoveForConfigDirResult,
+    pub struct SandboxProxyCaGetStatusResult,
+    pub struct SandboxProxyCaRotateResult,
+    pub struct SandboxProxyCaTrustResult,
+    pub struct SandboxProxyCaGetStatusForConfigDirResult,
+    pub struct SandboxProxyCaRotateForConfigDirResult,
+    pub struct SandboxProxyCaTrustForConfigDirResult,
+    pub struct SandboxProxyCaTrustCertificateResult,
+    pub struct SandboxProxyCaRemoveResult {
+        /// Whether this process can add the certificate authority to OS trust without credentials from a different user. False where OS trust is unsupported, and on Windows when the process cannot elevate itself to write the machine trust store. When false, do not offer to set up the certificate authority.
+        "canInstall" => pub can_install: bool,
+        /// Human-readable reason for the state. On `installed` or `notInstalled`, present only when the certificate authority must be rotated, and then says why.
+        "detail" if is_none => pub detail: Option<String>,
+        /// The state of the certificate authority.
+        "state" => pub state: SandboxProxyCaState,
+    }
+
+    /// Where this runtime keeps the sandbox proxy password.
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxProxySecretLocation,
+    pub struct SandboxProxySecretGetLocationResult {
+        /// Absolute path of the credential store holding the sandbox proxy password. The proxy password belongs to no MCP server, so it is kept in its own directory rather than in the MCP secret store.
+        "configDir" => pub config_dir: String,
+        /// Identifier of the proxy password entry within that store. Derived from the configuration directory, so two Copilot homes on one machine never share an entry. Use it to recognize a `${secret:…}` reference in stored settings as this runtime's own proxy password.
+        "secretId" => pub secret_id: String,
+    }
+
+    /// Every host dependency of the command sandbox and how to install the missing ones. Only Linux has installable dependencies; other platforms report no requirements.
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxRequirementsReport,
+    pub struct SandboxCheckRequirementsResult {
+        /// Why the sandbox cannot run on this host whatever is installed, such as Alpine Linux, or on other platforms the host's unsupported reason.
+        "blockedReason" if is_none => pub blocked_reason: Option<String>,
+        /// Command that installs the requirements whose fix is `install`. Absent when nothing can be installed.
+        "install" if is_none => pub install: Option<SandboxInstallPlan>,
+        /// Each requirement, in display order. Empty when `blockedReason` is set and on platforms other than Linux.
+        "requirements" => pub requirements: Vec<SandboxRequirement>,
+    }
+
+    /// Result of running the sandbox for real to check that its host dependencies work.
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxRequirementsVerification,
+    pub struct SandboxVerifyRequirementsResult {
+        /// The checks that ran, in order. Empty on platforms other than Linux, where `passed` reports host support.
+        "checks" => pub checks: Vec<SandboxVerificationCheck>,
+        /// Whether every check except `network` passed. Whether the host is online says nothing about the sandbox, so `network` never decides readiness.
+        "passed" => pub passed: bool,
+        /// True when every check passed but this runtime process still reports the sandbox as unsupported, because it probed the host before the fix. Restart the process so sessions can use the sandbox and the unsupported warning stops. A network capability the process refused is re-checked in place and never requires a restart.
+        "restartRequired" => pub restart_required: bool,
+    }
+
+    /// The startup warning, absent when the machine can run a sandbox.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct SandboxUnsupportedStartupNoticeResult,
+    pub(crate) struct SandboxGetUnsupportedStartupNoticeResult {
+        /// The user-facing warning, carrying the platform remedy and the recovery the policy in force actually allows. Absent when this machine supports a sandbox, so a host can call unconditionally and print only what it gets.
+        "notice" if is_none => pub notice: Option<String>,
     }
 }

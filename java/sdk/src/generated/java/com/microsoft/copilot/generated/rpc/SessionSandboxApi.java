@@ -7,6 +7,9 @@
 
 package com.microsoft.copilot.generated.rpc;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
 import java.util.concurrent.CompletableFuture;
 
@@ -177,4 +180,150 @@ public final class SessionSandboxApi {
         return caller.invoke("session.sandbox.getRemoteMcpEgress", RpcMapper.sessionParams(params, this.sessionId), SessionSandboxGetRemoteMcpEgressResult.class);
     }
 
+}
+
+/**
+ * Existing result of the sandbox operation on its original transport owner.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SandboxInvokeOwnedResult(
+    /** Operation-specific result, including null for operations without a value. */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    @JsonProperty("value") Object value
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private Object value;
+        private boolean $presence0;
+
+        /**
+         * Sets the {@code value} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder value(Object value) {
+            this.value = value;
+            this.$presence0 = true;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SandboxInvokeOwnedResult build() {
+            return new SandboxInvokeOwnedResult(WireJson.required(value, "value", $presence0));
+        }
+    }
+}
+
+/**
+ * Request for an admitted host to use its original remote sandbox owner.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionSandboxInvokeOwnedParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Transport selector; runtime authority and bindings still govern access. */
+    @JsonProperty("owner") Object owner,
+    /** Typed operation and its existing request parameters. */
+    @JsonProperty("operation") Object operation
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private Object owner;
+        private Object operation;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code owner} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder owner(Object value) {
+            this.owner = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code operation} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder operation(Object value) {
+            this.operation = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionSandboxInvokeOwnedParams build() {
+            return new SessionSandboxInvokeOwnedParams(sessionId, WireJson.required(owner, "owner"), WireJson.required(operation, "operation"));
+        }
+    }
 }

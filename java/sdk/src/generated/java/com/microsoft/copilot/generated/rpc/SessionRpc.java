@@ -7,7 +7,13 @@
 
 package com.microsoft.copilot.generated.rpc;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.copilot.CopilotExperimental;
+import com.microsoft.copilot.generated.SessionEvent;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -416,4 +422,794 @@ public final class SessionRpc {
         return caller.invoke("session.log", RpcMapper.sessionParams(params, this.sessionId), SessionLogResult.class);
     }
 
+}
+
+/**
+ * Internal request-correlated completion of one submitted message.
+ *
+ * @since 1.0.0
+ */
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SendAndWaitResult(
+    /** Identifier assigned to the submitted user message. */
+    @JsonProperty("messageId") String messageId,
+    /** The exact existing root assistant event owned by this request. Absent when the request completed without an assistant response. */
+    @JsonProperty("response") SessionEvent response,
+    /** Whether the request was aborted or removed before completing normally. */
+    @JsonProperty("aborted") Boolean aborted,
+    /** Existing event at the completion boundary. SDK helpers drain its synchronous subscriber delivery before returning. Absent for quiet queue removal. */
+    @JsonProperty("completionEventId") String completionEventId
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    public static final class Builder {
+        private Builder() {}
+        private String messageId;
+        private SessionEvent response;
+        private Boolean aborted;
+        private String completionEventId;
+
+        /**
+         * Sets the {@code messageId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder messageId(String value) {
+            this.messageId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code response} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder response(SessionEvent value) {
+            this.response = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code aborted} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder aborted(Boolean value) {
+            this.aborted = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code completionEventId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder completionEventId(String value) {
+            this.completionEventId = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SendAndWaitResult build() {
+            return new SendAndWaitResult(WireJson.required(messageId, "messageId"), response, WireJson.required(aborted, "aborted"), completionEventId);
+        }
+    }
+}
+
+/**
+ * Releases one view retention acquired by this connection for this session generation.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionReleaseViewParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** The token returned by session.retainView on the original connection. */
+    @JsonProperty("retentionId") Long retentionId
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private Long retentionId;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code retentionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder retentionId(Long value) {
+            this.retentionId = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionReleaseViewParams build() {
+            return new SessionReleaseViewParams(sessionId, WireJson.required(retentionId, "retentionId"));
+        }
+    }
+}
+
+/**
+ * Parameters for sending a user message to the session
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionSendAndWaitParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Overrides the maximum logical model turns for this request. Zero permits no model turns; needing another turn after the limit is an error. Not supported for immediate steering. */
+    @JsonProperty("maxToolTurns") Long maxToolTurns,
+    /** The user message text */
+    @JsonProperty("prompt") String prompt,
+    /** If provided, this is shown in the timeline instead of `prompt` */
+    @JsonProperty("displayPrompt") String displayPrompt,
+    /** Optional attachments (files, directories, selections, blobs, GitHub references) to include with the message */
+    @JsonProperty("attachments") List<Object> attachments,
+    /** How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn. */
+    @JsonProperty("mode") SendMode mode,
+    /** If true, adds the message to the front of the queue instead of the end */
+    @JsonProperty("prepend") Boolean prepend,
+    /** If false, this message will not trigger a Premium Request Unit charge. User messages default to billable. */
+    @JsonProperty("billable") Boolean billable,
+    /** If set, the request will fail if the named tool is not available when this message is among the user messages at the start of the current exchange */
+    @JsonProperty("requiredTool") String requiredTool,
+    /** Optional provenance tag copied to the resulting user.message event. Must be `user`, `system`, `command-&lt;command-id>` for command-originated messages, `schedule-&lt;numeric-id>` for scheduled prompts, `agent-&lt;agent-id>` for prompts sent by another agent, or `automation-&lt;automation-id>` for turns a host sends on behalf of an automation the user configured. An automation turn defines the session's task like a user message but carries no human authority. */
+    @JsonProperty("source") String source,
+    /** Set to true when an agent, not the user, wrote this message, such as the kickoff of a session another agent created. Automatic permission decisions then treat it as another agent's message, never as the user's own words or authorization. Compaction repeats a limited number of the original messages word for word next to its summary. The user's own messages and the conversation's first message take priority there, so any other marked message can be cut short or survive only in the summary. Otherwise, delivery and what the model sees do not change. Copied to the resulting user.message event. Remote sessions, hosted by Mission Control or over AHP, drop the mark. */
+    @JsonProperty("agentAuthored") Boolean agentAuthored,
+    /** The UI mode the agent was in when this message was sent. Defaults to the session's current mode. */
+    @JsonProperty("agentMode") SendAgentMode agentMode,
+    /** Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key. */
+    @JsonProperty("requestHeaders") Map<String, String> requestHeaders,
+    /** Provider-native output format for this turn, including all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors. */
+    @JsonProperty("responseFormat") SessionSendAndWaitParamsResponseFormat responseFormat,
+    /** W3C Trace Context traceparent header for distributed tracing of this agent turn */
+    @JsonProperty("traceparent") String traceparent,
+    /** W3C Trace Context tracestate header for distributed tracing */
+    @JsonProperty("tracestate") String tracestate,
+    /** Opaque caller-chosen ID for the turn this message starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume. */
+    @JsonProperty("clientTurnId") String clientTurnId,
+    /** If true, await completion of the agentic loop for this message before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageId`; the caller can rely on the agent having processed the message before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly. */
+    @JsonProperty("wait") Boolean wait_
+) {
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record SessionSendAndWaitParamsResponseFormat(
+        /** JSON Schema and provider options for the turn's output. */
+        @JsonProperty("jsonSchema") JsonSchemaResponseFormat jsonSchema,
+        /** Output format discriminator. Currently only json_schema is supported. */
+        @JsonProperty("type") String type
+    ) {
+
+        /**
+         * Creates a record positionally.
+         * Use {@link #builder()} for named construction.
+         */
+        public SessionSendAndWaitParamsResponseFormat {}
+
+        /**
+         * Returns a named builder.
+         * @return a new builder
+         * @since 2.0.0
+         */
+        public static Builder builder() { return new Builder(); }
+
+        /**
+         * Named construction for this record.
+         * @since 2.0.0
+         */
+        public static final class Builder {
+            private Builder() {}
+            private JsonSchemaResponseFormat jsonSchema;
+            private String type;
+
+            /**
+             * Sets the {@code jsonSchema} property.
+             * @param value the property value
+             * @return this builder
+             * @since 2.0.0
+             */
+            public Builder jsonSchema(JsonSchemaResponseFormat value) {
+                this.jsonSchema = value;
+                return this;
+            }
+
+            /**
+             * Sets the {@code type} property.
+             * @param value the property value
+             * @return this builder
+             * @since 2.0.0
+             */
+            public Builder type(String value) {
+                this.type = value;
+                return this;
+            }
+
+            /**
+             * Builds a record after checking required property presence.
+             * @return a new record
+             * @throws IllegalStateException if a required property is missing
+             * @since 2.0.0
+             */
+            public SessionSendAndWaitParamsResponseFormat build() {
+                return new SessionSendAndWaitParamsResponseFormat(WireJson.required(jsonSchema, "jsonSchema"), WireJson.required(type, "type"));
+            }
+        }
+    }
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private Long maxToolTurns;
+        private String prompt;
+        private String displayPrompt;
+        private List<Object> attachments;
+        private SendMode mode;
+        private Boolean prepend;
+        private Boolean billable;
+        private String requiredTool;
+        private String source;
+        private Boolean agentAuthored;
+        private SendAgentMode agentMode;
+        private Map<String, String> requestHeaders;
+        private SessionSendAndWaitParamsResponseFormat responseFormat;
+        private String traceparent;
+        private String tracestate;
+        private String clientTurnId;
+        private Boolean wait_;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code maxToolTurns} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder maxToolTurns(Long value) {
+            this.maxToolTurns = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code prompt} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder prompt(String value) {
+            this.prompt = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code displayPrompt} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder displayPrompt(String value) {
+            this.displayPrompt = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code attachments} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder attachments(List<Object> value) {
+            this.attachments = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code mode} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder mode(SendMode value) {
+            this.mode = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code prepend} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder prepend(Boolean value) {
+            this.prepend = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code billable} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder billable(Boolean value) {
+            this.billable = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code requiredTool} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder requiredTool(String value) {
+            this.requiredTool = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code source} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder source(String value) {
+            this.source = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code agentAuthored} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder agentAuthored(Boolean value) {
+            this.agentAuthored = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code agentMode} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder agentMode(SendAgentMode value) {
+            this.agentMode = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code requestHeaders} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder requestHeaders(Map<String, String> value) {
+            this.requestHeaders = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code responseFormat} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder responseFormat(SessionSendAndWaitParamsResponseFormat value) {
+            this.responseFormat = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code traceparent} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder traceparent(String value) {
+            this.traceparent = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code tracestate} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder tracestate(String value) {
+            this.tracestate = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code clientTurnId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder clientTurnId(String value) {
+            this.clientTurnId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code wait} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder wait_(Boolean value) {
+            this.wait_ = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionSendAndWaitParams build() {
+            return new SessionSendAndWaitParams(sessionId, maxToolTurns, WireJson.required(prompt, "prompt"), displayPrompt, attachments, mode, prepend, billable, requiredTool, source, agentAuthored,
+                    agentMode, requestHeaders, responseFormat, traceparent, tracestate, clientTurnId, wait_);
+        }
+    }
+}
+
+/**
+ * Internal request for sending a system notification.
+ *
+ * @apiNote This method is experimental and may change in a future version.
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+@com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = SessionSendSystemNotificationParams.$NullableDeserializer.class)
+record SessionSendSystemNotificationParams(
+    /** Target session identifier */
+    @JsonProperty("sessionId") String sessionId,
+    /** Notification text to deliver to the model. */
+    @JsonProperty("message") String message,
+    /** Optional structured notification kind. */
+    @JsonProperty("kind") Object kind,
+    /** Internal delivery options, including passive policy. */
+    @JsonProperty("options") Object options,
+    @com.fasterxml.jackson.annotation.JsonIgnore java.util.Set<String> $explicitNulls
+) {
+
+    /**
+     * Creates a record positionally.
+     * Use {@link #builder()} for named construction.
+     */
+    SessionSendSystemNotificationParams { $explicitNulls = $explicitNulls == null ? java.util.Set.of() : java.util.Set.copyOf($explicitNulls); }
+
+    /**
+     * Returns a named builder.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private String sessionId;
+        private String message;
+        private Object kind;
+        private boolean $presence2;
+        private Object options;
+        private boolean $presence3;
+
+        /**
+         * Sets the {@code sessionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder sessionId(String value) {
+            this.sessionId = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code message} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder message(String value) {
+            this.message = value;
+            return this;
+        }
+
+        /**
+         * Sets the {@code kind} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder kind(Object value) {
+            this.kind = value;
+            this.$presence2 = true;
+            return this;
+        }
+
+        /**
+         * Sets the {@code options} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder options(Object value) {
+            this.options = value;
+            this.$presence3 = true;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionSendSystemNotificationParams build() {
+            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
+            if ($presence2 && kind == null) $explicitNulls.add("kind");
+            if ($presence3 && options == null) $explicitNulls.add("options");
+            return new SessionSendSystemNotificationParams(sessionId, WireJson.required(message, "message"), kind, options, $explicitNulls);
+        }
+    }
+
+    @com.fasterxml.jackson.annotation.JsonAnyGetter
+    @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
+    public java.util.Map<String, Object> $nullableProperties() {
+        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
+        if ($explicitNulls.contains("kind") && kind == null) values.put("kind", null);
+        if ($explicitNulls.contains("options") && options == null) values.put("options", null);
+        return values;
+    }
+
+    public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionSendSystemNotificationParams> {
+        @Override
+        public SessionSendSystemNotificationParams deserialize(com.fasterxml.jackson.core.JsonParser parser,
+                com.fasterxml.jackson.databind.DeserializationContext context) throws java.io.IOException {
+            var tree = WireJson.readObject(parser, context, SessionSendSystemNotificationParams.class);
+            var $explicitNulls = WireJson.explicitNulls(tree, "kind", "options");
+            return new SessionSendSystemNotificationParams(WireJson.readProperty(context, tree, "sessionId", new com.fasterxml.jackson.core.type.TypeReference<String>() {}), WireJson.readProperty(context, tree, "message", new com.fasterxml.jackson.core.type.TypeReference<String>() {}), WireJson.readProperty(context, tree, "kind", new com.fasterxml.jackson.core.type.TypeReference<Object>() {}), WireJson.readProperty(context, tree, "options", new com.fasterxml.jackson.core.type.TypeReference<Object>() {}), $explicitNulls);
+        }
+    }
+}
+
+/**
+ * Whether this request released its original view retention.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionViewReleaseResult(
+    /** False for an unknown token, another owner, or a superseded session generation. */
+    @JsonProperty("released") Boolean released
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private Boolean released;
+
+        /**
+         * Sets the {@code released} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder released(Boolean value) {
+            this.released = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionViewReleaseResult build() {
+            return new SessionViewReleaseResult(WireJson.required(released, "released"));
+        }
+    }
+}
+
+/**
+ * One connection-owned view retention for the current session generation.
+ *
+ * @apiNote This type is experimental and may change in a future version.
+ *
+ * @since 1.0.0
+ */
+@CopilotExperimental
+@javax.annotation.processing.Generated("copilot-sdk-codegen")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+record SessionViewRetainResult(
+    /** Opaque retention token owned by this connection and session generation. */
+    @JsonProperty("retentionId") Long retentionId
+) {
+
+    /**
+     * Returns a named builder as an alternative to the implicit positional constructor.
+     * @return a new builder
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static Builder builder() { return new Builder(); }
+
+    /**
+     * Named construction for this record.
+     * @since 2.0.0
+     */
+    @com.microsoft.copilot.CopilotExperimental
+    public static final class Builder {
+        private Builder() {}
+        private Long retentionId;
+
+        /**
+         * Sets the {@code retentionId} property.
+         * @param value the property value
+         * @return this builder
+         * @since 2.0.0
+         */
+        @com.microsoft.copilot.CopilotExperimental
+        public Builder retentionId(Long value) {
+            this.retentionId = value;
+            return this;
+        }
+
+        /**
+         * Builds a record after checking required property presence.
+         * @return a new record
+         * @throws IllegalStateException if a required property is missing
+         * @since 2.0.0
+         */
+        public SessionViewRetainResult build() {
+            return new SessionViewRetainResult(WireJson.required(retentionId, "retentionId"));
+        }
+    }
 }

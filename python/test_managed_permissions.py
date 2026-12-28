@@ -46,7 +46,6 @@ def _complete_frame_body(buffer: bytes) -> bytes | None:
     return body[:length] if len(body) >= length else None
 
 
-@pytest.mark.asyncio
 async def test_managed_review_required_sends_permission_request_dataclass_with_kind() -> None:
     read_fd, write_fd = os.pipe()
     with os.fdopen(read_fd, "rb") as stdout, os.fdopen(write_fd, "wb") as writer:

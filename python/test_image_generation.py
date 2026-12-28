@@ -10,7 +10,6 @@ import pytest
 from copilot import CopilotClient, ImageGenerationConfig, PermissionHandler, RuntimeConnection
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "option",
     [

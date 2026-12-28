@@ -19,6 +19,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 
 import copilot.client as client_module
+from _client_test_helpers import spawned_client
 from copilot import (
     CanvasProviderIdentity,
     CapiSessionOptions,
@@ -131,7 +132,6 @@ async def extension_notifications():
         await rpc.stop()
 
 
-@pytest.mark.asyncio
 async def test_extension_notification_enablement_awaits_start_and_preserves_other_callbacks(
     monkeypatch,
 ):
@@ -166,7 +166,6 @@ async def test_extension_notification_enablement_awaits_start_and_preserves_othe
         await enabling
 
 
-@pytest.mark.asyncio
 async def test_extension_async_observers_are_serialized_off_reader(
     extension_notifications, monkeypatch, caplog
 ):
@@ -222,7 +221,6 @@ async def test_extension_async_observers_are_serialized_off_reader(
         release.set()
 
 
-@pytest.mark.asyncio
 async def test_extension_observers_snapshot_before_event_loop_dispatch():
     loop = asyncio.get_running_loop()
     client = CopilotClient(mode="empty", runtime=RuntimeConnection.for_tcp("127.0.0.1", 1))
@@ -292,7 +290,6 @@ async def test_extension_observers_snapshot_before_event_loop_dispatch():
         await rpc.stop()
 
 
-@pytest.mark.asyncio
 async def test_auth_observers_snapshot_when_the_notification_arrives():
     loop = asyncio.get_running_loop()
     client = CopilotClient(mode="empty", runtime=RuntimeConnection.for_tcp("127.0.0.1", 1))
@@ -327,7 +324,6 @@ async def test_auth_observers_snapshot_when_the_notification_arrives():
         await rpc.stop()
 
 
-@pytest.mark.asyncio
 async def test_extension_observers_only_receive_notifications_queued_after_subscription(
     extension_notifications,
 ):
@@ -355,7 +351,6 @@ async def test_extension_observers_only_receive_notifications_queued_after_subsc
         release.set()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("cancel_dispatch", [False, True], ids=["observer-future", "dispatch-task"])
 async def test_extension_observer_cancellation_isolated_unless_dispatch_canceled(
     extension_notifications, cancel_dispatch, caplog
@@ -389,7 +384,6 @@ async def test_extension_observer_cancellation_isolated_unless_dispatch_canceled
     assert observed == (["second"] if cancel_dispatch else ["first", "second"])
 
 
-@pytest.mark.asyncio
 async def test_extension_subscription_cleanup_does_not_remove_later_registration():
     client = CopilotClient(mode="empty", runtime=RuntimeConnection.for_tcp("127.0.0.1", 1))
     rpc = JsonRpcClient(Mock())
@@ -409,7 +403,6 @@ async def test_extension_subscription_cleanup_does_not_remove_later_registration
     assert observed == ["active"]
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("retirement", ["unsubscribe", "close", "replace"])
 async def test_extension_notifications_discard_retired_connection(
     extension_notifications, retirement
@@ -677,7 +670,6 @@ def test_inprocess_connection_has_no_child_process_options():
     assert not hasattr(connection, "args")
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(("awaitable", "action_id"), [(False, 0), (True, 0xFFFFFFFF)])
 async def test_inprocess_ui_thread_rpc_waits_for_scheduler(
     awaitable, action_id, monkeypatch, tmp_path
@@ -723,7 +715,6 @@ async def test_inprocess_ui_thread_rpc_waits_for_scheduler(
         await request
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("action_id", [-1, 0x100000000])
 async def test_inprocess_ui_thread_rpc_rejects_out_of_range_action_ids(
     action_id, monkeypatch, tmp_path
@@ -753,7 +744,6 @@ async def test_inprocess_ui_thread_rpc_rejects_out_of_range_action_ids(
     host.run_ui_action.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_inprocess_forwards_integration_id_to_native_host(
     monkeypatch: pytest.MonkeyPatch, tmp_path
 ):
@@ -1057,7 +1047,6 @@ async def test_spawned_windows_implicit_current_directory_lookup(
         assert os.path.samefile(spawn.call_args.args[0][0], expected)
 
 
-@pytest.mark.asyncio
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows executable cwd-search opt-out")
 @pytest.mark.parametrize("disable_current_directory", [False, True])
 async def test_spawned_windows_local_javascript_preserves_direct_script_path(
@@ -1098,7 +1087,6 @@ async def test_spawned_windows_local_javascript_preserves_direct_script_path(
     assert os.path.samefile(launched_script, script), (launched_script, str(script))
 
 
-@pytest.mark.asyncio
 async def test_spawned_typed_settings_override_platform_environment_aliases(monkeypatch, tmp_path):
     supplied = {
         "copilot_sdk_auth_token": "environment-token",
@@ -1171,14 +1159,12 @@ class TestBuiltinPluginDirectories:
         await client.start()
         return client
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("paths", [None, []])
     async def test_default_or_empty_does_not_call_rpc(self, paths):
         client = await self._start_client(paths)
 
         client._client.request.assert_not_awaited()
 
-    @pytest.mark.asyncio
     async def test_configured_paths_call_rpc_once_before_start_completes(self):
         paths = [
             os.path.abspath("plugins/core"),
@@ -1202,7 +1188,6 @@ class TestBuiltinPluginDirectories:
 
 
 class TestClientStartup:
-    @pytest.mark.asyncio
     async def test_handshake_error_survives_owned_process_cleanup_failure(self):
         from copilot import EntraAuthConfig
 
@@ -1239,7 +1224,6 @@ class TestClientStartup:
             child.wait.side_effect = None
             await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("transport", ["stdio", "tcp"])
     async def test_unsupported_entra_handshake_cleans_up_owned_runtime(self, transport):
         from copilot import EntraAuthConfig
@@ -1475,7 +1459,6 @@ class TestRelativeCliPath:
 
 
 class TestClientShutdown:
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("first_failure", ["create", "resume"])
     async def test_failed_same_id_create_and_resume_preserve_live_resident(self, first_failure):
         client = CopilotClient(
@@ -1563,7 +1546,6 @@ class TestClientShutdown:
             await asyncio.gather(*tasks, return_exceptions=True)
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_shutdown_retires_resident_when_recovery_resume_is_unsupported(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -1633,7 +1615,6 @@ class TestClientShutdown:
             await asyncio.gather(*tasks, return_exceptions=True)
             await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("first_failure", [0, 1])
     async def test_overlapping_failed_resumes_restore_live_resident(self, first_failure):
         client = CopilotClient(
@@ -1710,7 +1691,6 @@ class TestClientShutdown:
             await asyncio.gather(*resumes, waiting, return_exceptions=True)
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_failed_resume_and_queued_delete_retire_resident(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -1769,7 +1749,6 @@ class TestClientShutdown:
             )
             await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("shutdown", ["stop", "force_stop"])
     @pytest.mark.parametrize("restart", [False, True])
     async def test_shutdown_rejects_cloud_publication_after_session_snapshot(
@@ -1873,7 +1852,6 @@ class TestClientShutdown:
                 creation.cancel()
                 await asyncio.gather(creation, return_exceptions=True)
 
-    @pytest.mark.asyncio
     async def test_stop_requests_runtime_shutdown_for_owned_process(self):
         calls: list[str] = []
         process = Mock()
@@ -1900,7 +1878,6 @@ class TestClientShutdown:
         process.terminate.assert_not_called()
         process.kill.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_stop_still_shuts_down_runtime_when_session_detach_never_answers(self):
         calls: list[str] = []
         loop = asyncio.get_running_loop()
@@ -2013,7 +1990,6 @@ class TestClientShutdown:
         except ValueError as error:
             return str(error)
 
-    @pytest.mark.asyncio
     async def test_stop_starts_independent_detaches_within_the_shared_deadline(self, monkeypatch):
         admitted: list[str] = []
         both_detaching = asyncio.Event()
@@ -2130,7 +2106,6 @@ class TestClientShutdown:
 
     # Every row runs through stop(). Rows marked "fixed" failed before the fix; the rest
     # describe stop() before and after it alike.
-    @pytest.mark.asyncio
     async def test_stop_keeps_each_session_registered_until_its_own_detach(self):
         expected = {
             # fixed: the runtime's sessionEnd callback reaches the session being detached
@@ -2156,7 +2131,6 @@ class TestClientShutdown:
         observed = await self._observe_stop_with_two_sessions()
         assert {row: observed[row] for row in expected} == expected
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "outcome",
         [
@@ -2216,7 +2190,6 @@ class TestClientShutdown:
             session.on(lambda _: None)
         assert await self._invoke_hook(client, "only", "sessionEnd") == "unknown session only"
 
-    @pytest.mark.asyncio
     async def test_force_stop_and_external_stop_do_not_request_runtime_shutdown(self):
         calls: list[str] = []
         process = Mock()
@@ -2249,7 +2222,6 @@ class TestClientShutdown:
 
         assert calls == []
 
-    @pytest.mark.asyncio
     async def test_force_stop_waits_for_owned_process_exit(self):
         process = Mock()
         client = CopilotClient(
@@ -2296,7 +2268,6 @@ class TestClientShutdown:
             release_exit.set()
             await asyncio.gather(stopping, return_exceptions=True)
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("release_before_timeout", [True, False])
     async def test_force_stop_bounds_stdin_close_without_blocking_event_loop(
         self, release_before_timeout
@@ -2359,7 +2330,6 @@ class TestClientShutdown:
             process.stdin.close.side_effect = None
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_force_stop_preserves_queued_cleanup_after_timeout(self):
         process = Mock()
         process.args = ["copilot"]
@@ -2404,7 +2374,6 @@ class TestClientShutdown:
                 await occupied
                 await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("failure", ["kill", "wait", "timeout"])
     async def test_force_stop_reports_owned_process_failure(self, failure):
         process = Mock()
@@ -2450,7 +2419,6 @@ class TestClientShutdown:
         assert client._process is None
         assert client._cli_process is None
 
-    @pytest.mark.asyncio
     async def test_force_stop_external_server_clears_process_references(self):
         process = Mock()
         client = CopilotClient(
@@ -2468,7 +2436,6 @@ class TestClientShutdown:
         assert client._process is None
         assert client._cli_process is None
 
-    @pytest.mark.asyncio
     async def test_force_stop_cancels_pending_external_tools(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -2494,7 +2461,6 @@ class TestClientShutdown:
         await asyncio.wait_for(cancelled.wait(), timeout=1)
         assert session._destroyed
 
-    @pytest.mark.asyncio
     async def test_connection_close_cancels_pending_external_tools(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -2541,7 +2507,6 @@ class TestClientShutdown:
         assert client._sessions == {"session-1": session}
         assert client._github_token_providers == {}
 
-    @pytest.mark.asyncio
     async def test_connection_close_retires_waits_after_dispatch_without_scheduling_command(
         self, monkeypatch
     ):
@@ -2583,7 +2548,6 @@ class TestClientShutdown:
         assert session._response_waits == set()
         assert not session._destroyed
 
-    @pytest.mark.asyncio
     async def test_connection_close_keeps_buffered_structured_completion_before_admission(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -2635,7 +2599,6 @@ class TestClientShutdown:
         result = await asyncio.wait_for(wait, 5)
         assert result.data.content == "done"
 
-    @pytest.mark.asyncio
     async def test_command_scheduled_before_close_does_not_start_handler(self):
         session = CopilotSession("session-1", Mock())
         handler = AsyncMock()
@@ -2648,7 +2611,6 @@ class TestClientShutdown:
         await dispatch
         handler.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_structured_wait_resumed_after_close_flag_keeps_queued_terminal_events(self):
         session = CopilotSession("session-1", Mock())
         sent = asyncio.Event()
@@ -2687,7 +2649,6 @@ class TestClientShutdown:
         result = await asyncio.wait_for(wait, 5)
         assert result.data.content == "done"
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("reply_received", [True, False])
     async def test_completion_rpc_close_while_write_is_pending(self, monkeypatch, reply_received):
         client = CopilotClient(
@@ -2772,25 +2733,13 @@ class TestClientShutdown:
 
 
 class TestPermissionHandlerOptional:
-    @pytest.mark.asyncio
     async def test_create_session_allows_missing_permission_handler(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             session = await client.create_session()
             assert session.session_id
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_resume_session_allows_none_permission_handler(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -2798,29 +2747,44 @@ class TestPermissionHandlerOptional:
                 session.session_id, permissions={"on_request": None}
             )
             assert resumed.session_id == session.session_id
-        finally:
-            await client.force_stop()
+
+
+def _capture_session_history(client):
+    captured: list[tuple[str, dict]] = []
+
+    async def mock_request(method, params, **kwargs):
+        captured.append((method, params))
+        result = {"sessionId": params["sessionId"], "workspacePath": None}
+        callback = kwargs.get("on_response_inline")
+        if callback is not None:
+            callback(result)
+        return result
+
+    client._client.request = mock_request
+    return captured
+
+
+def _capture_session_opens(client):
+    captured = {}
+
+    async def mock_request(method, params, **kwargs):
+        captured[method] = params
+        if method in ("session.create", "session.resume"):
+            result = {"sessionId": params.get("sessionId") or "session-1"}
+            callback = kwargs.get("on_response_inline")
+            if callback is not None:
+                callback(result)
+            return result
+        return {}
+
+    client._client.request = mock_request
+    return captured
 
 
 class TestCreateSessionConfig:
-    @pytest.mark.asyncio
     async def test_diagnostics_forwarded_and_omitted_on_create_and_cold_resume(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured: list[tuple[str, dict]] = []
-
-            async def mock_request(method, params, **kwargs):
-                captured.append((method, params))
-                result = {"sessionId": params["sessionId"], "workspacePath": None}
-                callback = kwargs.get("on_response_inline")
-                if callback is not None:
-                    callback(result)
-                return result
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_history(client)
             await client.create_session(
                 session_id="diagnostics-create",
                 diagnostics=DiagnosticsConfiguration(
@@ -2849,27 +2813,10 @@ class TestCreateSessionConfig:
             }
             assert "diagnostics" not in payloads[("session.create", "diagnostics-default-create")]
             assert "diagnostics" not in payloads[("session.resume", "diagnostics-default-resume")]
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_ask_user_variant_forwarded_on_create_and_cold_resume(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured: list[tuple[str, dict]] = []
-
-            async def mock_request(method, params, **kwargs):
-                captured.append((method, params))
-                result = {"sessionId": params["sessionId"], "workspacePath": None}
-                callback = kwargs.get("on_response_inline")
-                if callback is not None:
-                    callback(result)
-                return result
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_history(client)
             await client.create_session(
                 session_id="ask-user-create", interaction={"ask_user_variant": "elicitation"}
             )
@@ -2896,10 +2843,7 @@ class TestCreateSessionConfig:
             assert "askUserVariant" not in payloads[
                 ("session.resume", "ask-user-default-cold-resume")
             ].get("interaction", {})
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("method", ["create", "resume"])
     async def test_ask_user_variant_rejects_unknown_values(self, method):
         client = CopilotClient(
@@ -2914,13 +2858,8 @@ class TestCreateSessionConfig:
                     "ask-user-cold-resume", interaction={"ask_user_variant": "unknown"}
                 )
 
-    @pytest.mark.asyncio
     async def test_additional_directories_forwarded_on_create_and_resume(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured: list[tuple[str, dict]] = []
 
             async def mock_request(method, params, **kwargs):
@@ -2960,8 +2899,6 @@ class TestCreateSessionConfig:
             assert resume_payload["filesystem"]["additionalDirectories"] == ["/repo/resumed"]
             assert create_payload["configDirectory"] == "create-config"
             assert resume_payload["configDirectory"] == "resume-config"
-        finally:
-            await client.force_stop()
 
     @staticmethod
     def _mock_session_requests(client, *, detach_success=True):
@@ -2978,13 +2915,8 @@ class TestCreateSessionConfig:
 
         client._client.request = mock_request
 
-    @pytest.mark.asyncio
     async def test_disconnect_stops_tracking_session_but_keeps_resumed_replacement(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             self._mock_session_requests(client)
 
             created = await client.create_session()
@@ -3000,10 +2932,7 @@ class TestCreateSessionConfig:
             assert client._get_session(session_id) is replacement
             await replacement.disconnect()
             assert client._get_session(session_id) is None
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_failed_resume_does_not_restore_disconnected_session(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
@@ -3028,7 +2957,6 @@ class TestCreateSessionConfig:
         finally:
             await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("shutdown", ["stop", "force_stop"])
     @pytest.mark.parametrize("restart", [False, True])
     async def test_failed_resume_retires_displaced_resident_after_shutdown(self, shutdown, restart):
@@ -3096,29 +3024,17 @@ class TestCreateSessionConfig:
             )
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_failed_disconnect_keeps_session_tracked(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             self._mock_session_requests(client, detach_success=False)
 
             session = await client.create_session()
             with pytest.raises(RuntimeError, match="busy"):
                 await session.disconnect()
             assert client._get_session(session.session_id) is session
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_mcp_auth_interest_is_not_registered_without_handler(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured: list[tuple[str, dict]] = []
 
             async def mock_request(method, params, **kwargs):
@@ -3158,16 +3074,9 @@ class TestCreateSessionConfig:
                 method == "session.resume" and params["permissions"]["request"] is True
                 for method, params in captured
             )
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_mcp_auth_handler_registers_interest_after_resume(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured: list[tuple[str, dict]] = []
 
             async def mock_request(method, params, **kwargs):
@@ -3194,16 +3103,9 @@ class TestCreateSessionConfig:
                 "sessionId": "session-with-auth",
                 "eventType": "mcp.oauth_required",
             }
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_mcp_auth_handler_registers_interest_after_cloud_create_only_with_handler(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured: list[tuple[str, dict]] = []
             create_count = 0
 
@@ -3258,10 +3160,7 @@ class TestCreateSessionConfig:
                 "sessionId": "server-assigned-session-2",
                 "eventType": "mcp.oauth_required",
             }
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("supported", [True, False, None])
     @pytest.mark.parametrize(
         "response_kind", ["runtimeRefresh", "token", "cancelled", "cancelled_with_token"]
@@ -3331,13 +3230,8 @@ class TestCreateSessionConfig:
             )
         ]
 
-    @pytest.mark.asyncio
     async def test_mcp_auth_required_event_sends_host_token(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured: list[tuple[str, dict]] = []
 
             async def mock_request(method, params, **kwargs):
@@ -3452,16 +3346,9 @@ class TestCreateSessionConfig:
             assert observed_request is not None
             assert "resourceMetadata" not in observed_request
             assert "wwwAuthenticateParams" not in observed_request
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_session_forwards_cloud_options(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured = {}
 
             async def mock_request(method, params, **kwargs):
@@ -3495,10 +3382,7 @@ class TestCreateSessionConfig:
                     "branch": "main",
                 }
             }
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("cleanup_failure", [False, True])
     async def test_cloud_create_deletes_session_on_binary_provider_validation_failure(
         self, cleanup_failure, caplog
@@ -3542,7 +3426,6 @@ class TestCreateSessionConfig:
         if cleanup_failure:
             assert "Failed to delete cloud session" in caplog.text
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "valid_provider,replace_session", [(False, False), (True, False), (True, True)]
     )
@@ -3667,7 +3550,6 @@ class TestCreateSessionConfig:
                 resumption.cancel()
                 await asyncio.gather(resumption, return_exceptions=True)
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("operation", ["create", "resume"])
     async def test_failed_provider_setup_retires_retained_factory_session(self, operation):
         client = CopilotClient(
@@ -3706,7 +3588,6 @@ class TestCreateSessionConfig:
         with pytest.raises(RuntimeError, match="disconnected"):
             retained_sessions[0].on(lambda _: None)
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("operation", ["create", "resume"])
     @pytest.mark.parametrize("cancelled", [False, True])
     async def test_failed_session_admission_retires_retained_factory_session(
@@ -3774,7 +3655,6 @@ class TestCreateSessionConfig:
                 admission.cancel()
                 await asyncio.gather(admission, return_exceptions=True)
 
-    @pytest.mark.asyncio
     async def test_cloud_create_preserves_session_when_interest_registration_fails(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_tcp("localhost", 1234)
@@ -3813,26 +3693,9 @@ class TestCreateSessionConfig:
         assert not any(method == "session.delete" for method, _ in requests)
         assert "server-assigned-session" not in client._sessions
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_github_mcp_tool_config(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             config = {
                 "enable_all_tools": True,
                 "additional_toolsets": ["repos"],
@@ -3856,29 +3719,10 @@ class TestCreateSessionConfig:
             # An explicit False is forwarded, not dropped as unset.
             assert captured["session.create"]["github"]["interactiveUser"] is False
             assert captured["session.resume"]["github"]["interactiveUser"] is False
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_inference_and_experiment_options(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all},
                 inference={"reasoning_summary": "concise", "context_tier": "long_context"},
@@ -3897,29 +3741,10 @@ class TestCreateSessionConfig:
             assert captured["session.resume"]["inference"]["contextTier"] == "default"
             assert captured["session.create"]["experiments"]["enableExperimentalMode"] is False
             assert captured["session.resume"]["experiments"]["enableExperimentalMode"] is True
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_managed_settings(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all},
                 github={"fetch_managed_settings": True, "interactive_user": True},
@@ -4000,17 +3825,10 @@ class TestCreateSessionConfig:
                     "disableBypassPermissionsMode": "disable",
                 }
             }
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("permission_mode", [None, PermissionMode.ALLOW_ALL])
     async def test_create_and_resume_session_forward_permission_mode(self, permission_mode):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured = {}
 
             async def mock_request(method, params, **kwargs):
@@ -4048,10 +3866,7 @@ class TestCreateSessionConfig:
                     assert opened.permission_mode_result is not None
                     assert opened.permission_mode_result.success is False
                     assert opened.permission_mode_result.mode == PermissionMode.MANUAL
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_default_enable_experimental_mode_by_mode(self):
         with TemporaryDirectory() as base_directory:
             client = CopilotClient(
@@ -4094,13 +3909,8 @@ class TestCreateSessionConfig:
             finally:
                 await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_managed_settings_preserves_empty_arrays(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured = {}
 
             async def mock_request(method, params, **kwargs):
@@ -4132,31 +3942,12 @@ class TestCreateSessionConfig:
             await client.create_session(permissions={"on_request": PermissionHandler.approve_all})
             assert "managedSettings" not in captured["session.create"].get("policy", {})
             assert "interactiveUser" not in captured["session.create"].get("github", {})
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_service_tier(self):
         from copilot import ServiceTier, ServiceTierOptions
 
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all},
                 inference={
@@ -4174,29 +3965,10 @@ class TestCreateSessionConfig:
                 "timeoutSeconds": 120,
             }
             assert captured["session.resume"]["inference"]["serviceTier"] == {"tier": "default"}
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_tool_metadata(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             metadata = {"github.com/copilot:safeForTelemetry": {"name": True, "inputsNames": False}}
             tool = Tool(
                 name="my_tool",
@@ -4240,29 +4012,10 @@ class TestCreateSessionConfig:
             assert create_tools[0]["targetBinding"] == binding
             assert "targetBinding" not in create_tools[1]
             assert captured["session.resume"]["tools"]["definitions"][0]["targetBinding"] == binding
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_canvas_provider(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all},
                 extensions={"identity": ExtensionInfo(source="github-app", name="counter")},
@@ -4287,29 +4040,10 @@ class TestCreateSessionConfig:
             assert captured["session.resume"]["canvases"]["provider"] == {
                 "id": "app:builtin:window-1",
             }
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_new_session_options(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all},
                 inference={"enable_citations": True},
@@ -4346,10 +4080,7 @@ class TestCreateSessionConfig:
             assert captured["session.resume"]["execution"]["autopilot"] == {"maxContinues": 2}
             assert captured["session.create"]["extensionSources"] == {"session": False}
             assert captured["session.resume"]["extensionSources"] == {"session": True}
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("create_capi", "resume_capi", "expected_create", "expected_resume"),
         [
@@ -4394,24 +4125,8 @@ class TestCreateSessionConfig:
         expected_create: dict[str, object] | None,
         expected_resume: dict[str, object] | None,
     ):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
             session = await client.create_session(
                 model="auto",
                 permissions={"on_request": PermissionHandler.approve_all},
@@ -4431,29 +4146,10 @@ class TestCreateSessionConfig:
                     assert "capi" not in captured[method].get("github", {})
                 else:
                     assert captured[method]["github"]["capi"] == expected
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_plugin_directories_and_large_output(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
 
             plugin_dirs = ["/tmp/plugins/a", "/tmp/plugins/b"]
             disabled_mcp_servers = ["local-files", "remote-github"]
@@ -4540,29 +4236,10 @@ class TestCreateSessionConfig:
             assert "disabledServers" not in captured["session.resume"].get("mcp", {})
             assert "sandbox" not in captured["session.create"].get("permissions", {})
             assert "sandbox" not in captured["session.resume"].get("permissions", {})
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_explicit_empty_collections(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
 
             # Explicitly empty collections must reach the runtime: on resume each replaces
             # the session's custom agents, MCP servers, external tools or slash commands
@@ -4600,29 +4277,10 @@ class TestCreateSessionConfig:
                 assert "servers" not in captured[method].get("mcp", {})
                 assert "definitions" not in captured[method].get("tools", {})
                 assert "commands" not in captured[method].get("interaction", {})
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_mcp_server_defer_tools(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
 
             mcp_servers = {
                 "local": {"command": "node", "tools": ["*"], "defer_tools": "never"},
@@ -4662,29 +4320,10 @@ class TestCreateSessionConfig:
                 assert agent["mcpServers"] == {
                     "agent-local": {"command": "node", "cwd": "/agent-work", "deferTools": "never"}
                 }
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_memory_and_experiments(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
-            captured = {}
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method in ("session.create", "session.resume"):
-                    result = {"sessionId": params.get("sessionId") or "session-1"}
-                    callback = kwargs.get("on_response_inline")
-                    if callback is not None:
-                        callback(result)
-                    return result
-                return {}
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_session_opens(client)
 
             create_assignments = CopilotExpAssignmentResponse(
                 configs=[ExpConfigEntry(id="exp-create")]
@@ -4733,12 +4372,9 @@ class TestCreateSessionConfig:
             for method in ("session.create", "session.resume"):
                 assert "memory" not in captured[method].get("state", {})
                 assert "assignments" not in captured[method].get("experiments", {})
-        finally:
-            await client.force_stop()
 
 
 class TestSessionEventRouting:
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("transport", ["stdio", "tcp"])
     async def test_session_event_notification_looks_up_session_under_lock(self, transport):
         class LockRecordingSessions(dict):
@@ -4795,7 +4431,6 @@ class TestSessionEventRouting:
 
 
 class TestSessionFsConfig:
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("capability", "interface"),
         [
@@ -4840,7 +4475,6 @@ class TestSessionFsConfig:
         resolve.assert_called_once_with("unopened")
         provider.read_file.assert_not_called()
 
-    @pytest.mark.asyncio
     async def test_binary_write_preserves_bytes_and_rejects_invalid_base64(self):
         provider = Mock(spec=SessionFsProvider)
         provider.read_file_bytes = AsyncMock(return_value=b"\x00\xff")
@@ -4861,7 +4495,6 @@ class TestSessionFsConfig:
             assert error.code.value == "UNKNOWN"
         provider.write_file_bytes.assert_awaited_once()
 
-    @pytest.mark.asyncio
     async def test_binary_read_rejects_oversized_provider_bytes(self):
         provider = Mock(spec=SessionFsProvider)
         provider.read_file_bytes = AsyncMock(
@@ -4949,27 +4582,26 @@ class TestAuthOptions:
         assert client._options.use_logged_in_user is False
 
 
+def _capture_with_stubbed_resume(client):
+    captured = {}
+    original_request = client._client.request
+
+    async def mock_request(method, params, **kwargs):
+        captured[method] = params
+        if method == "session.resume":
+            # Return a fake response instead of calling the real CLI,
+            # which would fail without auth credentials.
+            return {"sessionId": params["sessionId"]}
+        return await original_request(method, params, **kwargs)
+
+    client._client.request = mock_request
+    return captured
+
+
 class TestToolDefinitionFlags:
-    @pytest.mark.asyncio
     async def test_create_and_resume_send_overrides_built_in_tool_and_defer(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
-            captured = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method == "session.resume":
-                    # Return a fake response instead of calling the real CLI,
-                    # which would fail without auth credentials.
-                    return {"sessionId": params["sessionId"]}
-                return await original_request(method, params, **kwargs)
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_with_stubbed_resume(client)
 
             @define_tool(description="Custom grep", overrides_built_in_tool=True)
             def grep(params) -> str:
@@ -4995,8 +4627,6 @@ class TestToolDefinitionFlags:
                 assert grep_def["hasHandler"] is True
                 assert lookup_def["name"] == "lookup_issue"
                 assert lookup_def["defer"] == "auto"
-        finally:
-            await client.force_stop()
 
 
 class TestModelBilling:
@@ -5063,7 +4693,6 @@ class TestModelBilling:
 
 
 class TestOnListModels:
-    @pytest.mark.asyncio
     async def test_list_models_with_custom_handler(self):
         """on_list_models is called instead of RPC, and its result is cached"""
         custom_models = [
@@ -5098,7 +4727,6 @@ class TestOnListModels:
         finally:
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_list_models_async_handler(self):
         """Test that async on_list_models handler works"""
         custom_models = [
@@ -5123,7 +4751,6 @@ class TestOnListModels:
         models = await client.list_models()
         assert models == custom_models
 
-    @pytest.mark.asyncio
     async def test_list_models_handler_without_start(self):
         """Test that on_list_models works without starting the CLI connection"""
         custom_models = [
@@ -5154,14 +4781,9 @@ class TestOnListModels:
 
 
 class TestSessionConfigForwarding:
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("trust", [None, "session", "user"])
     async def test_create_session_forwards_working_directory_trust(self, trust, tmp_path):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-        try:
+        async with spawned_client() as client:
             captured = {}
             original_request = client._client.request
 
@@ -5182,28 +4804,10 @@ class TestSessionConfigForwarding:
                 )
             else:
                 assert captured["session.create"]["filesystem"]["trustWorkingDirectory"] == trust
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_identity_and_discovery_options(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
-            captured = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method == "session.resume":
-                    # Return a fake response to avoid needing real auth
-                    return {"sessionId": params["sessionId"]}
-                return await original_request(method, params, **kwargs)
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_with_stubbed_resume(client)
             agents = {
                 "selected": "test-agent",
                 "definitions": [{"name": "test-agent", "prompt": "You are a test agent."}],
@@ -5229,17 +4833,9 @@ class TestSessionConfigForwarding:
                 assert captured[method]["instructions"]["onDemandDiscovery"] is False
                 assert captured[method]["instructions"]["includeAdditionalDirectories"] is True
                 assert captured[method]["agents"]["selected"] == "test-agent"
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_forward_provider_configuration(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             captured = {}
             original_request = client._client.request
 
@@ -5346,17 +4942,9 @@ class TestSessionConfigForwarding:
             assert provider["modelProvider"] == "ollama"
             assert "apiKeyCommand" not in provider
             assert "allowRequestRewrites" not in provider
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_session_send_forwards_request_headers(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -5380,17 +4968,9 @@ class TestSessionConfigForwarding:
             assert captured["session.send"]["requestHeaders"] == {
                 "Authorization": "Bearer turn-token"
             }
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_include_sub_agent_streaming_events(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             captured = {}
             original_request = client._client.request
 
@@ -5420,10 +5000,7 @@ class TestSessionConfigForwarding:
                 default, explicit_false = captured[method]
                 assert default["events"]["includeSubAgentStreamingEvents"] is True
                 assert explicit_false["events"]["includeSubAgentStreamingEvents"] is False
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("mode", "setting", "expected"),
         [
@@ -5489,14 +5066,8 @@ class TestSessionConfigForwarding:
         finally:
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_resume_session_forwards_continue_pending_work_only_when_set(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -5522,17 +5093,9 @@ class TestSessionConfigForwarding:
             explicit, default = captured["session.resume"]
             assert explicit["continuePendingWork"] is True
             assert "continuePendingWork" not in default
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_set_model_sends_correct_rpc(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -5570,19 +5133,11 @@ class TestSessionConfigForwarding:
             # "leave the preference alone" rather than "use default routing".
             assert "autoTier" in null_auto_tier
             assert null_auto_tier["autoTier"] is None
-        finally:
-            await client.force_stop()
 
 
 class TestSetAutoTier:
-    @pytest.mark.asyncio
     async def test_set_auto_tier_sends_correct_rpc(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -5622,12 +5177,9 @@ class TestSetAutoTier:
             assert params["autoTier"] == "fast"
             assert isinstance(params["autoTier"], str)
             json.dumps(params)
-        finally:
-            await client.force_stop()
 
 
 class TestMcpOAuthTokenStorage:
-    @pytest.mark.asyncio
     async def test_empty_mode_storage_and_memory_defaults_on_create_and_resume(self):
         client = CopilotClient(
             mode="empty",
@@ -5679,16 +5231,10 @@ class TestMcpOAuthTokenStorage:
         finally:
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_session_does_not_send_mcp_oauth_token_storage_in_copilot_cli_mode(
         self,
     ):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
+        async with spawned_client() as client:
             captured = {}
             original_request = client._client.request
 
@@ -5699,12 +5245,9 @@ class TestMcpOAuthTokenStorage:
             client._client.request = mock_request
             await client.create_session(permissions={"on_request": PermissionHandler.approve_all})
             assert "oauthTokenStorage" not in captured["session.create"].get("mcp", {})
-        finally:
-            await client.force_stop()
 
 
 class TestCopilotClientContextManager:
-    @pytest.mark.asyncio
     async def test_aenter_calls_start_and_returns_self(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
@@ -5714,7 +5257,6 @@ class TestCopilotClientContextManager:
             mock_start.assert_awaited_once()
             assert result is client
 
-    @pytest.mark.asyncio
     async def test_aexit_calls_stop(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
@@ -5725,7 +5267,6 @@ class TestCopilotClientContextManager:
 
 
 class TestCopilotSessionContextManager:
-    @pytest.mark.asyncio
     async def test_aenter_returns_self(self):
         from copilot.session import CopilotSession
 
@@ -5733,7 +5274,6 @@ class TestCopilotSessionContextManager:
         result = await session.__aenter__()
         assert result is session
 
-    @pytest.mark.asyncio
     async def test_aexit_calls_disconnect(self):
         from copilot.session import CopilotSession
 
@@ -5781,7 +5321,6 @@ class TestCustomAgentWireFormat:
 class TestPostToolUseFailureHookDispatch:
     """Unit tests for the postToolUseFailure handler dispatch."""
 
-    @pytest.mark.asyncio
     async def test_dispatches_to_on_post_tool_use_failure(self):
         from copilot.session import CopilotSession, SessionHooks
 
@@ -5847,7 +5386,6 @@ class TestPostToolUseModifiedResultWireForm:
         # The JSON-RPC writer encodes the response with json.dumps.
         return json.loads(json.dumps(response.to_dict()))["output"]
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("modified_result", "expected"),
         [
@@ -5922,7 +5460,6 @@ class TestPostToolUseModifiedResultWireForm:
         output = await self._sent_output(modified_result)
         assert output == {"modifiedResult": expected, "additionalContext": "kept"}
 
-    @pytest.mark.asyncio
     async def test_wire_form_dict_is_sent_unchanged_including_explicit_nulls(self):
         modified_result = {
             "textResultForLlm": "redacted",
@@ -5936,7 +5473,6 @@ class TestPostToolUseModifiedResultWireForm:
 class TestHookErrorObjectNormalization:
     """The CLI's error object reaches errorOccurred and sessionEnd handlers as a string."""
 
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("error", "expected"),
         [
@@ -5970,7 +5506,6 @@ class TestHookErrorObjectNormalization:
         )
         assert captured["input"]["error"] == expected
 
-    @pytest.mark.asyncio
     async def test_leaves_an_absent_session_end_error_absent(self):
         from copilot.session import CopilotSession, SessionHooks
 
@@ -5993,7 +5528,6 @@ class TestHookErrorObjectNormalization:
 class TestAgentStopHookDispatch:
     """Unit tests for the agentStop handler dispatch."""
 
-    @pytest.mark.asyncio
     async def test_dispatches_to_on_agent_stop(self):
         from copilot.session import CopilotSession, SessionHooks
 
@@ -6032,7 +5566,6 @@ class TestAgentStopHookDispatch:
 class TestUserPromptSubmittedBlockDispatch:
     """A userPromptSubmitted hook can block the prompt with a decision and a reason."""
 
-    @pytest.mark.asyncio
     async def test_returns_the_block_decision_and_reason(self):
         from copilot.session import CopilotSession, SessionHooks, UserPromptSubmittedHookOutput
 
@@ -6058,10 +5591,21 @@ class TestUserPromptSubmittedBlockDispatch:
         assert result == {"decision": "block", "reason": "Prompts may not mention launch codes."}
 
 
+def _capture_connect(client):
+    captured = {}
+
+    class _FakeClient:
+        async def request(self, method, params, **kwargs):
+            captured[method] = params
+            return {"ok": True, "protocolVersion": 4, "version": "test"}
+
+    client._client = _FakeClient()
+    return captured
+
+
 class TestGitHubTelemetry:
     """Unit tests for the experimental gitHubTelemetry.event consumer surface."""
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_enable_forwarding_when_handler_registered(self):
         client = CopilotClient(
             mode="coding-agent",
@@ -6071,16 +5615,7 @@ class TestGitHubTelemetry:
         await client.start()
 
         try:
-            captured = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method == "session.resume":
-                    return {"sessionId": params["sessionId"]}
-                return await original_request(method, params, **kwargs)
-
-            client._client.request = mock_request
+            captured = _capture_with_stubbed_resume(client)
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -6092,24 +5627,9 @@ class TestGitHubTelemetry:
         finally:
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_create_and_resume_session_omit_forwarding_without_handler(self):
-        client = CopilotClient(
-            mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
-        )
-        await client.start()
-
-        try:
-            captured = {}
-            original_request = client._client.request
-
-            async def mock_request(method, params, **kwargs):
-                captured[method] = params
-                if method == "session.resume":
-                    return {"sessionId": params["sessionId"]}
-                return await original_request(method, params, **kwargs)
-
-            client._client.request = mock_request
+        async with spawned_client() as client:
+            captured = _capture_with_stubbed_resume(client)
             session = await client.create_session(
                 permissions={"on_request": PermissionHandler.approve_all}
             )
@@ -6140,47 +5660,28 @@ class TestGitHubTelemetry:
                 }
             )
             await asyncio.sleep(0)
-        finally:
-            await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_connect_enables_forwarding_when_handler_registered(self):
         client = CopilotClient(
             mode="coding-agent",
             runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH),
             github={"on_telemetry": lambda _notification: None},
         )
-        captured = {}
-
-        class _FakeClient:
-            async def request(self, method, params, **kwargs):
-                captured[method] = params
-                return {"ok": True, "protocolVersion": 4, "version": "test"}
-
-        client._client = _FakeClient()
+        captured = _capture_connect(client)
         await client._verify_protocol_version()
         assert captured["connect"]["enableGitHubTelemetryForwarding"] is True
 
-    @pytest.mark.asyncio
     async def test_connect_omits_unconfigured_options(self):
         client = CopilotClient(
             mode="coding-agent", runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH)
         )
-        captured = {}
-
-        class _FakeClient:
-            async def request(self, method, params, **kwargs):
-                captured[method] = params
-                return {"ok": True, "protocolVersion": 4, "version": "test"}
-
-        client._client = _FakeClient()
+        captured = _capture_connect(client)
         await client._verify_protocol_version()
         assert "enableGitHubTelemetryForwarding" not in captured["connect"]
         assert captured["connect"]["supportedTaskKinds"] == ["agent", "client", "shell"]
         assert "clientInfo" not in captured["connect"]
         assert "entra" not in captured["connect"]
 
-    @pytest.mark.asyncio
     async def test_connect_forwards_client_info(self):
         client = CopilotClient(
             mode="coding-agent",
@@ -6192,14 +5693,7 @@ class TestGitHubTelemetry:
             },
             runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH),
         )
-        captured = {}
-
-        class _FakeClient:
-            async def request(self, method, params, **kwargs):
-                captured[method] = params
-                return {"ok": True, "protocolVersion": 4, "version": "test"}
-
-        client._client = _FakeClient()
+        captured = _capture_connect(client)
         await client._verify_protocol_version()
         assert captured["connect"]["clientInfo"] == {
             "editorName": "acme-developer-portal",
@@ -6208,7 +5702,6 @@ class TestGitHubTelemetry:
             "extensionVersion": "1.5.0",
         }
 
-    @pytest.mark.asyncio
     async def test_connect_forwards_entra_configuration(self):
         from copilot import EntraAuthConfig
 
@@ -6217,36 +5710,20 @@ class TestGitHubTelemetry:
             entra=EntraAuthConfig(client_id="host-entra-client"),
             runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH),
         )
-        captured = {}
-
-        class _FakeClient:
-            async def request(self, method, params, **kwargs):
-                captured[method] = params
-                return {"ok": True, "protocolVersion": 4, "version": "test"}
-
-        client._client = _FakeClient()
+        captured = _capture_connect(client)
         await client._verify_protocol_version()
         assert captured["connect"]["entra"] == {"clientId": "host-entra-client"}
 
-    @pytest.mark.asyncio
     async def test_connect_drops_empty_client_info_fields(self):
         client = CopilotClient(
             mode="coding-agent",
             client_info={"application_name": "example-app", "application_version": ""},
             runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH),
         )
-        captured = {}
-
-        class _FakeClient:
-            async def request(self, method, params, **kwargs):
-                captured[method] = params
-                return {"ok": True, "protocolVersion": 4, "version": "test"}
-
-        client._client = _FakeClient()
+        captured = _capture_connect(client)
         await client._verify_protocol_version()
         assert captured["connect"]["clientInfo"] == {"editorName": "example-app"}
 
-    @pytest.mark.asyncio
     async def test_connect_omits_all_empty_client_info(self):
         client = CopilotClient(
             mode="coding-agent",
@@ -6258,18 +5735,10 @@ class TestGitHubTelemetry:
             },
             runtime=RuntimeConnection.for_spawned_stdio(path=CLI_PATH),
         )
-        captured = {}
-
-        class _FakeClient:
-            async def request(self, method, params, **kwargs):
-                captured[method] = params
-                return {"ok": True, "protocolVersion": 4, "version": "test"}
-
-        client._client = _FakeClient()
+        captured = _capture_connect(client)
         await client._verify_protocol_version()
         assert "clientInfo" not in captured["connect"]
 
-    @pytest.mark.asyncio
     async def test_event_routes_to_handler(self):
         from copilot.rpc import GitHubTelemetryNotification
 
@@ -6327,7 +5796,6 @@ class TestGitHubTelemetry:
         finally:
             await client.force_stop()
 
-    @pytest.mark.asyncio
     async def test_event_routes_to_async_handler(self):
         from copilot.rpc import GitHubTelemetryNotification
 

@@ -4,6 +4,8 @@ import types
 from typing import assert_type
 from unittest.mock import AsyncMock
 
+import pytest
+
 from copilot import rpc, session_events
 from copilot._generated import rpc as generated_rpc
 from copilot._generated.rpc import (
@@ -127,77 +129,95 @@ def test_rpc_additions_preserve_positional_constructor():
         assert getattr(aggregate, name) is None
 
 
-def _isolate_rpc_aggregate_codec(method):
-    # Stub only the aggregate fields unrelated to the optional additions under test.
-    class OtherValue:
-        def to_dict(self):
-            return None
-
-    other_value = OtherValue()
-
-    class OtherField:
-        def __new__(cls, *_args, **_kwargs):
-            return other_value
-
-        @staticmethod
-        def from_dict(_value):
-            return other_value
-
-    namespace = method.__globals__.copy()
-    keep = {
-        "RPC",
-        "ExtensionsSetDisabledRequest",
-        "_ModelGetSelectionPolicyRequest",
-        "_ModelSelectionSnapshot",
-        "_put_optional",
-        "from_none",
-        "from_union",
-    }
-    for name in method.__code__.co_names:
-        if name in namespace and name not in keep:
-            namespace[name] = OtherField
-
-    original_to_class = method.__globals__["to_class"]
-
-    def to_class(cls, value):
-        if cls in (
-            generated_rpc.ExtensionsSetDisabledRequest,
-            generated_rpc._ModelGetSelectionPolicyRequest,
-            generated_rpc._ModelSelectionSnapshot,
-        ):
-            return original_to_class(cls, value)
+def _isolate_rpc_aggregate(monkeypatch, keys):
+    # Keep the complete argument list in wire order, stubbing only unrelated conversions.
+    def unused(_value):
         return None
 
-    namespace["to_class"] = to_class
-    return types.FunctionType(method.__code__, namespace)
+    codecs = generated_rpc._fields[rpc.RPC]
+    monkeypatch.setitem(
+        generated_rpc._fields,
+        rpc.RPC,
+        tuple(spec if spec[0] in keys else (*spec[:3], unused, unused) for spec in codecs),
+    )
 
 
-def test_rpc_aggregate_fields_preserve_optional_wire_values():
-    decode = _isolate_rpc_aggregate_codec(rpc.RPC.from_dict)
-    encode = _isolate_rpc_aggregate_codec(rpc.RPC.to_dict)
+def test_rpc_aggregate_fields_preserve_optional_wire_values(monkeypatch):
     fields = {
         "ExtensionsSetDisabledRequest": "extensions_set_disabled_request",
         "ModelGetSelectionPolicyRequest": "model_get_selection_policy_request",
         "ModelSelectionSnapshot": "model_selection_snapshot",
         "SessionModelGetSelectionPolicyRequest": "session_model_get_selection_policy_request",
+        "ProviderContextResolveRequest": "provider_context_resolve_request",
+        "ProviderContextResolveResult": "provider_context_resolve_result",
+        "AgentGeneratedMetadata": "_agent_generated_metadata",
+        "AgentMetadataGeneration": "_agent_metadata_generation",
+        "AgentMetadataGenerationRequest": "_agent_metadata_generation_request",
+        "AgentMetadataGenerationResult": "_agent_metadata_generation_result",
+        "AgentMetadataGenerationResultError": "_agent_metadata_generation_result_error",
+        "AgentMetadataGenerationResultSuccess": "_agent_metadata_generation_result_success",
+        "AgentMetadataModel": "_agent_metadata_model",
+        "AgentStartMetadataGenerationRequest": "_agent_start_metadata_generation_request",
+        "SessionMcpGetThirdPartyPolicyResult": "session_mcp_get_third_party_policy_result",
     }
+    _isolate_rpc_aggregate(monkeypatch, fields)
 
     for wire in ({}, dict.fromkeys(fields)):
-        aggregate = decode(wire)
+        aggregate = rpc.rpc_from_dict(wire)
         assert all(getattr(aggregate, name) is None for name in fields.values())
-        assert fields.keys().isdisjoint(encode(aggregate))
+        assert fields.keys().isdisjoint(rpc.rpc_to_dict(aggregate))
 
     snapshot = {"catalog": [{"id": "gpt-5.4"}], "modelId": "gpt-5.4"}
+    agent = {"name": "agent", "description": "reviewer", "instructions": "Review"}
     wire = {
         "ExtensionsSetDisabledRequest": {"ids": []},
         "ModelGetSelectionPolicyRequest": {"snapshot": snapshot},
         "ModelSelectionSnapshot": snapshot,
         "SessionModelGetSelectionPolicyRequest": {"snapshot": snapshot},
+        "ProviderContextResolveRequest": {"isExplicitSource": True},
+        "ProviderContextResolveResult": {
+            "configured": False,
+            "errors": [],
+            "ghesCredentialsIgnoredOfflineOff": False,
+            "isGhes": False,
+            "warnings": [],
+        },
+        "AgentGeneratedMetadata": agent,
+        "AgentMetadataGeneration": {"generationId": "gen-1"},
+        "AgentMetadataGenerationRequest": {"generationId": "gen-2"},
+        "AgentMetadataGenerationResult": {"kind": "error", "message": "cancelled"},
+        "AgentMetadataGenerationResultError": {"kind": "error", "message": "failed"},
+        "AgentMetadataGenerationResultSuccess": {"kind": "success", "agent": agent},
+        "AgentMetadataModel": {"id": "m1", "name": "Model"},
+        "AgentStartMetadataGenerationRequest": {"description": "reviewer"},
+        "SessionMcpGetThirdPartyPolicyResult": False,
     }
-    aggregate = decode(wire)
-    assert {key: getattr(aggregate, name).to_dict() for key, name in fields.items()} == wire
-    encoded = encode(aggregate)
+    aggregate = rpc.rpc_from_dict(wire)
+    for key, name in fields.items():
+        value = getattr(aggregate, name)
+        if key == "SessionMcpGetThirdPartyPolicyResult":
+            assert value is False
+        else:
+            assert value.to_dict() == wire[key]
+    encoded = rpc.rpc_to_dict(aggregate)
     assert {key: encoded[key] for key in fields} == wire
+    with pytest.raises(AssertionError):
+        rpc.rpc_from_dict({"SessionMcpGetThirdPartyPolicyResult": "false"})
+
+
+def test_rpc_aggregate_keeps_nullable_primitive_in_legacy_wire_position(monkeypatch):
+    # The nullable URL goes to the end of the dataclass signature, but the released
+    # decoder passes it positionally between the gist result and the host request.
+    wire = {
+        "AccountGetGistSupportResult": {"supported": True},
+        "AccountGetGitHubApiUrlIfAuthenticatedResult": "https://example.com",
+        "AccountGetHostUrlRequest": {"ghHost": "example.com"},
+    }
+    _isolate_rpc_aggregate(monkeypatch, wire)
+    aggregate = rpc.rpc_from_dict(wire)
+    assert aggregate.account_get_gist_support_result.supported is True
+    assert aggregate.account_get_host_url_request == "https://example.com"
+    assert aggregate.account_get_host_url_result.gh_host == "example.com"
 
 
 def test_user_input_events_preserve_the_positional_text_only_wire_contract():

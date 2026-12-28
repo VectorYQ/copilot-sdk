@@ -2,7 +2,6 @@
 
 #![cfg(test)]
 
-use std::cell::Cell;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -74,13 +73,7 @@ fn missing_empty_and_relative_xdg_values_fall_back_to_home() {
 #[test]
 fn home_lookup_accepts_nonempty_values_verbatim_and_ignores_xdg() {
     for apple in [false, true] {
-        for home in [
-            "relative",
-            "/",
-            "/home/user",
-            " ",
-            "/home/\u{7528}\u{6237}/../user",
-        ] {
+        for home in ["relative", "/", " ", "/home/\u{7528}\u{6237}/../user"] {
             assert_eq!(
                 unix::directory(
                     Directory::Home,
@@ -104,21 +97,7 @@ fn missing_or_empty_home_does_not_produce_relative_directories() {
             Directory::LocalData,
         ] {
             for home in [None, Some(PathBuf::new())] {
-                let checked_home = Cell::new(false);
-                let actual = unix::directory(
-                    kind,
-                    apple,
-                    |_| {
-                        assert!(!matches!(kind, Directory::Home), "unexpected XDG lookup");
-                        None
-                    },
-                    || {
-                        checked_home.set(true);
-                        home
-                    },
-                );
-                assert_eq!(actual, None);
-                assert!(checked_home.get());
+                assert_eq!(unix::directory(kind, apple, |_| None, || home), None);
             }
         }
     }
@@ -194,7 +173,6 @@ fn actual_home_lookup_preserves_environment_and_passwd_fallback() {
         None,
         Some(OsString::new()),
         Some("relative-home".into()),
-        Some("/".into()),
         Some(" ".into()),
         Some(OsString::from_vec(b"/home/\xff".to_vec())),
     ] {

@@ -82,7 +82,6 @@ class ConcurrentResumeJsonRpcClient(FakeJsonRpcClient):
         raise RuntimeError(f"Unexpected method: {method}")
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("routing", [{}, {"default_provider": None}, {"default_provider": "named"}])
 async def test_default_provider_presence_on_wire(resume, routing):
@@ -133,7 +132,6 @@ async def test_default_provider_presence_on_wire(resume, routing):
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("inference", [{}, {"providers": [], "models": []}])
 async def test_empty_provider_configuration_preserves_wire_presence(resume, inference):
@@ -155,7 +153,6 @@ async def test_empty_provider_configuration_preserves_wire_presence(resume, infe
         await client.force_stop()
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("routing", [{}, {"defaultProvider": None}, {"defaultProvider": "named"}])
 async def test_copied_options_update_preserves_default_provider_presence(routing):
     fake = FakeJsonRpcClient()
@@ -167,7 +164,6 @@ async def test_copied_options_update_preserves_default_provider_presence(routing
     ]
 
 
-@pytest.mark.asyncio
 async def test_removed_singular_provider_is_rejected():
     client = make_client(FakeJsonRpcClient())
     try:

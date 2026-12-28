@@ -44,7 +44,6 @@ def test_discovery_availability_is_distinct_from_session_availability(result_typ
     assert result.to_dict() == payload
 
 
-@pytest.mark.asyncio
 async def test_client_connector_accounts_are_typed():
     transport = Mock()
     transport.request = AsyncMock(
@@ -71,7 +70,6 @@ async def test_client_connector_accounts_are_typed():
     assert result.accounts[0].auth_info.login == "octocat"
 
 
-@pytest.mark.asyncio
 async def test_session_connectors_exposes_host_lifecycle_api():
     transport = Mock()
     transport.request = AsyncMock(side_effect=connector_response)
@@ -173,7 +171,6 @@ async def test_session_connectors_exposes_host_lifecycle_api():
     ]
 
 
-@pytest.mark.asyncio
 async def test_unknown_connector_continuation_outcome_is_not_connected():
     transport = Mock()
     transport.request = AsyncMock(
@@ -196,7 +193,6 @@ async def test_unknown_connector_continuation_outcome_is_not_connected():
         )
 
 
-@pytest.mark.asyncio
 async def test_session_connector_account_and_targeted_reconcile_use_exact_wire_contract():
     account = {
         "accountId": "session-account-1",
@@ -251,7 +247,6 @@ async def test_session_connector_account_and_targeted_reconcile_use_exact_wire_c
     ]
 
 
-@pytest.mark.asyncio
 async def test_connector_catalog_presentation_metadata_is_optional():
     entry = {
         "name": "calendar",

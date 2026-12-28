@@ -262,25 +262,7 @@ experimental_wire! { wire_struct;
         /// Default reasoning visibility, and only meaningful once `ready` is true: false when the session produces no summaries, else the persisted setting, else the experiment's default. While `ready` is true it is omitted only when all three are unavailable, that is when the session produces summaries, no `persistedShowReasoning` was supplied, and `experimentSettled` is false. While `ready` is false there is no model policy to report and this field is always omitted, so an absent value alone does not imply a pending experiment.
         "visibility" if is_none => pub visibility: Option<bool>,
     }
-}
 
-wire_struct! {
-    /// Exclusions applied to a cache-only selection catalog read.
-    pub(crate) struct ModelGetSelectionCatalogRequest {
-        /// Excludes Fusion identities offered as enabled, visible tiers by dynamic Auto metadata.
-        "excludeAutoTierModels" if is_none => pub exclude_auto_tier_models: Option<bool>,
-        /// Azure registry names excluded from each raw source before the cached/registered merge.
-        /// The predicate applies on every read, including newly cached or registered sources.
-        "excludedAzureRegistries" if is_none => pub excluded_azure_registries: Option<Vec<String>>,
-        /// Selection exclusions after the cached/registered merge. Bare IDs match all providers.
-        /// JSON [providerId, modelId] keys match one provider; null matches no provider.
-        "excludedModelIds" if is_none => pub excluded_model_ids: Option<Vec<String>>,
-        /// Model kinds excluded after merge: fusion and routing. Other values have no effect.
-        "excludedModelKinds" if is_none => pub excluded_model_kinds: Option<Vec<String>>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Optional caller inputs for model selection policy.
     pub(crate) struct ModelGetSelectionPolicyRequest {
         /// Evaluate this snapshot instead of the session's cached and registered models.
@@ -334,20 +316,6 @@ experimental_wire! { wire_struct;
         "stateStaff" if is_none => pub state_staff: Option<bool>,
         /// Masks model names that the catalog marks as hidden in streamer mode.
         "streamerMode" if is_none => pub streamer_mode: Option<bool>,
-    }
-
-    /// List of Copilot models available to the resolved user, including capabilities and billing metadata.
-    pub struct ModelList {
-        /// Ordered Auto routing preferences discovered for the resolved account. Present only
-        /// when CAPI returned Auto metadata; same shape and semantics as `SessionModelList.auto`.
-        "auto" if is_none => pub auto: Option<AutoTierMetadata>,
-        /// Decision models the resolved account can call with `decisions.ask`, separate from conversation models, with each model's effective limits. Absent when the `DECISIONS_API` feature flag is off or the runtime does not expose this catalog; empty when the account has none. These entries must not be selected as chat models.
-        #[doc = experimental_type_docs!()]
-        "decisionModels" if is_none => pub decision_models: Option<Vec<DecisionModelInfo>>,
-        /// The runtime's default image model, separate from conversation models, with its availability for the resolved account. The default is reported even when unavailable; clients choose whether to display it. These entries must not be selected as chat models. Absent on runtimes that do not expose this catalog.
-        "imageModels" if is_none => pub image_models: Option<Vec<ImageToolModel>>,
-        /// List of available models with full metadata
-        "models" => pub models: Vec<Model>,
     }
 
     /// Optional listing options.
@@ -567,20 +535,6 @@ experimental_wire! { wire_struct;
         "settingsContext" => pub settings_context: ModelPickerSettingsContext,
     }
 
-    /// Default selection facts. Resolution does not change the session or persisted settings.
-    pub struct ModelResolveDefaultResult {
-        /// Resolved model, omitted when no supported default exists.
-        "modelId" if is_none => pub model_id: Option<String>,
-        /// Provider identity attached to the resolved saved selection.
-        "providerId" if is_none => pub provider_id: Option<String>,
-        /// Reasoning effort to restore. Null explicitly clears an agent override.
-        "reasoningEffort" => pub reasoning_effort: Option<String>,
-        /// Resolver source annotation, distinct from a later model-switch source.
-        "source" => pub source: String,
-        /// Nonfatal selection warning. The runtime also logs resolver diagnostics.
-        "warning" if is_none => pub warning: Option<String>,
-    }
-
     /// Captured host inputs for resolving a session's selected model.
     pub struct ModelResolveSelectionRequest {
         /// Whether Auto is available.
@@ -607,16 +561,6 @@ experimental_wire! { wire_struct;
         "sessionModelOverride" if is_none => pub session_model_override: Option<String>,
         /// The effective user settings snapshot.
         "settings" => pub settings: ModelResolveSelectionSettings,
-    }
-
-    /// Selection facts without mutating the session.
-    pub struct ModelResolveSelectionResult {
-        /// Resolved model ID, if available.
-        "modelId" if is_none => pub model_id: Option<String>,
-        /// Resolved provider ID, if available.
-        "providerId" if is_none => pub provider_id: Option<String>,
-        /// Source of the selected model.
-        "source" => pub source: String,
     }
 
     /// Immutable catalog and runtime selection facts, without discovery or Auto resolution.
@@ -1009,12 +953,6 @@ experimental_wire! { wire_struct;
         "unit" => pub unit: TokenPriceUnit,
     }
 
-    /// Price units for every catalog model that publishes token prices.
-    pub struct ModelTokenPriceUnitList {
-        /// One entry per model that publishes token prices, in catalog order. A model with no published prices is omitted.
-        "units" => pub units: Vec<ModelTokenPriceUnit>,
-    }
-
     /// BYOK providers and/or models to add to the session's registry at runtime. Both fields are optional; provide providers, models, or both.
     pub struct ProviderAddRequest {
         /// BYOK model definitions to register. Each must reference a provider that is already registered or included in this same call. Selection ids (`provider/id`) must be unique across the registry.
@@ -1040,24 +978,6 @@ experimental_wire! { wire_struct;
         "isExplicitSource" => pub is_explicit_source: bool,
         /// Path to the host's provider configuration file. Native wire requests can omit this path for environment-only resolution.
         "path" if is_none => pub path: Option<String>,
-    }
-
-    /// Provider context and diagnostics for the host.
-    pub(crate) struct ProviderContextResolveResult {
-        /// Whether a provider context was configured.
-        "configured" => pub configured: bool,
-        /// Opaque identifier of the configured provider context.
-        "contextId" if is_none => pub context_id: Option<String>,
-        /// Provider configuration errors.
-        "errors" => pub errors: Vec<String>,
-        /// Whether GHES credentials were ignored because offline mode is disabled.
-        "ghesCredentialsIgnoredOfflineOff" => pub ghes_credentials_ignored_offline_off: bool,
-        /// Whether the provider is a GHES provider.
-        "isGhes" => pub is_ghes: bool,
-        /// Selected model identifier, when present.
-        "modelId" if is_none => pub model_id: Option<String>,
-        /// Nonfatal diagnostics.
-        "warnings" => pub warnings: Vec<String>,
     }
 
     /// A snapshot of the provider endpoint the session is currently configured to talk to.
@@ -1116,12 +1036,6 @@ experimental_wire! { wire_struct;
         "providerName" => pub provider_name: String,
     }
 
-    /// A bearer token supplied by the SDK client for a BYOK provider. The runtime sets it as `Authorization: Bearer <token>` on the outbound request and does no caching; the SDK consumer owns token caching and refresh.
-    pub struct ProviderTokenAcquireResult {
-        /// The bearer token value (without the `Bearer ` prefix).
-        "token" => pub token: String,
-    }
-
     /// Request to update one provider-local model in a single session.
     pub struct ProviderUpdateModelRequest {
         /// Replacement model definition. Its provider and id identify the session row to replace.
@@ -1148,24 +1062,6 @@ experimental_wire! { wire_struct;
         "providersRemoved" => pub providers_removed: Vec<String>,
         /// Selection ids that were registered and are now withdrawn. Excludes requested ids that were not present.
         "withdrawn" => pub withdrawn: Vec<String>,
-    }
-
-    /// Provider context and diagnostics for the host.
-    pub(crate) struct ProvidersResolveContextResult {
-        /// Whether a provider context was configured.
-        "configured" => pub configured: bool,
-        /// Opaque identifier of the configured provider context.
-        "contextId" if is_none => pub context_id: Option<String>,
-        /// Provider configuration errors.
-        "errors" => pub errors: Vec<String>,
-        /// Whether GHES credentials were ignored because offline mode is disabled.
-        "ghesCredentialsIgnoredOfflineOff" => pub ghes_credentials_ignored_offline_off: bool,
-        /// Whether the provider is a GHES provider.
-        "isGhes" => pub is_ghes: bool,
-        /// Selected model identifier, when present.
-        "modelId" if is_none => pub model_id: Option<String>,
-        /// Nonfatal diagnostics.
-        "warnings" => pub warnings: Vec<String>,
     }
 
     /// Saved configuration. Reading does not activate, select, or load a model.
@@ -1202,60 +1098,26 @@ experimental_wire! { wire_struct;
         "providerAdded" => pub provider_added: bool,
     }
 
-    /// List of Copilot models available to the resolved user, including capabilities and billing metadata.
-    pub struct ModelsListResult {
-        /// Ordered Auto routing preferences discovered for the resolved account. Present only
-        /// when CAPI returned Auto metadata; same shape and semantics as `SessionModelList.auto`.
-        "auto" if is_none => pub auto: Option<AutoTierMetadata>,
-        /// Decision models the resolved account can call with `decisions.ask`, separate from conversation models, with each model's effective limits. Absent when the `DECISIONS_API` feature flag is off or the runtime does not expose this catalog; empty when the account has none. These entries must not be selected as chat models.
-        #[doc = experimental_type_docs!()]
-        "decisionModels" if is_none => pub decision_models: Option<Vec<DecisionModelInfo>>,
-        /// The runtime's default image model, separate from conversation models, with its availability for the resolved account. The default is reported even when unavailable; clients choose whether to display it. These entries must not be selected as chat models. Absent on runtimes that do not expose this catalog.
-        "imageModels" if is_none => pub image_models: Option<Vec<ImageToolModel>>,
-        /// List of available models with full metadata
-        "models" => pub models: Vec<Model>,
-    }
-
-    /// Selection facts without mutating the session.
-    pub struct ModelsResolveSelectionResult {
-        /// Resolved model ID, if available.
-        "modelId" if is_none => pub model_id: Option<String>,
-        /// Resolved provider ID, if available.
-        "providerId" if is_none => pub provider_id: Option<String>,
-        /// Source of the selected model.
-        "source" => pub source: String,
-    }
-
     /// The running runtime's complete catalog of well-known built-in model IDs, including supported models and additional IDs with built-in metadata.
     pub struct ModelsGetBuiltInCatalogResult {
         /// Built-in model entries.
         "models" => pub models: Vec<BuiltInModelCatalogEntry>,
     }
+}
 
-    /// Price units for every catalog model that publishes token prices.
-    pub struct ModelsListTokenPriceUnitsResult {
-        /// One entry per model that publishes token prices, in catalog order. A model with no published prices is omitted.
-        "units" => pub units: Vec<ModelTokenPriceUnit>,
-    }
-
-    /// Default selection facts. Resolution does not change the session or persisted settings.
-    pub struct ModelsResolveDefaultResult {
-        /// Resolved model, omitted when no supported default exists.
-        "modelId" if is_none => pub model_id: Option<String>,
-        /// Provider identity attached to the resolved saved selection.
-        "providerId" if is_none => pub provider_id: Option<String>,
-        /// Reasoning effort to restore. Null explicitly clears an agent override.
-        "reasoningEffort" => pub reasoning_effort: Option<String>,
-        /// Resolver source annotation, distinct from a later model-switch source.
-        "source" => pub source: String,
-        /// Nonfatal selection warning. The runtime also logs resolver diagnostics.
-        "warning" if is_none => pub warning: Option<String>,
-    }
-
-    /// A bearer token supplied by the SDK client for a BYOK provider. The runtime sets it as `Authorization: Bearer <token>` on the outbound request and does no caching; the SDK consumer owns token caching and refresh.
-    pub struct ProviderTokenGetTokenResult {
-        /// The bearer token value (without the `Bearer ` prefix).
-        "token" => pub token: String,
+wire_struct! {
+    /// Exclusions applied to a cache-only selection catalog read.
+    pub(crate) struct ModelGetSelectionCatalogRequest {
+        /// Excludes Fusion identities offered as enabled, visible tiers by dynamic Auto metadata.
+        "excludeAutoTierModels" if is_none => pub exclude_auto_tier_models: Option<bool>,
+        /// Azure registry names excluded from each raw source before the cached/registered merge.
+        /// The predicate applies on every read, including newly cached or registered sources.
+        "excludedAzureRegistries" if is_none => pub excluded_azure_registries: Option<Vec<String>>,
+        /// Selection exclusions after the cached/registered merge. Bare IDs match all providers.
+        /// JSON [providerId, modelId] keys match one provider; null matches no provider.
+        "excludedModelIds" if is_none => pub excluded_model_ids: Option<Vec<String>>,
+        /// Model kinds excluded after merge: fusion and routing. Other values have no effect.
+        "excludedModelKinds" if is_none => pub excluded_model_kinds: Option<Vec<String>>,
     }
 }
 
@@ -1286,5 +1148,87 @@ experimental_wire! { closed_enum;
         AiCredits => "ai_credits",
         /// Prices are quoted in nano-AIU; divide by 1,000,000,000 to get AI Credits.
         NanoAiu => "nano_aiu",
+    }
+}
+
+shared_wire_struct! {
+    /// List of Copilot models available to the resolved user, including capabilities and billing metadata.
+    #[doc = experimental_type_docs!()]
+    pub struct ModelList,
+    pub struct ModelsListResult {
+        /// Ordered Auto routing preferences discovered for the resolved account. Present only
+        /// when CAPI returned Auto metadata; same shape and semantics as `SessionModelList.auto`.
+        "auto" if is_none => pub auto: Option<AutoTierMetadata>,
+        /// Decision models the resolved account can call with `decisions.ask`, separate from conversation models, with each model's effective limits. Absent when the `DECISIONS_API` feature flag is off or the runtime does not expose this catalog; empty when the account has none. These entries must not be selected as chat models.
+        #[doc = experimental_type_docs!()]
+        "decisionModels" if is_none => pub decision_models: Option<Vec<DecisionModelInfo>>,
+        /// The runtime's default image model, separate from conversation models, with its availability for the resolved account. The default is reported even when unavailable; clients choose whether to display it. These entries must not be selected as chat models. Absent on runtimes that do not expose this catalog.
+        "imageModels" if is_none => pub image_models: Option<Vec<ImageToolModel>>,
+        /// List of available models with full metadata
+        "models" => pub models: Vec<Model>,
+    }
+
+    /// Default selection facts. Resolution does not change the session or persisted settings.
+    #[doc = experimental_type_docs!()]
+    pub struct ModelResolveDefaultResult,
+    pub struct ModelsResolveDefaultResult {
+        /// Resolved model, omitted when no supported default exists.
+        "modelId" if is_none => pub model_id: Option<String>,
+        /// Provider identity attached to the resolved saved selection.
+        "providerId" if is_none => pub provider_id: Option<String>,
+        /// Reasoning effort to restore. Null explicitly clears an agent override.
+        "reasoningEffort" => pub reasoning_effort: Option<String>,
+        /// Resolver source annotation, distinct from a later model-switch source.
+        "source" => pub source: String,
+        /// Nonfatal selection warning. The runtime also logs resolver diagnostics.
+        "warning" if is_none => pub warning: Option<String>,
+    }
+
+    /// Selection facts without mutating the session.
+    #[doc = experimental_type_docs!()]
+    pub struct ModelResolveSelectionResult,
+    pub struct ModelsResolveSelectionResult {
+        /// Resolved model ID, if available.
+        "modelId" if is_none => pub model_id: Option<String>,
+        /// Resolved provider ID, if available.
+        "providerId" if is_none => pub provider_id: Option<String>,
+        /// Source of the selected model.
+        "source" => pub source: String,
+    }
+
+    /// Price units for every catalog model that publishes token prices.
+    #[doc = experimental_type_docs!()]
+    pub struct ModelTokenPriceUnitList,
+    pub struct ModelsListTokenPriceUnitsResult {
+        /// One entry per model that publishes token prices, in catalog order. A model with no published prices is omitted.
+        "units" => pub units: Vec<ModelTokenPriceUnit>,
+    }
+
+    /// Provider context and diagnostics for the host.
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct ProviderContextResolveResult,
+    pub(crate) struct ProvidersResolveContextResult {
+        /// Whether a provider context was configured.
+        "configured" => pub configured: bool,
+        /// Opaque identifier of the configured provider context.
+        "contextId" if is_none => pub context_id: Option<String>,
+        /// Provider configuration errors.
+        "errors" => pub errors: Vec<String>,
+        /// Whether GHES credentials were ignored because offline mode is disabled.
+        "ghesCredentialsIgnoredOfflineOff" => pub ghes_credentials_ignored_offline_off: bool,
+        /// Whether the provider is a GHES provider.
+        "isGhes" => pub is_ghes: bool,
+        /// Selected model identifier, when present.
+        "modelId" if is_none => pub model_id: Option<String>,
+        /// Nonfatal diagnostics.
+        "warnings" => pub warnings: Vec<String>,
+    }
+
+    /// A bearer token supplied by the SDK client for a BYOK provider. The runtime sets it as `Authorization: Bearer <token>` on the outbound request and does no caching; the SDK consumer owns token caching and refresh.
+    #[doc = experimental_type_docs!()]
+    pub struct ProviderTokenAcquireResult,
+    pub struct ProviderTokenGetTokenResult {
+        /// The bearer token value (without the `Bearer ` prefix).
+        "token" => pub token: String,
     }
 }

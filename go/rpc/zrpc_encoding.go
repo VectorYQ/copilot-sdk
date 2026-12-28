@@ -16,6 +16,17 @@ import (
 	"reflect"
 )
 
+func readRpcUnionTag[T any](data []byte) (*T, error) {
+	if string(data) == "null" {
+		return nil, nil
+	}
+	var raw T
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	return &raw, nil
+}
+
 // T is the union interface, so a failed decode returns nil rather than a typed nil pointer.
 func unmarshalRpcUnionVariant[T any](data []byte, target T) (T, error) {
 	if err := json.Unmarshal(data, target); err != nil {
@@ -26,14 +37,11 @@ func unmarshalRpcUnionVariant[T any](data []byte, target T) (T, error) {
 }
 
 func unmarshalAccountAuthenticateBeginRequest(data []byte) (AccountAuthenticateBeginRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AccountAuthenticateBeginRequestKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -120,14 +128,11 @@ func (r AccountAuthenticateBeginRequestMicrosoft365Copilot) MarshalJSON() ([]byt
 }
 
 func unmarshalAccountAuthenticateStep(data []byte) (AccountAuthenticateStep, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AccountAuthenticateStepKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -196,25 +201,17 @@ func (r AccountAuthenticateStepOpenURL) MarshalJSON() ([]byte, error) {
 }
 
 func (r AccountAuthenticateStepPlaintextConsentRequired) MarshalJSON() ([]byte, error) {
-	type alias AccountAuthenticateStepPlaintextConsentRequired
 	return json.Marshal(struct {
 		Kind AccountAuthenticateStepKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func unmarshalQuotaDetails(data []byte) (QuotaDetails, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Provider QuotaDetailsProvider `json:"provider"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -254,6 +251,18 @@ func (r QuotaDetailsM365) MarshalJSON() ([]byte, error) {
 	})
 }
 
+func decodeRpcUnionField[T any](raw json.RawMessage, decode func([]byte) (T, error), destination func() *T) error {
+	if raw == nil {
+		return nil
+	}
+	value, err := decode(raw)
+	if err != nil {
+		return err
+	}
+	*destination() = value
+	return nil
+}
+
 func (r *AccountGetQuotaResult) UnmarshalJSON(data []byte) error {
 	type rawAccountGetQuotaResult struct {
 		Details        json.RawMessage                 `json:"details,omitempty"`
@@ -264,12 +273,8 @@ func (r *AccountGetQuotaResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Details != nil {
-		value, err := unmarshalQuotaDetails(raw.Details)
-		if err != nil {
-			return err
-		}
-		r.Details = value
+	if err := decodeRpcUnionField(raw.Details, unmarshalQuotaDetails, func() *QuotaDetails { return &r.Details }); err != nil {
+		return err
 	}
 	r.Meters = raw.Meters
 	r.QuotaSnapshots = raw.QuotaSnapshots
@@ -277,14 +282,11 @@ func (r *AccountGetQuotaResult) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalAccountLoginProcessRequest(data []byte) (AccountLoginProcessRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Operation AccountLoginProcessRequestOperation `json:"operation"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -442,14 +444,11 @@ func (r AccountLoginProcessRequestToken) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAccountLoginProcessResult(data []byte) (AccountLoginProcessResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AccountLoginProcessResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -500,14 +499,9 @@ func (r AccountLoginProcessResultDiscarded) MarshalJSON() ([]byte, error) {
 }
 
 func (r AccountLoginProcessResultDone) MarshalJSON() ([]byte, error) {
-	type alias AccountLoginProcessResultDone
 	return json.Marshal(struct {
 		Kind AccountLoginProcessResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r AccountLoginProcessResultOpened) MarshalJSON() ([]byte, error) {
@@ -555,14 +549,11 @@ func (r AccountLoginProcessResultWeb) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAgentMetadataGenerationResult(data []byte) (agentMetadataGenerationResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind agentMetadataGenerationResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -603,14 +594,11 @@ func (r agentMetadataGenerationResultSuccess) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAgentRegistrySpawnResult(data []byte) (AgentRegistrySpawnResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AgentRegistrySpawnResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -677,14 +665,11 @@ func (r AgentRegistrySpawnValidationError) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAgentsCreateFileResult(data []byte) (AgentsCreateFileResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AgentsCreateFileResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -725,14 +710,11 @@ func (r AgentsCreateFileResultSuccess) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAgentsParseMarkdownResult(data []byte) (AgentsParseMarkdownResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AgentsParseMarkdownResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -780,14 +762,11 @@ func (r AgentsParseMarkdownResultSuccess) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAhpConnectionTransport(data []byte) (AhpConnectionTransport, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AhpConnectionTransportKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -841,25 +820,15 @@ func (r *AhpConnectionCreateRequest) UnmarshalJSON(data []byte) error {
 	r.ClientID = raw.ClientID
 	r.LogID = raw.LogID
 	r.SessionID = raw.SessionID
-	if raw.Transport != nil {
-		value, err := unmarshalAhpConnectionTransport(raw.Transport)
-		if err != nil {
-			return err
-		}
-		r.Transport = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Transport, unmarshalAhpConnectionTransport, func() *AhpConnectionTransport { return &r.Transport })
 }
 
 func unmarshalAhpConnectionEvent(data []byte) (AhpConnectionEvent, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AhpConnectionEventKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -899,6 +868,22 @@ func (r AhpConnectionEventState) MarshalJSON() ([]byte, error) {
 	})
 }
 
+func decodeRpcUnionSlice[T any](raw []json.RawMessage, decode func([]byte) (T, error), destination func() *[]T) error {
+	if raw == nil {
+		return nil
+	}
+	dst := destination()
+	*dst = make([]T, 0, len(raw))
+	for _, item := range raw {
+		value, err := decode(item)
+		if err != nil {
+			return err
+		}
+		*dst = append(*dst, value)
+	}
+	return nil
+}
+
 func (r *AhpConnectionReadEventsResult) UnmarshalJSON(data []byte) error {
 	type rawAhpConnectionReadEventsResult struct {
 		Events []json.RawMessage `json:"events"`
@@ -907,17 +892,7 @@ func (r *AhpConnectionReadEventsResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Events != nil {
-		r.Events = make([]AhpConnectionEvent, 0, len(raw.Events))
-		for _, rawItem := range raw.Events {
-			value, err := unmarshalAhpConnectionEvent(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Events = append(r.Events, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.Events, unmarshalAhpConnectionEvent, func() *[]AhpConnectionEvent { return &r.Events })
 }
 
 func (r *AhpConnectionsReadEventsResult) UnmarshalJSON(data []byte) error {
@@ -928,28 +903,15 @@ func (r *AhpConnectionsReadEventsResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Events != nil {
-		r.Events = make([]AhpConnectionEvent, 0, len(raw.Events))
-		for _, rawItem := range raw.Events {
-			value, err := unmarshalAhpConnectionEvent(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Events = append(r.Events, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.Events, unmarshalAhpConnectionEvent, func() *[]AhpConnectionEvent { return &r.Events })
 }
 
 func unmarshalAhpSessionLeasePhase(data []byte) (AhpSessionLeasePhase, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Operation AhpSessionLeasePhaseOperation `json:"operation"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -997,25 +959,15 @@ func (r *AhpSessionLeaseRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Phase != nil {
-		value, err := unmarshalAhpSessionLeasePhase(raw.Phase)
-		if err != nil {
-			return err
-		}
-		r.Phase = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Phase, unmarshalAhpSessionLeasePhase, func() *AhpSessionLeasePhase { return &r.Phase })
 }
 
 func unmarshalAttachment(data []byte) (Attachment, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type AttachmentType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1238,14 +1190,11 @@ func (r AttachmentSessionReference) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAuthInfo(data []byte) (AuthInfo, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type AuthInfoType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1377,14 +1326,11 @@ func (r UserAuthInfo) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalAuthLoginStep(data []byte) (AuthLoginStep, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind AuthLoginStepKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1413,14 +1359,9 @@ func (r RawAuthLoginStepData) MarshalJSON() ([]byte, error) {
 }
 
 func (r AuthLoginStepAwaiting) MarshalJSON() ([]byte, error) {
-	type alias AuthLoginStepAwaiting
 	return json.Marshal(struct {
 		Kind AuthLoginStepKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r AuthLoginStepCompleted) MarshalJSON() ([]byte, error) {
@@ -1468,14 +1409,9 @@ func (r AuthLoginStepInputRequired) MarshalJSON() ([]byte, error) {
 }
 
 func (r AuthLoginStepNeedsInteraction) MarshalJSON() ([]byte, error) {
-	type alias AuthLoginStepNeedsInteraction
 	return json.Marshal(struct {
 		Kind AuthLoginStepKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r AuthLoginStepOpenURL) MarshalJSON() ([]byte, error) {
@@ -1499,25 +1435,15 @@ func (r *AuthLoginBegun) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.FlowID = raw.FlowID
-	if raw.Step != nil {
-		value, err := unmarshalAuthLoginStep(raw.Step)
-		if err != nil {
-			return err
-		}
-		r.Step = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Step, unmarshalAuthLoginStep, func() *AuthLoginStep { return &r.Step })
 }
 
 func unmarshalGrantEffect(data []byte) (GrantEffect, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind GrantEffectKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1536,14 +1462,9 @@ func (r RawGrantEffectData) MarshalJSON() ([]byte, error) {
 }
 
 func (r GrantEffectAllow) MarshalJSON() ([]byte, error) {
-	type alias GrantEffectAllow
 	return json.Marshal(struct {
 		Kind GrantEffectKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r GrantEffectAttest) MarshalJSON() ([]byte, error) {
@@ -1558,14 +1479,11 @@ func (r GrantEffectAttest) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalGrantMatcher(data []byte) (GrantMatcher, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind GrantMatcherKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1634,14 +1552,11 @@ func (r GrantMatcherShellPrograms) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalExactArgValue(data []byte) (ExactArgValue, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind ExactArgValueKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1694,6 +1609,22 @@ func (r ExactArgValueString) MarshalJSON() ([]byte, error) {
 	})
 }
 
+func decodeRpcUnionMap[T any](raw map[string]json.RawMessage, decode func([]byte) (T, error), destination func() *map[string]T) error {
+	if raw == nil {
+		return nil
+	}
+	dst := destination()
+	*dst = make(map[string]T, len(raw))
+	for key, item := range raw {
+		value, err := decode(item)
+		if err != nil {
+			return err
+		}
+		(*dst)[key] = value
+	}
+	return nil
+}
+
 func (r *GrantMatcherToolArgs) UnmarshalJSON(data []byte) error {
 	type rawGrantMatcherToolArgs struct {
 		ExactArgs map[string]json.RawMessage `json:"exactArgs,omitzero"`
@@ -1703,15 +1634,8 @@ func (r *GrantMatcherToolArgs) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.ExactArgs != nil {
-		r.ExactArgs = make(map[string]ExactArgValue, len(raw.ExactArgs))
-		for key, rawValue := range raw.ExactArgs {
-			value, err := unmarshalExactArgValue(rawValue)
-			if err != nil {
-				return err
-			}
-			r.ExactArgs[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.ExactArgs, unmarshalExactArgValue, func() *map[string]ExactArgValue { return &r.ExactArgs }); err != nil {
+		return err
 	}
 	r.ToolName = raw.ToolName
 	return nil
@@ -1740,33 +1664,19 @@ func (r *AuthorityGrant) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Caveats = raw.Caveats
-	if raw.Effect != nil {
-		value, err := unmarshalGrantEffect(raw.Effect)
-		if err != nil {
-			return err
-		}
-		r.Effect = value
+	if err := decodeRpcUnionField(raw.Effect, unmarshalGrantEffect, func() *GrantEffect { return &r.Effect }); err != nil {
+		return err
 	}
 	r.GrantID = raw.GrantID
-	if raw.Matcher != nil {
-		value, err := unmarshalGrantMatcher(raw.Matcher)
-		if err != nil {
-			return err
-		}
-		r.Matcher = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Matcher, unmarshalGrantMatcher, func() *GrantMatcher { return &r.Matcher })
 }
 
 func unmarshalProtocolMarkerSectionOverride(data []byte) (ProtocolMarkerSectionOverride, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Action ProtocolMarkerSectionOverrideAction `json:"action"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -1785,25 +1695,28 @@ func (r RawProtocolMarkerSectionOverrideData) MarshalJSON() ([]byte, error) {
 }
 
 func (r ProtocolMarkerSectionOverridePreserve) MarshalJSON() ([]byte, error) {
-	type alias ProtocolMarkerSectionOverridePreserve
 	return json.Marshal(struct {
 		Action ProtocolMarkerSectionOverrideAction `json:"action"`
-		alias
-	}{
-		Action: r.Action(),
-		alias:  alias(r),
-	})
+	}{r.Action()})
 }
 
 func (r ProtocolMarkerSectionOverrideTransform) MarshalJSON() ([]byte, error) {
-	type alias ProtocolMarkerSectionOverrideTransform
 	return json.Marshal(struct {
 		Action ProtocolMarkerSectionOverrideAction `json:"action"`
-		alias
-	}{
-		Action: r.Action(),
-		alias:  alias(r),
-	})
+	}{r.Action()})
+}
+
+func matchesRpcUnionString(raw json.RawMessage, choices ...string) bool {
+	var value string
+	if raw == nil || json.Unmarshal(raw, &value) != nil {
+		return false
+	}
+	for _, choice := range choices {
+		if value == choice {
+			return true
+		}
+	}
+	return false
 }
 
 func matchesProtocolSectionOverrideProtocolStaticSectionOverride(data []byte) bool {
@@ -1822,13 +1735,7 @@ func matchesProtocolSectionOverrideProtocolStaticSectionOverride(data []byte) bo
 		}
 	}
 	if rawAction, ok := rawObject["action"]; ok {
-		var rawActionString string
-		if err := json.Unmarshal(rawAction, &rawActionString); err != nil {
-			return false
-		}
-		switch rawActionString {
-		case "append", "prepend", "remove", "replace":
-		default:
+		if !matchesRpcUnionString(rawAction, "append", "prepend", "remove", "replace") {
 			return false
 		}
 	}
@@ -1953,12 +1860,8 @@ func (r *BuiltinToolDescriptor) UnmarshalJSON(data []byte) error {
 	r.Instructions = raw.Instructions
 	r.IsTerminal = raw.IsTerminal
 	r.Name = raw.Name
-	if raw.SafeForTelemetry != nil {
-		value, err := unmarshalBuiltinToolSafeForTelemetry(raw.SafeForTelemetry)
-		if err != nil {
-			return err
-		}
-		r.SafeForTelemetry = value
+	if err := decodeRpcUnionField(raw.SafeForTelemetry, unmarshalBuiltinToolSafeForTelemetry, func() *BuiltinToolSafeForTelemetry { return &r.SafeForTelemetry }); err != nil {
+		return err
 	}
 	r.Title = raw.Title
 	r.Type = raw.Type
@@ -1966,14 +1869,11 @@ func (r *BuiltinToolDescriptor) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalCafeMetricsResolveAdmissionRequest(data []byte) (CafeMetricsResolveAdmissionRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CafeMetricsResolveAdmissionRequestKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2014,14 +1914,11 @@ func (r CafeMetricsResolveAdmissionRequestSuccess) MarshalJSON() ([]byte, error)
 }
 
 func unmarshalCafeMetricsResolveAdmissionResult(data []byte) (CafeMetricsResolveAdmissionResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CafeMetricsResolveAdmissionResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2044,58 +1941,35 @@ func (r RawCafeMetricsResolveAdmissionResultData) MarshalJSON() ([]byte, error) 
 }
 
 func (r CafeMetricsResolveAdmissionResultAlreadyResolved) MarshalJSON() ([]byte, error) {
-	type alias CafeMetricsResolveAdmissionResultAlreadyResolved
 	return json.Marshal(struct {
 		Kind CafeMetricsResolveAdmissionResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r CafeMetricsResolveAdmissionResultApplied) MarshalJSON() ([]byte, error) {
-	type alias CafeMetricsResolveAdmissionResultApplied
 	return json.Marshal(struct {
 		Kind CafeMetricsResolveAdmissionResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r CafeMetricsResolveAdmissionResultNotStarted) MarshalJSON() ([]byte, error) {
-	type alias CafeMetricsResolveAdmissionResultNotStarted
 	return json.Marshal(struct {
 		Kind CafeMetricsResolveAdmissionResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r CafeMetricsResolveAdmissionResultShutdown) MarshalJSON() ([]byte, error) {
-	type alias CafeMetricsResolveAdmissionResultShutdown
 	return json.Marshal(struct {
 		Kind CafeMetricsResolveAdmissionResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func unmarshalCatalogAgentPluginInstallSource(data []byte) (CatalogAgentPluginInstallSource, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogAgentPluginInstallSourceKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2127,14 +2001,9 @@ func (r CatalogAgentPluginMarketplaceSource) MarshalJSON() ([]byte, error) {
 }
 
 func (r CatalogAgentPluginMaterializationSource) MarshalJSON() ([]byte, error) {
-	type alias CatalogAgentPluginMaterializationSource
 	return json.Marshal(struct {
 		Kind CatalogAgentPluginInstallSourceKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r CatalogAgentPluginRepositorySource) MarshalJSON() ([]byte, error) {
@@ -2171,29 +2040,19 @@ func (r *CatalogAgentPluginInstallPlan) UnmarshalJSON(data []byte) error {
 	r.ExtensionIDs = raw.ExtensionIDs
 	r.MCPDependencies = raw.MCPDependencies
 	r.PluginName = raw.PluginName
-	if raw.Sources != nil {
-		r.Sources = make([]CatalogAgentPluginInstallSource, 0, len(raw.Sources))
-		for _, rawItem := range raw.Sources {
-			value, err := unmarshalCatalogAgentPluginInstallSource(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Sources = append(r.Sources, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Sources, unmarshalCatalogAgentPluginInstallSource, func() *[]CatalogAgentPluginInstallSource { return &r.Sources }); err != nil {
+		return err
 	}
 	r.Version = raw.Version
 	return nil
 }
 
 func unmarshalCatalogCandidate(data []byte) (CatalogCandidate, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogCandidateKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2221,19 +2080,8 @@ func matchesCatalogTrustSnapshotAbsent(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Status == nil {
-		return false
-	}
-	var rawGroup0String string
-	if err := json.Unmarshal(rawGroup0.Status, &rawGroup0String); err != nil {
-		return false
-	}
-	switch rawGroup0String {
-	case "absent":
-	default:
-		return false
-	}
-	return rawGroup0.Tier == nil
+	return matchesRpcUnionString(rawGroup0.Status, "absent") &&
+		rawGroup0.Tier == nil
 }
 
 func matchesCatalogTrustSnapshotCurrent(data []byte) bool {
@@ -2244,31 +2092,8 @@ func matchesCatalogTrustSnapshotCurrent(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Status == nil {
-		return false
-	}
-	var rawGroup0String string
-	if err := json.Unmarshal(rawGroup0.Status, &rawGroup0String); err != nil {
-		return false
-	}
-	switch rawGroup0String {
-	case "current":
-	default:
-		return false
-	}
-	if rawGroup0.Tier == nil {
-		return false
-	}
-	var rawGroup0Term1String string
-	if err := json.Unmarshal(rawGroup0.Tier, &rawGroup0Term1String); err != nil {
-		return false
-	}
-	switch rawGroup0Term1String {
-	case "T1", "T2":
-	default:
-		return false
-	}
-	return true
+	return matchesRpcUnionString(rawGroup0.Status, "current") &&
+		matchesRpcUnionString(rawGroup0.Tier, "T1", "T2")
 }
 
 func matchesCatalogTrustSnapshotDowngraded(data []byte) bool {
@@ -2279,19 +2104,8 @@ func matchesCatalogTrustSnapshotDowngraded(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Status == nil {
-		return false
-	}
-	var rawGroup0String string
-	if err := json.Unmarshal(rawGroup0.Status, &rawGroup0String); err != nil {
-		return false
-	}
-	switch rawGroup0String {
-	case "downgraded":
-	default:
-		return false
-	}
-	return rawGroup0.Tier == nil
+	return matchesRpcUnionString(rawGroup0.Status, "downgraded") &&
+		rawGroup0.Tier == nil
 }
 
 func matchesCatalogTrustSnapshotMalformed(data []byte) bool {
@@ -2302,19 +2116,8 @@ func matchesCatalogTrustSnapshotMalformed(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Status == nil {
-		return false
-	}
-	var rawGroup0String string
-	if err := json.Unmarshal(rawGroup0.Status, &rawGroup0String); err != nil {
-		return false
-	}
-	switch rawGroup0String {
-	case "malformed":
-	default:
-		return false
-	}
-	return rawGroup0.Tier == nil
+	return matchesRpcUnionString(rawGroup0.Status, "malformed") &&
+		rawGroup0.Tier == nil
 }
 
 func matchesCatalogTrustSnapshotRevoked(data []byte) bool {
@@ -2325,19 +2128,8 @@ func matchesCatalogTrustSnapshotRevoked(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Status == nil {
-		return false
-	}
-	var rawGroup0String string
-	if err := json.Unmarshal(rawGroup0.Status, &rawGroup0String); err != nil {
-		return false
-	}
-	switch rawGroup0String {
-	case "revoked":
-	default:
-		return false
-	}
-	return rawGroup0.Tier == nil
+	return matchesRpcUnionString(rawGroup0.Status, "revoked") &&
+		rawGroup0.Tier == nil
 }
 
 func matchesCatalogTrustSnapshotStale(data []byte) bool {
@@ -2348,19 +2140,8 @@ func matchesCatalogTrustSnapshotStale(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Status == nil {
-		return false
-	}
-	var rawGroup0String string
-	if err := json.Unmarshal(rawGroup0.Status, &rawGroup0String); err != nil {
-		return false
-	}
-	switch rawGroup0String {
-	case "stale":
-	default:
-		return false
-	}
-	return rawGroup0.Tier == nil
+	return matchesRpcUnionString(rawGroup0.Status, "stale") &&
+		rawGroup0.Tier == nil
 }
 
 func matchesCatalogTrustSnapshotUnsupported(data []byte) bool {
@@ -2371,30 +2152,16 @@ func matchesCatalogTrustSnapshotUnsupported(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Status == nil {
-		return false
-	}
-	var rawGroup0String string
-	if err := json.Unmarshal(rawGroup0.Status, &rawGroup0String); err != nil {
-		return false
-	}
-	switch rawGroup0String {
-	case "unsupported":
-	default:
-		return false
-	}
-	return rawGroup0.Tier == nil
+	return matchesRpcUnionString(rawGroup0.Status, "unsupported") &&
+		rawGroup0.Tier == nil
 }
 
 func unmarshalCatalogTrustSnapshot(data []byte) (CatalogTrustSnapshot, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		SchemaVersion CatalogTrustSnapshotSchemaVersion `json:"schemaVersion"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2549,12 +2316,8 @@ func (r *CatalogAgentPluginCandidate) UnmarshalJSON(data []byte) error {
 	r.Provenance = raw.Provenance
 	r.Publisher = raw.Publisher
 	r.Source = raw.Source
-	if raw.Trust != nil {
-		value, err := unmarshalCatalogTrustSnapshot(raw.Trust)
-		if err != nil {
-			return err
-		}
-		r.Trust = value
+	if err := decodeRpcUnionField(raw.Trust, unmarshalCatalogTrustSnapshot, func() *CatalogTrustSnapshot { return &r.Trust }); err != nil {
+		return err
 	}
 	r.Version = raw.Version
 	return nil
@@ -2572,14 +2335,11 @@ func (r CatalogAgentPluginCandidate) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalCatalogCandidateSource(data []byte) (CatalogCandidateSource, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogCandidateSourceKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2598,14 +2358,9 @@ func (r RawCatalogCandidateSourceData) MarshalJSON() ([]byte, error) {
 }
 
 func (r CatalogCandidateSourceEmbedded) MarshalJSON() ([]byte, error) {
-	type alias CatalogCandidateSourceEmbedded
 	return json.Marshal(struct {
 		Kind CatalogCandidateSourceKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r CatalogCandidateSourceURL) MarshalJSON() ([]byte, error) {
@@ -2652,21 +2407,10 @@ func (r *CatalogAiSkillCandidate) UnmarshalJSON(data []byte) error {
 	r.MediaType = raw.MediaType
 	r.Provenance = raw.Provenance
 	r.Publisher = raw.Publisher
-	if raw.Source != nil {
-		value, err := unmarshalCatalogCandidateSource(raw.Source)
-		if err != nil {
-			return err
-		}
-		r.Source = value
+	if err := decodeRpcUnionField(raw.Source, unmarshalCatalogCandidateSource, func() *CatalogCandidateSource { return &r.Source }); err != nil {
+		return err
 	}
-	if raw.Trust != nil {
-		value, err := unmarshalCatalogTrustSnapshot(raw.Trust)
-		if err != nil {
-			return err
-		}
-		r.Trust = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Trust, unmarshalCatalogTrustSnapshot, func() *CatalogTrustSnapshot { return &r.Trust })
 }
 
 func (r CatalogAiSkillCandidate) MarshalJSON() ([]byte, error) {
@@ -2713,21 +2457,10 @@ func (r *CatalogMCPServerCandidate) UnmarshalJSON(data []byte) error {
 	r.MediaType = raw.MediaType
 	r.Provenance = raw.Provenance
 	r.Publisher = raw.Publisher
-	if raw.Source != nil {
-		value, err := unmarshalCatalogCandidateSource(raw.Source)
-		if err != nil {
-			return err
-		}
-		r.Source = value
+	if err := decodeRpcUnionField(raw.Source, unmarshalCatalogCandidateSource, func() *CatalogCandidateSource { return &r.Source }); err != nil {
+		return err
 	}
-	if raw.Trust != nil {
-		value, err := unmarshalCatalogTrustSnapshot(raw.Trust)
-		if err != nil {
-			return err
-		}
-		r.Trust = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Trust, unmarshalCatalogTrustSnapshot, func() *CatalogTrustSnapshot { return &r.Trust })
 }
 
 func (r CatalogMCPServerCandidate) MarshalJSON() ([]byte, error) {
@@ -2742,14 +2475,11 @@ func (r CatalogMCPServerCandidate) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalCatalogFeedEntry(data []byte) (CatalogFeedEntry, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Status CatalogFeedEntryStatus `json:"status"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2778,12 +2508,8 @@ func (r *CatalogFeedAvailableEntry) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Candidate != nil {
-		value, err := unmarshalCatalogCandidate(raw.Candidate)
-		if err != nil {
-			return err
-		}
-		r.Candidate = value
+	if err := decodeRpcUnionField(raw.Candidate, unmarshalCatalogCandidate, func() *CatalogCandidate { return &r.Candidate }); err != nil {
+		return err
 	}
 	r.Identifier = raw.Identifier
 	return nil
@@ -2823,14 +2549,11 @@ func (r CatalogFeedUnavailableEntry) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalCatalogReferenceInstallationOutcome(data []byte) (CatalogReferenceInstallationOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogReferenceInstallationOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2853,14 +2576,11 @@ func (r RawCatalogReferenceInstallationOutcomeData) MarshalJSON() ([]byte, error
 }
 
 func unmarshalMCPPlanTransportChoice(data []byte) (MCPPlanTransportChoice, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Transport MCPPlanTransportChoiceTransport `json:"transport"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2883,14 +2603,11 @@ func (r RawMCPPlanTransportChoiceData) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalMCPPlanRequiredValue(data []byte) (MCPPlanRequiredValue, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPPlanRequiredValueKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -2947,15 +2664,8 @@ func (r *MCPPlanTransportChoicePackage) UnmarshalJSON(data []byte) error {
 	r.InstallMethod = raw.InstallMethod
 	r.PackageIdentifier = raw.PackageIdentifier
 	r.PackageType = raw.PackageType
-	if raw.RequiredValues != nil {
-		r.RequiredValues = make([]MCPPlanRequiredValue, 0, len(raw.RequiredValues))
-		for _, rawItem := range raw.RequiredValues {
-			value, err := unmarshalMCPPlanRequiredValue(rawItem)
-			if err != nil {
-				return err
-			}
-			r.RequiredValues = append(r.RequiredValues, value)
-		}
+	if err := decodeRpcUnionSlice(raw.RequiredValues, unmarshalMCPPlanRequiredValue, func() *[]MCPPlanRequiredValue { return &r.RequiredValues }); err != nil {
+		return err
 	}
 	r.SecretPlaceholders = raw.SecretPlaceholders
 	return nil
@@ -2988,15 +2698,8 @@ func (r *MCPPlanTransportChoiceRemote) UnmarshalJSON(data []byte) error {
 	r.ChoiceID = raw.ChoiceID
 	r.Endpoint = raw.Endpoint
 	r.InstallMethod = raw.InstallMethod
-	if raw.RequiredValues != nil {
-		r.RequiredValues = make([]MCPPlanRequiredValue, 0, len(raw.RequiredValues))
-		for _, rawItem := range raw.RequiredValues {
-			value, err := unmarshalMCPPlanRequiredValue(rawItem)
-			if err != nil {
-				return err
-			}
-			r.RequiredValues = append(r.RequiredValues, value)
-		}
+	if err := decodeRpcUnionSlice(raw.RequiredValues, unmarshalMCPPlanRequiredValue, func() *[]MCPPlanRequiredValue { return &r.RequiredValues }); err != nil {
+		return err
 	}
 	r.SecretPlaceholders = raw.SecretPlaceholders
 	r.Discriminator = raw.Discriminator
@@ -3042,28 +2745,15 @@ func (r *MCPInstallPlan) UnmarshalJSON(data []byte) error {
 	r.ReloadRequired = raw.ReloadRequired
 	r.RequiresInteractiveConfiguration = raw.RequiresInteractiveConfiguration
 	r.Target = raw.Target
-	if raw.TransportChoices != nil {
-		r.TransportChoices = make([]MCPPlanTransportChoice, 0, len(raw.TransportChoices))
-		for _, rawItem := range raw.TransportChoices {
-			value, err := unmarshalMCPPlanTransportChoice(rawItem)
-			if err != nil {
-				return err
-			}
-			r.TransportChoices = append(r.TransportChoices, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.TransportChoices, unmarshalMCPPlanTransportChoice, func() *[]MCPPlanTransportChoice { return &r.TransportChoices })
 }
 
 func unmarshalMCPServerCardReference(data []byte) (MCPServerCardReference, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPServerCardReferenceKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3113,14 +2803,7 @@ func (r *CatalogReferenceInstallationOutcomeMCPInstallPlanned) UnmarshalJSON(dat
 		return err
 	}
 	r.Plan = raw.Plan
-	if raw.Source != nil {
-		value, err := unmarshalMCPServerCardReference(raw.Source)
-		if err != nil {
-			return err
-		}
-		r.Source = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Source, unmarshalMCPServerCardReference, func() *MCPServerCardReference { return &r.Source })
 }
 
 func (r CatalogReferenceInstallationOutcomeMCPInstallPlanned) MarshalJSON() ([]byte, error) {
@@ -3157,12 +2840,8 @@ func (r *InstallationCatalogueIdentity) UnmarshalJSON(data []byte) error {
 	r.Publisher = raw.Publisher
 	r.ResourceID = raw.ResourceID
 	r.Source = raw.Source
-	if raw.TrustAtInstall != nil {
-		value, err := unmarshalCatalogTrustSnapshot(raw.TrustAtInstall)
-		if err != nil {
-			return err
-		}
-		r.TrustAtInstall = value
+	if err := decodeRpcUnionField(raw.TrustAtInstall, unmarshalCatalogTrustSnapshot, func() *CatalogTrustSnapshot { return &r.TrustAtInstall }); err != nil {
+		return err
 	}
 	r.Version = raw.Version
 	return nil
@@ -3191,14 +2870,11 @@ func (r CatalogReferenceInstallationOutcomeRefused) MarshalJSON() ([]byte, error
 }
 
 func unmarshalSkillInstallationReview(data []byte) (SkillInstallationReview, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Action SkillInstallationReviewAction `json:"action"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3252,14 +2928,7 @@ func (r *SkillInstallPlan) UnmarshalJSON(data []byte) error {
 	r.ExpiresAt = raw.ExpiresAt
 	r.OperationID = raw.OperationID
 	r.PlanHandle = raw.PlanHandle
-	if raw.Review != nil {
-		value, err := unmarshalSkillInstallationReview(raw.Review)
-		if err != nil {
-			return err
-		}
-		r.Review = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Review, unmarshalSkillInstallationReview, func() *SkillInstallationReview { return &r.Review })
 }
 
 func (r CatalogReferenceInstallationOutcomeSkillInstallPlanned) MarshalJSON() ([]byte, error) {
@@ -3274,14 +2943,11 @@ func (r CatalogReferenceInstallationOutcomeSkillInstallPlanned) MarshalJSON() ([
 }
 
 func unmarshalCatalogReferenceInstallationResult(data []byte) (CatalogReferenceInstallationResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogReferenceInstallationResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3346,14 +3012,7 @@ func (r *CatalogReferenceInstallationResultOutcome) UnmarshalJSON(data []byte) e
 		return err
 	}
 	r.Negotiated = raw.Negotiated
-	if raw.Outcome != nil {
-		value, err := unmarshalCatalogReferenceInstallationOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalCatalogReferenceInstallationOutcome, func() *CatalogReferenceInstallationOutcome { return &r.Outcome })
 }
 
 func (r CatalogReferenceInstallationResultOutcome) MarshalJSON() ([]byte, error) {
@@ -3376,14 +3035,11 @@ func (r CatalogReleasableHandle) GoString() string {
 }
 
 func unmarshalCatalogResourceGeneratedFeedResult(data []byte) (CatalogResourceGeneratedFeedResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogResourceGeneratedFeedResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3437,15 +3093,8 @@ func (r *CatalogGetGeneratedFeedSucceeded) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Entries != nil {
-		r.Entries = make([]CatalogFeedEntry, 0, len(raw.Entries))
-		for _, rawItem := range raw.Entries {
-			value, err := unmarshalCatalogFeedEntry(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Entries = append(r.Entries, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Entries, unmarshalCatalogFeedEntry, func() *[]CatalogFeedEntry { return &r.Entries }); err != nil {
+		return err
 	}
 	r.Feed = raw.Feed
 	r.Negotiated = raw.Negotiated
@@ -3509,14 +3158,11 @@ func (r CatalogUnsafeRetrievalError) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalCatalogResourceSavedFeedResult(data []byte) (CatalogResourceSavedFeedResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogResourceSavedFeedResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3559,15 +3205,8 @@ func (r *CatalogGetSavedFeedSucceeded) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Entries != nil {
-		r.Entries = make([]CatalogFeedEntry, 0, len(raw.Entries))
-		for _, rawItem := range raw.Entries {
-			value, err := unmarshalCatalogFeedEntry(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Entries = append(r.Entries, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Entries, unmarshalCatalogFeedEntry, func() *[]CatalogFeedEntry { return &r.Entries }); err != nil {
+		return err
 	}
 	r.Feed = raw.Feed
 	r.Negotiated = raw.Negotiated
@@ -3587,14 +3226,11 @@ func (r CatalogGetSavedFeedSucceeded) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalCatalogSearchResult(data []byte) (CatalogSearchResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogSearchResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3653,15 +3289,8 @@ func (r *CatalogSearchSucceeded) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Candidates != nil {
-		r.Candidates = make([]CatalogCandidate, 0, len(raw.Candidates))
-		for _, rawItem := range raw.Candidates {
-			value, err := unmarshalCatalogCandidate(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Candidates = append(r.Candidates, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Candidates, unmarshalCatalogCandidate, func() *[]CatalogCandidate { return &r.Candidates }); err != nil {
+		return err
 	}
 	r.Negotiated = raw.Negotiated
 	r.Pagination = raw.Pagination
@@ -3693,14 +3322,11 @@ func (r CatalogUnsupportedKindError) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalCatalogSelectionResult(data []byte) (CatalogSelectionResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind CatalogSelectionResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3838,14 +3464,11 @@ func (r CatalogSelectionWrongKind) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalQueuedCommandResult(data []byte) (QueuedCommandResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Handled *bool `json:"handled"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 	if raw.Handled == nil {
@@ -3893,25 +3516,15 @@ func (r *CommandsRespondToQueuedCommandRequest) UnmarshalJSON(data []byte) error
 		return err
 	}
 	r.RequestID = raw.RequestID
-	if raw.Result != nil {
-		value, err := unmarshalQueuedCommandResult(raw.Result)
-		if err != nil {
-			return err
-		}
-		r.Result = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Result, unmarshalQueuedCommandResult, func() *QueuedCommandResult { return &r.Result })
 }
 
 func unmarshalConnectorEndpoints(data []byte) (ConnectorEndpoints, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind ConnectorEndpointsKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -3971,12 +3584,8 @@ func (r *ConnectorCatalogEntry) UnmarshalJSON(data []byte) error {
 	r.Description = raw.Description
 	r.DisplayName = raw.DisplayName
 	r.Documentation = raw.Documentation
-	if raw.Endpoints != nil {
-		value, err := unmarshalConnectorEndpoints(raw.Endpoints)
-		if err != nil {
-			return err
-		}
-		r.Endpoints = value
+	if err := decodeRpcUnionField(raw.Endpoints, unmarshalConnectorEndpoints, func() *ConnectorEndpoints { return &r.Endpoints }); err != nil {
+		return err
 	}
 	r.Logo = raw.Logo
 	r.Name = raw.Name
@@ -3988,14 +3597,11 @@ func (r *ConnectorCatalogEntry) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalConnectorConnectResult(data []byte) (ConnectorConnectResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind ConnectorConnectResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -4067,12 +3673,8 @@ func (r *ConnectorDiscoveryCatalogEntry) UnmarshalJSON(data []byte) error {
 	r.Description = raw.Description
 	r.DisplayName = raw.DisplayName
 	r.Documentation = raw.Documentation
-	if raw.Endpoints != nil {
-		value, err := unmarshalConnectorEndpoints(raw.Endpoints)
-		if err != nil {
-			return err
-		}
-		r.Endpoints = value
+	if err := decodeRpcUnionField(raw.Endpoints, unmarshalConnectorEndpoints, func() *ConnectorEndpoints { return &r.Endpoints }); err != nil {
+		return err
 	}
 	r.Logo = raw.Logo
 	r.Name = raw.Name
@@ -4098,14 +3700,11 @@ func (r *ContentExclusionValidatePoliciesResult) UnmarshalJSON(data []byte) erro
 }
 
 func unmarshalDebugCollectLogsDestination(data []byte) (DebugCollectLogsDestination, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind DebugCollectLogsDestinationKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -4156,26 +3755,19 @@ func (r *DebugCollectLogsRequest) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.AdditionalEntries = raw.AdditionalEntries
-	if raw.Destination != nil {
-		value, err := unmarshalDebugCollectLogsDestination(raw.Destination)
-		if err != nil {
-			return err
-		}
-		r.Destination = value
+	if err := decodeRpcUnionField(raw.Destination, unmarshalDebugCollectLogsDestination, func() *DebugCollectLogsDestination { return &r.Destination }); err != nil {
+		return err
 	}
 	r.Include = raw.Include
 	return nil
 }
 
 func unmarshalDecisionAnswer(data []byte) (DecisionAnswer, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind DecisionAnswerKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -4242,14 +3834,11 @@ func (r DecisionAnswerScore) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalDecisionContext(data []byte) (DecisionContext, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind DecisionContextKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -4290,14 +3879,11 @@ func (r DecisionContextText) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalDecisionQuestion(data []byte) (DecisionQuestion, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind DecisionQuestionKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -4364,25 +3950,14 @@ func (r *DecisionsAskRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Context != nil {
-		value, err := unmarshalDecisionContext(raw.Context)
-		if err != nil {
-			return err
-		}
-		r.Context = value
+	if err := decodeRpcUnionField(raw.Context, unmarshalDecisionContext, func() *DecisionContext { return &r.Context }); err != nil {
+		return err
 	}
 	r.GitHubToken = raw.GitHubToken
 	r.Model = raw.Model
 	r.Purpose = raw.Purpose
-	if raw.Questions != nil {
-		r.Questions = make([]DecisionQuestion, 0, len(raw.Questions))
-		for _, rawItem := range raw.Questions {
-			value, err := unmarshalDecisionQuestion(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Questions = append(r.Questions, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Questions, unmarshalDecisionQuestion, func() *[]DecisionQuestion { return &r.Questions }); err != nil {
+		return err
 	}
 	r.SelectionID = raw.SelectionID
 	r.TimeoutMs = raw.TimeoutMs
@@ -4401,15 +3976,8 @@ func (r *DecisionsAskResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Answers != nil {
-		r.Answers = make([]DecisionAnswer, 0, len(raw.Answers))
-		for _, rawItem := range raw.Answers {
-			value, err := unmarshalDecisionAnswer(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Answers = append(r.Answers, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Answers, unmarshalDecisionAnswer, func() *[]DecisionAnswer { return &r.Answers }); err != nil {
+		return err
 	}
 	r.LatencyMs = raw.LatencyMs
 	r.Model = raw.Model
@@ -4428,25 +3996,10 @@ func matchesMCPDiscoveryServerConfigMCPDiscoveryMemoryConfig(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.ServerInstance == nil {
-		return false
-	}
-	if rawGroup0.Type == nil {
-		return false
-	}
-	var rawGroup0Term1String string
-	if err := json.Unmarshal(rawGroup0.Type, &rawGroup0Term1String); err != nil {
-		return false
-	}
-	switch rawGroup0Term1String {
-	case "memory":
-	default:
-		return false
-	}
-	if rawGroup0.Command != nil {
-		return false
-	}
-	return rawGroup0.URL == nil
+	return rawGroup0.ServerInstance != nil &&
+		matchesRpcUnionString(rawGroup0.Type, "memory") &&
+		rawGroup0.Command == nil &&
+		rawGroup0.URL == nil
 }
 
 func matchesMCPDiscoveryServerConfigMCPServerConfigHTTP(data []byte) bool {
@@ -4456,16 +4009,8 @@ func matchesMCPDiscoveryServerConfigMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "http", "sse":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "http", "sse") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command        json.RawMessage `json:"command"`
@@ -4475,13 +4020,9 @@ func matchesMCPDiscoveryServerConfigMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.URL == nil {
-		return false
-	}
-	if rawGroup0.Command != nil {
-		return false
-	}
-	return rawGroup0.ServerInstance == nil
+	return rawGroup0.URL != nil &&
+		rawGroup0.Command == nil &&
+		rawGroup0.ServerInstance == nil
 }
 
 func matchesMCPDiscoveryServerConfigMCPServerConfigStdio(data []byte) bool {
@@ -4491,16 +4032,8 @@ func matchesMCPDiscoveryServerConfigMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "local", "stdio":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "local", "stdio") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command        json.RawMessage `json:"command"`
@@ -4510,13 +4043,9 @@ func matchesMCPDiscoveryServerConfigMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Command == nil {
-		return false
-	}
-	if rawGroup0.ServerInstance != nil {
-		return false
-	}
-	return rawGroup0.URL == nil
+	return rawGroup0.Command != nil &&
+		rawGroup0.ServerInstance == nil &&
+		rawGroup0.URL == nil
 }
 
 func unmarshalMCPDiscoveryServerConfig(data []byte) (MCPDiscoveryServerConfig, error) {
@@ -4635,28 +4164,16 @@ func (r *MCPDiscoveryMemoryConfig) UnmarshalJSON(data []byte) error {
 	r.DisplayName = raw.DisplayName
 	r.Events = raw.Events
 	r.ExcludeTools = raw.ExcludeTools
-	if raw.FilterMapping != nil {
-		value, err := unmarshalFilterMapping(raw.FilterMapping)
-		if err != nil {
-			return err
-		}
-		r.FilterMapping = value
+	if err := decodeRpcUnionField(raw.FilterMapping, unmarshalFilterMapping, func() *FilterMapping { return &r.FilterMapping }); err != nil {
+		return err
 	}
 	r.IsDefaultServer = raw.IsDefaultServer
 	r.Notifications = raw.Notifications
-	if raw.Oidc != nil {
-		value, err := unmarshalMCPServerAuthConfig(raw.Oidc)
-		if err != nil {
-			return err
-		}
-		r.Oidc = value
+	if err := decodeRpcUnionField(raw.Oidc, unmarshalMCPServerAuthConfig, func() *MCPServerAuthConfig { return &r.Oidc }); err != nil {
+		return err
 	}
-	if raw.SafeForTelemetry != nil {
-		value, err := unmarshalMCPSafeForTelemetry(raw.SafeForTelemetry)
-		if err != nil {
-			return err
-		}
-		r.SafeForTelemetry = value
+	if err := decodeRpcUnionField(raw.SafeForTelemetry, unmarshalMCPSafeForTelemetry, func() *MCPSafeForTelemetry { return &r.SafeForTelemetry }); err != nil {
+		return err
 	}
 	r.ServerInstance = raw.ServerInstance
 	r.SlowConnectionThresholdMs = raw.SlowConnectionThresholdMs
@@ -4707,12 +4224,8 @@ func (r *MCPServerConfigHTTP) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Auth != nil {
-		value, err := unmarshalMCPServerAuthConfig(raw.Auth)
-		if err != nil {
-			return err
-		}
-		r.Auth = value
+	if err := decodeRpcUnionField(raw.Auth, unmarshalMCPServerAuthConfig, func() *MCPServerAuthConfig { return &r.Auth }); err != nil {
+		return err
 	}
 	r.ConfigWarnings = raw.ConfigWarnings
 	r.DeferTools = raw.DeferTools
@@ -4721,12 +4234,8 @@ func (r *MCPServerConfigHTTP) UnmarshalJSON(data []byte) error {
 	r.DisplayName = raw.DisplayName
 	r.Events = raw.Events
 	r.ExcludeTools = raw.ExcludeTools
-	if raw.FilterMapping != nil {
-		value, err := unmarshalFilterMapping(raw.FilterMapping)
-		if err != nil {
-			return err
-		}
-		r.FilterMapping = value
+	if err := decodeRpcUnionField(raw.FilterMapping, unmarshalFilterMapping, func() *FilterMapping { return &r.FilterMapping }); err != nil {
+		return err
 	}
 	r.Headers = raw.Headers
 	r.HeadersRefreshTtlMs = raw.HeadersRefreshTtlMs
@@ -4736,19 +4245,11 @@ func (r *MCPServerConfigHTTP) UnmarshalJSON(data []byte) error {
 	r.OauthGrantType = raw.OauthGrantType
 	r.OauthPublicClient = raw.OauthPublicClient
 	r.OauthScopes = raw.OauthScopes
-	if raw.Oidc != nil {
-		value, err := unmarshalMCPServerAuthConfig(raw.Oidc)
-		if err != nil {
-			return err
-		}
-		r.Oidc = value
+	if err := decodeRpcUnionField(raw.Oidc, unmarshalMCPServerAuthConfig, func() *MCPServerAuthConfig { return &r.Oidc }); err != nil {
+		return err
 	}
-	if raw.SafeForTelemetry != nil {
-		value, err := unmarshalMCPSafeForTelemetry(raw.SafeForTelemetry)
-		if err != nil {
-			return err
-		}
-		r.SafeForTelemetry = value
+	if err := decodeRpcUnionField(raw.SafeForTelemetry, unmarshalMCPSafeForTelemetry, func() *MCPSafeForTelemetry { return &r.SafeForTelemetry }); err != nil {
+		return err
 	}
 	r.SlowConnectionThresholdMs = raw.SlowConnectionThresholdMs
 	r.Source = raw.Source
@@ -4798,12 +4299,8 @@ func (r *MCPServerConfigStdio) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Args = raw.Args
-	if raw.Auth != nil {
-		value, err := unmarshalMCPServerAuthConfig(raw.Auth)
-		if err != nil {
-			return err
-		}
-		r.Auth = value
+	if err := decodeRpcUnionField(raw.Auth, unmarshalMCPServerAuthConfig, func() *MCPServerAuthConfig { return &r.Auth }); err != nil {
+		return err
 	}
 	r.Command = raw.Command
 	r.ConfigWarnings = raw.ConfigWarnings
@@ -4815,28 +4312,16 @@ func (r *MCPServerConfigStdio) UnmarshalJSON(data []byte) error {
 	r.Env = raw.Env
 	r.Events = raw.Events
 	r.ExcludeTools = raw.ExcludeTools
-	if raw.FilterMapping != nil {
-		value, err := unmarshalFilterMapping(raw.FilterMapping)
-		if err != nil {
-			return err
-		}
-		r.FilterMapping = value
+	if err := decodeRpcUnionField(raw.FilterMapping, unmarshalFilterMapping, func() *FilterMapping { return &r.FilterMapping }); err != nil {
+		return err
 	}
 	r.IsDefaultServer = raw.IsDefaultServer
 	r.Notifications = raw.Notifications
-	if raw.Oidc != nil {
-		value, err := unmarshalMCPServerAuthConfig(raw.Oidc)
-		if err != nil {
-			return err
-		}
-		r.Oidc = value
+	if err := decodeRpcUnionField(raw.Oidc, unmarshalMCPServerAuthConfig, func() *MCPServerAuthConfig { return &r.Oidc }); err != nil {
+		return err
 	}
-	if raw.SafeForTelemetry != nil {
-		value, err := unmarshalMCPSafeForTelemetry(raw.SafeForTelemetry)
-		if err != nil {
-			return err
-		}
-		r.SafeForTelemetry = value
+	if err := decodeRpcUnionField(raw.SafeForTelemetry, unmarshalMCPSafeForTelemetry, func() *MCPSafeForTelemetry { return &r.SafeForTelemetry }); err != nil {
+		return err
 	}
 	r.SlowConnectionThresholdMs = raw.SlowConnectionThresholdMs
 	r.Source = raw.Source
@@ -4874,12 +4359,8 @@ func (r *DiscoveredMCPServer) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Configuration != nil {
-		value, err := unmarshalMCPDiscoveryServerConfig(raw.Configuration)
-		if err != nil {
-			return err
-		}
-		r.Configuration = value
+	if err := decodeRpcUnionField(raw.Configuration, unmarshalMCPDiscoveryServerConfig, func() *MCPDiscoveryServerConfig { return &r.Configuration }); err != nil {
+		return err
 	}
 	r.EffectiveSource = raw.EffectiveSource
 	r.Enabled = raw.Enabled
@@ -4892,14 +4373,11 @@ func (r *DiscoveredMCPServer) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalEmbedderAgentRegistrySpawnResult(data []byte) (EmbedderAgentRegistrySpawnResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind EmbedderAgentRegistrySpawnResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -4951,14 +4429,7 @@ func (r *EmbedderAgentRegistrySpawnResultResult) UnmarshalJSON(data []byte) erro
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Result != nil {
-		value, err := unmarshalAgentRegistrySpawnResult(raw.Result)
-		if err != nil {
-			return err
-		}
-		r.Result = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Result, unmarshalAgentRegistrySpawnResult, func() *AgentRegistrySpawnResult { return &r.Result })
 }
 
 func (r EmbedderAgentRegistrySpawnResultResult) MarshalJSON() ([]byte, error) {
@@ -4973,25 +4444,17 @@ func (r EmbedderAgentRegistrySpawnResultResult) MarshalJSON() ([]byte, error) {
 }
 
 func (r EmbedderAgentRegistrySpawnResultUnexpected) MarshalJSON() ([]byte, error) {
-	type alias EmbedderAgentRegistrySpawnResultUnexpected
 	return json.Marshal(struct {
 		Kind EmbedderAgentRegistrySpawnResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func unmarshalEnqueueCommandResult(data []byte) (EnqueueCommandResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Queued *bool `json:"queued"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 	if raw.Queued == nil {
@@ -5030,14 +4493,11 @@ func (r UnsupportedEnqueueCommandResult) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalEntraTokenAcquireRequest(data []byte) (EntraTokenAcquireRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind EntraTokenAcquireRequestKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5078,14 +4538,11 @@ func (r EntraTokenAcquireRequestToken) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalEntraTokenAcquireResult(data []byte) (EntraTokenAcquireResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind EntraTokenAcquireResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5108,14 +4565,9 @@ func (r RawEntraTokenAcquireResultData) MarshalJSON() ([]byte, error) {
 }
 
 func (r EntraTokenAcquireResultCancelled) MarshalJSON() ([]byte, error) {
-	type alias EntraTokenAcquireResultCancelled
 	return json.Marshal(struct {
 		Kind EntraTokenAcquireResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r EntraTokenAcquireResultIdentity) MarshalJSON() ([]byte, error) {
@@ -5141,14 +4593,9 @@ func (r EntraTokenAcquireResultToken) MarshalJSON() ([]byte, error) {
 }
 
 func (r EntraTokenAcquireResultUnavailable) MarshalJSON() ([]byte, error) {
-	type alias EntraTokenAcquireResultUnavailable
 	return json.Marshal(struct {
 		Kind EntraTokenAcquireResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *EntraTokenGetTokenRequest) UnmarshalJSON(data []byte) error {
@@ -5159,14 +4606,7 @@ func (r *EntraTokenGetTokenRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Request != nil {
-		value, err := unmarshalEntraTokenAcquireRequest(raw.Request)
-		if err != nil {
-			return err
-		}
-		r.Request = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Request, unmarshalEntraTokenAcquireRequest, func() *EntraTokenAcquireRequest { return &r.Request })
 }
 
 func (r EventLogTypes) MarshalJSON() ([]byte, error) {
@@ -5213,14 +4653,11 @@ func (r ExtensionLaunchProfile) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalExternalToolTextResultForLlmContent(data []byte) (ExternalToolTextResultForLlmContent, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type ExternalToolTextResultForLlmContentType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5278,10 +4715,8 @@ func matchesExternalToolTextResultForLlmContentResourceDetailsEmbeddedBlobResour
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Blob == nil {
-		return false
-	}
-	return rawGroup0.Text == nil
+	return rawGroup0.Blob != nil &&
+		rawGroup0.Text == nil
 }
 
 func matchesExternalToolTextResultForLlmContentResourceDetailsEmbeddedTextResourceContents(data []byte) bool {
@@ -5292,10 +4727,8 @@ func matchesExternalToolTextResultForLlmContentResourceDetailsEmbeddedTextResour
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Text == nil {
-		return false
-	}
-	return rawGroup0.Blob == nil
+	return rawGroup0.Text != nil &&
+		rawGroup0.Blob == nil
 }
 
 func unmarshalExternalToolTextResultForLlmContentResourceDetails(data []byte) (ExternalToolTextResultForLlmContentResourceDetails, error) {
@@ -5326,14 +4759,7 @@ func (r *ExternalToolTextResultForLlmContentResource) UnmarshalJSON(data []byte)
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Resource != nil {
-		value, err := unmarshalExternalToolTextResultForLlmContentResourceDetails(raw.Resource)
-		if err != nil {
-			return err
-		}
-		r.Resource = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Resource, unmarshalExternalToolTextResultForLlmContentResourceDetails, func() *ExternalToolTextResultForLlmContentResourceDetails { return &r.Resource })
 }
 
 func (r ExternalToolTextResultForLlmContentResource) MarshalJSON() ([]byte, error) {
@@ -5408,15 +4834,8 @@ func (r *ExternalToolTextResultForLlm) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.BinaryResultsForLlm = raw.BinaryResultsForLlm
-	if raw.Contents != nil {
-		r.Contents = make([]ExternalToolTextResultForLlmContent, 0, len(raw.Contents))
-		for _, rawItem := range raw.Contents {
-			value, err := unmarshalExternalToolTextResultForLlmContent(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Contents = append(r.Contents, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Contents, unmarshalExternalToolTextResultForLlmContent, func() *[]ExternalToolTextResultForLlmContent { return &r.Contents }); err != nil {
+		return err
 	}
 	r.Error = raw.Error
 	r.ResultType = raw.ResultType
@@ -5496,15 +4915,8 @@ func (r *FeatureFlagServiceConfigureParams) UnmarshalJSON(data []byte) error {
 	r.Assignments = raw.Assignments
 	r.Config = raw.Config
 	r.Environment = raw.Environment
-	if raw.ExpFlagOverrides != nil {
-		r.ExpFlagOverrides = make(map[string]FeatureFlagValue, len(raw.ExpFlagOverrides))
-		for key, rawValue := range raw.ExpFlagOverrides {
-			value, err := unmarshalFeatureFlagValue(rawValue)
-			if err != nil {
-				return err
-			}
-			r.ExpFlagOverrides[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.ExpFlagOverrides, unmarshalFeatureFlagValue, func() *map[string]FeatureFlagValue { return &r.ExpFlagOverrides }); err != nil {
+		return err
 	}
 	r.FirstLaunchAtMillis = raw.FirstLaunchAtMillis
 	r.FlagOverrides = raw.FlagOverrides
@@ -5545,15 +4957,8 @@ func (r *FeatureFlagServiceSnapshot) UnmarshalJSON(data []byte) error {
 	r.AssignmentContext = raw.AssignmentContext
 	r.AutoApprovalTargeted = raw.AutoApprovalTargeted
 	r.DynamicInstructionsRetrievalArm = raw.DynamicInstructionsRetrievalArm
-	if raw.ExpFlags != nil {
-		r.ExpFlags = make(map[string]FeatureFlagValue, len(raw.ExpFlags))
-		for key, rawValue := range raw.ExpFlags {
-			value, err := unmarshalFeatureFlagValue(rawValue)
-			if err != nil {
-				return err
-			}
-			r.ExpFlags[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.ExpFlags, unmarshalFeatureFlagValue, func() *map[string]FeatureFlagValue { return &r.ExpFlags }); err != nil {
+		return err
 	}
 	r.ExpResponseResolved = raw.ExpResponseResolved
 	r.Flags = raw.Flags
@@ -5567,14 +4972,11 @@ func (r *FeatureFlagServiceSnapshot) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalFetchSendResult(data []byte) (FetchSendResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		ResponseMode FetchResponseMode `json:"responseMode"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5638,15 +5040,8 @@ func (r *FleetStartRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Attachments != nil {
-		r.Attachments = make([]Attachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Attachments, unmarshalAttachment, func() *[]Attachment { return &r.Attachments }); err != nil {
+		return err
 	}
 	r.Billable = raw.Billable
 	r.Prompt = raw.Prompt
@@ -5655,14 +5050,11 @@ func (r *FleetStartRequest) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalGitHubFetchResult(data []byte) (GitHubFetchResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind GitHubFetchResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5729,14 +5121,11 @@ func (r GitHubFetchResultResponse) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalGitHubReleaseSnapshotResult(data []byte) (GitHubReleaseSnapshotResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Outcome GitHubReleaseSnapshotResultOutcome `json:"outcome"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5777,14 +5166,11 @@ func (r GitHubReleaseSnapshotResultSuccess) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalGitHubTokenAcquireResult(data []byte) (GitHubTokenAcquireResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind GitHubTokenAcquireResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5803,14 +5189,9 @@ func (r RawGitHubTokenAcquireResultData) MarshalJSON() ([]byte, error) {
 }
 
 func (r GitHubTokenAcquireResultCancelled) MarshalJSON() ([]byte, error) {
-	type alias GitHubTokenAcquireResultCancelled
 	return json.Marshal(struct {
 		Kind GitHubTokenAcquireResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r GitHubTokenAcquireResultToken) MarshalJSON() ([]byte, error) {
@@ -5888,25 +5269,15 @@ func (r *HandlePendingToolCallRequest) UnmarshalJSON(data []byte) error {
 	}
 	r.Error = raw.Error
 	r.RequestID = raw.RequestID
-	if raw.Result != nil {
-		value, err := unmarshalExternalToolResult(raw.Result)
-		if err != nil {
-			return err
-		}
-		r.Result = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Result, unmarshalExternalToolResult, func() *ExternalToolResult { return &r.Result })
 }
 
 func unmarshalHistoryImportConversationEvent(data []byte) (HistoryImportConversationEvent, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type HistoryImportConversationEventType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -5980,28 +5351,15 @@ func (r *HistoryImportConversationRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Events != nil {
-		r.Events = make([]HistoryImportConversationEvent, 0, len(raw.Events))
-		for _, rawItem := range raw.Events {
-			value, err := unmarshalHistoryImportConversationEvent(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Events = append(r.Events, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.Events, unmarshalHistoryImportConversationEvent, func() *[]HistoryImportConversationEvent { return &r.Events })
 }
 
 func unmarshalHostAgentRegistryPrepareSpawnResult(data []byte) (HostAgentRegistryPrepareSpawnResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind HostAgentRegistryPrepareSpawnResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6020,25 +5378,17 @@ func (r RawHostAgentRegistryPrepareSpawnResultData) MarshalJSON() ([]byte, error
 }
 
 func (r HostAgentRegistrySpawnPrepared) MarshalJSON() ([]byte, error) {
-	type alias HostAgentRegistrySpawnPrepared
 	return json.Marshal(struct {
 		Kind HostAgentRegistryPrepareSpawnResultKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.hostAgentRegistryPrepareSpawnResultKind(),
-		alias: alias(r),
-	})
+	}{r.hostAgentRegistryPrepareSpawnResultKind()})
 }
 
 func unmarshalHostAuthentication(data []byte) (HostAuthentication, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Mode HostAuthenticationMode `json:"mode"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6070,25 +5420,15 @@ func (r HostAuthenticationCustom) MarshalJSON() ([]byte, error) {
 }
 
 func (r HostAuthenticationGitHub) MarshalJSON() ([]byte, error) {
-	type alias HostAuthenticationGitHub
 	return json.Marshal(struct {
 		Mode HostAuthenticationMode `json:"mode"`
-		alias
-	}{
-		Mode:  r.Mode(),
-		alias: alias(r),
-	})
+	}{r.Mode()})
 }
 
 func (r HostAuthenticationNone) MarshalJSON() ([]byte, error) {
-	type alias HostAuthenticationNone
 	return json.Marshal(struct {
 		Mode HostAuthenticationMode `json:"mode"`
-		alias
-	}{
-		Mode:  r.Mode(),
-		alias: alias(r),
-	})
+	}{r.Mode()})
 }
 
 func (r *HostConfiguration) UnmarshalJSON(data []byte) error {
@@ -6105,12 +5445,8 @@ func (r *HostConfiguration) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.AllowCreatingNewSessions = raw.AllowCreatingNewSessions
-	if raw.Authentication != nil {
-		value, err := unmarshalHostAuthentication(raw.Authentication)
-		if err != nil {
-			return err
-		}
-		r.Authentication = value
+	if err := decodeRpcUnionField(raw.Authentication, unmarshalHostAuthentication, func() *HostAuthentication { return &r.Authentication }); err != nil {
+		return err
 	}
 	r.GitHubEnvironment = raw.GitHubEnvironment
 	r.LocalServer = raw.LocalServer
@@ -6133,12 +5469,8 @@ func (r *HostGetConfigurationResult) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.AllowCreatingNewSessions = raw.AllowCreatingNewSessions
-	if raw.Authentication != nil {
-		value, err := unmarshalHostAuthentication(raw.Authentication)
-		if err != nil {
-			return err
-		}
-		r.Authentication = value
+	if err := decodeRpcUnionField(raw.Authentication, unmarshalHostAuthentication, func() *HostAuthentication { return &r.Authentication }); err != nil {
+		return err
 	}
 	r.GitHubEnvironment = raw.GitHubEnvironment
 	r.LocalServer = raw.LocalServer
@@ -6148,14 +5480,11 @@ func (r *HostGetConfigurationResult) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalHostSessionAuthentication(data []byte) (HostSessionAuthentication, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Mode HostSessionAuthenticationMode `json:"mode"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6198,25 +5527,17 @@ func (r HostSessionAuthenticationGitHub) MarshalJSON() ([]byte, error) {
 }
 
 func (r HostSessionAuthenticationNone) MarshalJSON() ([]byte, error) {
-	type alias HostSessionAuthenticationNone
 	return json.Marshal(struct {
 		Mode HostSessionAuthenticationMode `json:"mode"`
-		alias
-	}{
-		Mode:  r.Mode(),
-		alias: alias(r),
-	})
+	}{r.Mode()})
 }
 
 func unmarshalHostSessionCleanupError(data []byte) (HostSessionCleanupError, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind HostSessionCleanupErrorKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6267,12 +5588,8 @@ func (r *HostSessionCleanupFailure) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Failure != nil {
-		value, err := unmarshalHostSessionCleanupError(raw.Failure)
-		if err != nil {
-			return err
-		}
-		r.Failure = value
+	if err := decodeRpcUnionField(raw.Failure, unmarshalHostSessionCleanupError, func() *HostSessionCleanupError { return &r.Failure }); err != nil {
+		return err
 	}
 	r.Generation = raw.Generation
 	r.NativeSessionID = raw.NativeSessionID
@@ -6292,12 +5609,8 @@ func (r *HostSessionCreateCallback) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Authentication != nil {
-		value, err := unmarshalHostSessionAuthentication(raw.Authentication)
-		if err != nil {
-			return err
-		}
-		r.Authentication = value
+	if err := decodeRpcUnionField(raw.Authentication, unmarshalHostSessionAuthentication, func() *HostSessionAuthentication { return &r.Authentication }); err != nil {
+		return err
 	}
 	r.Config = raw.Config
 	r.HandoffID = raw.HandoffID
@@ -6318,12 +5631,8 @@ func (r *HostSessionCreateRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Authentication != nil {
-		value, err := unmarshalHostSessionAuthentication(raw.Authentication)
-		if err != nil {
-			return err
-		}
-		r.Authentication = value
+	if err := decodeRpcUnionField(raw.Authentication, unmarshalHostSessionAuthentication, func() *HostSessionAuthentication { return &r.Authentication }); err != nil {
+		return err
 	}
 	r.Config = raw.Config
 	r.HandoffID = raw.HandoffID
@@ -6351,12 +5660,8 @@ func (r *HostStartRequest) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.AllowCreatingNewSessions = raw.AllowCreatingNewSessions
-	if raw.Authentication != nil {
-		value, err := unmarshalHostAuthentication(raw.Authentication)
-		if err != nil {
-			return err
-		}
-		r.Authentication = value
+	if err := decodeRpcUnionField(raw.Authentication, unmarshalHostAuthentication, func() *HostAuthentication { return &r.Authentication }); err != nil {
+		return err
 	}
 	r.ComputeID = raw.ComputeID
 	r.GitHubEnvironment = raw.GitHubEnvironment
@@ -6371,14 +5676,11 @@ func (r *HostStartRequest) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalInstallationReview(data []byte) (InstallationReview, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Resource InstallationReviewResource `json:"resource"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6399,14 +5701,11 @@ func (r RawInstallationReviewData) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalMCPInstallationReview(data []byte) (MCPInstallationReview, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Action MCPInstallationReviewAction `json:"action"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6444,12 +5743,8 @@ func (r *MCPInstallationReviewInstall) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Catalogue = raw.Catalogue
-	if raw.CatalogueTrust != nil {
-		value, err := unmarshalCatalogTrustSnapshot(raw.CatalogueTrust)
-		if err != nil {
-			return err
-		}
-		r.CatalogueTrust = value
+	if err := decodeRpcUnionField(raw.CatalogueTrust, unmarshalCatalogTrustSnapshot, func() *CatalogTrustSnapshot { return &r.CatalogueTrust }); err != nil {
+		return err
 	}
 	r.ConfigurationChange = raw.ConfigurationChange
 	r.EffectiveConfiguration = raw.EffectiveConfiguration
@@ -6458,12 +5753,8 @@ func (r *MCPInstallationReviewInstall) UnmarshalJSON(data []byte) error {
 	r.Policy = raw.Policy
 	r.Provenance = raw.Provenance
 	r.SecretStorage = raw.SecretStorage
-	if raw.SelectedChoice != nil {
-		value, err := unmarshalMCPPlanTransportChoice(raw.SelectedChoice)
-		if err != nil {
-			return err
-		}
-		r.SelectedChoice = value
+	if err := decodeRpcUnionField(raw.SelectedChoice, unmarshalMCPPlanTransportChoice, func() *MCPPlanTransportChoice { return &r.SelectedChoice }); err != nil {
+		return err
 	}
 	r.SuppliedSecrets = raw.SuppliedSecrets
 	r.Target = raw.Target
@@ -6500,14 +5791,7 @@ func (r *InstallationReviewMCP) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Review != nil {
-		value, err := unmarshalMCPInstallationReview(raw.Review)
-		if err != nil {
-			return err
-		}
-		r.Review = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Review, unmarshalMCPInstallationReview, func() *MCPInstallationReview { return &r.Review })
 }
 
 func (r InstallationReviewMCP) MarshalJSON() ([]byte, error) {
@@ -6540,14 +5824,7 @@ func (r *InstallationReviewSkill) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Review != nil {
-		value, err := unmarshalSkillInstallationReview(raw.Review)
-		if err != nil {
-			return err
-		}
-		r.Review = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Review, unmarshalSkillInstallationReview, func() *SkillInstallationReview { return &r.Review })
 }
 
 func (r InstallationReviewSkill) MarshalJSON() ([]byte, error) {
@@ -6578,12 +5855,8 @@ func (r *InstallationConfirmationRequest) UnmarshalJSON(data []byte) error {
 	r.ExpiresAt = raw.ExpiresAt
 	r.OperationID = raw.OperationID
 	r.PolicySessionID = raw.PolicySessionID
-	if raw.Review != nil {
-		value, err := unmarshalInstallationReview(raw.Review)
-		if err != nil {
-			return err
-		}
-		r.Review = value
+	if err := decodeRpcUnionField(raw.Review, unmarshalInstallationReview, func() *InstallationReview { return &r.Review }); err != nil {
+		return err
 	}
 	r.ReviewFingerprint = raw.ReviewFingerprint
 	return nil
@@ -6601,13 +5874,7 @@ func matchesInstalledPluginSourceWithRawInstalledPluginSourceGitHub(data []byte)
 		return false
 	}
 	if rawSource, ok := rawObject["source"]; ok {
-		var rawSourceString string
-		if err := json.Unmarshal(rawSource, &rawSourceString); err != nil {
-			return false
-		}
-		switch rawSourceString {
-		case "github":
-		default:
+		if !matchesRpcUnionString(rawSource, "github") {
 			return false
 		}
 	}
@@ -6626,13 +5893,7 @@ func matchesInstalledPluginSourceWithRawInstalledPluginSourceLocal(data []byte) 
 		return false
 	}
 	if rawSource, ok := rawObject["source"]; ok {
-		var rawSourceString string
-		if err := json.Unmarshal(rawSource, &rawSourceString); err != nil {
-			return false
-		}
-		switch rawSourceString {
-		case "local":
-		default:
+		if !matchesRpcUnionString(rawSource, "local") {
 			return false
 		}
 	}
@@ -6651,13 +5912,7 @@ func matchesInstalledPluginSourceWithRawInstalledPluginSourceURL(data []byte) bo
 		return false
 	}
 	if rawSource, ok := rawObject["source"]; ok {
-		var rawSourceString string
-		if err := json.Unmarshal(rawSource, &rawSourceString); err != nil {
-			return false
-		}
-		switch rawSourceString {
-		case "url":
-		default:
+		if !matchesRpcUnionString(rawSource, "url") {
 			return false
 		}
 	}
@@ -6727,14 +5982,11 @@ func (r *InstalledPluginSourceWithRaw) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalLocalModelDiskRequirement(data []byte) (LocalModelDiskRequirement, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind LocalModelDiskRequirementKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6777,25 +6029,17 @@ func (r LocalModelDiskRequirementOk) MarshalJSON() ([]byte, error) {
 }
 
 func (r LocalModelDiskRequirementUnknown) MarshalJSON() ([]byte, error) {
-	type alias LocalModelDiskRequirementUnknown
 	return json.Marshal(struct {
 		Kind LocalModelDiskRequirementKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func unmarshalLocalModelGpuRequirement(data []byte) (LocalModelGpuRequirement, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind LocalModelGpuRequirementKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6840,36 +6084,23 @@ func (r LocalModelGpuRequirementOk) MarshalJSON() ([]byte, error) {
 }
 
 func (r LocalModelGpuRequirementUnknown) MarshalJSON() ([]byte, error) {
-	type alias LocalModelGpuRequirementUnknown
 	return json.Marshal(struct {
 		Kind LocalModelGpuRequirementKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r LocalModelGpuRequirementUnspecified) MarshalJSON() ([]byte, error) {
-	type alias LocalModelGpuRequirementUnspecified
 	return json.Marshal(struct {
 		Kind LocalModelGpuRequirementKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func unmarshalLocalModelStatus(data []byte) (LocalModelStatus, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind LocalModelStatusKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -6912,14 +6143,9 @@ func (r LocalModelStatusDownloading) MarshalJSON() ([]byte, error) {
 }
 
 func (r LocalModelStatusNotDownloaded) MarshalJSON() ([]byte, error) {
-	type alias LocalModelStatusNotDownloaded
 	return json.Marshal(struct {
 		Kind LocalModelStatusKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *LocalModelMachineRow) UnmarshalJSON(data []byte) error {
@@ -6939,44 +6165,26 @@ func (r *LocalModelMachineRow) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Descriptor = raw.Descriptor
-	if raw.Disk != nil {
-		value, err := unmarshalLocalModelDiskRequirement(raw.Disk)
-		if err != nil {
-			return err
-		}
-		r.Disk = value
+	if err := decodeRpcUnionField(raw.Disk, unmarshalLocalModelDiskRequirement, func() *LocalModelDiskRequirement { return &r.Disk }); err != nil {
+		return err
 	}
 	r.DiskMet = raw.DiskMet
 	r.DiskRequiredBytes = raw.DiskRequiredBytes
-	if raw.Gpu != nil {
-		value, err := unmarshalLocalModelGpuRequirement(raw.Gpu)
-		if err != nil {
-			return err
-		}
-		r.Gpu = value
+	if err := decodeRpcUnionField(raw.Gpu, unmarshalLocalModelGpuRequirement, func() *LocalModelGpuRequirement { return &r.Gpu }); err != nil {
+		return err
 	}
 	r.GpuRequiredBytes = raw.GpuRequiredBytes
 	r.LeftoverBytes = raw.LeftoverBytes
 	r.StagedBytes = raw.StagedBytes
-	if raw.Status != nil {
-		value, err := unmarshalLocalModelStatus(raw.Status)
-		if err != nil {
-			return err
-		}
-		r.Status = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Status, unmarshalLocalModelStatus, func() *LocalModelStatus { return &r.Status })
 }
 
 func unmarshalMCPAdditionalConfigSource(data []byte) (MCPAdditionalConfigSource, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPAdditionalConfigSourceKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -7023,16 +6231,8 @@ func matchesMCPSerializableServerConfigMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "http", "sse":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "http", "sse") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command json.RawMessage `json:"command"`
@@ -7041,10 +6241,8 @@ func matchesMCPSerializableServerConfigMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.URL == nil {
-		return false
-	}
-	return rawGroup0.Command == nil
+	return rawGroup0.URL != nil &&
+		rawGroup0.Command == nil
 }
 
 func matchesMCPSerializableServerConfigMCPServerConfigStdio(data []byte) bool {
@@ -7054,16 +6252,8 @@ func matchesMCPSerializableServerConfigMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "local", "stdio":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "local", "stdio") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command json.RawMessage `json:"command"`
@@ -7072,10 +6262,8 @@ func matchesMCPSerializableServerConfigMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Command == nil {
-		return false
-	}
-	return rawGroup0.URL == nil
+	return rawGroup0.Command != nil &&
+		rawGroup0.URL == nil
 }
 
 func unmarshalMCPSerializableServerConfig(data []byte) (MCPSerializableServerConfig, error) {
@@ -7108,12 +6296,8 @@ func (r *MCPConfigAddOptions) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Config != nil {
-		value, err := unmarshalMCPSerializableServerConfig(raw.Config)
-		if err != nil {
-			return err
-		}
-		r.Config = value
+	if err := decodeRpcUnionField(raw.Config, unmarshalMCPSerializableServerConfig, func() *MCPSerializableServerConfig { return &r.Config }); err != nil {
+		return err
 	}
 	r.ConfigDir = raw.ConfigDir
 	r.Name = raw.Name
@@ -7130,12 +6314,8 @@ func (r *MCPConfigAddRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Config != nil {
-		value, err := unmarshalMCPSerializableServerConfig(raw.Config)
-		if err != nil {
-			return err
-		}
-		r.Config = value
+	if err := decodeRpcUnionField(raw.Config, unmarshalMCPSerializableServerConfig, func() *MCPSerializableServerConfig { return &r.Config }); err != nil {
+		return err
 	}
 	r.ConfigDir = raw.ConfigDir
 	r.Name = raw.Name
@@ -7150,17 +6330,7 @@ func (r *MCPConfigComposeAdditionalRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Sources != nil {
-		r.Sources = make([]MCPAdditionalConfigSource, 0, len(raw.Sources))
-		for _, rawItem := range raw.Sources {
-			value, err := unmarshalMCPAdditionalConfigSource(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Sources = append(r.Sources, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.Sources, unmarshalMCPAdditionalConfigSource, func() *[]MCPAdditionalConfigSource { return &r.Sources })
 }
 
 func (r *MCPConfigComposeAdditionalResult) UnmarshalJSON(data []byte) error {
@@ -7171,17 +6341,7 @@ func (r *MCPConfigComposeAdditionalResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.MCPServers != nil {
-		r.MCPServers = make(map[string]MCPSerializableServerConfig, len(raw.MCPServers))
-		for key, rawValue := range raw.MCPServers {
-			value, err := unmarshalMCPSerializableServerConfig(rawValue)
-			if err != nil {
-				return err
-			}
-			r.MCPServers[key] = value
-		}
-	}
-	return nil
+	return decodeRpcUnionMap(raw.MCPServers, unmarshalMCPSerializableServerConfig, func() *map[string]MCPSerializableServerConfig { return &r.MCPServers })
 }
 
 func (r *MCPConfigList) UnmarshalJSON(data []byte) error {
@@ -7192,17 +6352,7 @@ func (r *MCPConfigList) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Servers != nil {
-		r.Servers = make(map[string]MCPSerializableServerConfig, len(raw.Servers))
-		for key, rawValue := range raw.Servers {
-			value, err := unmarshalMCPSerializableServerConfig(rawValue)
-			if err != nil {
-				return err
-			}
-			r.Servers[key] = value
-		}
-	}
-	return nil
+	return decodeRpcUnionMap(raw.Servers, unmarshalMCPSerializableServerConfig, func() *map[string]MCPSerializableServerConfig { return &r.Servers })
 }
 
 func (r *MCPConfigUpdateRequest) UnmarshalJSON(data []byte) error {
@@ -7214,12 +6364,8 @@ func (r *MCPConfigUpdateRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Config != nil {
-		value, err := unmarshalMCPSerializableServerConfig(raw.Config)
-		if err != nil {
-			return err
-		}
-		r.Config = value
+	if err := decodeRpcUnionField(raw.Config, unmarshalMCPSerializableServerConfig, func() *MCPSerializableServerConfig { return &r.Config }); err != nil {
+		return err
 	}
 	r.Name = raw.Name
 	return nil
@@ -7242,14 +6388,11 @@ func (r MCPDiscoveryOptions) GoString() string {
 }
 
 func unmarshalMCPExternalClientRequest(data []byte) (MCPExternalClientRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Operation MCPExternalClientRequestOperation `json:"operation"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -7427,25 +6570,15 @@ func (r *MCPExternalClientExchangeRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Request != nil {
-		value, err := unmarshalMCPExternalClientRequest(raw.Request)
-		if err != nil {
-			return err
-		}
-		r.Request = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Request, unmarshalMCPExternalClientRequest, func() *MCPExternalClientRequest { return &r.Request })
 }
 
 func unmarshalMCPHeadersHandlePendingHeadersRefreshRequest(data []byte) (MCPHeadersHandlePendingHeadersRefreshRequest, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPHeadersHandlePendingHeadersRefreshRequestKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -7488,14 +6621,9 @@ func (r MCPHeadersHandlePendingHeadersRefreshRequestHeaders) MarshalJSON() ([]by
 }
 
 func (r MCPHeadersHandlePendingHeadersRefreshRequestNone) MarshalJSON() ([]byte, error) {
-	type alias MCPHeadersHandlePendingHeadersRefreshRequestNone
 	return json.Marshal(struct {
 		Kind MCPHeadersHandlePendingHeadersRefreshRequestKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *MCPHeadersHandlePendingHeadersRefreshRequestRequest) UnmarshalJSON(data []byte) error {
@@ -7508,25 +6636,15 @@ func (r *MCPHeadersHandlePendingHeadersRefreshRequestRequest) UnmarshalJSON(data
 		return err
 	}
 	r.RequestID = raw.RequestID
-	if raw.Result != nil {
-		value, err := unmarshalMCPHeadersHandlePendingHeadersRefreshRequest(raw.Result)
-		if err != nil {
-			return err
-		}
-		r.Result = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Result, unmarshalMCPHeadersHandlePendingHeadersRefreshRequest, func() *MCPHeadersHandlePendingHeadersRefreshRequest { return &r.Result })
 }
 
 func unmarshalMCPIdeClientOperation(data []byte) (MCPIdeClientOperation, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Action MCPIdeClientOperationAction `json:"action"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -7626,25 +6744,15 @@ func (r *MCPIdeClientRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Operation != nil {
-		value, err := unmarshalMCPIdeClientOperation(raw.Operation)
-		if err != nil {
-			return err
-		}
-		r.Operation = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Operation, unmarshalMCPIdeClientOperation, func() *MCPIdeClientOperation { return &r.Operation })
 }
 
 func unmarshalMCPInstallationManagementOutcome(data []byte) (MCPInstallationManagementOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPInstallationManagementOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -7695,14 +6803,11 @@ func (r MCPInstallationManagementOutcomeListed) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalMCPInstallationOperationStatus(data []byte) (MCPInstallationOperationStatus, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Phase MCPInstallationOperationStatusPhase `json:"phase"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -7751,14 +6856,11 @@ func (r MCPInstallationOperationStatusAwaitingConfirmation) MarshalJSON() ([]byt
 }
 
 func unmarshalMCPInstallationOutcome(data []byte) (MCPInstallationOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPInstallationOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -7875,14 +6977,7 @@ func (r *MCPInstallationOperationStatusCompleted) UnmarshalJSON(data []byte) err
 	}
 	r.CancellationRequested = raw.CancellationRequested
 	r.OperationID = raw.OperationID
-	if raw.Outcome != nil {
-		value, err := unmarshalMCPInstallationOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalMCPInstallationOutcome, func() *MCPInstallationOutcome { return &r.Outcome })
 }
 
 func (r MCPInstallationOperationStatusCompleted) MarshalJSON() ([]byte, error) {
@@ -7937,14 +7032,7 @@ func (r *MCPInstallationManagementOutcomeOperation) UnmarshalJSON(data []byte) e
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Operation != nil {
-		value, err := unmarshalMCPInstallationOperationStatus(raw.Operation)
-		if err != nil {
-			return err
-		}
-		r.Operation = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Operation, unmarshalMCPInstallationOperationStatus, func() *MCPInstallationOperationStatus { return &r.Operation })
 }
 
 func (r MCPInstallationManagementOutcomeOperation) MarshalJSON() ([]byte, error) {
@@ -7970,14 +7058,9 @@ func (r MCPInstallationManagementOutcomeRecovered) MarshalJSON() ([]byte, error)
 }
 
 func (r MCPInstallationManagementOutcomeRecoveryRequired) MarshalJSON() ([]byte, error) {
-	type alias MCPInstallationManagementOutcomeRecoveryRequired
 	return json.Marshal(struct {
 		Kind MCPInstallationManagementOutcomeKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r MCPInstallationManagementOutcomeRefused) MarshalJSON() ([]byte, error) {
@@ -8003,14 +7086,11 @@ func (r MCPInstallationManagementOutcomeUninstallPlanned) MarshalJSON() ([]byte,
 }
 
 func unmarshalMCPInstallationManagementResult(data []byte) (MCPInstallationManagementResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPInstallationManagementResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8040,14 +7120,7 @@ func (r *MCPInstallationManagementResultOutcome) UnmarshalJSON(data []byte) erro
 		return err
 	}
 	r.Negotiated = raw.Negotiated
-	if raw.Outcome != nil {
-		value, err := unmarshalMCPInstallationManagementOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalMCPInstallationManagementOutcome, func() *MCPInstallationManagementOutcome { return &r.Outcome })
 }
 
 func (r MCPInstallationManagementResultOutcome) MarshalJSON() ([]byte, error) {
@@ -8062,14 +7135,11 @@ func (r MCPInstallationManagementResultOutcome) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalMCPInstallationResult(data []byte) (MCPInstallationResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPInstallationResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8099,14 +7169,7 @@ func (r *MCPInstallationResultOutcome) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Negotiated = raw.Negotiated
-	if raw.Outcome != nil {
-		value, err := unmarshalMCPInstallationOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalMCPInstallationOutcome, func() *MCPInstallationOutcome { return &r.Outcome })
 }
 
 func (r MCPInstallationResultOutcome) MarshalJSON() ([]byte, error) {
@@ -8128,14 +7191,11 @@ func (r *MCPTools) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalMCPOauthFlowStore(data []byte) (MCPOauthFlowStore, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPOauthFlowStoreKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8191,14 +7251,9 @@ func (r MCPOauthFlowStorePersistent) MarshalJSON() ([]byte, error) {
 }
 
 func (r MCPOauthFlowStoreSession) MarshalJSON() ([]byte, error) {
-	type alias MCPOauthFlowStoreSession
 	return json.Marshal(struct {
 		Kind MCPOauthFlowStoreKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *MCPOauthAuthenticateRequest) UnmarshalJSON(data []byte) error {
@@ -8256,26 +7311,19 @@ func (r *MCPOauthAuthenticateRequest) UnmarshalJSON(data []byte) error {
 	r.SkipBrowserOpen = raw.SkipBrowserOpen
 	r.SkipCachedAccessToken = raw.SkipCachedAccessToken
 	r.StaticClientConfig = raw.StaticClientConfig
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
+	if err := decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store }); err != nil {
+		return err
 	}
 	r.WwwAuthenticateParams = raw.WwwAuthenticateParams
 	return nil
 }
 
 func unmarshalMCPOauthPendingRequestResponse(data []byte) (MCPOauthPendingRequestResponse, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPOauthPendingRequestResponseKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8296,25 +7344,15 @@ func (r RawMCPOauthPendingRequestResponseData) MarshalJSON() ([]byte, error) {
 }
 
 func (r MCPOauthPendingRequestResponseCancelled) MarshalJSON() ([]byte, error) {
-	type alias MCPOauthPendingRequestResponseCancelled
 	return json.Marshal(struct {
 		Kind MCPOauthPendingRequestResponseKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r MCPOauthPendingRequestResponseRuntimeRefresh) MarshalJSON() ([]byte, error) {
-	type alias MCPOauthPendingRequestResponseRuntimeRefresh
 	return json.Marshal(struct {
 		Kind MCPOauthPendingRequestResponseKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r MCPOauthPendingRequestResponseToken) MarshalJSON() ([]byte, error) {
@@ -8338,25 +7376,15 @@ func (r *MCPOauthHandlePendingRequest) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.RequestID = raw.RequestID
-	if raw.Result != nil {
-		value, err := unmarshalMCPOauthPendingRequestResponse(raw.Result)
-		if err != nil {
-			return err
-		}
-		r.Result = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Result, unmarshalMCPOauthPendingRequestResponse, func() *MCPOauthPendingRequestResponse { return &r.Result })
 }
 
 func unmarshalMCPOauthProbeResult(data []byte) (MCPOauthProbeResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Status MCPOauthProbeResultStatus `json:"status"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8435,12 +7463,8 @@ func (r *MCPOauthSaveStaticClientSecretRequest) UnmarshalJSON(data []byte) error
 	}
 	r.Secret = raw.Secret
 	r.Sessionless = raw.Sessionless
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
+	if err := decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store }); err != nil {
+		return err
 	}
 	r.StoreKey = raw.StoreKey
 	return nil
@@ -8453,16 +7477,8 @@ func matchesMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "http", "sse":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "http", "sse") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command        json.RawMessage `json:"command"`
@@ -8472,13 +7488,9 @@ func matchesMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.URL == nil {
-		return false
-	}
-	if rawGroup0.Command != nil {
-		return false
-	}
-	return rawGroup0.ServerInstance == nil
+	return rawGroup0.URL != nil &&
+		rawGroup0.Command == nil &&
+		rawGroup0.ServerInstance == nil
 }
 
 func matchesMCPServerConfigMemory(data []byte) bool {
@@ -8491,25 +7503,10 @@ func matchesMCPServerConfigMemory(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.ServerInstance == nil {
-		return false
-	}
-	if rawGroup0.Type == nil {
-		return false
-	}
-	var rawGroup0Term1String string
-	if err := json.Unmarshal(rawGroup0.Type, &rawGroup0Term1String); err != nil {
-		return false
-	}
-	switch rawGroup0Term1String {
-	case "memory":
-	default:
-		return false
-	}
-	if rawGroup0.Command != nil {
-		return false
-	}
-	return rawGroup0.URL == nil
+	return rawGroup0.ServerInstance != nil &&
+		matchesRpcUnionString(rawGroup0.Type, "memory") &&
+		rawGroup0.Command == nil &&
+		rawGroup0.URL == nil
 }
 
 func matchesMCPServerConfigStdio(data []byte) bool {
@@ -8519,16 +7516,8 @@ func matchesMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "local", "stdio":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "local", "stdio") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command        json.RawMessage `json:"command"`
@@ -8538,13 +7527,9 @@ func matchesMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Command == nil {
-		return false
-	}
-	if rawGroup0.ServerInstance != nil {
-		return false
-	}
-	return rawGroup0.URL == nil
+	return rawGroup0.Command != nil &&
+		rawGroup0.ServerInstance == nil &&
+		rawGroup0.URL == nil
 }
 
 func unmarshalMCPServerConfig(data []byte) (MCPServerConfig, error) {
@@ -8606,28 +7591,16 @@ func (r *MCPServerConfigMemory) UnmarshalJSON(data []byte) error {
 	r.DisplayName = raw.DisplayName
 	r.Events = raw.Events
 	r.ExcludeTools = raw.ExcludeTools
-	if raw.FilterMapping != nil {
-		value, err := unmarshalFilterMapping(raw.FilterMapping)
-		if err != nil {
-			return err
-		}
-		r.FilterMapping = value
+	if err := decodeRpcUnionField(raw.FilterMapping, unmarshalFilterMapping, func() *FilterMapping { return &r.FilterMapping }); err != nil {
+		return err
 	}
 	r.IsDefaultServer = raw.IsDefaultServer
 	r.Notifications = raw.Notifications
-	if raw.Oidc != nil {
-		value, err := unmarshalMCPServerAuthConfig(raw.Oidc)
-		if err != nil {
-			return err
-		}
-		r.Oidc = value
+	if err := decodeRpcUnionField(raw.Oidc, unmarshalMCPServerAuthConfig, func() *MCPServerAuthConfig { return &r.Oidc }); err != nil {
+		return err
 	}
-	if raw.SafeForTelemetry != nil {
-		value, err := unmarshalMCPSafeForTelemetry(raw.SafeForTelemetry)
-		if err != nil {
-			return err
-		}
-		r.SafeForTelemetry = value
+	if err := decodeRpcUnionField(raw.SafeForTelemetry, unmarshalMCPSafeForTelemetry, func() *MCPSafeForTelemetry { return &r.SafeForTelemetry }); err != nil {
+		return err
 	}
 	r.ServerInstance = raw.ServerInstance
 	r.SlowConnectionThresholdMs = raw.SlowConnectionThresholdMs
@@ -8650,14 +7623,7 @@ func (r *MCPOauthStaticClientConfigRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Config != nil {
-		value, err := unmarshalMCPServerConfig(raw.Config)
-		if err != nil {
-			return err
-		}
-		r.Config = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Config, unmarshalMCPServerConfig, func() *MCPServerConfig { return &r.Config })
 }
 
 func (r *MCPOauthStoredGrantRequest) UnmarshalJSON(data []byte) error {
@@ -8673,12 +7639,8 @@ func (r *MCPOauthStoredGrantRequest) UnmarshalJSON(data []byte) error {
 	}
 	r.Sessionless = raw.Sessionless
 	r.StaticClientConfig = raw.StaticClientConfig
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
+	if err := decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store }); err != nil {
+		return err
 	}
 	r.StoreKey = raw.StoreKey
 	return nil
@@ -8700,25 +7662,15 @@ func (r *MCPOauthStoreKeyRequest) UnmarshalJSON(data []byte) error {
 	r.ClientIDMetadataURL = raw.ClientIDMetadataURL
 	r.ServerURL = raw.ServerURL
 	r.Sessionless = raw.Sessionless
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store })
 }
 
 func unmarshalMCPOauthTestConnectionResult(data []byte) (MCPOauthTestConnectionResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Status MCPOauthTestConnectionResultStatus `json:"status"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8739,14 +7691,9 @@ func (r RawMCPOauthTestConnectionResultData) MarshalJSON() ([]byte, error) {
 }
 
 func (r MCPOauthTestConnectionResultConnected) MarshalJSON() ([]byte, error) {
-	type alias MCPOauthTestConnectionResultConnected
 	return json.Marshal(struct {
 		Status MCPOauthTestConnectionResultStatus `json:"status"`
-		alias
-	}{
-		Status: r.Status(),
-		alias:  alias(r),
-	})
+	}{r.Status()})
 }
 
 func (r MCPOauthTestConnectionResultFailed) MarshalJSON() ([]byte, error) {
@@ -8772,14 +7719,11 @@ func (r MCPOauthTestConnectionResultNeedsAuth) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalMCPPlanInstallSource(data []byte) (MCPPlanInstallSource, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPPlanInstallSourceKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8816,14 +7760,7 @@ func (r *MCPPlanInstallSourceCard) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Card != nil {
-		value, err := unmarshalMCPServerCardReference(raw.Card)
-		if err != nil {
-			return err
-		}
-		r.Card = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Card, unmarshalMCPServerCardReference, func() *MCPServerCardReference { return &r.Card })
 }
 
 func (r MCPPlanInstallSourceCard) MarshalJSON() ([]byte, error) {
@@ -8851,25 +7788,15 @@ func (r *MCPPlanInstallRequest) UnmarshalJSON(data []byte) error {
 	r.Contract = raw.Contract
 	r.PolicySessionID = raw.PolicySessionID
 	r.Scope = raw.Scope
-	if raw.Source != nil {
-		value, err := unmarshalMCPPlanInstallSource(raw.Source)
-		if err != nil {
-			return err
-		}
-		r.Source = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Source, unmarshalMCPPlanInstallSource, func() *MCPPlanInstallSource { return &r.Source })
 }
 
 func unmarshalMCPPlanInstallResult(data []byte) (MCPPlanInstallResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind MCPPlanInstallResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -8975,14 +7902,7 @@ func (r *MCPPrepareInstallRequest) UnmarshalJSON(data []byte) error {
 	r.PolicySessionID = raw.PolicySessionID
 	r.Secrets = raw.Secrets
 	r.SecretStorage = raw.SecretStorage
-	if raw.Source != nil {
-		value, err := unmarshalMCPServerCardReference(raw.Source)
-		if err != nil {
-			return err
-		}
-		r.Source = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Source, unmarshalMCPServerCardReference, func() *MCPServerCardReference { return &r.Source })
 }
 
 func (r *MCPReloadConfig) UnmarshalJSON(data []byte) error {
@@ -9018,15 +7938,8 @@ func (r *MCPReloadConfig) UnmarshalJSON(data []byte) error {
 	r.GitHubMCPUserOverride = raw.GitHubMCPUserOverride
 	r.IncludeWorkspaceSources = raw.IncludeWorkspaceSources
 	r.Mcp3pEnabled = raw.Mcp3pEnabled
-	if raw.MCPServers != nil {
-		r.MCPServers = make(map[string]MCPServerConfig, len(raw.MCPServers))
-		for key, rawValue := range raw.MCPServers {
-			value, err := unmarshalMCPServerConfig(rawValue)
-			if err != nil {
-				return err
-			}
-			r.MCPServers[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.MCPServers, unmarshalMCPServerConfig, func() *map[string]MCPServerConfig { return &r.MCPServers }); err != nil {
+		return err
 	}
 	r.PolicyCheckTrigger = raw.PolicyCheckTrigger
 	r.SecretStore = raw.SecretStore
@@ -9044,12 +7957,8 @@ func (r *MCPRestartServerRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Config != nil {
-		value, err := unmarshalMCPSerializableServerConfig(raw.Config)
-		if err != nil {
-			return err
-		}
-		r.Config = value
+	if err := decodeRpcUnionField(raw.Config, unmarshalMCPSerializableServerConfig, func() *MCPSerializableServerConfig { return &r.Config }); err != nil {
+		return err
 	}
 	r.ExpectedInstallationID = raw.ExpectedInstallationID
 	r.ServerName = raw.ServerName
@@ -9076,17 +7985,7 @@ func (r *MCPServersConfig) UnmarshalJSON(data []byte) error {
 	}
 	r.DisabledServers = raw.DisabledServers
 	r.EnabledServers = raw.EnabledServers
-	if raw.MCPServers != nil {
-		r.MCPServers = make(map[string]MCPServerConfig, len(raw.MCPServers))
-		for key, rawValue := range raw.MCPServers {
-			value, err := unmarshalMCPServerConfig(rawValue)
-			if err != nil {
-				return err
-			}
-			r.MCPServers[key] = value
-		}
-	}
-	return nil
+	return decodeRpcUnionMap(raw.MCPServers, unmarshalMCPServerConfig, func() *map[string]MCPServerConfig { return &r.MCPServers })
 }
 
 func matchesMCPStartServerConfigMCPServerConfigHTTP(data []byte) bool {
@@ -9096,16 +7995,8 @@ func matchesMCPStartServerConfigMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "http", "sse":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "http", "sse") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command    json.RawMessage `json:"command"`
@@ -9116,16 +8007,10 @@ func matchesMCPStartServerConfigMCPServerConfigHTTP(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.URL == nil {
-		return false
-	}
-	if rawGroup0.Command != nil {
-		return false
-	}
-	if rawGroup0.Ide != nil {
-		return false
-	}
-	if rawGroup0.SocketPath != nil {
+	if !(rawGroup0.URL != nil &&
+		rawGroup0.Command == nil &&
+		rawGroup0.Ide == nil &&
+		rawGroup0.SocketPath == nil) {
 		return false
 	}
 	var rawGroup1 struct {
@@ -9144,28 +8029,14 @@ func matchesMCPStartServerConfigMCPServerConfigHTTP(data []byte) bool {
 			Pid             json.RawMessage `json:"pid"`
 			WorkspaceFolder json.RawMessage `json:"workspaceFolder"`
 		}
-		if err := json.Unmarshal(rawGroup1.Ide, &rawGroup1Ide); err == nil {
-			if rawGroup1Ide.ClientPid != nil {
-				return false
-			}
-			if rawGroup1Ide.ClientVersion != nil {
-				return false
-			}
-			if rawGroup1Ide.IdeName != nil {
-				return false
-			}
-			if rawGroup1Ide.LockFilePath != nil {
-				return false
-			}
-			if rawGroup1Ide.ParentPid != nil {
-				return false
-			}
-			if rawGroup1Ide.Pid != nil {
-				return false
-			}
-			if rawGroup1Ide.WorkspaceFolder != nil {
-				return false
-			}
+		if err := json.Unmarshal(rawGroup1.Ide, &rawGroup1Ide); err == nil && !(rawGroup1Ide.ClientPid == nil &&
+			rawGroup1Ide.ClientVersion == nil &&
+			rawGroup1Ide.IdeName == nil &&
+			rawGroup1Ide.LockFilePath == nil &&
+			rawGroup1Ide.ParentPid == nil &&
+			rawGroup1Ide.Pid == nil &&
+			rawGroup1Ide.WorkspaceFolder == nil) {
+			return false
 		}
 	}
 	return true
@@ -9182,28 +8053,11 @@ func matchesMCPStartServerConfigMCPServerConfigLocal(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Ide == nil {
-		return false
-	}
-	if rawGroup0.SocketPath == nil {
-		return false
-	}
-	if rawGroup0.Type == nil {
-		return false
-	}
-	var rawGroup0Term2String string
-	if err := json.Unmarshal(rawGroup0.Type, &rawGroup0Term2String); err != nil {
-		return false
-	}
-	switch rawGroup0Term2String {
-	case "local-http":
-	default:
-		return false
-	}
-	if rawGroup0.Command != nil {
-		return false
-	}
-	if rawGroup0.URL != nil {
+	if !(rawGroup0.Ide != nil &&
+		rawGroup0.SocketPath != nil &&
+		matchesRpcUnionString(rawGroup0.Type, "local-http") &&
+		rawGroup0.Command == nil &&
+		rawGroup0.URL == nil) {
 		return false
 	}
 	var rawGroup1 struct {
@@ -9227,28 +8081,13 @@ func matchesMCPStartServerConfigMCPServerConfigLocal(data []byte) bool {
 	if err := json.Unmarshal(rawGroup1.Ide, &rawGroup1Ide); err != nil {
 		return false
 	}
-	if rawGroup1Ide.ClientPid == nil {
-		return false
-	}
-	if rawGroup1Ide.ClientVersion == nil {
-		return false
-	}
-	if rawGroup1Ide.IdeName == nil {
-		return false
-	}
-	if rawGroup1Ide.LockFilePath == nil {
-		return false
-	}
-	if rawGroup1Ide.ParentPid == nil {
-		return false
-	}
-	if rawGroup1Ide.Pid == nil {
-		return false
-	}
-	if rawGroup1Ide.WorkspaceFolder == nil {
-		return false
-	}
-	return true
+	return rawGroup1Ide.ClientPid != nil &&
+		rawGroup1Ide.ClientVersion != nil &&
+		rawGroup1Ide.IdeName != nil &&
+		rawGroup1Ide.LockFilePath != nil &&
+		rawGroup1Ide.ParentPid != nil &&
+		rawGroup1Ide.Pid != nil &&
+		rawGroup1Ide.WorkspaceFolder != nil
 }
 
 func matchesMCPStartServerConfigMCPServerConfigStdio(data []byte) bool {
@@ -9258,16 +8097,8 @@ func matchesMCPStartServerConfigMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawType); err != nil {
 		return false
 	}
-	if rawType.Type != nil {
-		var rawTypeString string
-		if err := json.Unmarshal(rawType.Type, &rawTypeString); err != nil {
-			return false
-		}
-		switch rawTypeString {
-		case "local", "stdio":
-		default:
-			return false
-		}
+	if rawType.Type != nil && !matchesRpcUnionString(rawType.Type, "local", "stdio") {
+		return false
 	}
 	var rawGroup0 struct {
 		Command    json.RawMessage `json:"command"`
@@ -9278,16 +8109,10 @@ func matchesMCPStartServerConfigMCPServerConfigStdio(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Command == nil {
-		return false
-	}
-	if rawGroup0.Ide != nil {
-		return false
-	}
-	if rawGroup0.SocketPath != nil {
-		return false
-	}
-	if rawGroup0.URL != nil {
+	if !(rawGroup0.Command != nil &&
+		rawGroup0.Ide == nil &&
+		rawGroup0.SocketPath == nil &&
+		rawGroup0.URL == nil) {
 		return false
 	}
 	var rawGroup1 struct {
@@ -9306,28 +8131,14 @@ func matchesMCPStartServerConfigMCPServerConfigStdio(data []byte) bool {
 			Pid             json.RawMessage `json:"pid"`
 			WorkspaceFolder json.RawMessage `json:"workspaceFolder"`
 		}
-		if err := json.Unmarshal(rawGroup1.Ide, &rawGroup1Ide); err == nil {
-			if rawGroup1Ide.ClientPid != nil {
-				return false
-			}
-			if rawGroup1Ide.ClientVersion != nil {
-				return false
-			}
-			if rawGroup1Ide.IdeName != nil {
-				return false
-			}
-			if rawGroup1Ide.LockFilePath != nil {
-				return false
-			}
-			if rawGroup1Ide.ParentPid != nil {
-				return false
-			}
-			if rawGroup1Ide.Pid != nil {
-				return false
-			}
-			if rawGroup1Ide.WorkspaceFolder != nil {
-				return false
-			}
+		if err := json.Unmarshal(rawGroup1.Ide, &rawGroup1Ide); err == nil && !(rawGroup1Ide.ClientPid == nil &&
+			rawGroup1Ide.ClientVersion == nil &&
+			rawGroup1Ide.IdeName == nil &&
+			rawGroup1Ide.LockFilePath == nil &&
+			rawGroup1Ide.ParentPid == nil &&
+			rawGroup1Ide.Pid == nil &&
+			rawGroup1Ide.WorkspaceFolder == nil) {
+			return false
 		}
 	}
 	return true
@@ -9366,12 +8177,8 @@ func (r *MCPStartServerRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Config != nil {
-		value, err := unmarshalMCPStartServerConfig(raw.Config)
-		if err != nil {
-			return err
-		}
-		r.Config = value
+	if err := decodeRpcUnionField(raw.Config, unmarshalMCPStartServerConfig, func() *MCPStartServerConfig { return &r.Config }); err != nil {
+		return err
 	}
 	r.ExpectedInstallationID = raw.ExpectedInstallationID
 	r.ServerName = raw.ServerName
@@ -9415,35 +8222,24 @@ func (r *PendingPermissionRequest) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.ApprovalPolicy = raw.ApprovalPolicy
-	if raw.AssistedApprovalAssessment != nil {
-		value, err := unmarshalAssistedApprovalAssessment(raw.AssistedApprovalAssessment)
-		if err != nil {
-			return err
-		}
-		r.AssistedApprovalAssessment = value
+	if err := decodeRpcUnionField(raw.AssistedApprovalAssessment, unmarshalAssistedApprovalAssessment, func() *AssistedApprovalAssessment { return &r.AssistedApprovalAssessment }); err != nil {
+		return err
 	}
 	r.CommandSummary = raw.CommandSummary
 	r.RecoveryEpisodeID = raw.RecoveryEpisodeID
-	if raw.Request != nil {
-		value, err := unmarshalPermissionPromptRequest(raw.Request)
-		if err != nil {
-			return err
-		}
-		r.Request = value
+	if err := decodeRpcUnionField(raw.Request, unmarshalPermissionPromptRequest, func() *PermissionPromptRequest { return &r.Request }); err != nil {
+		return err
 	}
 	r.RequestID = raw.RequestID
 	return nil
 }
 
 func unmarshalPermissionDecision(data []byte) (PermissionDecision, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PermissionDecisionKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -9501,14 +8297,11 @@ func (r PermissionDecisionApproved) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalUserToolSessionApproval(data []byte) (UserToolSessionApproval, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind UserToolSessionApprovalKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -9609,25 +8402,15 @@ func (r UserToolSessionApprovalMCP) MarshalJSON() ([]byte, error) {
 }
 
 func (r UserToolSessionApprovalMemory) MarshalJSON() ([]byte, error) {
-	type alias UserToolSessionApprovalMemory
 	return json.Marshal(struct {
 		Kind UserToolSessionApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r UserToolSessionApprovalRead) MarshalJSON() ([]byte, error) {
-	type alias UserToolSessionApprovalRead
 	return json.Marshal(struct {
 		Kind UserToolSessionApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r UserToolSessionApprovalWorkflow) MarshalJSON() ([]byte, error) {
@@ -9642,14 +8425,9 @@ func (r UserToolSessionApprovalWorkflow) MarshalJSON() ([]byte, error) {
 }
 
 func (r UserToolSessionApprovalWrite) MarshalJSON() ([]byte, error) {
-	type alias UserToolSessionApprovalWrite
 	return json.Marshal(struct {
 		Kind UserToolSessionApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *PermissionDecisionApprovedForLocation) UnmarshalJSON(data []byte) error {
@@ -9661,12 +8439,8 @@ func (r *PermissionDecisionApprovedForLocation) UnmarshalJSON(data []byte) error
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Approval != nil {
-		value, err := unmarshalUserToolSessionApproval(raw.Approval)
-		if err != nil {
-			return err
-		}
-		r.Approval = value
+	if err := decodeRpcUnionField(raw.Approval, unmarshalUserToolSessionApproval, func() *UserToolSessionApproval { return &r.Approval }); err != nil {
+		return err
 	}
 	r.LocationKey = raw.LocationKey
 	return nil
@@ -9691,14 +8465,7 @@ func (r *PermissionDecisionApprovedForSession) UnmarshalJSON(data []byte) error 
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Approval != nil {
-		value, err := unmarshalUserToolSessionApproval(raw.Approval)
-		if err != nil {
-			return err
-		}
-		r.Approval = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Approval, unmarshalUserToolSessionApproval, func() *UserToolSessionApproval { return &r.Approval })
 }
 
 func (r PermissionDecisionApprovedForSession) MarshalJSON() ([]byte, error) {
@@ -9713,14 +8480,11 @@ func (r PermissionDecisionApprovedForSession) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalPermissionDecisionApproveForLocationApproval(data []byte) (PermissionDecisionApproveForLocationApproval, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PermissionDecisionApproveForLocationApprovalKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -9834,25 +8598,15 @@ func (r PermissionDecisionApproveForLocationApprovalMCPSampling) MarshalJSON() (
 }
 
 func (r PermissionDecisionApproveForLocationApprovalMemory) MarshalJSON() ([]byte, error) {
-	type alias PermissionDecisionApproveForLocationApprovalMemory
 	return json.Marshal(struct {
 		Kind PermissionDecisionApproveForLocationApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r PermissionDecisionApproveForLocationApprovalRead) MarshalJSON() ([]byte, error) {
-	type alias PermissionDecisionApproveForLocationApprovalRead
 	return json.Marshal(struct {
 		Kind PermissionDecisionApproveForLocationApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r PermissionDecisionApproveForLocationApprovalWorkflow) MarshalJSON() ([]byte, error) {
@@ -9867,14 +8621,9 @@ func (r PermissionDecisionApproveForLocationApprovalWorkflow) MarshalJSON() ([]b
 }
 
 func (r PermissionDecisionApproveForLocationApprovalWrite) MarshalJSON() ([]byte, error) {
-	type alias PermissionDecisionApproveForLocationApprovalWrite
 	return json.Marshal(struct {
 		Kind PermissionDecisionApproveForLocationApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *PermissionDecisionApproveForLocation) UnmarshalJSON(data []byte) error {
@@ -9886,12 +8635,8 @@ func (r *PermissionDecisionApproveForLocation) UnmarshalJSON(data []byte) error 
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Approval != nil {
-		value, err := unmarshalPermissionDecisionApproveForLocationApproval(raw.Approval)
-		if err != nil {
-			return err
-		}
-		r.Approval = value
+	if err := decodeRpcUnionField(raw.Approval, unmarshalPermissionDecisionApproveForLocationApproval, func() *PermissionDecisionApproveForLocationApproval { return &r.Approval }); err != nil {
+		return err
 	}
 	r.LocationKey = raw.LocationKey
 	return nil
@@ -9909,14 +8654,11 @@ func (r PermissionDecisionApproveForLocation) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalPermissionDecisionApproveForSessionApproval(data []byte) (PermissionDecisionApproveForSessionApproval, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PermissionDecisionApproveForSessionApprovalKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -10030,25 +8772,15 @@ func (r PermissionDecisionApproveForSessionApprovalMCPSampling) MarshalJSON() ([
 }
 
 func (r PermissionDecisionApproveForSessionApprovalMemory) MarshalJSON() ([]byte, error) {
-	type alias PermissionDecisionApproveForSessionApprovalMemory
 	return json.Marshal(struct {
 		Kind PermissionDecisionApproveForSessionApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r PermissionDecisionApproveForSessionApprovalRead) MarshalJSON() ([]byte, error) {
-	type alias PermissionDecisionApproveForSessionApprovalRead
 	return json.Marshal(struct {
 		Kind PermissionDecisionApproveForSessionApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r PermissionDecisionApproveForSessionApprovalWorkflow) MarshalJSON() ([]byte, error) {
@@ -10063,14 +8795,9 @@ func (r PermissionDecisionApproveForSessionApprovalWorkflow) MarshalJSON() ([]by
 }
 
 func (r PermissionDecisionApproveForSessionApprovalWrite) MarshalJSON() ([]byte, error) {
-	type alias PermissionDecisionApproveForSessionApprovalWrite
 	return json.Marshal(struct {
 		Kind PermissionDecisionApproveForSessionApprovalKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *PermissionDecisionApproveForSession) UnmarshalJSON(data []byte) error {
@@ -10083,12 +8810,8 @@ func (r *PermissionDecisionApproveForSession) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Approval != nil {
-		value, err := unmarshalPermissionDecisionApproveForSessionApproval(raw.Approval)
-		if err != nil {
-			return err
-		}
-		r.Approval = value
+	if err := decodeRpcUnionField(raw.Approval, unmarshalPermissionDecisionApproveForSessionApproval, func() *PermissionDecisionApproveForSessionApproval { return &r.Approval }); err != nil {
+		return err
 	}
 	r.Domain = raw.Domain
 	r.SelectedOptionID = raw.SelectedOptionID
@@ -10195,14 +8918,9 @@ func (r PermissionDecisionDeniedInteractivelyByUser) MarshalJSON() ([]byte, erro
 }
 
 func (r PermissionDecisionDeniedNoApprovalRuleAndCouldNotRequestFromUser) MarshalJSON() ([]byte, error) {
-	type alias PermissionDecisionDeniedNoApprovalRuleAndCouldNotRequestFromUser
 	return json.Marshal(struct {
 		Kind PermissionDecisionKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r PermissionDecisionReject) MarshalJSON() ([]byte, error) {
@@ -10239,25 +8957,15 @@ func (r *PermissionDecisionRequest) UnmarshalJSON(data []byte) error {
 	}
 	r.DecisionContext = raw.DecisionContext
 	r.RequestID = raw.RequestID
-	if raw.Result != nil {
-		value, err := unmarshalPermissionDecision(raw.Result)
-		if err != nil {
-			return err
-		}
-		r.Result = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Result, unmarshalPermissionDecision, func() *PermissionDecision { return &r.Result })
 }
 
 func unmarshalPermissionsLocationsAddToolApprovalDetails(data []byte) (PermissionsLocationsAddToolApprovalDetails, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PermissionsLocationsAddToolApprovalDetailsKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -10371,25 +9079,15 @@ func (r PermissionsLocationsAddToolApprovalDetailsMCPSampling) MarshalJSON() ([]
 }
 
 func (r PermissionsLocationsAddToolApprovalDetailsMemory) MarshalJSON() ([]byte, error) {
-	type alias PermissionsLocationsAddToolApprovalDetailsMemory
 	return json.Marshal(struct {
 		Kind PermissionsLocationsAddToolApprovalDetailsKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r PermissionsLocationsAddToolApprovalDetailsRead) MarshalJSON() ([]byte, error) {
-	type alias PermissionsLocationsAddToolApprovalDetailsRead
 	return json.Marshal(struct {
 		Kind PermissionsLocationsAddToolApprovalDetailsKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r PermissionsLocationsAddToolApprovalDetailsWorkflow) MarshalJSON() ([]byte, error) {
@@ -10404,14 +9102,9 @@ func (r PermissionsLocationsAddToolApprovalDetailsWorkflow) MarshalJSON() ([]byt
 }
 
 func (r PermissionsLocationsAddToolApprovalDetailsWrite) MarshalJSON() ([]byte, error) {
-	type alias PermissionsLocationsAddToolApprovalDetailsWrite
 	return json.Marshal(struct {
 		Kind PermissionsLocationsAddToolApprovalDetailsKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r *PermissionLocationAddToolApprovalParams) UnmarshalJSON(data []byte) error {
@@ -10423,12 +9116,8 @@ func (r *PermissionLocationAddToolApprovalParams) UnmarshalJSON(data []byte) err
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Approval != nil {
-		value, err := unmarshalPermissionsLocationsAddToolApprovalDetails(raw.Approval)
-		if err != nil {
-			return err
-		}
-		r.Approval = value
+	if err := decodeRpcUnionField(raw.Approval, unmarshalPermissionsLocationsAddToolApprovalDetails, func() *PermissionsLocationsAddToolApprovalDetails { return &r.Approval }); err != nil {
+		return err
 	}
 	r.LocationKey = raw.LocationKey
 	return nil
@@ -10442,25 +9131,15 @@ func (r *PermissionsEvaluateManagedDenialResult) UnmarshalJSON(data []byte) erro
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Denial != nil {
-		value, err := unmarshalPermissionDecision(raw.Denial)
-		if err != nil {
-			return err
-		}
-		r.Denial = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Denial, unmarshalPermissionDecision, func() *PermissionDecision { return &r.Denial })
 }
 
 func unmarshalPluginInstallationManagementOutcome(data []byte) (PluginInstallationManagementOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PluginInstallationManagementOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -10501,14 +9180,11 @@ func (r PluginInstallationManagementOutcomeRefused) MarshalJSON() ([]byte, error
 }
 
 func unmarshalPluginInstallationManagementResult(data []byte) (PluginInstallationManagementResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PluginInstallationManagementResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -10540,14 +9216,7 @@ func (r *PluginInstallationManagementResultOutcome) UnmarshalJSON(data []byte) e
 		return err
 	}
 	r.Negotiated = raw.Negotiated
-	if raw.Outcome != nil {
-		value, err := unmarshalPluginInstallationManagementOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalPluginInstallationManagementOutcome, func() *PluginInstallationManagementOutcome { return &r.Outcome })
 }
 
 func (r PluginInstallationManagementResultOutcome) MarshalJSON() ([]byte, error) {
@@ -10562,14 +9231,11 @@ func (r PluginInstallationManagementResultOutcome) MarshalJSON() ([]byte, error)
 }
 
 func unmarshalPluginInstallationOutcome(data []byte) (PluginInstallationOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PluginInstallationOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -10636,14 +9302,11 @@ func (r PluginInstallationOutcomeRefused) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalPluginInstallationResult(data []byte) (PluginInstallationResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind PluginInstallationResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -10675,14 +9338,7 @@ func (r *PluginInstallationResultOutcome) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Negotiated = raw.Negotiated
-	if raw.Outcome != nil {
-		value, err := unmarshalPluginInstallationOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalPluginInstallationOutcome, func() *PluginInstallationOutcome { return &r.Outcome })
 }
 
 func (r PluginInstallationResultOutcome) MarshalJSON() ([]byte, error) {
@@ -10705,14 +9361,11 @@ func (r PluginsScanDirectoriesRequest) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalPushAttachment(data []byte) (PushAttachment, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type PushAttachmentType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -10935,15 +9588,8 @@ func (r *QueueAppendSteeringRequest) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.AgentMode = raw.AgentMode
-	if raw.Attachments != nil {
-		r.Attachments = make([]Attachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Attachments, unmarshalAttachment, func() *[]Attachment { return &r.Attachments }); err != nil {
+		return err
 	}
 	r.DisplayPrompt = raw.DisplayPrompt
 	r.ExpectedPrompt = raw.ExpectedPrompt
@@ -10972,15 +9618,8 @@ func (r *QueueInsertMessage) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.AgentMode = raw.AgentMode
-	if raw.Attachments != nil {
-		r.Attachments = make([]Attachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Attachments, unmarshalAttachment, func() *[]Attachment { return &r.Attachments }); err != nil {
+		return err
 	}
 	r.Billable = raw.Billable
 	r.Delivery = raw.Delivery
@@ -11004,26 +9643,19 @@ func (r *Quota) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Details != nil {
-		value, err := unmarshalQuotaDetails(raw.Details)
-		if err != nil {
-			return err
-		}
-		r.Details = value
+	if err := decodeRpcUnionField(raw.Details, unmarshalQuotaDetails, func() *QuotaDetails { return &r.Details }); err != nil {
+		return err
 	}
 	r.Meters = raw.Meters
 	return nil
 }
 
 func unmarshalRemoteControlStatus(data []byte) (RemoteControlStatus, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		State RemoteControlStatusState `json:"state"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -11079,14 +9711,9 @@ func (r RemoteControlStatusError) MarshalJSON() ([]byte, error) {
 }
 
 func (r RemoteControlStatusOff) MarshalJSON() ([]byte, error) {
-	type alias RemoteControlStatusOff
 	return json.Marshal(struct {
 		State RemoteControlStatusState `json:"state"`
-		alias
-	}{
-		State: r.State(),
-		alias: alias(r),
-	})
+	}{r.State()})
 }
 
 func (r *RemoteControlStatusResult) UnmarshalJSON(data []byte) error {
@@ -11097,14 +9724,7 @@ func (r *RemoteControlStatusResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Status != nil {
-		value, err := unmarshalRemoteControlStatus(raw.Status)
-		if err != nil {
-			return err
-		}
-		r.Status = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Status, unmarshalRemoteControlStatus, func() *RemoteControlStatus { return &r.Status })
 }
 
 func (r *RemoteControlStopResult) UnmarshalJSON(data []byte) error {
@@ -11116,12 +9736,8 @@ func (r *RemoteControlStopResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Status != nil {
-		value, err := unmarshalRemoteControlStatus(raw.Status)
-		if err != nil {
-			return err
-		}
-		r.Status = value
+	if err := decodeRpcUnionField(raw.Status, unmarshalRemoteControlStatus, func() *RemoteControlStatus { return &r.Status }); err != nil {
+		return err
 	}
 	r.Stopped = raw.Stopped
 	return nil
@@ -11136,26 +9752,19 @@ func (r *RemoteControlTransferResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Status != nil {
-		value, err := unmarshalRemoteControlStatus(raw.Status)
-		if err != nil {
-			return err
-		}
-		r.Status = value
+	if err := decodeRpcUnionField(raw.Status, unmarshalRemoteControlStatus, func() *RemoteControlStatus { return &r.Status }); err != nil {
+		return err
 	}
 	r.Transferred = raw.Transferred
 	return nil
 }
 
 func unmarshalRemoteHostCommand(data []byte) (RemoteHostCommand, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type RemoteHostCommandType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -11282,14 +9891,9 @@ func (r RemoteHostCommandCancelTurn) MarshalJSON() ([]byte, error) {
 }
 
 func (r RemoteHostCommandClientID) MarshalJSON() ([]byte, error) {
-	type alias RemoteHostCommandClientID
 	return json.Marshal(struct {
 		Type RemoteHostCommandType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r RemoteHostCommandCompleteExitPlanInput) MarshalJSON() ([]byte, error) {
@@ -11370,25 +9974,15 @@ func (r RemoteHostCommandDisableSandboxForSession) MarshalJSON() ([]byte, error)
 }
 
 func (r RemoteHostCommandGetAutopilotObjectiveState) MarshalJSON() ([]byte, error) {
-	type alias RemoteHostCommandGetAutopilotObjectiveState
 	return json.Marshal(struct {
 		Type RemoteHostCommandType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r RemoteHostCommandGetPlan) MarshalJSON() ([]byte, error) {
-	type alias RemoteHostCommandGetPlan
 	return json.Marshal(struct {
 		Type RemoteHostCommandType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r RemoteHostCommandGetSessionModels) MarshalJSON() ([]byte, error) {
@@ -11403,25 +9997,15 @@ func (r RemoteHostCommandGetSessionModels) MarshalJSON() ([]byte, error) {
 }
 
 func (r RemoteHostCommandListCheckpoints) MarshalJSON() ([]byte, error) {
-	type alias RemoteHostCommandListCheckpoints
 	return json.Marshal(struct {
 		Type RemoteHostCommandType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r RemoteHostCommandListWorkspaceFiles) MarshalJSON() ([]byte, error) {
-	type alias RemoteHostCommandListWorkspaceFiles
 	return json.Marshal(struct {
 		Type RemoteHostCommandType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r RemoteHostCommandPrepareAttachments) MarshalJSON() ([]byte, error) {
@@ -11458,14 +10042,9 @@ func (r RemoteHostCommandReadCheckpoint) MarshalJSON() ([]byte, error) {
 }
 
 func (r RemoteHostCommandRemoveActiveClient) MarshalJSON() ([]byte, error) {
-	type alias RemoteHostCommandRemoveActiveClient
 	return json.Marshal(struct {
 		Type RemoteHostCommandType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r RemoteHostCommandRemovePendingMessage) MarshalJSON() ([]byte, error) {
@@ -11621,12 +10200,8 @@ func (r *RemoteHostCommandRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Command != nil {
-		value, err := unmarshalRemoteHostCommand(raw.Command)
-		if err != nil {
-			return err
-		}
-		r.Command = value
+	if err := decodeRpcUnionField(raw.Command, unmarshalRemoteHostCommand, func() *RemoteHostCommand { return &r.Command }); err != nil {
+		return err
 	}
 	r.HostID = raw.HostID
 	r.SessionURI = raw.SessionURI
@@ -11634,14 +10209,11 @@ func (r *RemoteHostCommandRequest) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalRemoteHostTransport(data []byte) (RemoteHostTransport, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind RemoteHostTransportKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -11695,25 +10267,15 @@ func (r *RemoteHostCreateRequest) UnmarshalJSON(data []byte) error {
 	r.ClientID = raw.ClientID
 	r.DiagnosticLogID = raw.DiagnosticLogID
 	r.HostID = raw.HostID
-	if raw.Transport != nil {
-		value, err := unmarshalRemoteHostTransport(raw.Transport)
-		if err != nil {
-			return err
-		}
-		r.Transport = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Transport, unmarshalRemoteHostTransport, func() *RemoteHostTransport { return &r.Transport })
 }
 
 func unmarshalSandboxOwnedOperation(data []byte) (SandboxOwnedOperation, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Method SandboxOwnedOperationMethod `json:"method"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -11749,36 +10311,21 @@ func (r SandboxOwnedOperationDisableForSession) MarshalJSON() ([]byte, error) {
 }
 
 func (r SandboxOwnedOperationGetCredentialSuggestions) MarshalJSON() ([]byte, error) {
-	type alias SandboxOwnedOperationGetCredentialSuggestions
 	return json.Marshal(struct {
 		Method SandboxOwnedOperationMethod `json:"method"`
-		alias
-	}{
-		Method: r.Method(),
-		alias:  alias(r),
-	})
+	}{r.Method()})
 }
 
 func (r SandboxOwnedOperationGetEnforcementStatus) MarshalJSON() ([]byte, error) {
-	type alias SandboxOwnedOperationGetEnforcementStatus
 	return json.Marshal(struct {
 		Method SandboxOwnedOperationMethod `json:"method"`
-		alias
-	}{
-		Method: r.Method(),
-		alias:  alias(r),
-	})
+	}{r.Method()})
 }
 
 func (r SandboxOwnedOperationGetState) MarshalJSON() ([]byte, error) {
-	type alias SandboxOwnedOperationGetState
 	return json.Marshal(struct {
 		Method SandboxOwnedOperationMethod `json:"method"`
-		alias
-	}{
-		Method: r.Method(),
-		alias:  alias(r),
-	})
+	}{r.Method()})
 }
 
 func (r SandboxOwnedOperationGrantPathForRequest) MarshalJSON() ([]byte, error) {
@@ -11793,14 +10340,11 @@ func (r SandboxOwnedOperationGrantPathForRequest) MarshalJSON() ([]byte, error) 
 }
 
 func unmarshalSandboxTransportOwner(data []byte) (SandboxTransportOwner, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SandboxTransportOwnerKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -11849,21 +10393,10 @@ func (r *SandboxInvokeOwnedRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Operation != nil {
-		value, err := unmarshalSandboxOwnedOperation(raw.Operation)
-		if err != nil {
-			return err
-		}
-		r.Operation = value
+	if err := decodeRpcUnionField(raw.Operation, unmarshalSandboxOwnedOperation, func() *SandboxOwnedOperation { return &r.Operation }); err != nil {
+		return err
 	}
-	if raw.Owner != nil {
-		value, err := unmarshalSandboxTransportOwner(raw.Owner)
-		if err != nil {
-			return err
-		}
-		r.Owner = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Owner, unmarshalSandboxTransportOwner, func() *SandboxTransportOwner { return &r.Owner })
 }
 
 func (r SandboxProxyCaTrustCertificateRequest) MarshalJSON() ([]byte, error) {
@@ -11883,15 +10416,8 @@ func (r *SendAttachmentsToMessageParams) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Attachments != nil {
-		r.Attachments = make([]PushAttachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalPushAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Attachments, unmarshalPushAttachment, func() *[]PushAttachment { return &r.Attachments }); err != nil {
+		return err
 	}
 	r.InstanceID = raw.InstanceID
 	return nil
@@ -11913,15 +10439,8 @@ func (r *SendMessageItem) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Attachments != nil {
-		r.Attachments = make([]Attachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Attachments, unmarshalAttachment, func() *[]Attachment { return &r.Attachments }); err != nil {
+		return err
 	}
 	r.Billable = raw.Billable
 	r.DisplayPrompt = raw.DisplayPrompt
@@ -11961,15 +10480,8 @@ func (r *SendRequest) UnmarshalJSON(data []byte) error {
 	}
 	r.AgentAuthored = raw.AgentAuthored
 	r.AgentMode = raw.AgentMode
-	if raw.Attachments != nil {
-		r.Attachments = make([]Attachment, 0, len(raw.Attachments))
-		for _, rawItem := range raw.Attachments {
-			value, err := unmarshalAttachment(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Attachments = append(r.Attachments, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Attachments, unmarshalAttachment, func() *[]Attachment { return &r.Attachments }); err != nil {
+		return err
 	}
 	r.Billable = raw.Billable
 	r.ClientTurnID = raw.ClientTurnID
@@ -11997,14 +10509,7 @@ func (r *SessionAuthLogoutUserRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.AuthInfo != nil {
-		value, err := unmarshalAuthInfo(raw.AuthInfo)
-		if err != nil {
-			return err
-		}
-		r.AuthInfo = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.AuthInfo, unmarshalAuthInfo, func() *AuthInfo { return &r.AuthInfo })
 }
 
 func (r *SessionAuthSwitchRequest) UnmarshalJSON(data []byte) error {
@@ -12016,12 +10521,8 @@ func (r *SessionAuthSwitchRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.AuthInfo != nil {
-		value, err := unmarshalAuthInfo(raw.AuthInfo)
-		if err != nil {
-			return err
-		}
-		r.AuthInfo = value
+	if err := decodeRpcUnionField(raw.AuthInfo, unmarshalAuthInfo, func() *AuthInfo { return &r.AuthInfo }); err != nil {
+		return err
 	}
 	r.Token = raw.Token
 	return nil
@@ -12051,15 +10552,8 @@ func (r *SessionFeatureFlagsConfigureRequest) UnmarshalJSON(data []byte) error {
 	r.Assignments = raw.Assignments
 	r.Config = raw.Config
 	r.Environment = raw.Environment
-	if raw.ExpFlagOverrides != nil {
-		r.ExpFlagOverrides = make(map[string]FeatureFlagValue, len(raw.ExpFlagOverrides))
-		for key, rawValue := range raw.ExpFlagOverrides {
-			value, err := unmarshalFeatureFlagValue(rawValue)
-			if err != nil {
-				return err
-			}
-			r.ExpFlagOverrides[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.ExpFlagOverrides, unmarshalFeatureFlagValue, func() *map[string]FeatureFlagValue { return &r.ExpFlagOverrides }); err != nil {
+		return err
 	}
 	r.FirstLaunchAtMillis = raw.FirstLaunchAtMillis
 	r.FlagOverrides = raw.FlagOverrides
@@ -12100,15 +10594,8 @@ func (r *SessionFeatureFlagsConfigureResult) UnmarshalJSON(data []byte) error {
 	r.AssignmentContext = raw.AssignmentContext
 	r.AutoApprovalTargeted = raw.AutoApprovalTargeted
 	r.DynamicInstructionsRetrievalArm = raw.DynamicInstructionsRetrievalArm
-	if raw.ExpFlags != nil {
-		r.ExpFlags = make(map[string]FeatureFlagValue, len(raw.ExpFlags))
-		for key, rawValue := range raw.ExpFlags {
-			value, err := unmarshalFeatureFlagValue(rawValue)
-			if err != nil {
-				return err
-			}
-			r.ExpFlags[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.ExpFlags, unmarshalFeatureFlagValue, func() *map[string]FeatureFlagValue { return &r.ExpFlags }); err != nil {
+		return err
 	}
 	r.ExpResponseResolved = raw.ExpResponseResolved
 	r.Flags = raw.Flags
@@ -12147,15 +10634,8 @@ func (r *SessionFeatureFlagsUpdateResult) UnmarshalJSON(data []byte) error {
 	r.AssignmentContext = raw.AssignmentContext
 	r.AutoApprovalTargeted = raw.AutoApprovalTargeted
 	r.DynamicInstructionsRetrievalArm = raw.DynamicInstructionsRetrievalArm
-	if raw.ExpFlags != nil {
-		r.ExpFlags = make(map[string]FeatureFlagValue, len(raw.ExpFlags))
-		for key, rawValue := range raw.ExpFlags {
-			value, err := unmarshalFeatureFlagValue(rawValue)
-			if err != nil {
-				return err
-			}
-			r.ExpFlags[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.ExpFlags, unmarshalFeatureFlagValue, func() *map[string]FeatureFlagValue { return &r.ExpFlags }); err != nil {
+		return err
 	}
 	r.ExpResponseResolved = raw.ExpResponseResolved
 	r.Flags = raw.Flags
@@ -12185,14 +10665,11 @@ func (r SessionFSReaddirWithTypesResult) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalSessionGitHubAuthRefreshCopilotUserResult(data []byte) (SessionGitHubAuthRefreshCopilotUserResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Status SessionGitHubAuthRefreshCopilotUserResultStatus `json:"status"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -12213,14 +10690,9 @@ func (r RawSessionGitHubAuthRefreshCopilotUserResultData) MarshalJSON() ([]byte,
 }
 
 func (r SessionGitHubAuthRefreshCopilotUserResultAuthenticationRequired) MarshalJSON() ([]byte, error) {
-	type alias SessionGitHubAuthRefreshCopilotUserResultAuthenticationRequired
 	return json.Marshal(struct {
 		Status SessionGitHubAuthRefreshCopilotUserResultStatus `json:"status"`
-		alias
-	}{
-		Status: r.Status(),
-		alias:  alias(r),
-	})
+	}{r.Status()})
 }
 
 func (r SessionGitHubAuthRefreshCopilotUserResultRefreshed) MarshalJSON() ([]byte, error) {
@@ -12235,14 +10707,9 @@ func (r SessionGitHubAuthRefreshCopilotUserResultRefreshed) MarshalJSON() ([]byt
 }
 
 func (r SessionGitHubAuthRefreshCopilotUserResultUnavailable) MarshalJSON() ([]byte, error) {
-	type alias SessionGitHubAuthRefreshCopilotUserResultUnavailable
 	return json.Marshal(struct {
 		Status SessionGitHubAuthRefreshCopilotUserResultStatus `json:"status"`
-		alias
-	}{
-		Status: r.Status(),
-		alias:  alias(r),
-	})
+	}{r.Status()})
 }
 
 func (r *SessionHistoryImportConversationRequest) UnmarshalJSON(data []byte) error {
@@ -12253,17 +10720,7 @@ func (r *SessionHistoryImportConversationRequest) UnmarshalJSON(data []byte) err
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Events != nil {
-		r.Events = make([]HistoryImportConversationEvent, 0, len(raw.Events))
-		for _, rawItem := range raw.Events {
-			value, err := unmarshalHistoryImportConversationEvent(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Events = append(r.Events, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.Events, unmarshalHistoryImportConversationEvent, func() *[]HistoryImportConversationEvent { return &r.Events })
 }
 
 func (r SessionInstalledPluginSource) MarshalJSON() ([]byte, error) {
@@ -12319,14 +10776,11 @@ func (r *SessionInstalledPluginSource) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalSessionLimitPredictionResult(data []byte) (SessionLimitPredictionResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SessionLimitPredictionResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -12367,14 +10821,11 @@ func (r SessionLimitPredictionResultUnavailable) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalSessionListEntry(data []byte) (SessionListEntry, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		IsRemote *bool `json:"isRemote"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 	if raw.IsRemote == nil {
@@ -12420,17 +10871,7 @@ func (r *SessionList) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Sessions != nil {
-		r.Sessions = make([]SessionListEntry, 0, len(raw.Sessions))
-		for _, rawItem := range raw.Sessions {
-			value, err := unmarshalSessionListEntry(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Sessions = append(r.Sessions, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.Sessions, unmarshalSessionListEntry, func() *[]SessionListEntry { return &r.Sessions })
 }
 
 func unmarshalSessionManagedBypassPermissionsMode(data []byte) (SessionManagedBypassPermissionsMode, error) {
@@ -12474,12 +10915,8 @@ func (r *SessionManagedPermissions) UnmarshalJSON(data []byte) error {
 	r.Ask = raw.Ask
 	r.Deny = raw.Deny
 	r.DisableAssistedPermissionsMode = raw.DisableAssistedPermissionsMode
-	if raw.DisableBypassPermissionsMode != nil {
-		value, err := unmarshalSessionManagedBypassPermissionsMode(raw.DisableBypassPermissionsMode)
-		if err != nil {
-			return err
-		}
-		r.DisableBypassPermissionsMode = value
+	if err := decodeRpcUnionField(raw.DisableBypassPermissionsMode, unmarshalSessionManagedBypassPermissionsMode, func() *SessionManagedBypassPermissionsMode { return &r.DisableBypassPermissionsMode }); err != nil {
+		return err
 	}
 	r.LimitTo = raw.LimitTo
 	return nil
@@ -12493,14 +10930,7 @@ func (r *SessionMCPExternalClientExchangeRequest) UnmarshalJSON(data []byte) err
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Request != nil {
-		value, err := unmarshalMCPExternalClientRequest(raw.Request)
-		if err != nil {
-			return err
-		}
-		r.Request = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Request, unmarshalMCPExternalClientRequest, func() *MCPExternalClientRequest { return &r.Request })
 }
 
 func (r *SessionMCPOauthAuthenticateRequest) UnmarshalJSON(data []byte) error {
@@ -12558,12 +10988,8 @@ func (r *SessionMCPOauthAuthenticateRequest) UnmarshalJSON(data []byte) error {
 	r.SkipBrowserOpen = raw.SkipBrowserOpen
 	r.SkipCachedAccessToken = raw.SkipCachedAccessToken
 	r.StaticClientConfig = raw.StaticClientConfig
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
+	if err := decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store }); err != nil {
+		return err
 	}
 	r.WwwAuthenticateParams = raw.WwwAuthenticateParams
 	return nil
@@ -12582,12 +11008,8 @@ func (r *SessionMCPOauthHasValidTokensRequest) UnmarshalJSON(data []byte) error 
 	}
 	r.Sessionless = raw.Sessionless
 	r.StaticClientConfig = raw.StaticClientConfig
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
+	if err := decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store }); err != nil {
+		return err
 	}
 	r.StoreKey = raw.StoreKey
 	return nil
@@ -12606,12 +11028,8 @@ func (r *SessionMCPOauthSaveStaticClientSecretRequest) UnmarshalJSON(data []byte
 	}
 	r.Secret = raw.Secret
 	r.Sessionless = raw.Sessionless
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
+	if err := decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store }); err != nil {
+		return err
 	}
 	r.StoreKey = raw.StoreKey
 	return nil
@@ -12633,25 +11051,15 @@ func (r *SessionMCPOauthStoreKeyRequest) UnmarshalJSON(data []byte) error {
 	r.ClientIDMetadataURL = raw.ClientIDMetadataURL
 	r.ServerURL = raw.ServerURL
 	r.Sessionless = raw.Sessionless
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store })
 }
 
 func unmarshalSessionMCPOauthTestConnectionResult(data []byte) (SessionMCPOauthTestConnectionResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Status SessionMCPOauthTestConnectionResultStatus `json:"status"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -12672,14 +11080,9 @@ func (r RawSessionMCPOauthTestConnectionResultData) MarshalJSON() ([]byte, error
 }
 
 func (r SessionMCPOauthTestConnectionResultConnected) MarshalJSON() ([]byte, error) {
-	type alias SessionMCPOauthTestConnectionResultConnected
 	return json.Marshal(struct {
 		Status SessionMCPOauthTestConnectionResultStatus `json:"status"`
-		alias
-	}{
-		Status: r.Status(),
-		alias:  alias(r),
-	})
+	}{r.Status()})
 }
 
 func (r SessionMCPOauthTestConnectionResultFailed) MarshalJSON() ([]byte, error) {
@@ -12717,12 +11120,8 @@ func (r *SessionMCPOauthTryRefreshTokensRequest) UnmarshalJSON(data []byte) erro
 	}
 	r.Sessionless = raw.Sessionless
 	r.StaticClientConfig = raw.StaticClientConfig
-	if raw.Store != nil {
-		value, err := unmarshalMCPOauthFlowStore(raw.Store)
-		if err != nil {
-			return err
-		}
-		r.Store = value
+	if err := decodeRpcUnionField(raw.Store, unmarshalMCPOauthFlowStore, func() *MCPOauthFlowStore { return &r.Store }); err != nil {
+		return err
 	}
 	r.StoreKey = raw.StoreKey
 	return nil
@@ -12736,14 +11135,7 @@ func (r *SessionMCPSourceIdeClientRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Operation != nil {
-		value, err := unmarshalMCPIdeClientOperation(raw.Operation)
-		if err != nil {
-			return err
-		}
-		r.Operation = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Operation, unmarshalMCPIdeClientOperation, func() *MCPIdeClientOperation { return &r.Operation })
 }
 
 func (r *SessionOpenGitHubOptions) UnmarshalJSON(data []byte) error {
@@ -12759,12 +11151,8 @@ func (r *SessionOpenGitHubOptions) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.AuthInfo != nil {
-		value, err := unmarshalAuthInfo(raw.AuthInfo)
-		if err != nil {
-			return err
-		}
-		r.AuthInfo = value
+	if err := decodeRpcUnionField(raw.AuthInfo, unmarshalAuthInfo, func() *AuthInfo { return &r.AuthInfo }); err != nil {
+		return err
 	}
 	r.AutoTierIsExplicit = raw.AutoTierIsExplicit
 	r.Capi = raw.Capi
@@ -12817,14 +11205,11 @@ func (r *SessionOpenInferenceOptions) UnmarshalJSON(data []byte) error {
 }
 
 func unmarshalSessionOpenParams(data []byte) (SessionOpenParams, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SessionOpenParamsKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -12937,14 +11322,7 @@ func (r *SessionPermissionsEvaluateManagedDenialResult) UnmarshalJSON(data []byt
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Denial != nil {
-		value, err := unmarshalPermissionDecision(raw.Denial)
-		if err != nil {
-			return err
-		}
-		r.Denial = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Denial, unmarshalPermissionDecision, func() *PermissionDecision { return &r.Denial })
 }
 
 func (r *SessionRemoteReattachRequest) UnmarshalJSON(data []byte) error {
@@ -12955,14 +11333,7 @@ func (r *SessionRemoteReattachRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Phase != nil {
-		value, err := unmarshalAhpSessionLeasePhase(raw.Phase)
-		if err != nil {
-			return err
-		}
-		r.Phase = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Phase, unmarshalAhpSessionLeasePhase, func() *AhpSessionLeasePhase { return &r.Phase })
 }
 
 func (r *SessionSandboxInvokeOwnedRequest) UnmarshalJSON(data []byte) error {
@@ -12974,32 +11345,18 @@ func (r *SessionSandboxInvokeOwnedRequest) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Operation != nil {
-		value, err := unmarshalSandboxOwnedOperation(raw.Operation)
-		if err != nil {
-			return err
-		}
-		r.Operation = value
+	if err := decodeRpcUnionField(raw.Operation, unmarshalSandboxOwnedOperation, func() *SandboxOwnedOperation { return &r.Operation }); err != nil {
+		return err
 	}
-	if raw.Owner != nil {
-		value, err := unmarshalSandboxTransportOwner(raw.Owner)
-		if err != nil {
-			return err
-		}
-		r.Owner = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Owner, unmarshalSandboxTransportOwner, func() *SandboxTransportOwner { return &r.Owner })
 }
 
 func unmarshalSessionsClientMetadataEntry(data []byte) (SessionsClientMetadataEntry, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Status SessionsClientMetadataEntryStatus `json:"status"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13079,14 +11436,11 @@ func (r SessionsClientMetadataEntryUnsupportedVersion) MarshalJSON() ([]byte, er
 }
 
 func unmarshalSettableAuthInfo(data []byte) (SettableAuthInfo, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type SettableAuthInfoType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13135,14 +11489,7 @@ func (r *SessionSetCredentialsParams) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Credentials != nil {
-		value, err := unmarshalSettableAuthInfo(raw.Credentials)
-		if err != nil {
-			return err
-		}
-		r.Credentials = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Credentials, unmarshalSettableAuthInfo, func() *SettableAuthInfo { return &r.Credentials })
 }
 
 func (r *SessionUpdateInferenceOptions) UnmarshalJSON(data []byte) error {
@@ -13381,14 +11728,11 @@ func (r ShellBuildInteractiveEnvironmentResult) GoString() string {
 }
 
 func unmarshalSkillInstallationManagementOutcome(data []byte) (SkillInstallationManagementOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SkillInstallationManagementOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13454,14 +11798,11 @@ func (r SkillInstallationManagementOutcomeListed) MarshalJSON() ([]byte, error) 
 }
 
 func unmarshalSkillInstallationOperationStatus(data []byte) (SkillInstallationOperationStatus, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Phase SkillInstallationOperationStatusPhase `json:"phase"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13510,14 +11851,11 @@ func (r SkillInstallationOperationStatusAwaitingConfirmation) MarshalJSON() ([]b
 }
 
 func unmarshalSkillInstallationOutcome(data []byte) (SkillInstallationOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SkillInstallationOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13634,14 +11972,7 @@ func (r *SkillInstallationOperationStatusCompleted) UnmarshalJSON(data []byte) e
 	}
 	r.CancellationRequested = raw.CancellationRequested
 	r.OperationID = raw.OperationID
-	if raw.Outcome != nil {
-		value, err := unmarshalSkillInstallationOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalSkillInstallationOutcome, func() *SkillInstallationOutcome { return &r.Outcome })
 }
 
 func (r SkillInstallationOperationStatusCompleted) MarshalJSON() ([]byte, error) {
@@ -13696,14 +12027,7 @@ func (r *SkillInstallationManagementOutcomeOperation) UnmarshalJSON(data []byte)
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Operation != nil {
-		value, err := unmarshalSkillInstallationOperationStatus(raw.Operation)
-		if err != nil {
-			return err
-		}
-		r.Operation = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Operation, unmarshalSkillInstallationOperationStatus, func() *SkillInstallationOperationStatus { return &r.Operation })
 }
 
 func (r SkillInstallationManagementOutcomeOperation) MarshalJSON() ([]byte, error) {
@@ -13729,14 +12053,9 @@ func (r SkillInstallationManagementOutcomeRecovered) MarshalJSON() ([]byte, erro
 }
 
 func (r SkillInstallationManagementOutcomeRecoveryRequired) MarshalJSON() ([]byte, error) {
-	type alias SkillInstallationManagementOutcomeRecoveryRequired
 	return json.Marshal(struct {
 		Kind SkillInstallationManagementOutcomeKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r SkillInstallationManagementOutcomeRefused) MarshalJSON() ([]byte, error) {
@@ -13777,14 +12096,7 @@ func (r *SkillUninstallPlan) UnmarshalJSON(data []byte) error {
 	r.Installation = raw.Installation
 	r.OperationID = raw.OperationID
 	r.PlanHandle = raw.PlanHandle
-	if raw.Review != nil {
-		value, err := unmarshalSkillInstallationReview(raw.Review)
-		if err != nil {
-			return err
-		}
-		r.Review = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Review, unmarshalSkillInstallationReview, func() *SkillInstallationReview { return &r.Review })
 }
 
 func (r SkillInstallationManagementOutcomeUninstallPlanned) MarshalJSON() ([]byte, error) {
@@ -13799,14 +12111,11 @@ func (r SkillInstallationManagementOutcomeUninstallPlanned) MarshalJSON() ([]byt
 }
 
 func unmarshalSkillInstallationManagementResult(data []byte) (SkillInstallationManagementResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SkillInstallationManagementResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13838,14 +12147,7 @@ func (r *SkillInstallationManagementResultOutcome) UnmarshalJSON(data []byte) er
 		return err
 	}
 	r.Negotiated = raw.Negotiated
-	if raw.Outcome != nil {
-		value, err := unmarshalSkillInstallationManagementOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalSkillInstallationManagementOutcome, func() *SkillInstallationManagementOutcome { return &r.Outcome })
 }
 
 func (r SkillInstallationManagementResultOutcome) MarshalJSON() ([]byte, error) {
@@ -13860,14 +12162,11 @@ func (r SkillInstallationManagementResultOutcome) MarshalJSON() ([]byte, error) 
 }
 
 func unmarshalSkillInstallationResult(data []byte) (SkillInstallationResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SkillInstallationResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13899,14 +12198,7 @@ func (r *SkillInstallationResultOutcome) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Negotiated = raw.Negotiated
-	if raw.Outcome != nil {
-		value, err := unmarshalSkillInstallationOutcome(raw.Outcome)
-		if err != nil {
-			return err
-		}
-		r.Outcome = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Outcome, unmarshalSkillInstallationOutcome, func() *SkillInstallationOutcome { return &r.Outcome })
 }
 
 func (r SkillInstallationResultOutcome) MarshalJSON() ([]byte, error) {
@@ -13954,14 +12246,11 @@ func (r SkillsRemoveSourceInventory) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalSkillsRemoveSourceOutcome(data []byte) (SkillsRemoveSourceOutcome, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SkillsRemoveSourceOutcomeKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -13980,14 +12269,9 @@ func (r RawSkillsRemoveSourceOutcomeData) MarshalJSON() ([]byte, error) {
 }
 
 func (r SkillsRemoveSourceOutcomeNeedsInventory) MarshalJSON() ([]byte, error) {
-	type alias SkillsRemoveSourceOutcomeNeedsInventory
 	return json.Marshal(struct {
 		Kind SkillsRemoveSourceOutcomeKind `json:"kind"`
-		alias
-	}{
-		Kind:  r.Kind(),
-		alias: alias(r),
-	})
+	}{r.Kind()})
 }
 
 func (r SkillsRemoveSourceOutcomeRemoved) MarshalJSON() ([]byte, error) {
@@ -14010,14 +12294,11 @@ func (r SkillsRemoveSourceRequest) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalSlashCommandInvocationResult(data []byte) (SlashCommandInvocationResult, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind SlashCommandInvocationResultKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -14136,14 +12417,11 @@ func (r SlashCommandTextResult) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalTaskClientUpdate(data []byte) (TaskClientUpdate, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Kind TaskClientUpdateKind `json:"kind"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -14210,14 +12488,11 @@ func (r TaskClientUpdateProgress) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalTaskInfo(data []byte) (TaskInfo, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type TaskInfoType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -14278,28 +12553,15 @@ func (r *TaskList) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Tasks != nil {
-		r.Tasks = make([]TaskInfo, 0, len(raw.Tasks))
-		for _, rawItem := range raw.Tasks {
-			value, err := unmarshalTaskInfo(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Tasks = append(r.Tasks, value)
-		}
-	}
-	return nil
+	return decodeRpcUnionSlice(raw.Tasks, unmarshalTaskInfo, func() *[]TaskInfo { return &r.Tasks })
 }
 
 func unmarshalTaskProgress(data []byte) (TaskProgress, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type TaskProgressType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -14360,14 +12622,7 @@ func (r *TasksGetCurrentPromotableResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Task != nil {
-		value, err := unmarshalTaskInfo(raw.Task)
-		if err != nil {
-			return err
-		}
-		r.Task = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Task, unmarshalTaskInfo, func() *TaskInfo { return &r.Task })
 }
 
 func (r *TasksGetProgressResult) UnmarshalJSON(data []byte) error {
@@ -14378,14 +12633,7 @@ func (r *TasksGetProgressResult) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Progress != nil {
-		value, err := unmarshalTaskProgress(raw.Progress)
-		if err != nil {
-			return err
-		}
-		r.Progress = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Progress, unmarshalTaskProgress, func() *TaskProgress { return &r.Progress })
 }
 
 func (r *TasksPromoteCurrentToBackgroundResult) UnmarshalJSON(data []byte) error {
@@ -14396,14 +12644,7 @@ func (r *TasksPromoteCurrentToBackgroundResult) UnmarshalJSON(data []byte) error
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Task != nil {
-		value, err := unmarshalTaskInfo(raw.Task)
-		if err != nil {
-			return err
-		}
-		r.Task = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Task, unmarshalTaskInfo, func() *TaskInfo { return &r.Task })
 }
 
 func (r *TasksUpdateRequest) UnmarshalJSON(data []byte) error {
@@ -14418,14 +12659,7 @@ func (r *TasksUpdateRequest) UnmarshalJSON(data []byte) error {
 	}
 	r.ID = raw.ID
 	r.Sequence = raw.Sequence
-	if raw.Update != nil {
-		value, err := unmarshalTaskClientUpdate(raw.Update)
-		if err != nil {
-			return err
-		}
-		r.Update = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.Update, unmarshalTaskClientUpdate, func() *TaskClientUpdate { return &r.Update })
 }
 
 func (r *Tool) UnmarshalJSON(data []byte) error {
@@ -14446,14 +12680,7 @@ func (r *Tool) UnmarshalJSON(data []byte) error {
 	r.Name = raw.Name
 	r.NamespacedName = raw.NamespacedName
 	r.Parameters = raw.Parameters
-	if raw.SafeForTelemetry != nil {
-		value, err := unmarshalBuiltinToolSafeForTelemetry(raw.SafeForTelemetry)
-		if err != nil {
-			return err
-		}
-		r.SafeForTelemetry = value
-	}
-	return nil
+	return decodeRpcUnionField(raw.SafeForTelemetry, unmarshalBuiltinToolSafeForTelemetry, func() *BuiltinToolSafeForTelemetry { return &r.SafeForTelemetry })
 }
 
 func (r *ToolResultExpanded) UnmarshalJSON(data []byte) error {
@@ -14483,15 +12710,8 @@ func (r *ToolResultExpanded) UnmarshalJSON(data []byte) error {
 	}
 	r.BinaryResultsForLlm = raw.BinaryResultsForLlm
 	r.CitableSources = raw.CitableSources
-	if raw.Contents != nil {
-		r.Contents = make([]ExternalToolTextResultForLlmContent, 0, len(raw.Contents))
-		for _, rawItem := range raw.Contents {
-			value, err := unmarshalExternalToolTextResultForLlmContent(rawItem)
-			if err != nil {
-				return err
-			}
-			r.Contents = append(r.Contents, value)
-		}
+	if err := decodeRpcUnionSlice(raw.Contents, unmarshalExternalToolTextResultForLlmContent, func() *[]ExternalToolTextResultForLlmContent { return &r.Contents }); err != nil {
+		return err
 	}
 	r.Error = raw.Error
 	r.MCPMeta = raw.MCPMeta
@@ -14562,14 +12782,11 @@ func unmarshalUIElicitationFieldValue(data []byte) (UIElicitationFieldValue, err
 }
 
 func unmarshalUIElicitationPrompt(data []byte) (UIElicitationPrompt, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Mode UIElicitationPromptMode `json:"mode"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -14605,13 +12822,9 @@ func matchesUIElicitationSchemaPropertyUIElicitationArrayAnyOfField(data []byte)
 	if err := json.Unmarshal(rawGroup0.Items, &rawGroup0Items); err != nil {
 		return false
 	}
-	if rawGroup0Items.AnyOf == nil {
-		return false
-	}
-	if rawGroup0Items.Enum != nil {
-		return false
-	}
-	return rawGroup0Items.Type == nil
+	return rawGroup0Items.AnyOf != nil &&
+		rawGroup0Items.Enum == nil &&
+		rawGroup0Items.Type == nil
 }
 
 func matchesUIElicitationSchemaPropertyUIElicitationArrayEnumField(data []byte) bool {
@@ -14632,22 +12845,9 @@ func matchesUIElicitationSchemaPropertyUIElicitationArrayEnumField(data []byte) 
 	if err := json.Unmarshal(rawGroup0.Items, &rawGroup0Items); err != nil {
 		return false
 	}
-	if rawGroup0Items.Enum == nil {
-		return false
-	}
-	if rawGroup0Items.Type == nil {
-		return false
-	}
-	var rawGroup0Term1String string
-	if err := json.Unmarshal(rawGroup0Items.Type, &rawGroup0Term1String); err != nil {
-		return false
-	}
-	switch rawGroup0Term1String {
-	case "string":
-	default:
-		return false
-	}
-	return rawGroup0Items.AnyOf == nil
+	return rawGroup0Items.Enum != nil &&
+		matchesRpcUnionString(rawGroup0Items.Type, "string") &&
+		rawGroup0Items.AnyOf == nil
 }
 
 func matchesUIElicitationSchemaPropertyString(data []byte) bool {
@@ -14658,10 +12858,8 @@ func matchesUIElicitationSchemaPropertyString(data []byte) bool {
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Enum != nil {
-		return false
-	}
-	return rawGroup0.OneOf == nil
+	return rawGroup0.Enum == nil &&
+		rawGroup0.OneOf == nil
 }
 
 func matchesUIElicitationSchemaPropertyUIElicitationStringEnumField(data []byte) bool {
@@ -14672,10 +12870,8 @@ func matchesUIElicitationSchemaPropertyUIElicitationStringEnumField(data []byte)
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.Enum == nil {
-		return false
-	}
-	return rawGroup0.OneOf == nil
+	return rawGroup0.Enum != nil &&
+		rawGroup0.OneOf == nil
 }
 
 func matchesUIElicitationSchemaPropertyUIElicitationStringOneOfField(data []byte) bool {
@@ -14686,21 +12882,16 @@ func matchesUIElicitationSchemaPropertyUIElicitationStringOneOfField(data []byte
 	if err := json.Unmarshal(data, &rawGroup0); err != nil {
 		return false
 	}
-	if rawGroup0.OneOf == nil {
-		return false
-	}
-	return rawGroup0.Enum == nil
+	return rawGroup0.OneOf != nil &&
+		rawGroup0.Enum == nil
 }
 
 func unmarshalUIElicitationSchemaProperty(data []byte) (UIElicitationSchemaProperty, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type UIElicitationSchemaPropertyType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -14826,15 +13017,8 @@ func (r *UIElicitationSnapshotSchema) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Properties != nil {
-		r.Properties = make(map[string]UIElicitationSchemaProperty, len(raw.Properties))
-		for key, rawValue := range raw.Properties {
-			value, err := unmarshalUIElicitationSchemaProperty(rawValue)
-			if err != nil {
-				return err
-			}
-			r.Properties[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.Properties, unmarshalUIElicitationSchemaProperty, func() *map[string]UIElicitationSchemaProperty { return &r.Properties }); err != nil {
+		return err
 	}
 	r.Required = raw.Required
 	r.Type = raw.Type
@@ -14873,15 +13057,8 @@ func (r *UIElicitationSchema) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if raw.Properties != nil {
-		r.Properties = make(map[string]UIElicitationSchemaProperty, len(raw.Properties))
-		for key, rawValue := range raw.Properties {
-			value, err := unmarshalUIElicitationSchemaProperty(rawValue)
-			if err != nil {
-				return err
-			}
-			r.Properties[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.Properties, unmarshalUIElicitationSchemaProperty, func() *map[string]UIElicitationSchemaProperty { return &r.Properties }); err != nil {
+		return err
 	}
 	r.Required = raw.Required
 	r.Type = raw.Type
@@ -14899,15 +13076,8 @@ func (r *UIElicitationResponse) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Action = raw.Action
-	if raw.Content != nil {
-		r.Content = make(map[string]UIElicitationFieldValue, len(raw.Content))
-		for key, rawValue := range raw.Content {
-			value, err := unmarshalUIElicitationFieldValue(rawValue)
-			if err != nil {
-				return err
-			}
-			r.Content[key] = value
-		}
+	if err := decodeRpcUnionMap(raw.Content, unmarshalUIElicitationFieldValue, func() *map[string]UIElicitationFieldValue { return &r.Content }); err != nil {
+		return err
 	}
 	r.Meta = raw.Meta
 	return nil
@@ -14926,12 +13096,8 @@ func (r *UIPendingElicitation) UnmarshalJSON(data []byte) error {
 	}
 	r.ElicitationSource = raw.ElicitationSource
 	r.ElicitationSourceDisplayName = raw.ElicitationSourceDisplayName
-	if raw.Request != nil {
-		value, err := unmarshalUIElicitationPrompt(raw.Request)
-		if err != nil {
-			return err
-		}
-		r.Request = value
+	if err := decodeRpcUnionField(raw.Request, unmarshalUIElicitationPrompt, func() *UIElicitationPrompt { return &r.Request }); err != nil {
+		return err
 	}
 	r.RequestID = raw.RequestID
 	return nil
@@ -15163,14 +13329,11 @@ func (r UserSettingsWriteKeysRequest) MarshalJSON() ([]byte, error) {
 }
 
 func unmarshalWorkflowRunFailure(data []byte) (WorkflowRunFailure, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type WorkflowRunFailureType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -15250,14 +13413,11 @@ func (r WorkflowRunFailureWorkflowResumeDeclined) MarshalJSON() ([]byte, error) 
 }
 
 func unmarshalWorkflowPauseInfo(data []byte) (WorkflowPauseInfo, error) {
-	if string(data) == "null" {
-		return nil, nil
-	}
 	type rawUnion struct {
 		Type WorkflowPauseInfoType `json:"type"`
 	}
-	var raw rawUnion
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := readRpcUnionTag[rawUnion](data)
+	if raw == nil {
 		return nil, err
 	}
 
@@ -15287,14 +13447,9 @@ func (r WorkflowPauseInfoCheckpoint) MarshalJSON() ([]byte, error) {
 }
 
 func (r WorkflowPauseInfoUser) MarshalJSON() ([]byte, error) {
-	type alias WorkflowPauseInfoUser
 	return json.Marshal(struct {
 		Type WorkflowPauseInfoType `json:"type"`
-		alias
-	}{
-		Type:  r.Type(),
-		alias: alias(r),
-	})
+	}{r.Type()})
 }
 
 func (r *WorkflowRunTerminal) UnmarshalJSON(data []byte) error {
@@ -15310,19 +13465,11 @@ func (r *WorkflowRunTerminal) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.Error = raw.Error
-	if raw.Failure != nil {
-		value, err := unmarshalWorkflowRunFailure(raw.Failure)
-		if err != nil {
-			return err
-		}
-		r.Failure = value
+	if err := decodeRpcUnionField(raw.Failure, unmarshalWorkflowRunFailure, func() *WorkflowRunFailure { return &r.Failure }); err != nil {
+		return err
 	}
-	if raw.PauseInfo != nil {
-		value, err := unmarshalWorkflowPauseInfo(raw.PauseInfo)
-		if err != nil {
-			return err
-		}
-		r.PauseInfo = value
+	if err := decodeRpcUnionField(raw.PauseInfo, unmarshalWorkflowPauseInfo, func() *WorkflowPauseInfo { return &r.PauseInfo }); err != nil {
+		return err
 	}
 	r.Reason = raw.Reason
 	r.ResultPreview = raw.ResultPreview
@@ -15347,19 +13494,11 @@ func (r *WorkflowRunResult) UnmarshalJSON(data []byte) error {
 	}
 	r.Attempt = raw.Attempt
 	r.Error = raw.Error
-	if raw.Failure != nil {
-		value, err := unmarshalWorkflowRunFailure(raw.Failure)
-		if err != nil {
-			return err
-		}
-		r.Failure = value
+	if err := decodeRpcUnionField(raw.Failure, unmarshalWorkflowRunFailure, func() *WorkflowRunFailure { return &r.Failure }); err != nil {
+		return err
 	}
-	if raw.PauseInfo != nil {
-		value, err := unmarshalWorkflowPauseInfo(raw.PauseInfo)
-		if err != nil {
-			return err
-		}
-		r.PauseInfo = value
+	if err := decodeRpcUnionField(raw.PauseInfo, unmarshalWorkflowPauseInfo, func() *WorkflowPauseInfo { return &r.PauseInfo }); err != nil {
+		return err
 	}
 	r.Reason = raw.Reason
 	r.Result = raw.Result

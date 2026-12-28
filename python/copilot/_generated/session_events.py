@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, ClassVar, TypeVar, cast
+from typing import Any, ClassVar, TYPE_CHECKING, TypeVar, cast, dataclass_transform
 from uuid import UUID
 
 import dateutil.parser
@@ -19,6 +19,67 @@ import dateutil.tz
 
 T = TypeVar("T")
 EnumT = TypeVar("EnumT", bound=Enum)
+
+
+_Convert = Callable[[Any], Any]
+_Field = tuple[str, str, bool, _Convert | None, _Convert]
+_records: list[type] = []
+
+
+def _required(key: str, name: str, read: _Convert, write: _Convert | None = None) -> _Field:
+    return key, name, True, read, read if write is None else write
+
+
+def _omittable(key: str, name: str, read: _Convert, write: _Convert | None = None) -> _Field:
+    return key, name, False, read, read if write is None else write
+
+
+def _nullable(convert: _Convert) -> _Convert:
+    return lambda value: from_union([from_none, convert], value)
+
+
+def _optional(key: str, name: str, read: _Convert, write: _Convert | None = None) -> _Field:
+    return _omittable(key, name, _nullable(read), None if write is None else _nullable(write))
+
+
+if TYPE_CHECKING:
+    from typing import Generic
+
+    class _Record(Generic[T]):
+        @staticmethod
+        def from_dict(obj: Any) -> T: ...
+        def to_dict(self) -> dict: ...
+else:
+    # Describe the decorator to type checkers without adding a runtime base.
+    class _Record:
+        def __class_getitem__(cls, name: str) -> type:
+            return object
+
+
+@dataclass_transform(field_specifiers=(field,))
+def _record(cls: type[T]) -> type[T]:
+    cls = dataclass(cls)
+    _records.append(cls)
+
+    def from_dict(obj: Any) -> T:
+        assert isinstance(obj, dict)
+        return cls(**{name: read(obj.get(key)) for key, name, _, read, _ in _fields[cls] if read is not None})
+
+    def to_dict(self) -> dict:
+        result = {}
+        for key, name, required, _, write in _fields[cls]:
+            value = getattr(self, name)
+            if required or value is not None:
+                result[key] = write(value)
+        return result
+
+    # Keep the methods importable by name for pickle and inspection.
+    from_dict.__qualname__ = cls.__qualname__ + ".from_dict"
+    from_dict.__annotations__["return"] = repr(cls.__name__)
+    to_dict.__qualname__ = cls.__qualname__ + ".to_dict"
+    setattr(cls, "from_dict", staticmethod(from_dict))
+    setattr(cls, "to_dict", to_dict)
+    return cls
 
 
 def from_str(x: Any) -> str:
@@ -463,8 +524,8 @@ class Data:
 
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistantFusionPhaseActivityData:
+@_record
+class AssistantFusionPhaseActivityData(_Record["AssistantFusionPhaseActivityData"]):
     "Experimental content-safe activity signal for a running HydraFusion phase."
     activity: FusionPhaseActivityKind
     conversation_scope: FusionConversationScope
@@ -476,38 +537,10 @@ class AssistantFusionPhaseActivityData:
     tool_call_id: str | None = None
     total_response_size_bytes: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantFusionPhaseActivityData":
-        assert isinstance(obj, dict)
-        return AssistantFusionPhaseActivityData(
-            activity=parse_enum(FusionPhaseActivityKind, obj.get("activity")),
-            conversation_scope=parse_enum(FusionConversationScope, obj.get("conversationScope")),
-            fusion_id=from_str(obj.get("fusionId")),
-            pattern=parse_enum(FusionPattern, obj.get("pattern")),
-            phase_id=from_str(obj.get("phaseId")),
-            phase_kind=parse_enum(FusionPhaseKind, obj.get("phaseKind")),
-            role=from_str(obj.get("role")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-            total_response_size_bytes=from_union([from_none, from_int], obj.get("totalResponseSizeBytes")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["activity"] = to_enum(FusionPhaseActivityKind, self.activity)
-        result["conversationScope"] = to_enum(FusionConversationScope, self.conversation_scope)
-        result["fusionId"] = from_str(self.fusion_id)
-        result["pattern"] = to_enum(FusionPattern, self.pattern)
-        result["phaseId"] = from_str(self.phase_id)
-        result["phaseKind"] = to_enum(FusionPhaseKind, self.phase_kind)
-        result["role"] = from_str(self.role)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        _put_optional(result, "totalResponseSizeBytes", self.total_response_size_bytes, to_int)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistantFusionPhaseCompletedData:
+@_record
+class AssistantFusionPhaseCompletedData(_Record["AssistantFusionPhaseCompletedData"]):
     "Experimental durable HydraFusion phase output and lossless replay checkpoint."
     content: str
     conversation_scope: FusionConversationScope
@@ -533,55 +566,10 @@ class AssistantFusionPhaseCompletedData:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _staged_terminal: _FusionStagedTerminal | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantFusionPhaseCompletedData":
-        assert isinstance(obj, dict)
-        return AssistantFusionPhaseCompletedData(
-            content=from_str(obj.get("content")),
-            conversation_scope=parse_enum(FusionConversationScope, obj.get("conversationScope")),
-            duration_ms=from_float(obj.get("durationMs")),
-            fusion_id=from_str(obj.get("fusionId")),
-            model=from_str(obj.get("model")),
-            phase_id=from_str(obj.get("phaseId")),
-            phase_kind=parse_enum(FusionPhaseKind, obj.get("phaseKind")),
-            role=from_str(obj.get("role")),
-            status=parse_enum(FusionPhaseStatus, obj.get("status")),
-            usage=FusionPhaseUsage.from_dict(obj.get("usage")),
-            verdict=from_union([from_none, from_str], obj.get("verdict")),
-            ended_with_background_work=from_union([from_none, from_bool], obj.get("endedWithBackgroundWork")),
-            _projection_message=obj.get("projectionMessage"),
-            _projection_mode=from_union([from_none, lambda x: parse_enum(_FusionProjectionMode, x)], obj.get("projectionMode")),
-            read_only=from_union([from_none, from_bool], obj.get("readOnly")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            _staged_terminal=from_union([from_none, _FusionStagedTerminal.from_dict], obj.get("stagedTerminal")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["conversationScope"] = to_enum(FusionConversationScope, self.conversation_scope)
-        result["durationMs"] = to_float(self.duration_ms)
-        result["fusionId"] = from_str(self.fusion_id)
-        result["model"] = from_str(self.model)
-        result["phaseId"] = from_str(self.phase_id)
-        result["phaseKind"] = to_enum(FusionPhaseKind, self.phase_kind)
-        result["role"] = from_str(self.role)
-        result["status"] = to_enum(FusionPhaseStatus, self.status)
-        result["usage"] = to_class(FusionPhaseUsage, self.usage)
-        result["verdict"] = from_union([from_none, from_str], self.verdict)
-        _put_optional(result, "endedWithBackgroundWork", self.ended_with_background_work, from_bool)
-        if self._projection_message is not None:
-            result["projectionMessage"] = self._projection_message
-        _put_optional(result, "projectionMode", self._projection_mode, lambda x: to_enum(_FusionProjectionMode, x))
-        _put_optional(result, "readOnly", self.read_only, from_bool)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "stagedTerminal", self._staged_terminal, lambda x: to_class(_FusionStagedTerminal, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistantFusionPhaseFailedData:
+@_record
+class AssistantFusionPhaseFailedData(_Record["AssistantFusionPhaseFailedData"]):
     "Experimental durable typed HydraFusion phase failure and degradation transition."
     conversation_scope: FusionConversationScope
     duration_ms: float
@@ -598,46 +586,10 @@ class AssistantFusionPhaseFailedData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     reasoning_effort: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantFusionPhaseFailedData":
-        assert isinstance(obj, dict)
-        return AssistantFusionPhaseFailedData(
-            conversation_scope=parse_enum(FusionConversationScope, obj.get("conversationScope")),
-            duration_ms=from_float(obj.get("durationMs")),
-            fusion_id=from_str(obj.get("fusionId")),
-            model=from_str(obj.get("model")),
-            phase_id=from_str(obj.get("phaseId")),
-            phase_kind=parse_enum(FusionPhaseKind, obj.get("phaseKind")),
-            reason=from_str(obj.get("reason")),
-            role=from_str(obj.get("role")),
-            status=parse_enum(FusionPhaseStatus, obj.get("status")),
-            usage=FusionPhaseUsage.from_dict(obj.get("usage")),
-            degraded_to_phase_id=from_union([from_none, from_str], obj.get("degradedToPhaseId")),
-            error_message=from_union([from_none, from_str], obj.get("errorMessage")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["conversationScope"] = to_enum(FusionConversationScope, self.conversation_scope)
-        result["durationMs"] = to_float(self.duration_ms)
-        result["fusionId"] = from_str(self.fusion_id)
-        result["model"] = from_str(self.model)
-        result["phaseId"] = from_str(self.phase_id)
-        result["phaseKind"] = to_enum(FusionPhaseKind, self.phase_kind)
-        result["reason"] = from_str(self.reason)
-        result["role"] = from_str(self.role)
-        result["status"] = to_enum(FusionPhaseStatus, self.status)
-        result["usage"] = to_class(FusionPhaseUsage, self.usage)
-        _put_optional(result, "degradedToPhaseId", self.degraded_to_phase_id, from_str)
-        _put_optional(result, "errorMessage", self.error_message, from_str)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistantFusionPhaseStartedData:
+@_record
+class AssistantFusionPhaseStartedData(_Record["AssistantFusionPhaseStartedData"]):
     "Experimental transient HydraFusion phase/model/role signal."
     conversation_scope: FusionConversationScope
     fusion_id: str
@@ -649,61 +601,19 @@ class AssistantFusionPhaseStartedData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     reasoning_effort: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantFusionPhaseStartedData":
-        assert isinstance(obj, dict)
-        return AssistantFusionPhaseStartedData(
-            conversation_scope=parse_enum(FusionConversationScope, obj.get("conversationScope")),
-            fusion_id=from_str(obj.get("fusionId")),
-            model=from_str(obj.get("model")),
-            pattern=parse_enum(FusionPattern, obj.get("pattern")),
-            phase_id=from_str(obj.get("phaseId")),
-            phase_kind=parse_enum(FusionPhaseKind, obj.get("phaseKind")),
-            role=from_str(obj.get("role")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["conversationScope"] = to_enum(FusionConversationScope, self.conversation_scope)
-        result["fusionId"] = from_str(self.fusion_id)
-        result["model"] = from_str(self.model)
-        result["pattern"] = to_enum(FusionPattern, self.pattern)
-        result["phaseId"] = from_str(self.phase_id)
-        result["phaseKind"] = to_enum(FusionPhaseKind, self.phase_kind)
-        result["role"] = from_str(self.role)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistantMessageReasoningBlocks:
+@_record
+class AssistantMessageReasoningBlocks(_Record["AssistantMessageReasoningBlocks"]):
     "Neutral provider-tagged reasoning content blocks preserved verbatim for round-tripping"
     provider: str
     blocks: list[Any] | None = None
     ordered_blocks: list[Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantMessageReasoningBlocks":
-        assert isinstance(obj, dict)
-        return AssistantMessageReasoningBlocks(
-            provider=from_str(obj.get("provider")),
-            blocks=from_union([from_none, lambda x: from_list(lambda x: x, x)], obj.get("blocks")),
-            ordered_blocks=from_union([from_none, lambda x: from_list(lambda x: x, x)], obj.get("orderedBlocks")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["provider"] = from_str(self.provider)
-        _put_optional(result, "blocks", self.blocks, lambda x: from_list(lambda x: x, x))
-        _put_optional(result, "orderedBlocks", self.ordered_blocks, lambda x: from_list(lambda x: x, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistantMessageServerTools:
+@_record
+class AssistantMessageServerTools(_Record["AssistantMessageServerTools"]):
     "Neutral provider-tagged server-side tool-use payload (tool search, advisor) for verbatim round-tripping"
     provider: str
     advisor_model: str | None = None
@@ -711,165 +621,61 @@ class AssistantMessageServerTools:
     items: list[Any] | None = None
     raw_content_blocks: list[Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantMessageServerTools":
-        assert isinstance(obj, dict)
-        return AssistantMessageServerTools(
-            provider=from_str(obj.get("provider")),
-            advisor_model=from_union([from_none, from_str], obj.get("advisorModel")),
-            function_call_namespaces=from_union([from_none, lambda x: from_dict(from_str, x)], obj.get("functionCallNamespaces")),
-            items=from_union([from_none, lambda x: from_list(lambda x: x, x)], obj.get("items")),
-            raw_content_blocks=from_union([from_none, lambda x: from_list(lambda x: x, x)], obj.get("rawContentBlocks")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["provider"] = from_str(self.provider)
-        _put_optional(result, "advisorModel", self.advisor_model, from_str)
-        _put_optional(result, "functionCallNamespaces", self.function_call_namespaces, lambda x: from_dict(from_str, x))
-        _put_optional(result, "items", self.items, lambda x: from_list(lambda x: x, x))
-        _put_optional(result, "rawContentBlocks", self.raw_content_blocks, lambda x: from_list(lambda x: x, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistedApprovalAssessmentCompleted:
+@_record
+class AssistedApprovalAssessmentCompleted(_Record["AssistedApprovalAssessmentCompleted"]):
     "The Assisted Permissions judge returned a usable verdict."
     recommendation: AssistedApprovalCompletedRecommendation
     status: ClassVar[str] = "completed"
     rationale: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistedApprovalAssessmentCompleted":
-        assert isinstance(obj, dict)
-        return AssistedApprovalAssessmentCompleted(
-            recommendation=parse_enum(AssistedApprovalCompletedRecommendation, obj.get("recommendation")),
-            rationale=from_union([from_none, from_str], obj.get("rationale")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["recommendation"] = to_enum(AssistedApprovalCompletedRecommendation, self.recommendation)
-        result["status"] = self.status
-        _put_optional(result, "rationale", self.rationale, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistedApprovalAssessmentExcluded:
+@_record
+class AssistedApprovalAssessmentExcluded(_Record["AssistedApprovalAssessmentExcluded"]):
     "A deterministic runtime or policy gate prevented automatic approval without consulting the judge."
     reason: str
     status: ClassVar[str] = "excluded"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistedApprovalAssessmentExcluded":
-        assert isinstance(obj, dict)
-        return AssistedApprovalAssessmentExcluded(
-            reason=from_str(obj.get("reason")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = from_str(self.reason)
-        result["status"] = self.status
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistedApprovalAssessmentFailed:
+@_record
+class AssistedApprovalAssessmentFailed(_Record["AssistedApprovalAssessmentFailed"]):
     "The judge path produced no usable verdict."
     reason: str
     status: ClassVar[str] = "failed"
     message: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistedApprovalAssessmentFailed":
-        assert isinstance(obj, dict)
-        return AssistedApprovalAssessmentFailed(
-            reason=from_str(obj.get("reason")),
-            message=from_union([from_none, from_str], obj.get("message")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = from_str(self.reason)
-        result["status"] = self.status
-        _put_optional(result, "message", self.message, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistedApprovalAssessmentNotRun:
+@_record
+class AssistedApprovalAssessmentNotRun(_Record["AssistedApprovalAssessmentNotRun"]):
     "The request did not reach the Assisted Permissions judge."
     reason: str
     status: ClassVar[str] = "not-run"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistedApprovalAssessmentNotRun":
-        assert isinstance(obj, dict)
-        return AssistedApprovalAssessmentNotRun(
-            reason=from_str(obj.get("reason")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = from_str(self.reason)
-        result["status"] = self.status
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AssistedApprovalAssessmentUnavailable:
+@_record
+class AssistedApprovalAssessmentUnavailable(_Record["AssistedApprovalAssessmentUnavailable"]):
     "No trusted Assisted Permissions assessment is available, including for historical events."
     status: ClassVar[str] = "unavailable"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistedApprovalAssessmentUnavailable":
-        assert isinstance(obj, dict)
-        return AssistedApprovalAssessmentUnavailable(
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["status"] = self.status
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class AttachmentSessionReference:
+@_record
+class AttachmentSessionReference(_Record["AttachmentSessionReference"]):
     "An ID-bound reference to an eligible live session. Supplies identity context only, without sending a message, reading history, or granting permission."
     session_id: str
     type: ClassVar[str] = "session_reference"
     display_name: str | None = None
     mention_index: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentSessionReference":
-        assert isinstance(obj, dict)
-        return AttachmentSessionReference(
-            session_id=from_str(obj.get("sessionId")),
-            display_name=from_union([from_none, from_str], obj.get("displayName")),
-            mention_index=from_union([from_none, from_int], obj.get("mentionIndex")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["sessionId"] = from_str(self.session_id)
-        result["type"] = self.type
-        _put_optional(result, "displayName", self.display_name, from_str)
-        _put_optional(result, "mentionIndex", self.mention_index, to_int)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class BinaryAssetReference:
+@_record
+class BinaryAssetReference(_Record["BinaryAssetReference"]):
     "A reference to binary data persisted once on a session.binary_asset event and shared by id"
     asset_id: str
     byte_length: int
@@ -878,60 +684,20 @@ class BinaryAssetReference:
     description: str | None = None
     metadata: dict[str, Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "BinaryAssetReference":
-        assert isinstance(obj, dict)
-        return BinaryAssetReference(
-            asset_id=from_str(obj.get("assetId")),
-            byte_length=from_int(obj.get("byteLength")),
-            mime_type=from_str(obj.get("mimeType")),
-            type=parse_enum(BinaryAssetReferenceType, obj.get("type")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            metadata=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("metadata")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["assetId"] = from_str(self.asset_id)
-        result["byteLength"] = to_int(self.byte_length)
-        result["mimeType"] = from_str(self.mime_type)
-        result["type"] = to_enum(BinaryAssetReferenceType, self.type)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "metadata", self.metadata, lambda x: from_dict(lambda x: x, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class BlockedPermissionAction:
+@_record
+class BlockedPermissionAction(_Record["BlockedPermissionAction"]):
     "Privacy-safe reference to a permission-protected action that remains blocked for the current Autopilot epoch"
     episode_id: str
     permission_kind: str
     recovery_reason: PermissionRecoveryReason
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "BlockedPermissionAction":
-        assert isinstance(obj, dict)
-        return BlockedPermissionAction(
-            episode_id=from_str(obj.get("episodeId")),
-            permission_kind=from_str(obj.get("permissionKind")),
-            recovery_reason=parse_enum(PermissionRecoveryReason, obj.get("recoveryReason")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["episodeId"] = from_str(self.episode_id)
-        result["permissionKind"] = from_str(self.permission_kind)
-        result["recoveryReason"] = to_enum(PermissionRecoveryReason, self.recovery_reason)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CanvasRegistryChangedCanvas:
+@_record
+class CanvasRegistryChangedCanvas(_Record["CanvasRegistryChangedCanvas"]):
     "A single canvas declaration in `session.canvas.registry_changed`, including provider IDs, display metadata, input schema, and actions."
     canvas_id: str
     description: str
@@ -942,63 +708,19 @@ class CanvasRegistryChangedCanvas:
     icon: str | None = None
     input_schema: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CanvasRegistryChangedCanvas":
-        assert isinstance(obj, dict)
-        return CanvasRegistryChangedCanvas(
-            canvas_id=from_str(obj.get("canvasId")),
-            description=from_str(obj.get("description")),
-            display_name=from_str(obj.get("displayName")),
-            extension_id=from_str(obj.get("extensionId")),
-            actions=from_union([from_none, lambda x: from_list(CanvasRegistryChangedCanvasAction.from_dict, x)], obj.get("actions")),
-            extension_name=from_union([from_none, from_str], obj.get("extensionName")),
-            icon=from_union([from_none, from_str], obj.get("icon")),
-            input_schema=obj.get("inputSchema"),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canvasId"] = from_str(self.canvas_id)
-        result["description"] = from_str(self.description)
-        result["displayName"] = from_str(self.display_name)
-        result["extensionId"] = from_str(self.extension_id)
-        _put_optional(result, "actions", self.actions, lambda x: from_list(lambda x: to_class(CanvasRegistryChangedCanvasAction, x), x))
-        _put_optional(result, "extensionName", self.extension_name, from_str)
-        _put_optional(result, "icon", self.icon, from_str)
-        if self.input_schema is not None:
-            result["inputSchema"] = self.input_schema
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CanvasRegistryChangedCanvasAction:
+@_record
+class CanvasRegistryChangedCanvasAction(_Record["CanvasRegistryChangedCanvasAction"]):
     "A single action within a canvas declaration, with its name, optional description, and optional input schema."
     name: str
     description: str | None = None
     input_schema: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CanvasRegistryChangedCanvasAction":
-        assert isinstance(obj, dict)
-        return CanvasRegistryChangedCanvasAction(
-            name=from_str(obj.get("name")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            input_schema=obj.get("inputSchema"),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        _put_optional(result, "description", self.description, from_str)
-        if self.input_schema is not None:
-            result["inputSchema"] = self.input_schema
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CitableSource:
+@_record
+class CitableSource(_Record["CitableSource"]):
     "A source supplied by a tool that should be made available to the model as citable content."
     content: str
     id: str
@@ -1006,131 +728,47 @@ class CitableSource:
     title: str | None = None
     url: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CitableSource":
-        assert isinstance(obj, dict)
-        return CitableSource(
-            content=from_str(obj.get("content")),
-            id=from_str(obj.get("id")),
-            path=from_union([from_none, from_str], obj.get("path")),
-            title=from_union([from_none, from_str], obj.get("title")),
-            url=from_union([from_none, from_str], obj.get("url")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["id"] = from_str(self.id)
-        _put_optional(result, "path", self.path, from_str)
-        _put_optional(result, "title", self.title, from_str)
-        _put_optional(result, "url", self.url, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CitationLocationBlock:
+@_record
+class CitationLocationBlock(_Record["CitationLocationBlock"]):
     "A content-block range within a structured source document."
     end_block: int
     start_block: int
     type: ClassVar[str] = "block"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CitationLocationBlock":
-        assert isinstance(obj, dict)
-        return CitationLocationBlock(
-            end_block=from_int(obj.get("endBlock")),
-            start_block=from_int(obj.get("startBlock")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["endBlock"] = to_int(self.end_block)
-        result["startBlock"] = to_int(self.start_block)
-        result["type"] = self.type
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CitationLocationChar:
+@_record
+class CitationLocationChar(_Record["CitationLocationChar"]):
     "A character range within the source's text content."
     end_index: int
     start_index: int
     type: ClassVar[str] = "char"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CitationLocationChar":
-        assert isinstance(obj, dict)
-        return CitationLocationChar(
-            end_index=from_int(obj.get("endIndex")),
-            start_index=from_int(obj.get("startIndex")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["endIndex"] = to_int(self.end_index)
-        result["startIndex"] = to_int(self.start_index)
-        result["type"] = self.type
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CitationLocationPage:
+@_record
+class CitationLocationPage(_Record["CitationLocationPage"]):
     "A page range within a paginated source document."
     end_page: int
     start_page: int
     type: ClassVar[str] = "page"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CitationLocationPage":
-        assert isinstance(obj, dict)
-        return CitationLocationPage(
-            end_page=from_int(obj.get("endPage")),
-            start_page=from_int(obj.get("startPage")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["endPage"] = to_int(self.end_page)
-        result["startPage"] = to_int(self.start_page)
-        result["type"] = self.type
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CitationReference:
+@_record
+class CitationReference(_Record["CitationReference"]):
     "A single citation occurrence linking a span of generated text to a supporting source."
     source_id: str
     cited_text: str | None = None
     location: CitationLocation | None = None
     provider_metadata: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CitationReference":
-        assert isinstance(obj, dict)
-        return CitationReference(
-            source_id=from_str(obj.get("sourceId")),
-            cited_text=from_union([from_none, from_str], obj.get("citedText")),
-            location=from_union([from_none, _load_CitationLocation], obj.get("location")),
-            provider_metadata=obj.get("providerMetadata"),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["sourceId"] = from_str(self.source_id)
-        _put_optional(result, "citedText", self.cited_text, from_str)
-        _put_optional(result, "location", self.location, lambda x: x.to_dict())
-        if self.provider_metadata is not None:
-            result["providerMetadata"] = self.provider_metadata
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CitationSource:
+@_record
+class CitationSource(_Record["CitationSource"]):
     "A source that backs one or more cited spans in the assistant's response."
     id: str
     provider: CitationProvider
@@ -1138,155 +776,55 @@ class CitationSource:
     title: str | None = None
     url: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CitationSource":
-        assert isinstance(obj, dict)
-        return CitationSource(
-            id=from_str(obj.get("id")),
-            provider=parse_enum(CitationProvider, obj.get("provider")),
-            path=from_union([from_none, from_str], obj.get("path")),
-            title=from_union([from_none, from_str], obj.get("title")),
-            url=from_union([from_none, from_str], obj.get("url")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = from_str(self.id)
-        result["provider"] = to_enum(CitationProvider, self.provider)
-        _put_optional(result, "path", self.path, from_str)
-        _put_optional(result, "title", self.title, from_str)
-        _put_optional(result, "url", self.url, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class CitationSpan:
+@_record
+class CitationSpan(_Record["CitationSpan"]):
     "A contiguous span of generated assistant text and the source references that support it."
     end_index: int
     references: list[CitationReference]
     start_index: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CitationSpan":
-        assert isinstance(obj, dict)
-        return CitationSpan(
-            end_index=from_int(obj.get("endIndex")),
-            references=from_list(CitationReference.from_dict, obj.get("references")),
-            start_index=from_int(obj.get("startIndex")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["endIndex"] = to_int(self.end_index)
-        result["references"] = from_list(lambda x: to_class(CitationReference, x), self.references)
-        result["startIndex"] = to_int(self.start_index)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class Citations:
+@_record
+class Citations(_Record["Citations"]):
     "Provider-agnostic citations linking spans of the assistant's response to their supporting sources."
     sources: list[CitationSource]
     spans: list[CitationSpan]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "Citations":
-        assert isinstance(obj, dict)
-        return Citations(
-            sources=from_list(CitationSource.from_dict, obj.get("sources")),
-            spans=from_list(CitationSpan.from_dict, obj.get("spans")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["sources"] = from_list(lambda x: to_class(CitationSource, x), self.sources)
-        result["spans"] = from_list(lambda x: to_class(CitationSpan, x), self.spans)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class EscalationAvailability:
+@_record
+class EscalationAvailability(_Record["EscalationAvailability"]):
     "Whether the user can escalate the current Auto or Fusion turn to a stronger pre-minted model or plan."
     available: bool
     target: EscalationTarget | None = None
     unavailable_reason: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "EscalationAvailability":
-        assert isinstance(obj, dict)
-        return EscalationAvailability(
-            available=from_bool(obj.get("available")),
-            target=from_union([from_none, EscalationTarget.from_dict], obj.get("target")),
-            unavailable_reason=from_union([from_none, from_str], obj.get("unavailableReason")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["available"] = from_bool(self.available)
-        _put_optional(result, "target", self.target, lambda x: to_class(EscalationTarget, x))
-        _put_optional(result, "unavailableReason", self.unavailable_reason, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class EscalationTarget:
+@_record
+class EscalationTarget(_Record["EscalationTarget"]):
     "Validated model or Fusion workflow plan that escalation targets."
     model_id: str
     pattern: str | None = None
     reasoning_effort: str | None = None
     steps: list[EscalationTargetStep] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "EscalationTarget":
-        assert isinstance(obj, dict)
-        return EscalationTarget(
-            model_id=from_str(obj.get("modelId")),
-            pattern=from_union([from_none, from_str], obj.get("pattern")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            steps=from_union([from_none, lambda x: from_list(EscalationTargetStep.from_dict, x)], obj.get("steps")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["modelId"] = from_str(self.model_id)
-        _put_optional(result, "pattern", self.pattern, from_str)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "steps", self.steps, lambda x: from_list(lambda x: to_class(EscalationTargetStep, x), x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class EscalationTargetStep:
+@_record
+class EscalationTargetStep(_Record["EscalationTargetStep"]):
     "A planned step in a multi-model Fusion escalation target."
     model_id: str
     role: str
     reasoning_effort: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "EscalationTargetStep":
-        assert isinstance(obj, dict)
-        return EscalationTargetStep(
-            model_id=from_str(obj.get("modelId")),
-            role=from_str(obj.get("role")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["modelId"] = from_str(self.model_id)
-        result["role"] = from_str(self.role)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class FusionAttribution:
+@_record
+class FusionAttribution(_Record["FusionAttribution"]):
     "Experimental attribution linking an ordinary event to the HydraFusion turn, phase, and concrete source that produced it."
     fusion_id: str
     pattern: str
@@ -1303,48 +841,10 @@ class FusionAttribution:
     source_phase_id: str | None = None
     turn_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "FusionAttribution":
-        assert isinstance(obj, dict)
-        return FusionAttribution(
-            fusion_id=from_str(obj.get("fusionId")),
-            pattern=from_str(obj.get("pattern")),
-            policy=from_str(obj.get("policy")),
-            synthetic_model=from_str(obj.get("syntheticModel")),
-            commit_id=from_union([from_none, from_str], obj.get("commitId")),
-            conversation_scope=from_union([from_none, from_str], obj.get("conversationScope")),
-            has_user_steering=from_union([from_none, from_bool], obj.get("hasUserSteering")),
-            occurred_at=from_union([from_none, from_str], obj.get("occurredAt")),
-            phase_id=from_union([from_none, from_str], obj.get("phaseId")),
-            phase_kind=from_union([from_none, from_str], obj.get("phaseKind")),
-            role=from_union([from_none, from_str], obj.get("role")),
-            source_model=from_union([from_none, from_str], obj.get("sourceModel")),
-            source_phase_id=from_union([from_none, from_str], obj.get("sourcePhaseId")),
-            turn_id=from_union([from_none, from_str], obj.get("turnId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["fusionId"] = from_str(self.fusion_id)
-        result["pattern"] = from_str(self.pattern)
-        result["policy"] = from_str(self.policy)
-        result["syntheticModel"] = from_str(self.synthetic_model)
-        _put_optional(result, "commitId", self.commit_id, from_str)
-        _put_optional(result, "conversationScope", self.conversation_scope, from_str)
-        _put_optional(result, "hasUserSteering", self.has_user_steering, from_bool)
-        _put_optional(result, "occurredAt", self.occurred_at, from_str)
-        _put_optional(result, "phaseId", self.phase_id, from_str)
-        _put_optional(result, "phaseKind", self.phase_kind, from_str)
-        _put_optional(result, "role", self.role, from_str)
-        _put_optional(result, "sourceModel", self.source_model, from_str)
-        _put_optional(result, "sourcePhaseId", self.source_phase_id, from_str)
-        _put_optional(result, "turnId", self.turn_id, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class FusionCritic:
+@_record
+class FusionCritic(_Record["FusionCritic"]):
     # Experimental: this field is part of an experimental API and may change or be removed.
     model: str
     # Experimental: this field is part of an experimental API and may change or be removed.
@@ -1352,76 +852,28 @@ class FusionCritic:
     # Experimental: this field is part of an experimental API and may change or be removed.
     reasoning_effort: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "FusionCritic":
-        assert isinstance(obj, dict)
-        return FusionCritic(
-            model=from_str(obj.get("model")),
-            phase_id=from_str(obj.get("phaseId")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["model"] = from_str(self.model)
-        result["phaseId"] = from_str(self.phase_id)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class FusionFollowUpRecommendation:
+@_record
+class FusionFollowUpRecommendation(_Record["FusionFollowUpRecommendation"]):
     "Durable server recommendation for subsequent HydraFusion turns."
     compaction_turn: FusionFollowUpAction
     user_turn: FusionFollowUpAction
 
-    @staticmethod
-    def from_dict(obj: Any) -> "FusionFollowUpRecommendation":
-        assert isinstance(obj, dict)
-        return FusionFollowUpRecommendation(
-            compaction_turn=parse_enum(FusionFollowUpAction, obj.get("compactionTurn")),
-            user_turn=parse_enum(FusionFollowUpAction, obj.get("userTurn")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["compactionTurn"] = to_enum(FusionFollowUpAction, self.compaction_turn)
-        result["userTurn"] = to_enum(FusionFollowUpAction, self.user_turn)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class FusionPhasePlanStep:
+@_record
+class FusionPhasePlanStep(_Record["FusionPhasePlanStep"]):
     "Presentation-neutral phase planned for a HydraFusion turn."
     conditional: bool
     kind: FusionPhaseKind
     role: str
     scope: FusionConversationScope
 
-    @staticmethod
-    def from_dict(obj: Any) -> "FusionPhasePlanStep":
-        assert isinstance(obj, dict)
-        return FusionPhasePlanStep(
-            conditional=from_bool(obj.get("conditional")),
-            kind=parse_enum(FusionPhaseKind, obj.get("kind")),
-            role=from_str(obj.get("role")),
-            scope=parse_enum(FusionConversationScope, obj.get("scope")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["conditional"] = from_bool(self.conditional)
-        result["kind"] = to_enum(FusionPhaseKind, self.kind)
-        result["role"] = from_str(self.role)
-        result["scope"] = to_enum(FusionConversationScope, self.scope)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class FusionPhaseUsage:
+@_record
+class FusionPhaseUsage(_Record["FusionPhaseUsage"]):
     "Aggregate concrete-model usage for one HydraFusion phase."
     cached_tokens: int
     input_tokens: int
@@ -1430,60 +882,20 @@ class FusionPhaseUsage:
     total_nano_aiu: float
     cache_write_tokens: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "FusionPhaseUsage":
-        assert isinstance(obj, dict)
-        return FusionPhaseUsage(
-            cached_tokens=from_int(obj.get("cachedTokens")),
-            input_tokens=from_int(obj.get("inputTokens")),
-            output_tokens=from_int(obj.get("outputTokens")),
-            request_count=from_int(obj.get("requestCount")),
-            total_nano_aiu=from_float(obj.get("totalNanoAiu")),
-            cache_write_tokens=from_union([from_none, from_int], obj.get("cacheWriteTokens")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cachedTokens"] = to_int(self.cached_tokens)
-        result["inputTokens"] = to_int(self.input_tokens)
-        result["outputTokens"] = to_int(self.output_tokens)
-        result["requestCount"] = to_int(self.request_count)
-        result["totalNanoAiu"] = to_float(self.total_nano_aiu)
-        _put_optional(result, "cacheWriteTokens", self.cache_write_tokens, to_int)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class FusionScores:
+@_record
+class FusionScores(_Record["FusionScores"]):
     "Validated HydraFusion routing capability scores."
     code_gen: float
     debugging: float
     reasoning: float
     tool_use: float
 
-    @staticmethod
-    def from_dict(obj: Any) -> "FusionScores":
-        assert isinstance(obj, dict)
-        return FusionScores(
-            code_gen=from_float(obj.get("codeGen")),
-            debugging=from_float(obj.get("debugging")),
-            reasoning=from_float(obj.get("reasoning")),
-            tool_use=from_float(obj.get("toolUse")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["codeGen"] = to_float(self.code_gen)
-        result["debugging"] = to_float(self.debugging)
-        result["reasoning"] = to_float(self.reasoning)
-        result["toolUse"] = to_float(self.tool_use)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class _FusionStagedTerminal:
+@_record
+class _FusionStagedTerminal(_Record["_FusionStagedTerminal"]):
     "Internal durable terminal request staged by a HydraFusion phase until an idempotent final commit selects it."
     arguments: str
     assistant_message: Any
@@ -1491,80 +903,28 @@ class _FusionStagedTerminal:
     tool_call_id: str
     tool_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "_FusionStagedTerminal":
-        assert isinstance(obj, dict)
-        return _FusionStagedTerminal(
-            arguments=from_str(obj.get("arguments")),
-            assistant_message=obj.get("assistantMessage"),
-            phase_id=from_str(obj.get("phaseId")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            tool_name=from_str(obj.get("toolName")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["arguments"] = from_str(self.arguments)
-        result["assistantMessage"] = self.assistant_message
-        result["phaseId"] = from_str(self.phase_id)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        result["toolName"] = from_str(self.tool_name)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class ModelProviderRef:
+@_record
+class ModelProviderRef(_Record["ModelProviderRef"]):
     "A neutral reference to the model provider that produced a model: an opaque id, a human-readable label, and the provider kind. Carried on each enumerated Model so consumers can group by provider without reaching into a provider-shaped internal type."
     id: str
     kind: ModelProviderKind
     label: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ModelProviderRef":
-        assert isinstance(obj, dict)
-        return ModelProviderRef(
-            id=from_str(obj.get("id")),
-            kind=parse_enum(ModelProviderKind, obj.get("kind")),
-            label=from_str(obj.get("label")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = from_str(self.id)
-        result["kind"] = to_enum(ModelProviderKind, self.kind)
-        result["label"] = from_str(self.label)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class NextActionPredictionChangedData:
+@_record
+class NextActionPredictionChangedData(_Record["NextActionPredictionChangedData"]):
     "Current memory-only suggestions; keep the snapshot with the highest (epoch, revision)."
     epoch: int
     revision: int
     suggestions: list[NextActionSuggestion]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "NextActionPredictionChangedData":
-        assert isinstance(obj, dict)
-        return NextActionPredictionChangedData(
-            epoch=from_int(obj.get("epoch")),
-            revision=from_int(obj.get("revision")),
-            suggestions=from_list(NextActionSuggestion.from_dict, obj.get("suggestions")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["epoch"] = to_int(self.epoch)
-        result["revision"] = to_int(self.revision)
-        result["suggestions"] = from_list(lambda x: to_class(NextActionSuggestion, x), self.suggestions)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class NextActionSuggestion:
+@_record
+class NextActionSuggestion(_Record["NextActionSuggestion"]):
     "One open Next Action Prediction suggestion: the user's next message (`reply`) or a correction for the running agent (`steer`)."
     id: str
     kind: NextActionSuggestionKind
@@ -1574,103 +934,35 @@ class NextActionSuggestion:
     continues: NextActionSuggestionContinues | None = None
     external_instruction: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "NextActionSuggestion":
-        assert isinstance(obj, dict)
-        return NextActionSuggestion(
-            id=from_str(obj.get("id")),
-            kind=parse_enum(NextActionSuggestionKind, obj.get("kind")),
-            text=from_str(obj.get("text")),
-            answers=from_union([from_none, NextActionSuggestionAnswers.from_dict], obj.get("answers")),
-            applied=from_union([from_none, from_bool], obj.get("applied")),
-            continues=from_union([from_none, NextActionSuggestionContinues.from_dict], obj.get("continues")),
-            external_instruction=from_union([from_none, from_bool], obj.get("externalInstruction")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = from_str(self.id)
-        result["kind"] = to_enum(NextActionSuggestionKind, self.kind)
-        result["text"] = from_str(self.text)
-        _put_optional(result, "answers", self.answers, lambda x: to_class(NextActionSuggestionAnswers, x))
-        _put_optional(result, "applied", self.applied, from_bool)
-        _put_optional(result, "continues", self.continues, lambda x: to_class(NextActionSuggestionContinues, x))
-        _put_optional(result, "externalInstruction", self.external_instruction, from_bool)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class NextActionSuggestionAnswerField:
+@_record
+class NextActionSuggestionAnswerField(_Record["NextActionSuggestionAnswerField"]):
     "A suggested answer to one question (one page) of a pending request."
     field: str | None = None
     selected_options: list[str] | None = None
     text: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "NextActionSuggestionAnswerField":
-        assert isinstance(obj, dict)
-        return NextActionSuggestionAnswerField(
-            field=from_union([from_none, from_str], obj.get("field")),
-            selected_options=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("selectedOptions")),
-            text=from_union([from_none, from_str], obj.get("text")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "field", self.field, from_str)
-        _put_optional(result, "selectedOptions", self.selected_options, lambda x: from_list(from_str, x))
-        _put_optional(result, "text", self.text, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class NextActionSuggestionAnswers:
+@_record
+class NextActionSuggestionAnswers(_Record["NextActionSuggestionAnswers"]):
     "Suggested answers for a pending question, one per page of the request."
     fields: list[NextActionSuggestionAnswerField]
     request_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "NextActionSuggestionAnswers":
-        assert isinstance(obj, dict)
-        return NextActionSuggestionAnswers(
-            fields=from_list(NextActionSuggestionAnswerField.from_dict, obj.get("fields")),
-            request_id=from_str(obj.get("requestId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["fields"] = from_list(lambda x: to_class(NextActionSuggestionAnswerField, x), self.fields)
-        result["requestId"] = from_str(self.request_id)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class NextActionSuggestionContinues:
+@_record
+class NextActionSuggestionContinues(_Record["NextActionSuggestionContinues"]):
     "The unsent input text a suggestion continues."
     input_id: str
     version: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "NextActionSuggestionContinues":
-        assert isinstance(obj, dict)
-        return NextActionSuggestionContinues(
-            input_id=from_str(obj.get("inputId")),
-            version=from_int(obj.get("version")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["inputId"] = from_str(self.input_id)
-        result["version"] = to_int(self.version)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class OmittedBinaryResult:
+@_record
+class OmittedBinaryResult(_Record["OmittedBinaryResult"]):
     "A binary result whose data was omitted from persistence due to the inline size limit"
     byte_length: int
     mime_type: str
@@ -1679,56 +971,20 @@ class OmittedBinaryResult:
     description: str | None = None
     metadata: dict[str, Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "OmittedBinaryResult":
-        assert isinstance(obj, dict)
-        return OmittedBinaryResult(
-            byte_length=from_int(obj.get("byteLength")),
-            mime_type=from_str(obj.get("mimeType")),
-            omitted_reason=parse_enum(OmittedBinaryOmittedReason, obj.get("omittedReason")),
-            type=parse_enum(OmittedBinaryType, obj.get("type")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            metadata=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("metadata")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["byteLength"] = to_int(self.byte_length)
-        result["mimeType"] = from_str(self.mime_type)
-        result["omittedReason"] = to_enum(OmittedBinaryOmittedReason, self.omitted_reason)
-        result["type"] = to_enum(OmittedBinaryType, self.type)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "metadata", self.metadata, lambda x: from_dict(lambda x: x, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionAssentDetectedData:
+@_record
+class PermissionAssentDetectedData(_Record["PermissionAssentDetectedData"]):
     "Historical decode-only contextual-assent marker. Current runtimes do not project it into the conversation or permission flow."
     # Experimental: this field is part of an experimental API and may change or be removed.
     request_id: str
     # Experimental: this field is part of an experimental API and may change or be removed.
     turn_index: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionAssentDetectedData":
-        assert isinstance(obj, dict)
-        return PermissionAssentDetectedData(
-            request_id=from_str(obj.get("requestId")),
-            turn_index=from_int(obj.get("turnIndex")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        result["turnIndex"] = to_int(self.turn_index)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionAssistedApproval:
+@_record
+class PermissionAssistedApproval(_Record["PermissionAssistedApproval"]):
     "Assisted-approval judge information attached to a permission request. Present only in assisted mode; its absence means the judge did not evaluate the request. The `recommendation` conveys the judge's disposition for this request."
     recommendation: AssistedApprovalRecommendation
     # Experimental: this field is part of an experimental API and may change or be removed.
@@ -1741,36 +997,10 @@ class PermissionAssistedApproval:
     # Experimental: this field is part of an experimental API and may change or be removed.
     user_feedback_upload: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionAssistedApproval":
-        assert isinstance(obj, dict)
-        return PermissionAssistedApproval(
-            recommendation=parse_enum(AssistedApprovalRecommendation, obj.get("recommendation")),
-            approval_required_command_segments=from_union([from_none, lambda x: from_list(from_int, x)], obj.get("approvalRequiredCommandSegments")),
-            evaluation=from_union([from_none, PermissionApprovalEvaluation.from_dict], obj.get("evaluation")),
-            evaluation_id=from_union([from_none, from_str], obj.get("evaluationId")),
-            failure_reason=from_union([from_none, lambda x: parse_enum(AssistedApprovalJudgeFailureReason, x)], obj.get("failureReason")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            reason=from_union([from_none, from_str], obj.get("reason")),
-            user_feedback_upload=from_union([from_none, from_bool], obj.get("userFeedbackUpload")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["recommendation"] = to_enum(AssistedApprovalRecommendation, self.recommendation)
-        _put_optional(result, "approvalRequiredCommandSegments", self.approval_required_command_segments, lambda x: from_list(to_int, x))
-        _put_optional(result, "evaluation", self.evaluation, lambda x: to_class(PermissionApprovalEvaluation, x))
-        _put_optional(result, "evaluationId", self.evaluation_id, from_str)
-        _put_optional(result, "failureReason", self.failure_reason, lambda x: to_enum(AssistedApprovalJudgeFailureReason, x))
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "reason", self.reason, from_str)
-        _put_optional(result, "userFeedbackUpload", self.user_feedback_upload, from_bool)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionCarriedForwardData:
+@_record
+class PermissionCarriedForwardData(_Record["PermissionCarriedForwardData"]):
     "Historical decode-only receipt from the retired Assisted Permissions authorization extractor. Current runtimes ignore it for permission decisions."
     # Experimental: this field is part of an experimental API and may change or be removed.
     decision_source: PermissionDecisionSource
@@ -1781,28 +1011,10 @@ class PermissionCarriedForwardData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     tool_call_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionCarriedForwardData":
-        assert isinstance(obj, dict)
-        return PermissionCarriedForwardData(
-            decision_source=parse_enum(PermissionDecisionSource, obj.get("decisionSource")),
-            record_id=from_str(obj.get("recordId")),
-            request_id=from_str(obj.get("requestId")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["decisionSource"] = to_enum(PermissionDecisionSource, self.decision_source)
-        result["recordId"] = from_str(self.record_id)
-        result["requestId"] = from_str(self.request_id)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionContextualAuthorizationData:
+@_record
+class PermissionContextualAuthorizationData(_Record["PermissionContextualAuthorizationData"]):
     "Historical decode-only contextual authorization claim. Current runtimes preserve the payload but do not establish authority from it."
     # Experimental: this field is part of an experimental API and may change or be removed.
     polarity: PermissionMessageAuthorizationPolarity
@@ -1817,32 +1029,10 @@ class PermissionContextualAuthorizationData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     turn_index: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionContextualAuthorizationData":
-        assert isinstance(obj, dict)
-        return PermissionContextualAuthorizationData(
-            polarity=parse_enum(PermissionMessageAuthorizationPolarity, obj.get("polarity")),
-            record_id=from_str(obj.get("recordId")),
-            request_id=from_str(obj.get("requestId")),
-            span_end=from_int(obj.get("spanEnd")),
-            span_start=from_int(obj.get("spanStart")),
-            turn_index=from_int(obj.get("turnIndex")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["polarity"] = to_enum(PermissionMessageAuthorizationPolarity, self.polarity)
-        result["recordId"] = from_str(self.record_id)
-        result["requestId"] = from_str(self.request_id)
-        result["spanEnd"] = to_int(self.span_end)
-        result["spanStart"] = to_int(self.span_start)
-        result["turnIndex"] = to_int(self.turn_index)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionMessageAuthorizationData:
+@_record
+class PermissionMessageAuthorizationData(_Record["PermissionMessageAuthorizationData"]):
     "Historical decode-only claim from the retired Assisted Permissions authorization extractor. Current runtimes preserve the payload but do not establish authority from it."
     # Experimental: this field is part of an experimental API and may change or be removed.
     action_class: str
@@ -1863,81 +1053,28 @@ class PermissionMessageAuthorizationData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     world: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionMessageAuthorizationData":
-        assert isinstance(obj, dict)
-        return PermissionMessageAuthorizationData(
-            action_class=from_str(obj.get("actionClass")),
-            polarity=parse_enum(PermissionMessageAuthorizationPolarity, obj.get("polarity")),
-            record_id=from_str(obj.get("recordId")),
-            span_end=from_int(obj.get("spanEnd")),
-            span_start=from_int(obj.get("spanStart")),
-            turn_index=from_int(obj.get("turnIndex")),
-            target_members=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("targetMembers")),
-            task=from_union([from_none, from_str], obj.get("task")),
-            world=obj.get("world"),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["actionClass"] = from_str(self.action_class)
-        result["polarity"] = to_enum(PermissionMessageAuthorizationPolarity, self.polarity)
-        result["recordId"] = from_str(self.record_id)
-        result["spanEnd"] = to_int(self.span_end)
-        result["spanStart"] = to_int(self.span_start)
-        result["turnIndex"] = to_int(self.turn_index)
-        _put_optional(result, "targetMembers", self.target_members, lambda x: from_list(from_str, x))
-        _put_optional(result, "task", self.task, from_str)
-        if self.world is not None:
-            result["world"] = self.world
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionMessageAuthorizationDegradedData:
+@_record
+class PermissionMessageAuthorizationDegradedData(_Record["PermissionMessageAuthorizationDegradedData"]):
     "Historical decode-only degradation marker from the retired extractor. Current runtimes ignore it for permission decisions."
     # Experimental: this field is part of an experimental API and may change or be removed.
     turn_index: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionMessageAuthorizationDegradedData":
-        assert isinstance(obj, dict)
-        return PermissionMessageAuthorizationDegradedData(
-            turn_index=from_int(obj.get("turnIndex")),
-        )
-
-    def to_dict(self) -> dict:
-        return {"turnIndex": to_int(self.turn_index)}
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionMessageAuthorizationReadData:
+@_record
+class PermissionMessageAuthorizationReadData(_Record["PermissionMessageAuthorizationReadData"]):
     "Historical decode-only extractor progress marker. Current runtimes do not run or resume extraction from it."
     # Experimental: this field is part of an experimental API and may change or be removed.
     turn_index: int
     # Experimental: this field is part of an experimental API and may change or be removed.
     activates_extraction: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionMessageAuthorizationReadData":
-        assert isinstance(obj, dict)
-        return PermissionMessageAuthorizationReadData(
-            turn_index=from_int(obj.get("turnIndex")),
-            activates_extraction=from_union([from_none, from_bool], obj.get("activatesExtraction")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["turnIndex"] = to_int(self.turn_index)
-        _put_optional(result, "activatesExtraction", self.activates_extraction, from_bool)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionRecoveryRunState:
+@_record
+class PermissionRecoveryRunState(_Record["PermissionRecoveryRunState"]):
     "Replay-safe epoch counters for Autopilot Assisted Permissions recovery"
     consecutive_blocked_episodes: int
     terminal_outcome_claimed: bool
@@ -1945,30 +1082,10 @@ class PermissionRecoveryRunState:
     permission_recovery_terminal_claimed: bool | None = None
     recent_outcomes: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRecoveryRunState":
-        assert isinstance(obj, dict)
-        return PermissionRecoveryRunState(
-            consecutive_blocked_episodes=from_int(obj.get("consecutiveBlockedEpisodes")),
-            terminal_outcome_claimed=from_bool(obj.get("terminalOutcomeClaimed")),
-            total_denial_dispositions=from_int(obj.get("totalDenialDispositions")),
-            permission_recovery_terminal_claimed=from_union([from_none, from_bool], obj.get("permissionRecoveryTerminalClaimed")),
-            recent_outcomes=from_union([from_none, from_str], obj.get("recentOutcomes")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["consecutiveBlockedEpisodes"] = to_int(self.consecutive_blocked_episodes)
-        result["terminalOutcomeClaimed"] = from_bool(self.terminal_outcome_claimed)
-        result["totalDenialDispositions"] = to_int(self.total_denial_dispositions)
-        _put_optional(result, "permissionRecoveryTerminalClaimed", self.permission_recovery_terminal_claimed, from_bool)
-        _put_optional(result, "recentOutcomes", self.recent_outcomes, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class PermissionSandboxPathGrant:
+@_record
+class PermissionSandboxPathGrant(_Record["PermissionSandboxPathGrant"]):
     "A sandbox filesystem policy edit that would let a blocked operation run inside the sandbox instead of outside it. Offered only on a sandbox escalation request whose denial adding this path lifts, and only when managed policy permits the grant. A host accepts it with session.sandbox.grantPathForRequest, which adds the path to the session's sandbox policy and re-runs the operation sandboxed. A host that persists sandbox settings must save the optional policy spelling when present; otherwise it must escape every literal `$` in the concrete path as `$$` before saving that path."
     access: PermissionSandboxPathGrantAccess
     path: str
@@ -1977,32 +1094,10 @@ class PermissionSandboxPathGrant:
     removed_readonly_paths: list[str] | None = None
     rerun_may_repeat_side_effects: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionSandboxPathGrant":
-        assert isinstance(obj, dict)
-        return PermissionSandboxPathGrant(
-            access=parse_enum(PermissionSandboxPathGrantAccess, obj.get("access")),
-            path=from_str(obj.get("path")),
-            denied_path=from_union([from_none, from_str], obj.get("deniedPath")),
-            persisted_path=from_union([from_none, from_str], obj.get("persistedPath")),
-            removed_readonly_paths=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("removedReadonlyPaths")),
-            rerun_may_repeat_side_effects=from_union([from_none, from_bool], obj.get("rerunMayRepeatSideEffects")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["access"] = to_enum(PermissionSandboxPathGrantAccess, self.access)
-        result["path"] = from_str(self.path)
-        _put_optional(result, "deniedPath", self.denied_path, from_str)
-        _put_optional(result, "persistedPath", self.persisted_path, from_str)
-        _put_optional(result, "removedReadonlyPaths", self.removed_readonly_paths, lambda x: from_list(from_str, x))
-        _put_optional(result, "rerunMayRepeatSideEffects", self.rerun_may_repeat_side_effects, from_bool)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SensitivityLabel:
+@_record
+class SensitivityLabel(_Record["SensitivityLabel"]):
     "A Microsoft Purview sensitivity label, as applied to a model request or reported by a tool result or extension attachment."
     id: str
     name: str
@@ -2010,80 +1105,28 @@ class SensitivityLabel:
     is_encrypted: bool | None = None
     tooltip: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SensitivityLabel":
-        assert isinstance(obj, dict)
-        return SensitivityLabel(
-            id=from_str(obj.get("id")),
-            name=from_str(obj.get("name")),
-            color=from_union([from_none, from_str], obj.get("color")),
-            is_encrypted=from_union([from_none, from_bool], obj.get("isEncrypted")),
-            tooltip=from_union([from_none, from_str], obj.get("tooltip")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = from_str(self.id)
-        result["name"] = from_str(self.name)
-        _put_optional(result, "color", self.color, from_str)
-        _put_optional(result, "isEncrypted", self.is_encrypted, from_bool)
-        _put_optional(result, "tooltip", self.tooltip, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SensitivityLabelFailure:
+@_record
+class SensitivityLabelFailure(_Record["SensitivityLabelFailure"]):
     "Why the provider could not determine a sensitivity label."
     category: str
     retryable: bool
     status: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SensitivityLabelFailure":
-        assert isinstance(obj, dict)
-        return SensitivityLabelFailure(
-            category=from_str(obj.get("category")),
-            retryable=from_bool(obj.get("retryable")),
-            status=from_union([from_none, from_int], obj.get("status")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["category"] = from_str(self.category)
-        result["retryable"] = from_bool(self.retryable)
-        _put_optional(result, "status", self.status, to_int)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class ServiceTierOptions:
+@_record
+class ServiceTierOptions(_Record["ServiceTierOptions"]):
     "Service tier preference for the session's model requests. The preference persists across model switches and resume. `flex` applies only to requests whose resolved model advertises it in `supportedServiceTiers`; other requests use the standard tier and the session emits a `service_tier_unsupported` warning when the effective tier changes. Auxiliary requests such as compaction and title generation always use the standard tier."
     tier: ServiceTier
     timeout_seconds: int | None = None
     fallback_tier: ServiceTier | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ServiceTierOptions":
-        assert isinstance(obj, dict)
-        return ServiceTierOptions(
-            tier=parse_enum(ServiceTier, obj.get("tier")),
-            timeout_seconds=from_union([from_none, from_int], obj.get("timeoutSeconds")),
-            fallback_tier=from_union([from_none, lambda x: parse_enum(ServiceTier, x)], obj.get("fallbackTier")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["tier"] = to_enum(ServiceTier, self.tier)
-        _put_optional(result, "timeoutSeconds", self.timeout_seconds, to_int)
-        _put_optional(result, "fallbackTier", self.fallback_tier, lambda x: to_enum(ServiceTier, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionAutoModeResolvedData:
+@_record
+class SessionAutoModeResolvedData(_Record["SessionAutoModeResolvedData"]):
     "Auto or Fusion Single resolution: the concrete model the session settled on, with an optional explanation. Published when routing selects a model that differs from the one last published in the current selection, or when a degraded Fusion fallback occurs (even if chosenModel matches the previously published model); selecting a model, switching Auto tiers, or returning to Auto starts a new selection. Does not change the user's selected model or tier. Lets SDK clients render the chosen model and its selection notice. The core selection fields (chosenModel/reasoningBucket/categoryScores) are stable; the routing-analytics fields (predictedLabel/confidence/candidateModels) mirror the upstream intent service and may evolve, hence the event's experimental stability."
     chosen_model: str
     auto_tier: AutoTier | None = None
@@ -2105,98 +1148,26 @@ class SessionAutoModeResolvedData:
     selection_reason: str | None = None
     sticky_override: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionAutoModeResolvedData":
-        assert isinstance(obj, dict)
-        return SessionAutoModeResolvedData(
-            chosen_model=from_str(obj.get("chosenModel")),
-            auto_tier=from_union([from_none, lambda x: parse_enum(AutoTier, x)], obj.get("autoTier")),
-            available_models=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("availableModels")),
-            candidate_models=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("candidateModels")),
-            category_scores=from_union([from_none, lambda x: from_dict(from_float, x)], obj.get("categoryScores")),
-            chosen_shortfall=from_union([from_none, from_float], obj.get("chosenShortfall")),
-            confidence=from_union([from_none, from_float], obj.get("confidence")),
-            end_to_end_latency_ms=from_union([from_none, from_float], obj.get("endToEndLatencyMs")),
-            escalation=from_union([from_none, EscalationAvailability.from_dict], obj.get("escalation")),
-            fallback=from_union([from_none, from_bool], obj.get("fallback")),
-            fallback_reason=from_union([from_none, from_str], obj.get("fallbackReason")),
-            has_image=from_union([from_none, from_bool], obj.get("hasImage")),
-            predicted_label=from_union([from_none, from_str], obj.get("predictedLabel")),
-            reasoning_bucket=from_union([from_none, lambda x: parse_enum(AutoModeResolvedReasoningBucket, x)], obj.get("reasoningBucket")),
-            router_latency_ms=from_union([from_none, from_float], obj.get("routerLatencyMs")),
-            routing_method=from_union([from_none, from_str], obj.get("routingMethod")),
-            selection_reason=from_union([from_none, from_str], obj.get("selectionReason")),
-            sticky_override=from_union([from_none, from_bool], obj.get("stickyOverride")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["chosenModel"] = from_str(self.chosen_model)
-        _put_optional(result, "autoTier", self.auto_tier, lambda x: to_enum(AutoTier, x))
-        _put_optional(result, "availableModels", self.available_models, lambda x: from_list(from_str, x))
-        _put_optional(result, "candidateModels", self.candidate_models, lambda x: from_list(from_str, x))
-        _put_optional(result, "categoryScores", self.category_scores, lambda x: from_dict(to_float, x))
-        _put_optional(result, "chosenShortfall", self.chosen_shortfall, to_float)
-        _put_optional(result, "confidence", self.confidence, to_float)
-        _put_optional(result, "endToEndLatencyMs", self.end_to_end_latency_ms, to_float)
-        _put_optional(result, "escalation", self.escalation, lambda x: to_class(EscalationAvailability, x))
-        _put_optional(result, "fallback", self.fallback, from_bool)
-        _put_optional(result, "fallbackReason", self.fallback_reason, from_str)
-        _put_optional(result, "hasImage", self.has_image, from_bool)
-        _put_optional(result, "predictedLabel", self.predicted_label, from_str)
-        _put_optional(result, "reasoningBucket", self.reasoning_bucket, lambda x: to_enum(AutoModeResolvedReasoningBucket, x))
-        _put_optional(result, "routerLatencyMs", self.router_latency_ms, to_float)
-        _put_optional(result, "routingMethod", self.routing_method, from_str)
-        _put_optional(result, "selectionReason", self.selection_reason, from_str)
-        _put_optional(result, "stickyOverride", self.sticky_override, from_bool)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionAutoTierRecommendationData:
+@_record
+class SessionAutoTierRecommendationData(_Record["SessionAutoTierRecommendationData"]):
     "Live-only Auto preference recommendation from Copilot API after a successful Auto model call."
     recommended_auto_tier: RecommendedAutoTier
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionAutoTierRecommendationData":
-        assert isinstance(obj, dict)
-        return SessionAutoTierRecommendationData(
-            recommended_auto_tier=parse_enum(RecommendedAutoTier, obj.get("recommendedAutoTier")),
-        )
-
-    def to_dict(self) -> dict:
-        return {"recommendedAutoTier": to_enum(RecommendedAutoTier, self.recommended_auto_tier)}
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionCanvasClosedData:
+@_record
+class SessionCanvasClosedData(_Record["SessionCanvasClosedData"]):
     "Payload of `session.canvas.closed` with the closed canvas instance ID, provider ID, and canvas ID."
     canvas_id: str
     extension_id: str
     instance_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCanvasClosedData":
-        assert isinstance(obj, dict)
-        return SessionCanvasClosedData(
-            canvas_id=from_str(obj.get("canvasId")),
-            extension_id=from_str(obj.get("extensionId")),
-            instance_id=from_str(obj.get("instanceId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canvasId"] = from_str(self.canvas_id)
-        result["extensionId"] = from_str(self.extension_id)
-        result["instanceId"] = from_str(self.instance_id)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionCanvasOpenedData:
+@_record
+class SessionCanvasOpenedData(_Record["SessionCanvasOpenedData"]):
     "Payload of `session.canvas.opened` with canvas instance and provider IDs plus optional icon, title, status, URL, and input."
     canvas_id: str
     extension_id: str
@@ -2208,39 +1179,10 @@ class SessionCanvasOpenedData:
     title: str | None = None
     url: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCanvasOpenedData":
-        assert isinstance(obj, dict)
-        return SessionCanvasOpenedData(
-            canvas_id=from_str(obj.get("canvasId")),
-            extension_id=from_str(obj.get("extensionId")),
-            instance_id=from_str(obj.get("instanceId")),
-            extension_name=from_union([from_none, from_str], obj.get("extensionName")),
-            icon=from_union([from_none, from_str], obj.get("icon")),
-            input=obj.get("input"),
-            status=from_union([from_none, from_str], obj.get("status")),
-            title=from_union([from_none, from_str], obj.get("title")),
-            url=from_union([from_none, from_str], obj.get("url")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canvasId"] = from_str(self.canvas_id)
-        result["extensionId"] = from_str(self.extension_id)
-        result["instanceId"] = from_str(self.instance_id)
-        _put_optional(result, "extensionName", self.extension_name, from_str)
-        _put_optional(result, "icon", self.icon, from_str)
-        if self.input is not None:
-            result["input"] = self.input
-        _put_optional(result, "status", self.status, from_str)
-        _put_optional(result, "title", self.title, from_str)
-        _put_optional(result, "url", self.url, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionCanvasRecordedData:
+@_record
+class SessionCanvasRecordedData(_Record["SessionCanvasRecordedData"]):
     "Durable record that a canvas instance is open, used to restore open canvases on cold session resume. Intentionally omits the transient url and availability."
     canvas_id: str
     extension_id: str
@@ -2248,98 +1190,35 @@ class SessionCanvasRecordedData:
     input: Any = None
     title: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCanvasRecordedData":
-        assert isinstance(obj, dict)
-        return SessionCanvasRecordedData(
-            canvas_id=from_str(obj.get("canvasId")),
-            extension_id=from_str(obj.get("extensionId")),
-            instance_id=from_str(obj.get("instanceId")),
-            input=obj.get("input"),
-            title=from_union([from_none, from_str], obj.get("title")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canvasId"] = from_str(self.canvas_id)
-        result["extensionId"] = from_str(self.extension_id)
-        result["instanceId"] = from_str(self.instance_id)
-        if self.input is not None:
-            result["input"] = self.input
-        _put_optional(result, "title", self.title, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionCanvasRegistryChangedData:
+@_record
+class SessionCanvasRegistryChangedData(_Record["SessionCanvasRegistryChangedData"]):
     "Payload of `session.canvas.registry_changed` listing the canvas declarations currently available."
     canvases: list[CanvasRegistryChangedCanvas]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCanvasRegistryChangedData":
-        assert isinstance(obj, dict)
-        return SessionCanvasRegistryChangedData(
-            canvases=from_list(CanvasRegistryChangedCanvas.from_dict, obj.get("canvases")),
-        )
-
-    def to_dict(self) -> dict:
-        return {"canvases": from_list(lambda x: to_class(CanvasRegistryChangedCanvas, x), self.canvases)}
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionCanvasRemovedData:
+@_record
+class SessionCanvasRemovedData(_Record["SessionCanvasRemovedData"]):
     "Durable record that a canvas instance was closed, superseding a prior instance_recorded during resume replay."
     canvas_id: str
     extension_id: str
     instance_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCanvasRemovedData":
-        assert isinstance(obj, dict)
-        return SessionCanvasRemovedData(
-            canvas_id=from_str(obj.get("canvasId")),
-            extension_id=from_str(obj.get("extensionId")),
-            instance_id=from_str(obj.get("instanceId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canvasId"] = from_str(self.canvas_id)
-        result["extensionId"] = from_str(self.extension_id)
-        result["instanceId"] = from_str(self.instance_id)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionCanvasUnavailableData:
+@_record
+class SessionCanvasUnavailableData(_Record["SessionCanvasUnavailableData"]):
     "Transient signal that an open canvas instance's provider has dropped (for example the extension is reloading mid-session). The host should keep the panel mounted and surface a reconnecting affordance rather than tearing it down; a subsequent `session.canvas.opened` for the same instanceId clears the affordance once the provider reconnects with a fresh url. Ephemeral and never persisted, so it is never replayed on cold resume."
     canvas_id: str
     extension_id: str
     instance_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCanvasUnavailableData":
-        assert isinstance(obj, dict)
-        return SessionCanvasUnavailableData(
-            canvas_id=from_str(obj.get("canvasId")),
-            extension_id=from_str(obj.get("extensionId")),
-            instance_id=from_str(obj.get("instanceId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canvasId"] = from_str(self.canvas_id)
-        result["extensionId"] = from_str(self.extension_id)
-        result["instanceId"] = from_str(self.instance_id)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionCompletionReceiptData:
+@_record
+class SessionCompletionReceiptData(_Record["SessionCompletionReceiptData"]):
     "Behavior-neutral record of structured runtime facts present when an agent completion decision is accepted."
     attempt: int
     event_range: CompletionReceiptEventRange
@@ -2350,108 +1229,36 @@ class SessionCompletionReceiptData:
     successful_tool_count: int
     final_tool: CompletionReceiptFinalTool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCompletionReceiptData":
-        assert isinstance(obj, dict)
-        return SessionCompletionReceiptData(
-            attempt=from_int(obj.get("attempt")),
-            event_range=CompletionReceiptEventRange.from_dict(obj.get("eventRange")),
-            failed_tool_count=from_int(obj.get("failedToolCount")),
-            schema_version=from_int(obj.get("schemaVersion")),
-            source_event_id=from_str(obj.get("sourceEventId")),
-            stop_reason=parse_enum(CompletionReceiptStopReason, obj.get("stopReason")),
-            successful_tool_count=from_int(obj.get("successfulToolCount")),
-            final_tool=from_union([from_none, CompletionReceiptFinalTool.from_dict], obj.get("finalTool")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attempt"] = to_int(self.attempt)
-        result["eventRange"] = to_class(CompletionReceiptEventRange, self.event_range)
-        result["failedToolCount"] = to_int(self.failed_tool_count)
-        result["schemaVersion"] = to_int(self.schema_version)
-        result["sourceEventId"] = from_str(self.source_event_id)
-        result["stopReason"] = to_enum(CompletionReceiptStopReason, self.stop_reason)
-        result["successfulToolCount"] = to_int(self.successful_tool_count)
-        _put_optional(result, "finalTool", self.final_tool, lambda x: to_class(CompletionReceiptFinalTool, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionEscalatedData:
+@_record
+class SessionEscalatedData(_Record["SessionEscalatedData"]):
     "Durable record emitted when the user escalates a turn to a stronger model or Fusion plan (Escalate & Fix). Replayed on resume to preserve multi-turn stickiness until `session.escalation_reset` or a model switch."
     from_model: str
     target: EscalationTarget
     hydra_scores: dict[str, float] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionEscalatedData":
-        assert isinstance(obj, dict)
-        return SessionEscalatedData(
-            from_model=from_str(obj.get("fromModel")),
-            target=EscalationTarget.from_dict(obj.get("target")),
-            hydra_scores=from_union([from_none, lambda x: from_dict(from_float, x)], obj.get("hydraScores")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["fromModel"] = from_str(self.from_model)
-        result["target"] = to_class(EscalationTarget, self.target)
-        _put_optional(result, "hydraScores", self.hydra_scores, lambda x: from_dict(to_float, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionEscalationResetData:
+@_record
+class SessionEscalationResetData(_Record["SessionEscalationResetData"]):
     "Durable record emitted when sticky user-triggered model escalation is cleared (for example by an explicit reset or a manual model/tier switch)."
     reason: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionEscalationResetData":
-        assert isinstance(obj, dict)
-        return SessionEscalationResetData(
-            reason=from_union([from_none, from_str], obj.get("reason")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "reason", self.reason, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFeedbackNudgeData:
+@_record
+class SessionFeedbackNudgeData(_Record["SessionFeedbackNudgeData"]):
     "Live-only suggestion that the host invite the user to share the session as feedback, emitted at most once per session when online-eval signals show the user is clearly frustrated. The runtime also caps it per user across sessions and hosts (once every 30 days, 7 for staff), so hosts can show it as received."
     abort_count: int
     failed_task_count: int
     frustrated_message_count: int
     model_switch_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFeedbackNudgeData":
-        assert isinstance(obj, dict)
-        return SessionFeedbackNudgeData(
-            abort_count=from_int(obj.get("abortCount")),
-            failed_task_count=from_int(obj.get("failedTaskCount")),
-            frustrated_message_count=from_int(obj.get("frustratedMessageCount")),
-            model_switch_count=from_int(obj.get("modelSwitchCount")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["abortCount"] = to_int(self.abort_count)
-        result["failedTaskCount"] = to_int(self.failed_task_count)
-        result["frustratedMessageCount"] = to_int(self.frustrated_message_count)
-        result["modelSwitchCount"] = to_int(self.model_switch_count)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFusionCompletedData:
+@_record
+class SessionFusionCompletedData(_Record["SessionFusionCompletedData"]):
     "Experimental durable aggregate outcome of a HydraFusion turn. Phase-free Single reports completed, degraded, failed, or cancelled; staged patterns emit this event only on successful or degraded completion."
     cached_tokens: int
     commit_id: str
@@ -2482,66 +1289,10 @@ class SessionFusionCompletedData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     review_skipped_reason: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFusionCompletedData":
-        assert isinstance(obj, dict)
-        return SessionFusionCompletedData(
-            cached_tokens=from_int(obj.get("cachedTokens")),
-            commit_id=from_str(obj.get("commitId")),
-            degraded_reason=from_union([from_none, from_str], obj.get("degradedReason")),
-            duration_ms=from_float(obj.get("durationMs")),
-            final_source_model=from_union([from_none, from_str], obj.get("finalSourceModel")),
-            final_source_phase_id=from_union([from_none, from_str], obj.get("finalSourcePhaseId")),
-            follow_up_model=from_str(obj.get("followUpModel")),
-            fusion_id=from_str(obj.get("fusionId")),
-            input_tokens=from_int(obj.get("inputTokens")),
-            outcome=from_str(obj.get("outcome")),
-            output_tokens=from_int(obj.get("outputTokens")),
-            pattern=parse_enum(FusionPattern, obj.get("pattern")),
-            phase_count=from_int(obj.get("phaseCount")),
-            request_count=from_int(obj.get("requestCount")),
-            synthetic_model=from_str(obj.get("syntheticModel")),
-            total_nano_aiu=from_float(obj.get("totalNanoAiu")),
-            turn_id=from_str(obj.get("turnId")),
-            awaiting_background_work=from_union([from_none, from_bool], obj.get("awaitingBackgroundWork")),
-            cache_write_tokens=from_union([from_none, from_int], obj.get("cacheWriteTokens")),
-            error_message=from_union([from_none, from_str], obj.get("errorMessage")),
-            failure_reason=from_union([from_none, from_str], obj.get("failureReason")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            review_skipped_reason=from_union([from_none, from_str], obj.get("reviewSkippedReason")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cachedTokens"] = to_int(self.cached_tokens)
-        result["commitId"] = from_str(self.commit_id)
-        result["degradedReason"] = from_union([from_none, from_str], self.degraded_reason)
-        result["durationMs"] = to_float(self.duration_ms)
-        result["finalSourceModel"] = from_union([from_none, from_str], self.final_source_model)
-        result["finalSourcePhaseId"] = from_union([from_none, from_str], self.final_source_phase_id)
-        result["followUpModel"] = from_str(self.follow_up_model)
-        result["fusionId"] = from_str(self.fusion_id)
-        result["inputTokens"] = to_int(self.input_tokens)
-        result["outcome"] = from_str(self.outcome)
-        result["outputTokens"] = to_int(self.output_tokens)
-        result["pattern"] = to_enum(FusionPattern, self.pattern)
-        result["phaseCount"] = to_int(self.phase_count)
-        result["requestCount"] = to_int(self.request_count)
-        result["syntheticModel"] = from_str(self.synthetic_model)
-        result["totalNanoAiu"] = to_float(self.total_nano_aiu)
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "awaitingBackgroundWork", self.awaiting_background_work, from_bool)
-        _put_optional(result, "cacheWriteTokens", self.cache_write_tokens, to_int)
-        _put_optional(result, "errorMessage", self.error_message, from_str)
-        _put_optional(result, "failureReason", self.failure_reason, from_str)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "reviewSkippedReason", self.review_skipped_reason, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFusionFeedbackCompletedData:
+@_record
+class SessionFusionFeedbackCompletedData(_Record["SessionFusionFeedbackCompletedData"]):
     "Live-only accepted rating with the original request's authoritative context."
     reason: FusionFeedbackReason
     request_id: str
@@ -2552,36 +1303,10 @@ class SessionFusionFeedbackCompletedData:
     previous_auto_tier: str | None = None
     resolved_model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFusionFeedbackCompletedData":
-        assert isinstance(obj, dict)
-        return SessionFusionFeedbackCompletedData(
-            reason=parse_enum(FusionFeedbackReason, obj.get("reason")),
-            request_id=from_str(obj.get("requestId")),
-            response=parse_enum(FusionFeedbackResponse, obj.get("response")),
-            auto_tier=from_union([from_none, from_str], obj.get("autoTier")),
-            model_change_event_id=from_union([from_none, from_str], obj.get("modelChangeEventId")),
-            new_model=from_union([from_none, from_str], obj.get("newModel")),
-            previous_auto_tier=from_union([from_none, from_str], obj.get("previousAutoTier")),
-            resolved_model=from_union([from_none, from_str], obj.get("resolvedModel")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = to_enum(FusionFeedbackReason, self.reason)
-        result["requestId"] = from_str(self.request_id)
-        result["response"] = to_enum(FusionFeedbackResponse, self.response)
-        _put_optional(result, "autoTier", self.auto_tier, from_str)
-        _put_optional(result, "modelChangeEventId", self.model_change_event_id, from_str)
-        _put_optional(result, "newModel", self.new_model, from_str)
-        _put_optional(result, "previousAutoTier", self.previous_auto_tier, from_str)
-        _put_optional(result, "resolvedModel", self.resolved_model, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFusionFeedbackDetailSubmittedData:
+@_record
+class SessionFusionFeedbackDetailSubmittedData(_Record["SessionFusionFeedbackDetailSubmittedData"]):
     "Live-only written detail for an accepted negative rating; never persisted or replayed."
     detail: str
     reason: FusionFeedbackReason
@@ -2592,36 +1317,10 @@ class SessionFusionFeedbackDetailSubmittedData:
     previous_auto_tier: str | None = None
     resolved_model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFusionFeedbackDetailSubmittedData":
-        assert isinstance(obj, dict)
-        return SessionFusionFeedbackDetailSubmittedData(
-            detail=from_str(obj.get("detail")),
-            reason=parse_enum(FusionFeedbackReason, obj.get("reason")),
-            request_id=from_str(obj.get("requestId")),
-            auto_tier=from_union([from_none, from_str], obj.get("autoTier")),
-            model_change_event_id=from_union([from_none, from_str], obj.get("modelChangeEventId")),
-            new_model=from_union([from_none, from_str], obj.get("newModel")),
-            previous_auto_tier=from_union([from_none, from_str], obj.get("previousAutoTier")),
-            resolved_model=from_union([from_none, from_str], obj.get("resolvedModel")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["detail"] = from_str(self.detail)
-        result["reason"] = to_enum(FusionFeedbackReason, self.reason)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "autoTier", self.auto_tier, from_str)
-        _put_optional(result, "modelChangeEventId", self.model_change_event_id, from_str)
-        _put_optional(result, "newModel", self.new_model, from_str)
-        _put_optional(result, "previousAutoTier", self.previous_auto_tier, from_str)
-        _put_optional(result, "resolvedModel", self.resolved_model, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFusionFeedbackRequestedData:
+@_record
+class SessionFusionFeedbackRequestedData(_Record["SessionFusionFeedbackRequestedData"]):
     "Live-only invitation to rate Fusion, not evidence that a client displayed it."
     reason: FusionFeedbackReason
     request_id: str
@@ -2631,34 +1330,10 @@ class SessionFusionFeedbackRequestedData:
     previous_auto_tier: str | None = None
     resolved_model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFusionFeedbackRequestedData":
-        assert isinstance(obj, dict)
-        return SessionFusionFeedbackRequestedData(
-            reason=parse_enum(FusionFeedbackReason, obj.get("reason")),
-            request_id=from_str(obj.get("requestId")),
-            auto_tier=from_union([from_none, from_str], obj.get("autoTier")),
-            model_change_event_id=from_union([from_none, from_str], obj.get("modelChangeEventId")),
-            new_model=from_union([from_none, from_str], obj.get("newModel")),
-            previous_auto_tier=from_union([from_none, from_str], obj.get("previousAutoTier")),
-            resolved_model=from_union([from_none, from_str], obj.get("resolvedModel")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = to_enum(FusionFeedbackReason, self.reason)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "autoTier", self.auto_tier, from_str)
-        _put_optional(result, "modelChangeEventId", self.model_change_event_id, from_str)
-        _put_optional(result, "newModel", self.new_model, from_str)
-        _put_optional(result, "previousAutoTier", self.previous_auto_tier, from_str)
-        _put_optional(result, "resolvedModel", self.resolved_model, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFusionResolvedData:
+@_record
+class SessionFusionResolvedData(_Record["SessionFusionResolvedData"]):
     "Experimental durable validated HydraFusion route and turn policy. An empty phase plan with pattern single runs an ordinary streaming turn, without phase or commit events."
     contract_version: int
     fallback_model: str
@@ -2699,78 +1374,10 @@ class SessionFusionResolvedData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     router_arm: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFusionResolvedData":
-        assert isinstance(obj, dict)
-        return SessionFusionResolvedData(
-            contract_version=from_int(obj.get("contractVersion")),
-            fallback_model=from_str(obj.get("fallbackModel")),
-            follow_up_model=from_str(obj.get("followUpModel")),
-            fusion_id=from_str(obj.get("fusionId")),
-            pattern=parse_enum(FusionPattern, obj.get("pattern")),
-            policy=from_str(obj.get("policy")),
-            primary_model=from_str(obj.get("primaryModel")),
-            secondary_model=from_union([from_none, from_str], obj.get("secondaryModel")),
-            synthetic_model=from_str(obj.get("syntheticModel")),
-            turn_id=from_str(obj.get("turnId")),
-            critics=from_union([from_none, lambda x: from_list(FusionCritic.from_dict, x)], obj.get("critics")),
-            escalation=from_union([from_none, EscalationAvailability.from_dict], obj.get("escalation")),
-            follow_up=from_union([from_none, FusionFollowUpRecommendation.from_dict], obj.get("followUp")),
-            hint=from_union([from_none, from_str], obj.get("hint")),
-            judge_model=from_union([from_none, from_str], obj.get("judgeModel")),
-            model_universe_version=from_union([from_none, from_str], obj.get("modelUniverseVersion")),
-            phase_plan=from_union([from_none, lambda x: from_list(FusionPhasePlanStep.from_dict, x)], obj.get("phasePlan")),
-            plan_version=from_union([from_none, from_str], obj.get("planVersion")),
-            policy_version=from_union([from_none, from_str], obj.get("policyVersion")),
-            primary_reasoning_effort=from_union([from_none, from_str], obj.get("primaryReasoningEffort")),
-            repair_model=from_union([from_none, from_str], obj.get("repairModel")),
-            route_source=from_union([from_none, from_str], obj.get("routeSource")),
-            routing_latency_ms=from_union([from_none, from_float], obj.get("routingLatencyMs")),
-            rule_id=from_union([from_none, from_str], obj.get("ruleId")),
-            rule_index=from_union([from_none, from_int], obj.get("ruleIndex")),
-            rule_name=from_union([from_none, from_str], obj.get("ruleName")),
-            scores=from_union([from_none, FusionScores.from_dict], obj.get("scores")),
-            selected_rule_id=from_union([from_none, from_str], obj.get("selectedRuleId")),
-            router_arm=from_union([from_none, from_str], obj.get("routerArm")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["contractVersion"] = to_int(self.contract_version)
-        result["fallbackModel"] = from_str(self.fallback_model)
-        result["followUpModel"] = from_str(self.follow_up_model)
-        result["fusionId"] = from_str(self.fusion_id)
-        result["pattern"] = to_enum(FusionPattern, self.pattern)
-        result["policy"] = from_str(self.policy)
-        result["primaryModel"] = from_str(self.primary_model)
-        result["secondaryModel"] = from_union([from_none, from_str], self.secondary_model)
-        result["syntheticModel"] = from_str(self.synthetic_model)
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "critics", self.critics, lambda x: from_list(lambda x: to_class(FusionCritic, x), x))
-        _put_optional(result, "escalation", self.escalation, lambda x: to_class(EscalationAvailability, x))
-        _put_optional(result, "followUp", self.follow_up, lambda x: to_class(FusionFollowUpRecommendation, x))
-        _put_optional(result, "hint", self.hint, from_str)
-        _put_optional(result, "judgeModel", self.judge_model, from_str)
-        _put_optional(result, "modelUniverseVersion", self.model_universe_version, from_str)
-        _put_optional(result, "phasePlan", self.phase_plan, lambda x: from_list(lambda x: to_class(FusionPhasePlanStep, x), x))
-        _put_optional(result, "planVersion", self.plan_version, from_str)
-        _put_optional(result, "policyVersion", self.policy_version, from_str)
-        _put_optional(result, "primaryReasoningEffort", self.primary_reasoning_effort, from_str)
-        _put_optional(result, "repairModel", self.repair_model, from_str)
-        _put_optional(result, "routeSource", self.route_source, from_str)
-        _put_optional(result, "routingLatencyMs", self.routing_latency_ms, to_float)
-        _put_optional(result, "ruleId", self.rule_id, from_str)
-        _put_optional(result, "ruleIndex", self.rule_index, to_int)
-        _put_optional(result, "ruleName", self.rule_name, from_str)
-        _put_optional(result, "scores", self.scores, lambda x: to_class(FusionScores, x))
-        _put_optional(result, "selectedRuleId", self.selected_rule_id, from_str)
-        _put_optional(result, "routerArm", self.router_arm, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFusionRouteFailedData:
+@_record
+class SessionFusionRouteFailedData(_Record["SessionFusionRouteFailedData"]):
     "Experimental durable HydraFusion routing failure and the deterministic concrete fallback selected for the turn."
     attempt_id: str
     fallback_model: str
@@ -2781,86 +1388,28 @@ class SessionFusionRouteFailedData:
     fusion_id: str | None = None
     routing_latency_ms: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFusionRouteFailedData":
-        assert isinstance(obj, dict)
-        return SessionFusionRouteFailedData(
-            attempt_id=from_str(obj.get("attemptId")),
-            fallback_model=from_str(obj.get("fallbackModel")),
-            policy=from_str(obj.get("policy")),
-            reason=from_str(obj.get("reason")),
-            synthetic_model=from_str(obj.get("syntheticModel")),
-            error_message=from_union([from_none, from_str], obj.get("errorMessage")),
-            fusion_id=from_union([from_none, from_str], obj.get("fusionId")),
-            routing_latency_ms=from_union([from_none, from_float], obj.get("routingLatencyMs")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attemptId"] = from_str(self.attempt_id)
-        result["fallbackModel"] = from_str(self.fallback_model)
-        result["policy"] = from_str(self.policy)
-        result["reason"] = from_str(self.reason)
-        result["syntheticModel"] = from_str(self.synthetic_model)
-        _put_optional(result, "errorMessage", self.error_message, from_str)
-        _put_optional(result, "fusionId", self.fusion_id, from_str)
-        _put_optional(result, "routingLatencyMs", self.routing_latency_ms, to_float)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionFusionRouteStartedData:
+@_record
+class SessionFusionRouteStartedData(_Record["SessionFusionRouteStartedData"]):
     "Experimental transient signal that HydraFusion routing has started for an eligible turn."
     attempt_id: str
     turn_kind: FusionTurnKind
     policy: str | None = None
     synthetic_model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionFusionRouteStartedData":
-        assert isinstance(obj, dict)
-        return SessionFusionRouteStartedData(
-            attempt_id=from_str(obj.get("attemptId")),
-            turn_kind=parse_enum(FusionTurnKind, obj.get("turnKind")),
-            policy=from_union([from_none, from_str], obj.get("policy")),
-            synthetic_model=from_union([from_none, from_str], obj.get("syntheticModel")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attemptId"] = from_str(self.attempt_id)
-        result["turnKind"] = to_enum(FusionTurnKind, self.turn_kind)
-        _put_optional(result, "policy", self.policy, from_str)
-        _put_optional(result, "syntheticModel", self.synthetic_model, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionManagedPluginProgressData:
+@_record
+class SessionManagedPluginProgressData(_Record["SessionManagedPluginProgressData"]):
     "Experimental transient presentation-neutral progress for organization-required plugin preparation. Clients should localize the phase copy and display plugin specs without translating them."
     phase: ManagedPluginProgressPhase
     plugin_specs: list[str]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionManagedPluginProgressData":
-        assert isinstance(obj, dict)
-        return SessionManagedPluginProgressData(
-            phase=parse_enum(ManagedPluginProgressPhase, obj.get("phase")),
-            plugin_specs=from_list(from_str, obj.get("pluginSpecs")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["phase"] = to_enum(ManagedPluginProgressPhase, self.phase)
-        result["pluginSpecs"] = from_list(from_str, self.plugin_specs)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionManagedSettingsEnforcedData:
+@_record
+class SessionManagedSettingsEnforcedData(_Record["SessionManagedSettingsEnforcedData"]):
     "Runtime enforcement of enterprise managed settings: fires when the session blocks or caps a runtime action because enterprise policy governs it, so SDK clients can explain *why* an action was governed. Unlike `session.managed_settings_resolved` (which reports *what* is managed), this reports a concrete governed action — e.g. a user or host tried to turn on bypass permissions or Assisted Permissions while the corresponding policy disables it. Emitted live (not persisted to the session event log) on user/host-initiated attempts only, never for silent policy application. Marked experimental while the managed-settings surface stabilizes."
     action: ManagedSettingsEnforcedAction
     fail_closed: bool
@@ -2868,30 +1417,10 @@ class SessionManagedSettingsEnforcedData:
     setting: str
     escalation: ManagedSettingsEnforcedEscalation | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionManagedSettingsEnforcedData":
-        assert isinstance(obj, dict)
-        return SessionManagedSettingsEnforcedData(
-            action=parse_enum(ManagedSettingsEnforcedAction, obj.get("action")),
-            fail_closed=from_bool(obj.get("failClosed")),
-            message=from_str(obj.get("message")),
-            setting=from_str(obj.get("setting")),
-            escalation=from_union([from_none, lambda x: parse_enum(ManagedSettingsEnforcedEscalation, x)], obj.get("escalation")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["action"] = to_enum(ManagedSettingsEnforcedAction, self.action)
-        result["failClosed"] = from_bool(self.fail_closed)
-        result["message"] = from_str(self.message)
-        result["setting"] = from_str(self.setting)
-        _put_optional(result, "escalation", self.escalation, lambda x: to_enum(ManagedSettingsEnforcedEscalation, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionManagedSettingsResolvedData:
+@_record
+class SessionManagedSettingsResolvedData(_Record["SessionManagedSettingsResolvedData"]):
     "Effective enterprise managed settings and contributing channels. Session events report applied policy; sessionless resolve reports an account/device snapshot, and compose reports a non-applying preview of candidate documents. Device values take precedence over server values, then the policy helper, per ordinary key, while permissions compose restrictively. Session-local SDK-client policy is included only in session results. Marked experimental while the managed-settings surface stabilizes."
     bypass_permissions_disabled: bool
     device_managed: bool
@@ -2909,51 +1438,10 @@ class SessionManagedSettingsResolvedData:
     settings: Any = None
     policy_helper_diagnostics: list[PolicyHelperDiagnostic] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionManagedSettingsResolvedData":
-        assert isinstance(obj, dict)
-        return SessionManagedSettingsResolvedData(
-            bypass_permissions_disabled=from_bool(obj.get("bypassPermissionsDisabled")),
-            device_managed=from_bool(obj.get("deviceManaged")),
-            fail_closed=from_bool(obj.get("failClosed")),
-            managed_keys=from_list(from_str, obj.get("managedKeys")),
-            server_managed=from_bool(obj.get("serverManaged")),
-            source=parse_enum(ManagedSettingsResolvedSource, obj.get("source")),
-            client_managed=from_union([from_none, from_bool], obj.get("clientManaged")),
-            permissions_allow_intersected=from_union([from_none, from_bool], obj.get("permissionsAllowIntersected")),
-            permissions_context=from_union([from_none, ManagedPermissionsContext.from_dict], obj.get("permissionsContext")),
-            policy_helper_capabilities=from_union([from_none, PolicyHelperCapabilities.from_dict], obj.get("policyHelperCapabilities")),
-            policy_helper_failure=from_union([from_none, PolicyHelperFailure.from_dict], obj.get("policyHelperFailure")),
-            policy_helper_managed=from_union([from_none, from_bool], obj.get("policyHelperManaged")),
-            sandbox_enabled_by_undetermined_policy=from_union([from_none, from_bool], obj.get("sandboxEnabledByUndeterminedPolicy")),
-            settings=obj.get("settings"),
-            policy_helper_diagnostics=from_union([from_none, lambda x: from_list(PolicyHelperDiagnostic.from_dict, x)], obj.get("policyHelperDiagnostics")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["bypassPermissionsDisabled"] = from_bool(self.bypass_permissions_disabled)
-        result["deviceManaged"] = from_bool(self.device_managed)
-        result["failClosed"] = from_bool(self.fail_closed)
-        result["managedKeys"] = from_list(from_str, self.managed_keys)
-        result["serverManaged"] = from_bool(self.server_managed)
-        result["source"] = to_enum(ManagedSettingsResolvedSource, self.source)
-        _put_optional(result, "clientManaged", self.client_managed, from_bool)
-        _put_optional(result, "permissionsAllowIntersected", self.permissions_allow_intersected, from_bool)
-        _put_optional(result, "permissionsContext", self.permissions_context, lambda x: to_class(ManagedPermissionsContext, x))
-        _put_optional(result, "policyHelperCapabilities", self.policy_helper_capabilities, lambda x: to_class(PolicyHelperCapabilities, x))
-        _put_optional(result, "policyHelperFailure", self.policy_helper_failure, lambda x: to_class(PolicyHelperFailure, x))
-        _put_optional(result, "policyHelperManaged", self.policy_helper_managed, from_bool)
-        _put_optional(result, "sandboxEnabledByUndeterminedPolicy", self.sandbox_enabled_by_undetermined_policy, from_bool)
-        if self.settings is not None:
-            result["settings"] = self.settings
-        _put_optional(result, "policyHelperDiagnostics", self.policy_helper_diagnostics, lambda x: from_list(lambda x: to_class(PolicyHelperDiagnostic, x), x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionPermissionsChangedData:
+@_record
+class SessionPermissionsChangedData(_Record["SessionPermissionsChangedData"]):
     "Permission-mode transition details."
     # Experimental: this field is part of an experimental API and may change or be removed.
     assisted_approval_model: str | None = None
@@ -2962,26 +1450,10 @@ class SessionPermissionsChangedData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     previous_mode: PermissionMode | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionPermissionsChangedData":
-        assert isinstance(obj, dict)
-        return SessionPermissionsChangedData(
-            assisted_approval_model=from_union([from_none, from_str], obj.get("assistedApprovalModel")),
-            mode=from_union([from_none, lambda x: parse_enum(PermissionMode, x)], obj.get("mode")),
-            previous_mode=from_union([from_none, lambda x: parse_enum(PermissionMode, x)], obj.get("previousMode")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "assistedApprovalModel", self.assisted_approval_model, from_str)
-        _put_optional(result, "mode", self.mode, lambda x: to_enum(PermissionMode, x))
-        _put_optional(result, "previousMode", self.previous_mode, lambda x: to_enum(PermissionMode, x))
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionSensitivityLabelObservationData:
+@_record
+class SessionSensitivityLabelObservationData(_Record["SessionSensitivityLabelObservationData"]):
     "A provider-reported sensitivity label observation for one model request. Each observation describes only its own request; it neither sets nor clears a session-level label."
     outcome: SensitivityLabelOutcome
     provider: ModelProviderRef
@@ -2991,101 +1463,35 @@ class SessionSensitivityLabelObservationData:
     label: SensitivityLabel | None = None
     request_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionSensitivityLabelObservationData":
-        assert isinstance(obj, dict)
-        return SessionSensitivityLabelObservationData(
-            outcome=parse_enum(SensitivityLabelOutcome, obj.get("outcome")),
-            provider=ModelProviderRef.from_dict(obj.get("provider")),
-            turn_id=from_str(obj.get("turnId")),
-            failure=from_union([from_none, SensitivityLabelFailure.from_dict], obj.get("failure")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            label=from_union([from_none, SensitivityLabel.from_dict], obj.get("label")),
-            request_id=from_union([from_none, from_str], obj.get("requestId")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["outcome"] = to_enum(SensitivityLabelOutcome, self.outcome)
-        result["provider"] = to_class(ModelProviderRef, self.provider)
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "failure", self.failure, lambda x: to_class(SensitivityLabelFailure, x))
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "label", self.label, lambda x: to_class(SensitivityLabel, x))
-        _put_optional(result, "requestId", self.request_id, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class SessionServiceTierChangedData:
+@_record
+class SessionServiceTierChangedData(_Record["SessionServiceTierChangedData"]):
     "The session service-tier preference changed. This durable event restores the preference on resume."
     service_tier: ServiceTierOptions
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionServiceTierChangedData":
-        assert isinstance(obj, dict)
-        return SessionServiceTierChangedData(
-            service_tier=ServiceTierOptions.from_dict(obj.get("serviceTier")),
-        )
-
-    def to_dict(self) -> dict:
-        return {"serviceTier": to_class(ServiceTierOptions, self.service_tier)}
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class TaskBlocker:
+@_record
+class TaskBlocker(_Record["TaskBlocker"]):
     "Structured reason that the task cannot continue without intervention"
     kind: TaskBlockerKind
     permission_recovery: PermissionRecoveryData
     reason: TaskBlockerReason
     resumable: bool
 
-    @staticmethod
-    def from_dict(obj: Any) -> "TaskBlocker":
-        assert isinstance(obj, dict)
-        return TaskBlocker(
-            kind=parse_enum(TaskBlockerKind, obj.get("kind")),
-            permission_recovery=PermissionRecoveryData.from_dict(obj.get("permissionRecovery")),
-            reason=parse_enum(TaskBlockerReason, obj.get("reason")),
-            resumable=from_bool(obj.get("resumable")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = to_enum(TaskBlockerKind, self.kind)
-        result["permissionRecovery"] = to_class(PermissionRecoveryData, self.permission_recovery)
-        result["reason"] = to_enum(TaskBlockerReason, self.reason)
-        result["resumable"] = from_bool(self.resumable)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class ToolExecutionCompleteFileEdit:
+@_record
+class ToolExecutionCompleteFileEdit(_Record["ToolExecutionCompleteFileEdit"]):
     "A file mutation that was actually committed by a built-in file editing tool."
     kind: ToolExecutionCompleteFileEditKind
     path: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteFileEdit":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteFileEdit(
-            kind=parse_enum(ToolExecutionCompleteFileEditKind, obj.get("kind")),
-            path=from_str(obj.get("path")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = to_enum(ToolExecutionCompleteFileEditKind, self.kind)
-        result["path"] = from_str(self.path)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class ToolExecutionCompleteSandboxEnforcement:
+@_record
+class ToolExecutionCompleteSandboxEnforcement(_Record["ToolExecutionCompleteSandboxEnforcement"]):
     "Experimental. What this tool call reported to the session's sandbox decision stream, counted when each decision was handed to the emitter. A missing count means zero. Carries no command, path, resource or identifier."
     decision_count: int
     denied_count: int | None = None
@@ -3095,51 +1501,17 @@ class ToolExecutionCompleteSandboxEnforcement:
     outcome_observed: bool | None = None
     permissive_count: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteSandboxEnforcement":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteSandboxEnforcement(
-            decision_count=from_int(obj.get("decisionCount")),
-            denied_count=from_union([from_none, from_int], obj.get("deniedCount")),
-            engaged_count=from_union([from_none, from_int], obj.get("engagedCount")),
-            failed_count=from_union([from_none, from_int], obj.get("failedCount")),
-            inactive_count=from_union([from_none, from_int], obj.get("inactiveCount")),
-            outcome_observed=from_union([from_none, from_bool], obj.get("outcomeObserved")),
-            permissive_count=from_union([from_none, from_int], obj.get("permissiveCount")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["decisionCount"] = to_int(self.decision_count)
-        _put_optional(result, "deniedCount", self.denied_count, to_int)
-        _put_optional(result, "engagedCount", self.engaged_count, to_int)
-        _put_optional(result, "failedCount", self.failed_count, to_int)
-        _put_optional(result, "inactiveCount", self.inactive_count, to_int)
-        _put_optional(result, "outcomeObserved", self.outcome_observed, from_bool)
-        _put_optional(result, "permissiveCount", self.permissive_count, to_int)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class ToolExecutionCompleteShellExecution:
+@_record
+class ToolExecutionCompleteShellExecution(_Record["ToolExecutionCompleteShellExecution"]):
     "Experimental shell completion facts retained independently of the full tool result."
     exit_code: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteShellExecution":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteShellExecution(
-            exit_code=from_int(obj.get("exitCode")),
-        )
-
-    def to_dict(self) -> dict:
-        return {"exitCode": to_int(self.exit_code)}
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class ToolExecutionUsage:
+@_record
+class ToolExecutionUsage(_Record["ToolExecutionUsage"]):
     "Authoritative usage reported by a separately metered runtime-owned tool operation. May be present on a failed tool when the service reported usage before local result processing failed. Missing token counts or billing mean unavailable, not zero."
     model: str
     request_id: str
@@ -3154,42 +1526,10 @@ class ToolExecutionUsage:
     _quota_snapshots: dict[str, Any] | None = None
     total_tokens: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionUsage":
-        assert isinstance(obj, dict)
-        return ToolExecutionUsage(
-            model=from_str(obj.get("model")),
-            request_id=from_str(obj.get("requestId")),
-            accounting=from_union([from_none, UsageAccountingIdentity.from_dict], obj.get("accounting")),
-            copilot_usage=from_union([from_none, AssistantUsageCopilotUsage.from_dict], obj.get("copilotUsage")),
-            input_tokens=from_union([from_none, from_int], obj.get("inputTokens")),
-            input_tokens_details=from_union([from_none, ToolExecutionUsageTokenDetails.from_dict], obj.get("inputTokensDetails")),
-            output_tokens=from_union([from_none, from_int], obj.get("outputTokens")),
-            output_tokens_details=from_union([from_none, ToolExecutionUsageTokenDetails.from_dict], obj.get("outputTokensDetails")),
-            provider=from_union([from_none, ModelProviderRef.from_dict], obj.get("provider")),
-            _quota_snapshots=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("quotaSnapshots")),
-            total_tokens=from_union([from_none, from_int], obj.get("totalTokens")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["model"] = from_str(self.model)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "accounting", self.accounting, lambda x: to_class(UsageAccountingIdentity, x))
-        _put_optional(result, "copilotUsage", self.copilot_usage, lambda x: to_class(AssistantUsageCopilotUsage, x))
-        _put_optional(result, "inputTokens", self.input_tokens, to_int)
-        _put_optional(result, "inputTokensDetails", self.input_tokens_details, lambda x: to_class(ToolExecutionUsageTokenDetails, x))
-        _put_optional(result, "outputTokens", self.output_tokens, to_int)
-        _put_optional(result, "outputTokensDetails", self.output_tokens_details, lambda x: to_class(ToolExecutionUsageTokenDetails, x))
-        _put_optional(result, "provider", self.provider, lambda x: to_class(ModelProviderRef, x))
-        _put_optional(result, "quotaSnapshots", self._quota_snapshots, lambda x: from_dict(lambda x: x, x))
-        _put_optional(result, "totalTokens", self.total_tokens, to_int)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class UiEphemeralQueryData:
+@_record
+class UiEphemeralQueryData(_Record["UiEphemeralQueryData"]):
     "Ordered output and terminal state for a transient query that does not modify conversation history."
     phase: UIEphemeralQueryPhase
     request_id: str
@@ -3197,30 +1537,10 @@ class UiEphemeralQueryData:
     chunk: str | None = None
     error: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UiEphemeralQueryData":
-        assert isinstance(obj, dict)
-        return UiEphemeralQueryData(
-            phase=parse_enum(UIEphemeralQueryPhase, obj.get("phase")),
-            request_id=from_str(obj.get("requestId")),
-            answer=from_union([from_none, from_str], obj.get("answer")),
-            chunk=from_union([from_none, from_str], obj.get("chunk")),
-            error=from_union([from_none, from_str], obj.get("error")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["phase"] = to_enum(UIEphemeralQueryPhase, self.phase)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "answer", self.answer, from_str)
-        _put_optional(result, "chunk", self.chunk, from_str)
-        _put_optional(result, "error", self.error, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class WorkflowRunSettledData:
+@_record
+class WorkflowRunSettledData(_Record["WorkflowRunSettledData"]):
     "Ephemeral signal that a workflow run reached a terminal status."
     consumed_nano_aiu: int
     consumed_subagents: int
@@ -3229,99 +1549,33 @@ class WorkflowRunSettledData:
     status: WorkflowRunSettledStatus
     failure_type: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "WorkflowRunSettledData":
-        assert isinstance(obj, dict)
-        return WorkflowRunSettledData(
-            consumed_nano_aiu=from_int(obj.get("consumedNanoAiu")),
-            consumed_subagents=from_int(obj.get("consumedSubagents")),
-            elapsed_ms=from_int(obj.get("elapsedMs")),
-            run_id=from_str(obj.get("runId")),
-            status=parse_enum(WorkflowRunSettledStatus, obj.get("status")),
-            failure_type=from_union([from_none, from_str], obj.get("failureType")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["consumedNanoAiu"] = to_int(self.consumed_nano_aiu)
-        result["consumedSubagents"] = to_int(self.consumed_subagents)
-        result["elapsedMs"] = to_int(self.elapsed_ms)
-        result["runId"] = from_str(self.run_id)
-        result["status"] = to_enum(WorkflowRunSettledStatus, self.status)
-        _put_optional(result, "failureType", self.failure_type, from_str)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class WorkflowRunStartedData:
+@_record
+class WorkflowRunStartedData(_Record["WorkflowRunStartedData"]):
     "Ephemeral signal that a workflow run attempt began executing."
     attempt: int
     run_id: str
     workflow_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "WorkflowRunStartedData":
-        assert isinstance(obj, dict)
-        return WorkflowRunStartedData(
-            attempt=from_int(obj.get("attempt")),
-            run_id=from_str(obj.get("runId")),
-            workflow_name=from_str(obj.get("workflowName")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attempt"] = to_int(self.attempt)
-        result["runId"] = from_str(self.run_id)
-        result["workflowName"] = from_str(self.workflow_name)
-        return result
-
 
 # Experimental: this type is part of an experimental API and may change or be removed.
-@dataclass
-class WorkflowRunUpdatedData:
+@_record
+class WorkflowRunUpdatedData(_Record["WorkflowRunUpdatedData"]):
     "Ephemeral invalidation signal for a changed workflow run."
     revision: int
     run_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "WorkflowRunUpdatedData":
-        assert isinstance(obj, dict)
-        return WorkflowRunUpdatedData(
-            revision=from_int(obj.get("revision")),
-            run_id=from_str(obj.get("runId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["revision"] = to_int(self.revision)
-        result["runId"] = from_str(self.run_id)
-        return result
-
-
-@dataclass
-class AbortData:
+@_record
+class AbortData(_Record["AbortData"]):
     "Turn abort information including the reason for termination"
     reason: AbortReason
     originating_message_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AbortData":
-        assert isinstance(obj, dict)
-        return AbortData(
-            reason=parse_enum(AbortReason, obj.get("reason")),
-            originating_message_id=from_union([from_none, from_str], obj.get("originatingMessageId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = to_enum(AbortReason, self.reason)
-        _put_optional(result, "originatingMessageId", self.originating_message_id, from_str)
-        return result
-
-
-@dataclass
-class AgentInterruptedData:
+@_record
+class AgentInterruptedData(_Record["AgentInterruptedData"]):
     "Metadata for work the user interrupted while the agent was running"
     activity: AgentInterruptedActivity
     elapsed: timedelta
@@ -3337,79 +1591,21 @@ class AgentInterruptedData:
     tool_names: list[str] | None = None
     transport: ModelCallFailureTransport | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AgentInterruptedData":
-        assert isinstance(obj, dict)
-        return AgentInterruptedData(
-            activity=parse_enum(AgentInterruptedActivity, obj.get("activity")),
-            elapsed=from_timedelta(obj.get("elapsedMs")),
-            turn=from_int(obj.get("turn")),
-            api_endpoint=from_union([from_none, from_str], obj.get("apiEndpoint")),
-            cancel_phase=from_union([from_none, lambda x: parse_enum(AgentInterruptedCancelPhase, x)], obj.get("cancelPhase")),
-            interrupted_agent_count=from_union([from_none, from_int], obj.get("interruptedAgentCount")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            output_ttft=from_union([from_none, from_timedelta], obj.get("outputTtftMs")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            safe_tool_names=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("safeToolNames")),
-            tool_call_ids=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolCallIds")),
-            tool_names=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolNames")),
-            transport=from_union([from_none, lambda x: parse_enum(ModelCallFailureTransport, x)], obj.get("transport")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["activity"] = to_enum(AgentInterruptedActivity, self.activity)
-        result["elapsedMs"] = to_timedelta(self.elapsed)
-        result["turn"] = to_int(self.turn)
-        _put_optional(result, "apiEndpoint", self.api_endpoint, from_str)
-        _put_optional(result, "cancelPhase", self.cancel_phase, lambda x: to_enum(AgentInterruptedCancelPhase, x))
-        _put_optional(result, "interruptedAgentCount", self.interrupted_agent_count, to_int)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "outputTtftMs", self.output_ttft, to_timedelta)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "safeToolNames", self.safe_tool_names, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolCallIds", self.tool_call_ids, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolNames", self.tool_names, lambda x: from_list(from_str, x))
-        _put_optional(result, "transport", self.transport, lambda x: to_enum(ModelCallFailureTransport, x))
-        return result
-
-
-@dataclass
-class AssistantIdleData:
+@_record
+class AssistantIdleData(_Record["AssistantIdleData"]):
     "Payload emitted whenever the main agent's processing loop goes idle, including while related background work (running agents or in-flight attached shell commands) is still pending and the session-level idle event is therefore deferred"
     aborted: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantIdleData":
-        assert isinstance(obj, dict)
-        return AssistantIdleData(
-            aborted=from_union([from_none, from_bool], obj.get("aborted")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "aborted", self.aborted, from_bool)
-        return result
-
-
-@dataclass
-class AssistantIntentData:
+@_record
+class AssistantIntentData(_Record["AssistantIntentData"]):
     "Agent intent description for current activity or plan"
     intent: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantIntentData":
-        assert isinstance(obj, dict)
-        return AssistantIntentData(
-            intent=from_str(obj.get("intent")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"intent": from_str(self.intent)}
-
-
-@dataclass
-class AssistantMessageData:
+@_record
+class AssistantMessageData(_Record["AssistantMessageData"]):
     "Assistant response containing text content, optional tool requests, and interaction metadata"
     content: str
     message_id: str
@@ -3440,119 +1636,27 @@ class AssistantMessageData:
     tool_requests: list[AssistantMessageToolRequest] | None = None
     turn_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantMessageData":
-        assert isinstance(obj, dict)
-        return AssistantMessageData(
-            content=from_str(obj.get("content")),
-            message_id=from_str(obj.get("messageId")),
-            api_call_id=from_union([from_none, from_str], obj.get("apiCallId")),
-            chunk_count=from_union([from_none, from_int], obj.get("chunkCount")),
-            chunk_index=from_union([from_none, from_int], obj.get("chunkIndex")),
-            citations=from_union([from_none, Citations.from_dict], obj.get("citations")),
-            client_request_id=from_union([from_none, from_str], obj.get("clientRequestId")),
-            encrypted_content=from_union([from_none, from_str], obj.get("encryptedContent")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            originating_message_id=from_union([from_none, from_str], obj.get("originatingMessageId")),
-            output_tokens=from_union([from_none, from_int], obj.get("outputTokens")),
-            phase=from_union([from_none, from_str], obj.get("phase")),
-            provider_id=from_union([from_none, from_str], obj.get("providerId")),
-            reasoning_blocks=from_union([from_none, AssistantMessageReasoningBlocks.from_dict], obj.get("reasoningBlocks")),
-            reasoning_opaque=from_union([from_none, from_str], obj.get("reasoningOpaque")),
-            reasoning_text=from_union([from_none, from_str], obj.get("reasoningText")),
-            reasoning_wire_field=from_union([from_none, from_str], obj.get("reasoningWireField")),
-            request_id=from_union([from_none, from_str], obj.get("requestId")),
-            rte=from_union([from_none, from_bool], obj.get("rte")),
-            server_tools=from_union([from_none, AssistantMessageServerTools.from_dict], obj.get("serverTools")),
-            service_request_id=from_union([from_none, from_str], obj.get("serviceRequestId")),
-            tool_requests=from_union([from_none, lambda x: from_list(AssistantMessageToolRequest.from_dict, x)], obj.get("toolRequests")),
-            turn_id=from_union([from_none, from_str], obj.get("turnId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["messageId"] = from_str(self.message_id)
-        _put_optional(result, "apiCallId", self.api_call_id, from_str)
-        _put_optional(result, "chunkCount", self.chunk_count, to_int)
-        _put_optional(result, "chunkIndex", self.chunk_index, to_int)
-        _put_optional(result, "citations", self.citations, lambda x: to_class(Citations, x))
-        _put_optional(result, "clientRequestId", self.client_request_id, from_str)
-        _put_optional(result, "encryptedContent", self.encrypted_content, from_str)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "originatingMessageId", self.originating_message_id, from_str)
-        _put_optional(result, "outputTokens", self.output_tokens, to_int)
-        _put_optional(result, "phase", self.phase, from_str)
-        _put_optional(result, "providerId", self.provider_id, from_str)
-        _put_optional(result, "reasoningBlocks", self.reasoning_blocks, lambda x: to_class(AssistantMessageReasoningBlocks, x))
-        _put_optional(result, "reasoningOpaque", self.reasoning_opaque, from_str)
-        _put_optional(result, "reasoningText", self.reasoning_text, from_str)
-        _put_optional(result, "reasoningWireField", self.reasoning_wire_field, from_str)
-        _put_optional(result, "requestId", self.request_id, from_str)
-        _put_optional(result, "rte", self.rte, from_bool)
-        _put_optional(result, "serverTools", self.server_tools, lambda x: to_class(AssistantMessageServerTools, x))
-        _put_optional(result, "serviceRequestId", self.service_request_id, from_str)
-        _put_optional(result, "toolRequests", self.tool_requests, lambda x: from_list(lambda x: to_class(AssistantMessageToolRequest, x), x))
-        _put_optional(result, "turnId", self.turn_id, from_str)
-        return result
-
-
-@dataclass
-class AssistantMessageDeltaData:
+@_record
+class AssistantMessageDeltaData(_Record["AssistantMessageDeltaData"]):
     "Streaming assistant message delta for incremental response updates"
     delta_content: str
     message_id: str
     # Experimental: this field is part of an experimental API and may change or be removed.
     fusion: FusionAttribution | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantMessageDeltaData":
-        assert isinstance(obj, dict)
-        return AssistantMessageDeltaData(
-            delta_content=from_str(obj.get("deltaContent")),
-            message_id=from_str(obj.get("messageId")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["deltaContent"] = from_str(self.delta_content)
-        result["messageId"] = from_str(self.message_id)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        return result
-
-
-@dataclass
-class AssistantMessageStartData:
+@_record
+class AssistantMessageStartData(_Record["AssistantMessageStartData"]):
     "Streaming assistant message start metadata"
     message_id: str
     # Experimental: this field is part of an experimental API and may change or be removed.
     fusion: FusionAttribution | None = None
     phase: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantMessageStartData":
-        assert isinstance(obj, dict)
-        return AssistantMessageStartData(
-            message_id=from_str(obj.get("messageId")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            phase=from_union([from_none, from_str], obj.get("phase")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["messageId"] = from_str(self.message_id)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "phase", self.phase, from_str)
-        return result
-
-
-@dataclass
-class AssistantMessageToolRequest:
+@_record
+class AssistantMessageToolRequest(_Record["AssistantMessageToolRequest"]):
     "A tool invocation request from the assistant"
     name: str
     tool_call_id: str
@@ -3565,61 +1669,16 @@ class AssistantMessageToolRequest:
     tool_title: str | None = None
     type: AssistantMessageToolRequestType | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantMessageToolRequest":
-        assert isinstance(obj, dict)
-        return AssistantMessageToolRequest(
-            name=from_str(obj.get("name")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            arguments=obj.get("arguments"),
-            caller=from_union([from_none, AssistantMessageToolRequestCaller.from_dict], obj.get("caller")),
-            intention_summary=from_union([from_none, from_str], obj.get("intentionSummary")),
-            mcp_server_display_name=from_union([from_none, from_str], obj.get("mcpServerDisplayName")),
-            mcp_server_name=from_union([from_none, from_str], obj.get("mcpServerName")),
-            mcp_tool_name=from_union([from_none, from_str], obj.get("mcpToolName")),
-            tool_title=from_union([from_none, from_str], obj.get("toolTitle")),
-            type=from_union([from_none, lambda x: parse_enum(AssistantMessageToolRequestType, x)], obj.get("type")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        if self.arguments is not None:
-            result["arguments"] = self.arguments
-        _put_optional(result, "caller", self.caller, lambda x: to_class(AssistantMessageToolRequestCaller, x))
-        _put_optional(result, "intentionSummary", self.intention_summary, from_str)
-        _put_optional(result, "mcpServerDisplayName", self.mcp_server_display_name, from_str)
-        _put_optional(result, "mcpServerName", self.mcp_server_name, from_str)
-        _put_optional(result, "mcpToolName", self.mcp_tool_name, from_str)
-        _put_optional(result, "toolTitle", self.tool_title, from_str)
-        _put_optional(result, "type", self.type, lambda x: to_enum(AssistantMessageToolRequestType, x))
-        return result
-
-
-@dataclass
-class AssistantMessageToolRequestCaller:
+@_record
+class AssistantMessageToolRequestCaller(_Record["AssistantMessageToolRequestCaller"]):
     "Hosted program that requested this client tool call"
     caller_id: str
     type: AssistantMessageToolRequestCallerType
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantMessageToolRequestCaller":
-        assert isinstance(obj, dict)
-        return AssistantMessageToolRequestCaller(
-            caller_id=from_str(obj.get("callerId")),
-            type=parse_enum(AssistantMessageToolRequestCallerType, obj.get("type")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["callerId"] = from_str(self.caller_id)
-        result["type"] = to_enum(AssistantMessageToolRequestCallerType, self.type)
-        return result
-
-
-@dataclass
-class AssistantReasoningData:
+@_record
+class AssistantReasoningData(_Record["AssistantReasoningData"]):
     "Assistant reasoning content for timeline display with complete thinking text"
     content: str
     reasoning_id: str
@@ -3631,84 +1690,26 @@ class AssistantReasoningData:
     rte: bool | None = None
     turn_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantReasoningData":
-        assert isinstance(obj, dict)
-        return AssistantReasoningData(
-            content=from_str(obj.get("content")),
-            reasoning_id=from_str(obj.get("reasoningId")),
-            api_call_id=from_union([from_none, from_str], obj.get("apiCallId")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            is_byok=from_union([from_none, from_bool], obj.get("isByok")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            rte=from_union([from_none, from_bool], obj.get("rte")),
-            turn_id=from_union([from_none, from_str], obj.get("turnId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["reasoningId"] = from_str(self.reasoning_id)
-        _put_optional(result, "apiCallId", self.api_call_id, from_str)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "isByok", self.is_byok, from_bool)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "rte", self.rte, from_bool)
-        _put_optional(result, "turnId", self.turn_id, from_str)
-        return result
-
-
-@dataclass
-class AssistantReasoningDeltaData:
+@_record
+class AssistantReasoningDeltaData(_Record["AssistantReasoningDeltaData"]):
     "Streaming reasoning delta for incremental extended thinking updates"
     delta_content: str
     reasoning_id: str
     # Experimental: this field is part of an experimental API and may change or be removed.
     fusion: FusionAttribution | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantReasoningDeltaData":
-        assert isinstance(obj, dict)
-        return AssistantReasoningDeltaData(
-            delta_content=from_str(obj.get("deltaContent")),
-            reasoning_id=from_str(obj.get("reasoningId")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["deltaContent"] = from_str(self.delta_content)
-        result["reasoningId"] = from_str(self.reasoning_id)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        return result
-
-
-@dataclass
-class AssistantServerToolProgressData:
+@_record
+class AssistantServerToolProgressData(_Record["AssistantServerToolProgressData"]):
     "Live progress signal for a provider-hosted server tool (e.g. hosted web search) while it runs, before the finalized serverTools envelope lands on the terminal assistant.message"
     kind: str
     output_index: int
     status: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantServerToolProgressData":
-        assert isinstance(obj, dict)
-        return AssistantServerToolProgressData(
-            kind=from_str(obj.get("kind")),
-            output_index=from_int(obj.get("outputIndex")),
-            status=from_str(obj.get("status")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = from_str(self.kind)
-        result["outputIndex"] = to_int(self.output_index)
-        result["status"] = from_str(self.status)
-        return result
-
-
-@dataclass
-class AssistantServiceTierWaitData:
+@_record
+class AssistantServiceTierWaitData(_Record["AssistantServiceTierWaitData"]):
     "An ephemeral wait before retrying a model request after a service-tier capacity refusal. This event is experimental and is not persisted."
     attempt: int
     remaining_budget_seconds: float
@@ -3719,51 +1720,15 @@ class AssistantServiceTierWaitData:
     discarded_reasoning_ids: list[str] | None = None
     model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantServiceTierWaitData":
-        assert isinstance(obj, dict)
-        return AssistantServiceTierWaitData(
-            attempt=from_int(obj.get("attempt")),
-            remaining_budget_seconds=from_float(obj.get("remainingBudgetSeconds")),
-            retry_after_seconds=from_float(obj.get("retryAfterSeconds")),
-            service_tier=from_str(obj.get("serviceTier")),
-            turn_id=from_str(obj.get("turnId")),
-            discarded_message_ids=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("discardedMessageIds")),
-            discarded_reasoning_ids=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("discardedReasoningIds")),
-            model=from_union([from_none, from_str], obj.get("model")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attempt"] = to_int(self.attempt)
-        result["remainingBudgetSeconds"] = to_float(self.remaining_budget_seconds)
-        result["retryAfterSeconds"] = to_float(self.retry_after_seconds)
-        result["serviceTier"] = from_str(self.service_tier)
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "discardedMessageIds", self.discarded_message_ids, lambda x: from_list(from_str, x))
-        _put_optional(result, "discardedReasoningIds", self.discarded_reasoning_ids, lambda x: from_list(from_str, x))
-        _put_optional(result, "model", self.model, from_str)
-        return result
-
-
-@dataclass
-class AssistantStreamingDeltaData:
+@_record
+class AssistantStreamingDeltaData(_Record["AssistantStreamingDeltaData"]):
     "Streaming response progress with cumulative byte count"
     total_response_size_bytes: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantStreamingDeltaData":
-        assert isinstance(obj, dict)
-        return AssistantStreamingDeltaData(
-            total_response_size_bytes=from_int(obj.get("totalResponseSizeBytes")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"totalResponseSizeBytes": to_int(self.total_response_size_bytes)}
-
-
-@dataclass
-class AssistantToolCallDeltaData:
+@_record
+class AssistantToolCallDeltaData(_Record["AssistantToolCallDeltaData"]):
     "Streaming tool-call input delta for incremental tool-call updates"
     input_delta: str
     tool_call_id: str
@@ -3772,77 +1737,25 @@ class AssistantToolCallDeltaData:
     tool_name: str | None = None
     tool_type: AssistantMessageToolRequestType | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantToolCallDeltaData":
-        assert isinstance(obj, dict)
-        return AssistantToolCallDeltaData(
-            input_delta=from_str(obj.get("inputDelta")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            tool_name=from_union([from_none, from_str], obj.get("toolName")),
-            tool_type=from_union([from_none, lambda x: parse_enum(AssistantMessageToolRequestType, x)], obj.get("toolType")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["inputDelta"] = from_str(self.input_delta)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "toolName", self.tool_name, from_str)
-        _put_optional(result, "toolType", self.tool_type, lambda x: to_enum(AssistantMessageToolRequestType, x))
-        return result
-
-
-@dataclass
-class AssistantTurnEndData:
+@_record
+class AssistantTurnEndData(_Record["AssistantTurnEndData"]):
     "Turn completion metadata including the turn identifier"
     turn_id: str
     model: str | None = None
     parent_tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantTurnEndData":
-        assert isinstance(obj, dict)
-        return AssistantTurnEndData(
-            turn_id=from_str(obj.get("turnId")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            parent_tool_call_id=from_union([from_none, from_str], obj.get("parentToolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "parentToolCallId", self.parent_tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class AssistantTurnRetryData:
+@_record
+class AssistantTurnRetryData(_Record["AssistantTurnRetryData"]):
     "Metadata for an additional model inference attempt within an existing assistant turn"
     turn_id: str
     model: str | None = None
     reason: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantTurnRetryData":
-        assert isinstance(obj, dict)
-        return AssistantTurnRetryData(
-            turn_id=from_str(obj.get("turnId")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            reason=from_union([from_none, from_str], obj.get("reason")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "reason", self.reason, from_str)
-        return result
-
-
-@dataclass
-class AssistantTurnStartData:
+@_record
+class AssistantTurnStartData(_Record["AssistantTurnStartData"]):
     "Turn initialization metadata including identifier and interaction tracking"
     turn_id: str
     agent_mode: SessionMode | None = None
@@ -3852,56 +1765,18 @@ class AssistantTurnStartData:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _tool_turn_budget: ToolTurnBudget | None = field(default=None, kw_only=True)
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantTurnStartData":
-        assert isinstance(obj, dict)
-        return AssistantTurnStartData(
-            turn_id=from_str(obj.get("turnId")),
-            agent_mode=from_union([from_none, lambda x: parse_enum(SessionMode, x)], obj.get("agentMode")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            parent_tool_call_id=from_union([from_none, from_str], obj.get("parentToolCallId")),
-            _tool_turn_budget=from_union([from_none, ToolTurnBudget.from_dict], obj.get("toolTurnBudget")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "agentMode", self.agent_mode, lambda x: to_enum(SessionMode, x))
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "parentToolCallId", self.parent_tool_call_id, from_str)
-        _put_optional(result, "toolTurnBudget", self._tool_turn_budget, lambda x: to_class(ToolTurnBudget, x))
-        return result
-
-
-@dataclass
-class AssistantUsageCopilotUsage:
+@_record
+class AssistantUsageCopilotUsage(_Record["AssistantUsageCopilotUsage"]):
     "Per-request cost and usage data from the CAPI copilot_usage response field"
     total_nano_aiu: float
     model: str | None = None
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _token_details: list[AssistantUsageCopilotUsageTokenDetail] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantUsageCopilotUsage":
-        assert isinstance(obj, dict)
-        return AssistantUsageCopilotUsage(
-            total_nano_aiu=from_float(obj.get("totalNanoAiu")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            _token_details=from_union([from_none, lambda x: from_list(AssistantUsageCopilotUsageTokenDetail.from_dict, x)], obj.get("tokenDetails")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["totalNanoAiu"] = to_float(self.total_nano_aiu)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "tokenDetails", self._token_details, lambda x: from_list(lambda x: to_class(AssistantUsageCopilotUsageTokenDetail, x), x))
-        return result
-
-
-@dataclass
-class AssistantUsageCopilotUsageTokenDetail:
+@_record
+class AssistantUsageCopilotUsageTokenDetail(_Record["AssistantUsageCopilotUsageTokenDetail"]):
     "Token usage detail for a single billing category"
     batch_size: int
     cost_per_batch: int
@@ -3909,29 +1784,9 @@ class AssistantUsageCopilotUsageTokenDetail:
     token_type: str
     model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantUsageCopilotUsageTokenDetail":
-        assert isinstance(obj, dict)
-        return AssistantUsageCopilotUsageTokenDetail(
-            batch_size=from_int(obj.get("batchSize")),
-            cost_per_batch=from_int(obj.get("costPerBatch")),
-            token_count=from_int(obj.get("tokenCount")),
-            token_type=from_str(obj.get("tokenType")),
-            model=from_union([from_none, from_str], obj.get("model")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["batchSize"] = to_int(self.batch_size)
-        result["costPerBatch"] = to_int(self.cost_per_batch)
-        result["tokenCount"] = to_int(self.token_count)
-        result["tokenType"] = from_str(self.token_type)
-        _put_optional(result, "model", self.model, from_str)
-        return result
-
-
-@dataclass
-class AssistantUsageData:
+@_record
+class AssistantUsageData(_Record["AssistantUsageData"]):
     "LLM API call usage metrics including tokens, costs, quotas, and billing information"
     model: str
     accepted_prediction_tokens: int | None = None
@@ -4041,177 +1896,9 @@ class AssistantUsageData:
     websocket_fallback_started_this_call: bool | None = None
     websocket_fallback_status_code: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AssistantUsageData":
-        assert isinstance(obj, dict)
-        return AssistantUsageData(
-            model=from_str(obj.get("model")),
-            accepted_prediction_tokens=from_union([from_none, from_int], obj.get("acceptedPredictionTokens")),
-            accounting=from_union([from_none, UsageAccountingIdentity.from_dict], obj.get("accounting")),
-            _after_resume=from_union([from_none, from_bool], obj.get("afterResume")),
-            ai_credits_status=from_union([from_none, lambda x: parse_enum(AiCreditsStatus, x)], obj.get("aiCreditsStatus")),
-            api_call_id=from_union([from_none, from_str], obj.get("apiCallId")),
-            api_endpoint=from_union([from_none, lambda x: parse_enum(AssistantUsageApiEndpoint, x)], obj.get("apiEndpoint")),
-            _attempt_index=from_union([from_none, from_int], obj.get("attemptIndex")),
-            _available_tool_count=from_union([from_none, from_int], obj.get("availableToolCount")),
-            byok_kind=from_union([from_none, from_str], obj.get("byokKind")),
-            _cache_details_reported=from_union([from_none, from_bool], obj.get("cacheDetailsReported")),
-            cache_expires_at=from_union([from_none, from_datetime], obj.get("cacheExpiresAt")),
-            _cache_policy_ttl_seconds=from_union([from_none, from_int], obj.get("cachePolicyTtlSeconds")),
-            cache_read_tokens=from_union([from_none, from_int], obj.get("cacheReadTokens")),
-            _cache_ttl_seconds=from_union([from_none, from_int], obj.get("cacheTtlSeconds")),
-            cache_write_tokens=from_union([from_none, from_int], obj.get("cacheWriteTokens")),
-            content_filter_triggered=from_union([from_none, from_bool], obj.get("contentFilterTriggered")),
-            copilot_usage=from_union([from_none, AssistantUsageCopilotUsage.from_dict], obj.get("copilotUsage")),
-            cost=from_union([from_none, from_float], obj.get("cost")),
-            _custom_tool_call_count=from_union([from_none, from_int], obj.get("customToolCallCount")),
-            duration=from_union([from_none, from_timedelta], obj.get("duration")),
-            finish_reason=from_union([from_none, from_str], obj.get("finishReason")),
-            _frontier_source=from_union([from_none, from_str], obj.get("frontierSource")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            inference_gateway=from_union([from_none, from_bool], obj.get("inferenceGateway")),
-            initiator=from_union([from_none, from_str], obj.get("initiator")),
-            input_tokens=from_union([from_none, from_int], obj.get("inputTokens")),
-            _instruction_update_delivery_id=from_union([from_none, from_str], obj.get("instructionUpdateDeliveryId")),
-            _instruction_update_latest_event_id=from_union([from_none, from_str], obj.get("instructionUpdateLatestEventId")),
-            interaction_type=from_union([from_none, from_str], obj.get("interactionType")),
-            inter_token_latency=from_union([from_none, from_timedelta], obj.get("interTokenLatencyMs")),
-            is_auto=from_union([from_none, from_bool], obj.get("isAuto")),
-            is_byok=from_union([from_none, from_bool], obj.get("isByok")),
-            _logical_request_id=from_union([from_none, from_str], obj.get("logicalRequestId")),
-            max_output_tokens=from_union([from_none, from_int], obj.get("maxOutputTokens")),
-            max_prompt_tokens=from_union([from_none, from_int], obj.get("maxPromptTokens")),
-            model_display_name=from_union([from_none, from_str], obj.get("modelDisplayName")),
-            model_provider=from_union([from_none, from_str], obj.get("modelProvider")),
-            _num_tool_calls=from_union([from_none, from_int], obj.get("numToolCalls")),
-            _orphan_tool_call_count=from_union([from_none, from_int], obj.get("orphanToolCallCount")),
-            output_tokens=from_union([from_none, from_int], obj.get("outputTokens")),
-            output_ttft=from_union([from_none, from_timedelta], obj.get("outputTtftMs")),
-            _prompt_cache_credits_bucket=from_union([from_none, from_str], obj.get("promptCacheCreditsBucket")),
-            _prompt_cache_ttl_reason=from_union([from_none, from_str], obj.get("promptCacheTtlReason")),
-            provider=from_union([from_none, ModelProviderRef.from_dict], obj.get("provider")),
-            provider_call_id=from_union([from_none, from_str], obj.get("providerCallId")),
-            _provider_type=from_union([from_none, from_str], obj.get("providerType")),
-            quota=from_union([from_none, Quota.from_dict], obj.get("quota")),
-            _quota_snapshots=from_union([from_none, lambda x: from_dict(_AssistantUsageQuotaSnapshot.from_dict, x)], obj.get("quotaSnapshots")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            reasoning_summary=from_union([from_none, lambda x: parse_enum(ReasoningSummary, x)], obj.get("reasoningSummary")),
-            reasoning_tokens=from_union([from_none, from_int], obj.get("reasoningTokens")),
-            rejected_prediction_tokens=from_union([from_none, from_int], obj.get("rejectedPredictionTokens")),
-            request_body_bytes=from_union([from_none, from_int], obj.get("requestBodyBytes")),
-            request_body_compression_fallback=from_union([from_none, lambda x: parse_enum(ModelCallRequestBodyCompressionFallback, x)], obj.get("requestBodyCompressionFallback")),
-            request_body_compression_fallback_from=from_union([from_none, lambda x: parse_enum(ModelCallRequestBodyEncoding, x)], obj.get("requestBodyCompressionFallbackFrom")),
-            request_body_compression_rejected_status=from_union([from_none, from_int], obj.get("requestBodyCompressionRejectedStatus")),
-            request_body_encoding=from_union([from_none, lambda x: parse_enum(ModelCallRequestBodyEncoding, x)], obj.get("requestBodyEncoding")),
-            request_body_wire_bytes=from_union([from_none, from_int], obj.get("requestBodyWireBytes")),
-            response_model=from_union([from_none, from_str], obj.get("responseModel")),
-            _resume_generation=from_union([from_none, from_str], obj.get("resumeGeneration")),
-            _retry_index=from_union([from_none, from_int], obj.get("retryIndex")),
-            _routed_auto_tier=from_union([from_none, from_str], obj.get("routedAutoTier")),
-            rte=from_union([from_none, from_bool], obj.get("rte")),
-            service_request_id=from_union([from_none, from_str], obj.get("serviceRequestId")),
-            _thinking_dropped_blocks=from_union([from_none, from_int], obj.get("thinkingDroppedBlocks")),
-            _thinking_dropped_reasons=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("thinkingDroppedReasons")),
-            time_to_first_token=from_union([from_none, from_timedelta], obj.get("timeToFirstTokenMs")),
-            _tool_counts=from_union([from_none, lambda x: from_dict(from_int, x)], obj.get("toolCounts")),
-            _tool_token_count=from_union([from_none, from_int], obj.get("toolTokenCount")),
-            transport=from_union([from_none, lambda x: parse_enum(AssistantUsageTransport, x)], obj.get("transport")),
-            _unmatched_tool_result_count=from_union([from_none, from_int], obj.get("unmatchedToolResultCount")),
-            websocket_fallback_after=from_union([from_none, from_timedelta], obj.get("websocketFallbackAfterMs")),
-            websocket_fallback_close_code=from_union([from_none, from_int], obj.get("websocketFallbackCloseCode")),
-            websocket_fallback_error_kind=from_union([from_none, lambda x: parse_enum(ModelCallWebSocketFallbackErrorKind, x)], obj.get("websocketFallbackErrorKind")),
-            websocket_fallback_reason=from_union([from_none, lambda x: parse_enum(ModelCallWebSocketFallbackReason, x)], obj.get("websocketFallbackReason")),
-            websocket_fallback_reconnect_attempted=from_union([from_none, from_bool], obj.get("websocketFallbackReconnectAttempted")),
-            websocket_fallback_started_this_call=from_union([from_none, from_bool], obj.get("websocketFallbackStartedThisCall")),
-            websocket_fallback_status_code=from_union([from_none, from_int], obj.get("websocketFallbackStatusCode")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["model"] = from_str(self.model)
-        _put_optional(result, "acceptedPredictionTokens", self.accepted_prediction_tokens, to_int)
-        _put_optional(result, "accounting", self.accounting, lambda x: to_class(UsageAccountingIdentity, x))
-        _put_optional(result, "afterResume", self._after_resume, from_bool)
-        _put_optional(result, "aiCreditsStatus", self.ai_credits_status, lambda x: to_enum(AiCreditsStatus, x))
-        _put_optional(result, "apiCallId", self.api_call_id, from_str)
-        _put_optional(result, "apiEndpoint", self.api_endpoint, lambda x: to_enum(AssistantUsageApiEndpoint, x))
-        _put_optional(result, "attemptIndex", self._attempt_index, to_int)
-        _put_optional(result, "availableToolCount", self._available_tool_count, to_int)
-        _put_optional(result, "byokKind", self.byok_kind, from_str)
-        _put_optional(result, "cacheDetailsReported", self._cache_details_reported, from_bool)
-        _put_optional(result, "cacheExpiresAt", self.cache_expires_at, to_datetime)
-        _put_optional(result, "cachePolicyTtlSeconds", self._cache_policy_ttl_seconds, to_int)
-        _put_optional(result, "cacheReadTokens", self.cache_read_tokens, to_int)
-        _put_optional(result, "cacheTtlSeconds", self._cache_ttl_seconds, to_int)
-        _put_optional(result, "cacheWriteTokens", self.cache_write_tokens, to_int)
-        _put_optional(result, "contentFilterTriggered", self.content_filter_triggered, from_bool)
-        _put_optional(result, "copilotUsage", self.copilot_usage, lambda x: to_class(AssistantUsageCopilotUsage, x))
-        _put_optional(result, "cost", self.cost, to_float)
-        _put_optional(result, "customToolCallCount", self._custom_tool_call_count, to_int)
-        _put_optional(result, "duration", self.duration, to_timedelta_int)
-        _put_optional(result, "finishReason", self.finish_reason, from_str)
-        _put_optional(result, "frontierSource", self._frontier_source, from_str)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "inferenceGateway", self.inference_gateway, from_bool)
-        _put_optional(result, "initiator", self.initiator, from_str)
-        _put_optional(result, "inputTokens", self.input_tokens, to_int)
-        _put_optional(result, "instructionUpdateDeliveryId", self._instruction_update_delivery_id, from_str)
-        _put_optional(result, "instructionUpdateLatestEventId", self._instruction_update_latest_event_id, from_str)
-        _put_optional(result, "interactionType", self.interaction_type, from_str)
-        _put_optional(result, "interTokenLatencyMs", self.inter_token_latency, to_timedelta)
-        _put_optional(result, "isAuto", self.is_auto, from_bool)
-        _put_optional(result, "isByok", self.is_byok, from_bool)
-        _put_optional(result, "logicalRequestId", self._logical_request_id, from_str)
-        _put_optional(result, "maxOutputTokens", self.max_output_tokens, to_int)
-        _put_optional(result, "maxPromptTokens", self.max_prompt_tokens, to_int)
-        _put_optional(result, "modelDisplayName", self.model_display_name, from_str)
-        _put_optional(result, "modelProvider", self.model_provider, from_str)
-        _put_optional(result, "numToolCalls", self._num_tool_calls, to_int)
-        _put_optional(result, "orphanToolCallCount", self._orphan_tool_call_count, to_int)
-        _put_optional(result, "outputTokens", self.output_tokens, to_int)
-        _put_optional(result, "outputTtftMs", self.output_ttft, to_timedelta)
-        _put_optional(result, "promptCacheCreditsBucket", self._prompt_cache_credits_bucket, from_str)
-        _put_optional(result, "promptCacheTtlReason", self._prompt_cache_ttl_reason, from_str)
-        _put_optional(result, "provider", self.provider, lambda x: to_class(ModelProviderRef, x))
-        _put_optional(result, "providerCallId", self.provider_call_id, from_str)
-        _put_optional(result, "providerType", self._provider_type, from_str)
-        _put_optional(result, "quota", self.quota, lambda x: to_class(Quota, x))
-        _put_optional(result, "quotaSnapshots", self._quota_snapshots, lambda x: from_dict(lambda x: to_class(_AssistantUsageQuotaSnapshot, x), x))
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "reasoningSummary", self.reasoning_summary, lambda x: to_enum(ReasoningSummary, x))
-        _put_optional(result, "reasoningTokens", self.reasoning_tokens, to_int)
-        _put_optional(result, "rejectedPredictionTokens", self.rejected_prediction_tokens, to_int)
-        _put_optional(result, "requestBodyBytes", self.request_body_bytes, to_int)
-        _put_optional(result, "requestBodyCompressionFallback", self.request_body_compression_fallback, lambda x: to_enum(ModelCallRequestBodyCompressionFallback, x))
-        _put_optional(result, "requestBodyCompressionFallbackFrom", self.request_body_compression_fallback_from, lambda x: to_enum(ModelCallRequestBodyEncoding, x))
-        _put_optional(result, "requestBodyCompressionRejectedStatus", self.request_body_compression_rejected_status, to_int)
-        _put_optional(result, "requestBodyEncoding", self.request_body_encoding, lambda x: to_enum(ModelCallRequestBodyEncoding, x))
-        _put_optional(result, "requestBodyWireBytes", self.request_body_wire_bytes, to_int)
-        _put_optional(result, "responseModel", self.response_model, from_str)
-        _put_optional(result, "resumeGeneration", self._resume_generation, from_str)
-        _put_optional(result, "retryIndex", self._retry_index, to_int)
-        _put_optional(result, "routedAutoTier", self._routed_auto_tier, from_str)
-        _put_optional(result, "rte", self.rte, from_bool)
-        _put_optional(result, "serviceRequestId", self.service_request_id, from_str)
-        _put_optional(result, "thinkingDroppedBlocks", self._thinking_dropped_blocks, to_int)
-        _put_optional(result, "thinkingDroppedReasons", self._thinking_dropped_reasons, lambda x: from_list(from_str, x))
-        _put_optional(result, "timeToFirstTokenMs", self.time_to_first_token, to_timedelta)
-        _put_optional(result, "toolCounts", self._tool_counts, lambda x: from_dict(to_int, x))
-        _put_optional(result, "toolTokenCount", self._tool_token_count, to_int)
-        _put_optional(result, "transport", self.transport, lambda x: to_enum(AssistantUsageTransport, x))
-        _put_optional(result, "unmatchedToolResultCount", self._unmatched_tool_result_count, to_int)
-        _put_optional(result, "websocketFallbackAfterMs", self.websocket_fallback_after, to_timedelta_int)
-        _put_optional(result, "websocketFallbackCloseCode", self.websocket_fallback_close_code, to_int)
-        _put_optional(result, "websocketFallbackErrorKind", self.websocket_fallback_error_kind, lambda x: to_enum(ModelCallWebSocketFallbackErrorKind, x))
-        _put_optional(result, "websocketFallbackReason", self.websocket_fallback_reason, lambda x: to_enum(ModelCallWebSocketFallbackReason, x))
-        _put_optional(result, "websocketFallbackReconnectAttempted", self.websocket_fallback_reconnect_attempted, from_bool)
-        _put_optional(result, "websocketFallbackStartedThisCall", self.websocket_fallback_started_this_call, from_bool)
-        _put_optional(result, "websocketFallbackStatusCode", self.websocket_fallback_status_code, to_int)
-        return result
-
-
-@dataclass
-class _AssistantUsageQuotaSnapshot:
+@_record
+class _AssistantUsageQuotaSnapshot(_Record["_AssistantUsageQuotaSnapshot"]):
     "Internal per-quota snapshot for assistant usage, including entitlement, consumed requests, overage, reset date, and remaining quota."
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _entitlement_requests: int
@@ -4236,41 +1923,9 @@ class _AssistantUsageQuotaSnapshot:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _token_based_billing: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "_AssistantUsageQuotaSnapshot":
-        assert isinstance(obj, dict)
-        return _AssistantUsageQuotaSnapshot(
-            _entitlement_requests=from_int(obj.get("entitlementRequests")),
-            _is_unlimited_entitlement=from_bool(obj.get("isUnlimitedEntitlement")),
-            _overage=from_float(obj.get("overage")),
-            _overage_allowed_with_exhausted_quota=from_bool(obj.get("overageAllowedWithExhaustedQuota")),
-            _remaining_percentage=from_float(obj.get("remainingPercentage")),
-            _usage_allowed_with_exhausted_quota=from_bool(obj.get("usageAllowedWithExhaustedQuota")),
-            _used_requests=from_int(obj.get("usedRequests")),
-            _has_quota=from_union([from_none, from_bool], obj.get("hasQuota")),
-            _overage_entitlement=from_union([from_none, from_float], obj.get("overageEntitlement")),
-            _reset_date=from_union([from_none, from_datetime], obj.get("resetDate")),
-            _token_based_billing=from_union([from_none, from_bool], obj.get("tokenBasedBilling")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["entitlementRequests"] = to_int(self._entitlement_requests)
-        result["isUnlimitedEntitlement"] = from_bool(self._is_unlimited_entitlement)
-        result["overage"] = to_float(self._overage)
-        result["overageAllowedWithExhaustedQuota"] = from_bool(self._overage_allowed_with_exhausted_quota)
-        result["remainingPercentage"] = to_float(self._remaining_percentage)
-        result["usageAllowedWithExhaustedQuota"] = from_bool(self._usage_allowed_with_exhausted_quota)
-        result["usedRequests"] = to_int(self._used_requests)
-        _put_optional(result, "hasQuota", self._has_quota, from_bool)
-        _put_optional(result, "overageEntitlement", self._overage_entitlement, to_float)
-        _put_optional(result, "resetDate", self._reset_date, to_datetime)
-        _put_optional(result, "tokenBasedBilling", self._token_based_billing, from_bool)
-        return result
-
-
-@dataclass
-class AttachmentBlob:
+@_record
+class AttachmentBlob(_Record["AttachmentBlob"]):
     "Blob attachment with inline base64-encoded data"
     mime_type: str
     type: ClassVar[str] = "blob"
@@ -4280,58 +1935,18 @@ class AttachmentBlob:
     display_name: str | None = None
     omitted_reason: OmittedBinaryOmittedReason | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentBlob":
-        assert isinstance(obj, dict)
-        return AttachmentBlob(
-            mime_type=from_str(obj.get("mimeType")),
-            asset_id=from_union([from_none, from_str], obj.get("assetId")),
-            byte_length=from_union([from_none, from_int], obj.get("byteLength")),
-            data=from_union([from_none, from_str], obj.get("data")),
-            display_name=from_union([from_none, from_str], obj.get("displayName")),
-            omitted_reason=from_union([from_none, lambda x: parse_enum(OmittedBinaryOmittedReason, x)], obj.get("omittedReason")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["mimeType"] = from_str(self.mime_type)
-        result["type"] = self.type
-        _put_optional(result, "assetId", self.asset_id, from_str)
-        _put_optional(result, "byteLength", self.byte_length, to_int)
-        _put_optional(result, "data", self.data, from_str)
-        _put_optional(result, "displayName", self.display_name, from_str)
-        _put_optional(result, "omittedReason", self.omitted_reason, lambda x: to_enum(OmittedBinaryOmittedReason, x))
-        return result
-
-
-@dataclass
-class AttachmentDirectory:
+@_record
+class AttachmentDirectory(_Record["AttachmentDirectory"]):
     "Directory attachment"
     display_name: str
     path: str
     type: ClassVar[str] = "directory"
     tagged_files_entry: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentDirectory":
-        assert isinstance(obj, dict)
-        return AttachmentDirectory(
-            display_name=from_str(obj.get("displayName")),
-            path=from_str(obj.get("path")),
-            tagged_files_entry=from_union([from_none, from_str], obj.get("taggedFilesEntry")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["displayName"] = from_str(self.display_name)
-        result["path"] = from_str(self.path)
-        result["type"] = self.type
-        _put_optional(result, "taggedFilesEntry", self.tagged_files_entry, from_str)
-        return result
-
-
-@dataclass
-class AttachmentExtensionContext:
+@_record
+class AttachmentExtensionContext(_Record["AttachmentExtensionContext"]):
     "Structured context contributed by an extension. Composer pills displayed in the host are forwarded back through session.send.attachments, then rendered into the model prompt as an <extension_context> XML block."
     captured_at: datetime
     extension_id: str
@@ -4343,35 +1958,9 @@ class AttachmentExtensionContext:
     # Experimental: this field is part of an experimental API and may change or be removed.
     sensitivity_label: SensitivityLabel | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentExtensionContext":
-        assert isinstance(obj, dict)
-        return AttachmentExtensionContext(
-            captured_at=from_datetime(obj.get("capturedAt")),
-            extension_id=from_str(obj.get("extensionId")),
-            title=from_str(obj.get("title")),
-            canvas_id=from_union([from_none, from_str], obj.get("canvasId")),
-            instance_id=from_union([from_none, from_str], obj.get("instanceId")),
-            payload=obj.get("payload"),
-            sensitivity_label=from_union([from_none, SensitivityLabel.from_dict], obj.get("sensitivityLabel")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["capturedAt"] = to_datetime(self.captured_at)
-        result["extensionId"] = from_str(self.extension_id)
-        result["title"] = from_str(self.title)
-        result["type"] = self.type
-        _put_optional(result, "canvasId", self.canvas_id, from_str)
-        _put_optional(result, "instanceId", self.instance_id, from_str)
-        if self.payload is not None:
-            result["payload"] = self.payload
-        _put_optional(result, "sensitivityLabel", self.sensitivity_label, lambda x: to_class(SensitivityLabel, x))
-        return result
-
-
-@dataclass
-class AttachmentFile:
+@_record
+class AttachmentFile(_Record["AttachmentFile"]):
     "File attachment"
     display_name: str
     path: str
@@ -4383,57 +1972,16 @@ class AttachmentFile:
     omitted_reason: OmittedBinaryOmittedReason | None = None
     tagged_files_entry: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentFile":
-        assert isinstance(obj, dict)
-        return AttachmentFile(
-            display_name=from_str(obj.get("displayName")),
-            path=from_str(obj.get("path")),
-            asset_id=from_union([from_none, from_str], obj.get("assetId")),
-            byte_length=from_union([from_none, from_int], obj.get("byteLength")),
-            line_range=from_union([from_none, AttachmentFileLineRange.from_dict], obj.get("lineRange")),
-            mime_type=from_union([from_none, from_str], obj.get("mimeType")),
-            omitted_reason=from_union([from_none, lambda x: parse_enum(OmittedBinaryOmittedReason, x)], obj.get("omittedReason")),
-            tagged_files_entry=from_union([from_none, from_str], obj.get("taggedFilesEntry")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["displayName"] = from_str(self.display_name)
-        result["path"] = from_str(self.path)
-        result["type"] = self.type
-        _put_optional(result, "assetId", self.asset_id, from_str)
-        _put_optional(result, "byteLength", self.byte_length, to_int)
-        _put_optional(result, "lineRange", self.line_range, lambda x: to_class(AttachmentFileLineRange, x))
-        _put_optional(result, "mimeType", self.mime_type, from_str)
-        _put_optional(result, "omittedReason", self.omitted_reason, lambda x: to_enum(OmittedBinaryOmittedReason, x))
-        _put_optional(result, "taggedFilesEntry", self.tagged_files_entry, from_str)
-        return result
-
-
-@dataclass
-class AttachmentFileLineRange:
+@_record
+class AttachmentFileLineRange(_Record["AttachmentFileLineRange"]):
     "Optional line range to scope the attachment to a specific section of the file"
     end: int
     start: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentFileLineRange":
-        assert isinstance(obj, dict)
-        return AttachmentFileLineRange(
-            end=from_int(obj.get("end")),
-            start=from_int(obj.get("start")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["end"] = to_int(self.end)
-        result["start"] = to_int(self.start)
-        return result
-
-
-@dataclass
-class AttachmentGitHubActionsJob:
+@_record
+class AttachmentGitHubActionsJob(_Record["AttachmentGitHubActionsJob"]):
     "Pointer to a GitHub Actions job."
     job_id: int
     job_name: str
@@ -4443,32 +1991,9 @@ class AttachmentGitHubActionsJob:
     workflow_name: str
     conclusion: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubActionsJob":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubActionsJob(
-            job_id=from_int(obj.get("jobId")),
-            job_name=from_str(obj.get("jobName")),
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-            url=from_str(obj.get("url")),
-            workflow_name=from_str(obj.get("workflowName")),
-            conclusion=from_union([from_none, from_str], obj.get("conclusion")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["jobId"] = to_int(self.job_id)
-        result["jobName"] = from_str(self.job_name)
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        result["workflowName"] = from_str(self.workflow_name)
-        _put_optional(result, "conclusion", self.conclusion, from_str)
-        return result
-
-
-@dataclass
-class AttachmentGitHubCommit:
+@_record
+class AttachmentGitHubCommit(_Record["AttachmentGitHubCommit"]):
     "Pointer to a GitHub commit."
     message: str
     oid: str
@@ -4476,28 +2001,9 @@ class AttachmentGitHubCommit:
     type: ClassVar[str] = "github_commit"
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubCommit":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubCommit(
-            message=from_str(obj.get("message")),
-            oid=from_str(obj.get("oid")),
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["message"] = from_str(self.message)
-        result["oid"] = from_str(self.oid)
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        return result
-
-
-@dataclass
-class AttachmentGitHubFile:
+@_record
+class AttachmentGitHubFile(_Record["AttachmentGitHubFile"]):
     "Pointer to a file in a GitHub repository at a specific ref."
     path: str
     ref: str
@@ -4505,78 +2011,26 @@ class AttachmentGitHubFile:
     type: ClassVar[str] = "github_file"
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubFile":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubFile(
-            path=from_str(obj.get("path")),
-            ref=from_str(obj.get("ref")),
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["path"] = from_str(self.path)
-        result["ref"] = from_str(self.ref)
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        return result
-
-
-@dataclass
-class AttachmentGitHubFileDiff:
+@_record
+class AttachmentGitHubFileDiff(_Record["AttachmentGitHubFileDiff"]):
     "Pointer to a single-file diff. At least one of `head` and `base` must be present."
     type: ClassVar[str] = "github_file_diff"
     url: str
     base: AttachmentGitHubFileDiffSide | None = None
     head: AttachmentGitHubFileDiffSide | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubFileDiff":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubFileDiff(
-            url=from_str(obj.get("url")),
-            base=from_union([from_none, AttachmentGitHubFileDiffSide.from_dict], obj.get("base")),
-            head=from_union([from_none, AttachmentGitHubFileDiffSide.from_dict], obj.get("head")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        _put_optional(result, "base", self.base, lambda x: to_class(AttachmentGitHubFileDiffSide, x))
-        _put_optional(result, "head", self.head, lambda x: to_class(AttachmentGitHubFileDiffSide, x))
-        return result
-
-
-@dataclass
-class AttachmentGitHubFileDiffSide:
+@_record
+class AttachmentGitHubFileDiffSide(_Record["AttachmentGitHubFileDiffSide"]):
     "One side of a file diff (head or base)"
     path: str
     ref: str
     repo: GitHubRepoRef
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubFileDiffSide":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubFileDiffSide(
-            path=from_str(obj.get("path")),
-            ref=from_str(obj.get("ref")),
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["path"] = from_str(self.path)
-        result["ref"] = from_str(self.ref)
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        return result
-
-
-@dataclass
-class AttachmentGitHubReference:
+@_record
+class AttachmentGitHubReference(_Record["AttachmentGitHubReference"]):
     "GitHub issue, pull request, or discussion reference"
     number: int
     reference_type: AttachmentGitHubReferenceType
@@ -4585,30 +2039,9 @@ class AttachmentGitHubReference:
     type: ClassVar[str] = "github_reference"
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubReference":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubReference(
-            number=from_int(obj.get("number")),
-            reference_type=parse_enum(AttachmentGitHubReferenceType, obj.get("referenceType")),
-            state=from_str(obj.get("state")),
-            title=from_str(obj.get("title")),
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["number"] = to_int(self.number)
-        result["referenceType"] = to_enum(AttachmentGitHubReferenceType, self.reference_type)
-        result["state"] = from_str(self.state)
-        result["title"] = from_str(self.title)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        return result
-
-
-@dataclass
-class AttachmentGitHubRelease:
+@_record
+class AttachmentGitHubRelease(_Record["AttachmentGitHubRelease"]):
     "Pointer to a GitHub release."
     name: str
     repo: GitHubRepoRef
@@ -4616,28 +2049,9 @@ class AttachmentGitHubRelease:
     type: ClassVar[str] = "github_release"
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubRelease":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubRelease(
-            name=from_str(obj.get("name")),
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-            tag_name=from_str(obj.get("tagName")),
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        result["tagName"] = from_str(self.tag_name)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        return result
-
-
-@dataclass
-class AttachmentGitHubRepository:
+@_record
+class AttachmentGitHubRepository(_Record["AttachmentGitHubRepository"]):
     "Pointer to a GitHub repository."
     repo: GitHubRepoRef
     type: ClassVar[str] = "github_repository"
@@ -4645,28 +2059,9 @@ class AttachmentGitHubRepository:
     description: str | None = None
     ref: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubRepository":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubRepository(
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-            url=from_str(obj.get("url")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            ref=from_union([from_none, from_str], obj.get("ref")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "ref", self.ref, from_str)
-        return result
-
-
-@dataclass
-class AttachmentGitHubSnippet:
+@_record
+class AttachmentGitHubSnippet(_Record["AttachmentGitHubSnippet"]):
     "Pointer to a line range inside a file in a GitHub repository."
     line_range: AttachmentFileLineRange
     path: str
@@ -4675,97 +2070,32 @@ class AttachmentGitHubSnippet:
     type: ClassVar[str] = "github_snippet"
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubSnippet":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubSnippet(
-            line_range=AttachmentFileLineRange.from_dict(obj.get("lineRange")),
-            path=from_str(obj.get("path")),
-            ref=from_str(obj.get("ref")),
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["lineRange"] = to_class(AttachmentFileLineRange, self.line_range)
-        result["path"] = from_str(self.path)
-        result["ref"] = from_str(self.ref)
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        return result
-
-
-@dataclass
-class AttachmentGitHubTreeComparison:
+@_record
+class AttachmentGitHubTreeComparison(_Record["AttachmentGitHubTreeComparison"]):
     "Pointer to a comparison between two git revisions."
     base: AttachmentGitHubTreeComparisonSide
     head: AttachmentGitHubTreeComparisonSide
     type: ClassVar[str] = "github_tree_comparison"
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubTreeComparison":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubTreeComparison(
-            base=AttachmentGitHubTreeComparisonSide.from_dict(obj.get("base")),
-            head=AttachmentGitHubTreeComparisonSide.from_dict(obj.get("head")),
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["base"] = to_class(AttachmentGitHubTreeComparisonSide, self.base)
-        result["head"] = to_class(AttachmentGitHubTreeComparisonSide, self.head)
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        return result
-
-
-@dataclass
-class AttachmentGitHubTreeComparisonSide:
+@_record
+class AttachmentGitHubTreeComparisonSide(_Record["AttachmentGitHubTreeComparisonSide"]):
     "One side of a tree comparison (head or base)"
     repo: GitHubRepoRef
     revision: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubTreeComparisonSide":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubTreeComparisonSide(
-            repo=GitHubRepoRef.from_dict(obj.get("repo")),
-            revision=from_str(obj.get("revision")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["repo"] = to_class(GitHubRepoRef, self.repo)
-        result["revision"] = from_str(self.revision)
-        return result
-
-
-@dataclass
-class AttachmentGitHubUrl:
+@_record
+class AttachmentGitHubUrl(_Record["AttachmentGitHubUrl"]):
     "Generic GitHub URL reference."
     type: ClassVar[str] = "github_url"
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentGitHubUrl":
-        assert isinstance(obj, dict)
-        return AttachmentGitHubUrl(
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["type"] = self.type
-        result["url"] = from_str(self.url)
-        return result
-
-
-@dataclass
-class AttachmentSelection:
+@_record
+class AttachmentSelection(_Record["AttachmentSelection"]):
     "Code selection attachment from an editor"
     display_name: str
     file_path: str
@@ -4773,115 +2103,38 @@ class AttachmentSelection:
     text: str
     type: ClassVar[str] = "selection"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentSelection":
-        assert isinstance(obj, dict)
-        return AttachmentSelection(
-            display_name=from_str(obj.get("displayName")),
-            file_path=from_str(obj.get("filePath")),
-            selection=AttachmentSelectionDetails.from_dict(obj.get("selection")),
-            text=from_str(obj.get("text")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["displayName"] = from_str(self.display_name)
-        result["filePath"] = from_str(self.file_path)
-        result["selection"] = to_class(AttachmentSelectionDetails, self.selection)
-        result["text"] = from_str(self.text)
-        result["type"] = self.type
-        return result
-
-
-@dataclass
-class AttachmentSelectionDetails:
+@_record
+class AttachmentSelectionDetails(_Record["AttachmentSelectionDetails"]):
     "Position range of the selection within the file"
     end: AttachmentSelectionDetailsEnd
     start: AttachmentSelectionDetailsStart
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentSelectionDetails":
-        assert isinstance(obj, dict)
-        return AttachmentSelectionDetails(
-            end=AttachmentSelectionDetailsEnd.from_dict(obj.get("end")),
-            start=AttachmentSelectionDetailsStart.from_dict(obj.get("start")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["end"] = to_class(AttachmentSelectionDetailsEnd, self.end)
-        result["start"] = to_class(AttachmentSelectionDetailsStart, self.start)
-        return result
-
-
-@dataclass
-class AttachmentSelectionDetailsEnd:
+@_record
+class AttachmentSelectionDetailsEnd(_Record["AttachmentSelectionDetailsEnd"]):
     "End position of the selection"
     character: int
     line: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentSelectionDetailsEnd":
-        assert isinstance(obj, dict)
-        return AttachmentSelectionDetailsEnd(
-            character=from_int(obj.get("character")),
-            line=from_int(obj.get("line")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["character"] = to_int(self.character)
-        result["line"] = to_int(self.line)
-        return result
-
-
-@dataclass
-class AttachmentSelectionDetailsStart:
+@_record
+class AttachmentSelectionDetailsStart(_Record["AttachmentSelectionDetailsStart"]):
     "Start position of the selection"
     character: int
     line: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AttachmentSelectionDetailsStart":
-        assert isinstance(obj, dict)
-        return AttachmentSelectionDetailsStart(
-            character=from_int(obj.get("character")),
-            line=from_int(obj.get("line")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["character"] = to_int(self.character)
-        result["line"] = to_int(self.line)
-        return result
-
-
-@dataclass
-class AutoModeRecoveryConsentCompletedData:
+@_record
+class AutoModeRecoveryConsentCompletedData(_Record["AutoModeRecoveryConsentCompletedData"]):
     "Recovery consent offer closed; clients must dismiss its UI. Completion does not imply consent or recovery success. Events belong to the originating live session; resume can invalidate an offer without this event."
     reason: str
     request_id: str
     response: AutoModeSwitchResponse | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AutoModeRecoveryConsentCompletedData":
-        assert isinstance(obj, dict)
-        return AutoModeRecoveryConsentCompletedData(
-            reason=from_str(obj.get("reason")),
-            request_id=from_str(obj.get("requestId")),
-            response=from_union([from_none, lambda x: parse_enum(AutoModeSwitchResponse, x)], obj.get("response")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = from_str(self.reason)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "response", self.response, lambda x: to_enum(AutoModeSwitchResponse, x))
-        return result
-
-
-@dataclass
-class AutoModeRecoveryConsentRequestedData:
+@_record
+class AutoModeRecoveryConsentRequestedData(_Record["AutoModeRecoveryConsentRequestedData"]):
     "Recovery consent for a still-active request. Respond using session.ui.handlePendingAutoModeSwitch. The offer has no timer. Entering Autopilot before recovery admission withdraws it. Dismiss it on auto_mode_recovery_consent.completed or on session resume, rebuild, or disconnect; resume can invalidate it without a completed event."
     allow_always: bool
     error_code: str
@@ -4891,33 +2144,9 @@ class AutoModeRecoveryConsentRequestedData:
     originating_message_id: str | None = None
     retry_after_seconds: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AutoModeRecoveryConsentRequestedData":
-        assert isinstance(obj, dict)
-        return AutoModeRecoveryConsentRequestedData(
-            allow_always=from_bool(obj.get("allowAlways")),
-            error_code=from_str(obj.get("errorCode")),
-            original_model=from_str(obj.get("originalModel")),
-            request_id=from_str(obj.get("requestId")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            originating_message_id=from_union([from_none, from_str], obj.get("originatingMessageId")),
-            retry_after_seconds=from_union([from_none, from_float], obj.get("retryAfterSeconds")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["allowAlways"] = from_bool(self.allow_always)
-        result["errorCode"] = from_str(self.error_code)
-        result["originalModel"] = from_str(self.original_model)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "originatingMessageId", self.originating_message_id, from_str)
-        _put_optional(result, "retryAfterSeconds", self.retry_after_seconds, to_float)
-        return result
-
-
-@dataclass
-class AutoModeRecoveryOutcomeData:
+@_record
+class AutoModeRecoveryOutcomeData(_Record["AutoModeRecoveryOutcomeData"]):
     "Authoritative final outcome of an active-request Auto recovery episode, not a retry-start notification or manual response regeneration. Normal response/error and session completion signals still settle the logical request."
     auto_mode_recovery_admitted: bool
     error_code: str
@@ -4925,223 +2154,75 @@ class AutoModeRecoveryOutcomeData:
     request_id: str
     status: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AutoModeRecoveryOutcomeData":
-        assert isinstance(obj, dict)
-        return AutoModeRecoveryOutcomeData(
-            auto_mode_recovery_admitted=from_bool(obj.get("autoModeRecoveryAdmitted")),
-            error_code=from_str(obj.get("errorCode")),
-            original_model=from_str(obj.get("originalModel")),
-            request_id=from_str(obj.get("requestId")),
-            status=from_str(obj.get("status")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["autoModeRecoveryAdmitted"] = from_bool(self.auto_mode_recovery_admitted)
-        result["errorCode"] = from_str(self.error_code)
-        result["originalModel"] = from_str(self.original_model)
-        result["requestId"] = from_str(self.request_id)
-        result["status"] = from_str(self.status)
-        return result
-
-
-@dataclass
-class AutoModeSwitchCompletedData:
+@_record
+class AutoModeSwitchCompletedData(_Record["AutoModeSwitchCompletedData"]):
     "Auto mode switch completion notification"
     request_id: str
     response: AutoModeSwitchResponse
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AutoModeSwitchCompletedData":
-        assert isinstance(obj, dict)
-        return AutoModeSwitchCompletedData(
-            request_id=from_str(obj.get("requestId")),
-            response=parse_enum(AutoModeSwitchResponse, obj.get("response")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        result["response"] = to_enum(AutoModeSwitchResponse, self.response)
-        return result
-
-
-@dataclass
-class AutoModeSwitchRequestedData:
+@_record
+class AutoModeSwitchRequestedData(_Record["AutoModeSwitchRequestedData"]):
     "Auto mode switch request notification requiring user approval"
     request_id: str
     error_code: str | None = None
     retry_after_seconds: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "AutoModeSwitchRequestedData":
-        assert isinstance(obj, dict)
-        return AutoModeSwitchRequestedData(
-            request_id=from_str(obj.get("requestId")),
-            error_code=from_union([from_none, from_str], obj.get("errorCode")),
-            retry_after_seconds=from_union([from_none, from_int], obj.get("retryAfterSeconds")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "errorCode", self.error_code, from_str)
-        _put_optional(result, "retryAfterSeconds", self.retry_after_seconds, to_int)
-        return result
-
-
-@dataclass
-class CapabilitiesChangedData:
+@_record
+class CapabilitiesChangedData(_Record["CapabilitiesChangedData"]):
     "Session capability change notification"
     ui: CapabilitiesChangedUI | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CapabilitiesChangedData":
-        assert isinstance(obj, dict)
-        return CapabilitiesChangedData(
-            ui=from_union([from_none, CapabilitiesChangedUI.from_dict], obj.get("ui")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "ui", self.ui, lambda x: to_class(CapabilitiesChangedUI, x))
-        return result
-
-
-@dataclass
-class CapabilitiesChangedUI:
+@_record
+class CapabilitiesChangedUI(_Record["CapabilitiesChangedUI"]):
     "UI capability changes"
     auto_mode_recovery: bool | None = None
     canvases: bool | None = None
     elicitation: bool | None = None
     mcp_apps: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CapabilitiesChangedUI":
-        assert isinstance(obj, dict)
-        return CapabilitiesChangedUI(
-            auto_mode_recovery=from_union([from_none, from_bool], obj.get("autoModeRecovery")),
-            canvases=from_union([from_none, from_bool], obj.get("canvases")),
-            elicitation=from_union([from_none, from_bool], obj.get("elicitation")),
-            mcp_apps=from_union([from_none, from_bool], obj.get("mcpApps")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "autoModeRecovery", self.auto_mode_recovery, from_bool)
-        _put_optional(result, "canvases", self.canvases, from_bool)
-        _put_optional(result, "elicitation", self.elicitation, from_bool)
-        _put_optional(result, "mcpApps", self.mcp_apps, from_bool)
-        return result
-
-
-@dataclass
-class CommandCompletedData:
+@_record
+class CommandCompletedData(_Record["CommandCompletedData"]):
     "Queued command completion notification signaling UI dismissal"
     request_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CommandCompletedData":
-        assert isinstance(obj, dict)
-        return CommandCompletedData(
-            request_id=from_str(obj.get("requestId")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"requestId": from_str(self.request_id)}
-
-
-@dataclass
-class CommandExecuteData:
+@_record
+class CommandExecuteData(_Record["CommandExecuteData"]):
     "Registered command dispatch request routed to the owning client"
     args: str
     command: str
     command_name: str
     request_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CommandExecuteData":
-        assert isinstance(obj, dict)
-        return CommandExecuteData(
-            args=from_str(obj.get("args")),
-            command=from_str(obj.get("command")),
-            command_name=from_str(obj.get("commandName")),
-            request_id=from_str(obj.get("requestId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["args"] = from_str(self.args)
-        result["command"] = from_str(self.command)
-        result["commandName"] = from_str(self.command_name)
-        result["requestId"] = from_str(self.request_id)
-        return result
-
-
-@dataclass
-class CommandQueuedData:
+@_record
+class CommandQueuedData(_Record["CommandQueuedData"]):
     "Queued slash command dispatch request for client execution"
     command: str
     request_id: str
     scheduled: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CommandQueuedData":
-        assert isinstance(obj, dict)
-        return CommandQueuedData(
-            command=from_str(obj.get("command")),
-            request_id=from_str(obj.get("requestId")),
-            scheduled=from_union([from_none, from_bool], obj.get("scheduled")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["command"] = from_str(self.command)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "scheduled", self.scheduled, from_bool)
-        return result
-
-
-@dataclass
-class CommandsChangedCommand:
+@_record
+class CommandsChangedCommand(_Record["CommandsChangedCommand"]):
     "A single slash command available in the session, as listed by the `commands.changed` event."
     name: str
     description: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CommandsChangedCommand":
-        assert isinstance(obj, dict)
-        return CommandsChangedCommand(
-            name=from_str(obj.get("name")),
-            description=from_union([from_none, from_str], obj.get("description")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        _put_optional(result, "description", self.description, from_str)
-        return result
-
-
-@dataclass
-class CommandsChangedData:
+@_record
+class CommandsChangedData(_Record["CommandsChangedData"]):
     "Session command list change notification, for SDK command registration or built-in command availability; `session.commands.list` returns the full list"
     commands: list[CommandsChangedCommand]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CommandsChangedData":
-        assert isinstance(obj, dict)
-        return CommandsChangedData(
-            commands=from_list(CommandsChangedCommand.from_dict, obj.get("commands")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"commands": from_list(lambda x: to_class(CommandsChangedCommand, x), self.commands)}
-
-
-@dataclass
-class _CompactionCompleteAttemptMetrics:
+@_record
+class _CompactionCompleteAttemptMetrics(_Record["_CompactionCompleteAttemptMetrics"]):
     "End-to-end timing of a compaction attempt and the configuration it ran under, measured from the start of the compaction to its terminal event."
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _duration: timedelta
@@ -5202,77 +2283,9 @@ class _CompactionCompleteAttemptMetrics:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _trigger_threshold: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "_CompactionCompleteAttemptMetrics":
-        assert isinstance(obj, dict)
-        return _CompactionCompleteAttemptMetrics(
-            _duration=from_timedelta(obj.get("durationMs")),
-            _admission_input_tokens=from_union([from_none, from_float], obj.get("admissionInputTokens")),
-            _admission_limit_tokens=from_union([from_none, from_float], obj.get("admissionLimitTokens")),
-            _admission_output_reserve_tokens=from_union([from_none, from_float], obj.get("admissionOutputReserveTokens")),
-            _apply_delay=from_union([from_none, from_timedelta], obj.get("applyDelayMs")),
-            _blocking_wait=from_union([from_none, from_timedelta], obj.get("blockingWaitMs")),
-            _cancelled_request_count=from_union([from_none, from_int], obj.get("cancelledRequestCount")),
-            _capacity_refresh_outcome=from_union([from_none, from_str], obj.get("capacityRefreshOutcome")),
-            _capacity_source=from_union([from_none, from_str], obj.get("capacitySource")),
-            _context_limit_omitted_tool_outputs=from_union([from_none, from_int], obj.get("contextLimitOmittedToolOutputs")),
-            _context_limit_shrink_count=from_union([from_none, from_int], obj.get("contextLimitShrinkCount")),
-            _deadline_limit=from_union([from_none, from_timedelta], obj.get("deadlineLimitMs")),
-            _deadline_overshoot=from_union([from_none, from_timedelta], obj.get("deadlineOvershootMs")),
-            _deadline_policy=from_union([from_none, from_str], obj.get("deadlinePolicy")),
-            _dispatch_wait=from_union([from_none, from_timedelta], obj.get("dispatchWaitMs")),
-            _failed_request_count=from_union([from_none, from_int], obj.get("failedRequestCount")),
-            _failed_request_input_tokens_estimate=from_union([from_none, from_int], obj.get("failedRequestInputTokensEstimate")),
-            _failure_operation=from_union([from_none, from_str], obj.get("failureOperation")),
-            _inferred_context_limit_tokens=from_union([from_none, from_float], obj.get("inferredContextLimitTokens")),
-            _last_retry_after=from_union([from_none, from_timedelta], obj.get("lastRetryAfterMs")),
-            _max_output_tokens=from_union([from_none, from_float], obj.get("maxOutputTokens")),
-            _requested_reasoning_effort=from_union([from_none, from_str], obj.get("requestedReasoningEffort")),
-            _retry_wait=from_union([from_none, from_timedelta], obj.get("retryWaitMs")),
-            _shrink_removed_attachments=from_union([from_none, from_int], obj.get("shrinkRemovedAttachments")),
-            _shrink_stripped_reasoning=from_union([from_none, from_int], obj.get("shrinkStrippedReasoning")),
-            _summarizer_reasoning_effort=from_union([from_none, from_str], obj.get("summarizerReasoningEffort")),
-            _summarizer_setup_stage=from_union([from_none, from_str], obj.get("summarizerSetupStage")),
-            _suspended=from_union([from_none, from_timedelta], obj.get("suspendedMs")),
-            _trigger_threshold=from_union([from_none, from_float], obj.get("triggerThreshold")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["durationMs"] = to_timedelta_int(self._duration)
-        _put_optional(result, "admissionInputTokens", self._admission_input_tokens, to_float)
-        _put_optional(result, "admissionLimitTokens", self._admission_limit_tokens, to_float)
-        _put_optional(result, "admissionOutputReserveTokens", self._admission_output_reserve_tokens, to_float)
-        _put_optional(result, "applyDelayMs", self._apply_delay, to_timedelta_int)
-        _put_optional(result, "blockingWaitMs", self._blocking_wait, to_timedelta_int)
-        _put_optional(result, "cancelledRequestCount", self._cancelled_request_count, to_int)
-        _put_optional(result, "capacityRefreshOutcome", self._capacity_refresh_outcome, from_str)
-        _put_optional(result, "capacitySource", self._capacity_source, from_str)
-        _put_optional(result, "contextLimitOmittedToolOutputs", self._context_limit_omitted_tool_outputs, to_int)
-        _put_optional(result, "contextLimitShrinkCount", self._context_limit_shrink_count, to_int)
-        _put_optional(result, "deadlineLimitMs", self._deadline_limit, to_timedelta_int)
-        _put_optional(result, "deadlineOvershootMs", self._deadline_overshoot, to_timedelta_int)
-        _put_optional(result, "deadlinePolicy", self._deadline_policy, from_str)
-        _put_optional(result, "dispatchWaitMs", self._dispatch_wait, to_timedelta_int)
-        _put_optional(result, "failedRequestCount", self._failed_request_count, to_int)
-        _put_optional(result, "failedRequestInputTokensEstimate", self._failed_request_input_tokens_estimate, to_int)
-        _put_optional(result, "failureOperation", self._failure_operation, from_str)
-        _put_optional(result, "inferredContextLimitTokens", self._inferred_context_limit_tokens, to_float)
-        _put_optional(result, "lastRetryAfterMs", self._last_retry_after, to_timedelta_int)
-        _put_optional(result, "maxOutputTokens", self._max_output_tokens, to_float)
-        _put_optional(result, "requestedReasoningEffort", self._requested_reasoning_effort, from_str)
-        _put_optional(result, "retryWaitMs", self._retry_wait, to_timedelta_int)
-        _put_optional(result, "shrinkRemovedAttachments", self._shrink_removed_attachments, to_int)
-        _put_optional(result, "shrinkStrippedReasoning", self._shrink_stripped_reasoning, to_int)
-        _put_optional(result, "summarizerReasoningEffort", self._summarizer_reasoning_effort, from_str)
-        _put_optional(result, "summarizerSetupStage", self._summarizer_setup_stage, from_str)
-        _put_optional(result, "suspendedMs", self._suspended, to_timedelta_int)
-        _put_optional(result, "triggerThreshold", self._trigger_threshold, to_float)
-        return result
-
-
-@dataclass
-class CompactionCompleteCompactionTokensUsed:
+@_record
+class CompactionCompleteCompactionTokensUsed(_Record["CompactionCompleteCompactionTokensUsed"]):
     "Token usage breakdown for the compaction LLM call (aligned with assistant.usage format)"
     ai_credits_status: AiCreditsStatus | None = None
     cache_read_tokens: int | None = None
@@ -5287,41 +2300,9 @@ class CompactionCompleteCompactionTokensUsed:
     provider: ModelProviderRef | None = None
     request_count: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CompactionCompleteCompactionTokensUsed":
-        assert isinstance(obj, dict)
-        return CompactionCompleteCompactionTokensUsed(
-            ai_credits_status=from_union([from_none, lambda x: parse_enum(AiCreditsStatus, x)], obj.get("aiCreditsStatus")),
-            cache_read_tokens=from_union([from_none, from_int], obj.get("cacheReadTokens")),
-            cache_write_tokens=from_union([from_none, from_int], obj.get("cacheWriteTokens")),
-            _copilot_usage=from_union([from_none, _CompactionCompleteCompactionTokensUsedCopilotUsage.from_dict], obj.get("copilotUsage")),
-            duration=from_union([from_none, from_timedelta], obj.get("duration")),
-            input_tokens=from_union([from_none, from_int], obj.get("inputTokens")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            model_display_name=from_union([from_none, from_str], obj.get("modelDisplayName")),
-            output_tokens=from_union([from_none, from_int], obj.get("outputTokens")),
-            provider=from_union([from_none, ModelProviderRef.from_dict], obj.get("provider")),
-            request_count=from_union([from_none, from_int], obj.get("requestCount")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "aiCreditsStatus", self.ai_credits_status, lambda x: to_enum(AiCreditsStatus, x))
-        _put_optional(result, "cacheReadTokens", self.cache_read_tokens, to_int)
-        _put_optional(result, "cacheWriteTokens", self.cache_write_tokens, to_int)
-        _put_optional(result, "copilotUsage", self._copilot_usage, lambda x: to_class(_CompactionCompleteCompactionTokensUsedCopilotUsage, x))
-        _put_optional(result, "duration", self.duration, to_timedelta_int)
-        _put_optional(result, "inputTokens", self.input_tokens, to_int)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "modelDisplayName", self.model_display_name, from_str)
-        _put_optional(result, "outputTokens", self.output_tokens, to_int)
-        _put_optional(result, "provider", self.provider, lambda x: to_class(ModelProviderRef, x))
-        _put_optional(result, "requestCount", self.request_count, to_int)
-        return result
-
-
-@dataclass
-class _CompactionCompleteCompactionTokensUsedCopilotUsage:
+@_record
+class _CompactionCompleteCompactionTokensUsedCopilotUsage(_Record["_CompactionCompleteCompactionTokensUsedCopilotUsage"]):
     "Per-request cost and usage data from the CAPI copilot_usage response field"
     total_nano_aiu: float
     # Internal: this field is an internal SDK API and is not part of the public surface.
@@ -5329,25 +2310,9 @@ class _CompactionCompleteCompactionTokensUsedCopilotUsage:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _token_details: list[CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "_CompactionCompleteCompactionTokensUsedCopilotUsage":
-        assert isinstance(obj, dict)
-        return _CompactionCompleteCompactionTokensUsedCopilotUsage(
-            total_nano_aiu=from_float(obj.get("totalNanoAiu")),
-            _model=from_union([from_none, from_str], obj.get("model")),
-            _token_details=from_union([from_none, lambda x: from_list(CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail.from_dict, x)], obj.get("tokenDetails")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["totalNanoAiu"] = to_float(self.total_nano_aiu)
-        _put_optional(result, "model", self._model, from_str)
-        _put_optional(result, "tokenDetails", self._token_details, lambda x: from_list(lambda x: to_class(CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail, x), x))
-        return result
-
-
-@dataclass
-class CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail:
+@_record
+class CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail(_Record["CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail"]):
     "Token usage detail for a single billing category"
     batch_size: int
     cost_per_batch: int
@@ -5355,29 +2320,9 @@ class CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail:
     token_type: str
     model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail":
-        assert isinstance(obj, dict)
-        return CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail(
-            batch_size=from_int(obj.get("batchSize")),
-            cost_per_batch=from_int(obj.get("costPerBatch")),
-            token_count=from_int(obj.get("tokenCount")),
-            token_type=from_str(obj.get("tokenType")),
-            model=from_union([from_none, from_str], obj.get("model")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["batchSize"] = to_int(self.batch_size)
-        result["costPerBatch"] = to_int(self.cost_per_batch)
-        result["tokenCount"] = to_int(self.token_count)
-        result["tokenType"] = from_str(self.token_type)
-        _put_optional(result, "model", self.model, from_str)
-        return result
-
-
-@dataclass
-class _CompactionCompleteFailureDiagnostics:
+@_record
+class _CompactionCompleteFailureDiagnostics(_Record["_CompactionCompleteFailureDiagnostics"]):
     "Evidence about the summarizer's latest model call when a compaction failed. Every value is a string so that new values stay readable by older runtimes."
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _finish_reason: str | None = None
@@ -5388,27 +2333,9 @@ class _CompactionCompleteFailureDiagnostics:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _transport_error_kind: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "_CompactionCompleteFailureDiagnostics":
-        assert isinstance(obj, dict)
-        return _CompactionCompleteFailureDiagnostics(
-            _finish_reason=from_union([from_none, from_str], obj.get("finishReason")),
-            _last_attempt_failure_reason=from_union([from_none, from_str], obj.get("lastAttemptFailureReason")),
-            _provider_error_code=from_union([from_none, from_str], obj.get("providerErrorCode")),
-            _transport_error_kind=from_union([from_none, from_str], obj.get("transportErrorKind")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "finishReason", self._finish_reason, from_str)
-        _put_optional(result, "lastAttemptFailureReason", self._last_attempt_failure_reason, from_str)
-        _put_optional(result, "providerErrorCode", self._provider_error_code, from_str)
-        _put_optional(result, "transportErrorKind", self._transport_error_kind, from_str)
-        return result
-
-
-@dataclass
-class _CompactionCompleteSummarizerProgress:
+@_record
+class _CompactionCompleteSummarizerProgress(_Record["_CompactionCompleteSummarizerProgress"]):
     "How far the compaction's summarizer model calls had progressed when the compaction's outcome was decided. Stream statistics describe the latest model request; durationMs and attemptCount cover every request."
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _attempt_count: int
@@ -5447,103 +2374,25 @@ class _CompactionCompleteSummarizerProgress:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _time_to_first_token: timedelta | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "_CompactionCompleteSummarizerProgress":
-        assert isinstance(obj, dict)
-        return _CompactionCompleteSummarizerProgress(
-            _attempt_count=from_int(obj.get("attemptCount")),
-            _duration=from_timedelta(obj.get("durationMs")),
-            _output_event_count=from_int(obj.get("outputEventCount")),
-            _stream_event_count=from_int(obj.get("streamEventCount")),
-            _answer_chars=from_union([from_none, from_int], obj.get("answerChars")),
-            _attempt_age=from_union([from_none, from_timedelta], obj.get("attemptAgeMs")),
-            _attempt_settled=from_union([from_none, from_bool], obj.get("attemptSettled")),
-            _idle=from_union([from_none, from_timedelta], obj.get("idleMs")),
-            _input_shrunk=from_union([from_none, from_bool], obj.get("inputShrunk")),
-            _input_tokens_estimate=from_union([from_none, from_int], obj.get("inputTokensEstimate")),
-            _max_output_gap_after_answer=from_union([from_none, from_timedelta], obj.get("maxOutputGapAfterAnswerMs")),
-            _max_output_gap_before_answer=from_union([from_none, from_timedelta], obj.get("maxOutputGapBeforeAnswerMs")),
-            _max_stream_event_gap=from_union([from_none, from_timedelta], obj.get("maxStreamEventGapMs")),
-            _reasoning_chars=from_union([from_none, from_int], obj.get("reasoningChars")),
-            _since_last_output=from_union([from_none, from_timedelta], obj.get("sinceLastOutputMs")),
-            _time_to_first_answer_output=from_union([from_none, from_timedelta], obj.get("timeToFirstAnswerOutputMs")),
-            _time_to_first_output=from_union([from_none, from_timedelta], obj.get("timeToFirstOutputMs")),
-            _time_to_first_token=from_union([from_none, from_timedelta], obj.get("timeToFirstTokenMs")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attemptCount"] = to_int(self._attempt_count)
-        result["durationMs"] = to_timedelta_int(self._duration)
-        result["outputEventCount"] = to_int(self._output_event_count)
-        result["streamEventCount"] = to_int(self._stream_event_count)
-        _put_optional(result, "answerChars", self._answer_chars, to_int)
-        _put_optional(result, "attemptAgeMs", self._attempt_age, to_timedelta_int)
-        _put_optional(result, "attemptSettled", self._attempt_settled, from_bool)
-        _put_optional(result, "idleMs", self._idle, to_timedelta_int)
-        _put_optional(result, "inputShrunk", self._input_shrunk, from_bool)
-        _put_optional(result, "inputTokensEstimate", self._input_tokens_estimate, to_int)
-        _put_optional(result, "maxOutputGapAfterAnswerMs", self._max_output_gap_after_answer, to_timedelta_int)
-        _put_optional(result, "maxOutputGapBeforeAnswerMs", self._max_output_gap_before_answer, to_timedelta_int)
-        _put_optional(result, "maxStreamEventGapMs", self._max_stream_event_gap, to_timedelta_int)
-        _put_optional(result, "reasoningChars", self._reasoning_chars, to_int)
-        _put_optional(result, "sinceLastOutputMs", self._since_last_output, to_timedelta_int)
-        _put_optional(result, "timeToFirstAnswerOutputMs", self._time_to_first_answer_output, to_timedelta_int)
-        _put_optional(result, "timeToFirstOutputMs", self._time_to_first_output, to_timedelta_int)
-        _put_optional(result, "timeToFirstTokenMs", self._time_to_first_token, to_timedelta_int)
-        return result
-
-
-@dataclass
-class CompletionReceiptEventRange:
+@_record
+class CompletionReceiptEventRange(_Record["CompletionReceiptEventRange"]):
     "Inclusive durable event range summarized by a completion receipt."
     end_event_id: str
     start_event_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CompletionReceiptEventRange":
-        assert isinstance(obj, dict)
-        return CompletionReceiptEventRange(
-            end_event_id=from_str(obj.get("endEventId")),
-            start_event_id=from_str(obj.get("startEventId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["endEventId"] = from_str(self.end_event_id)
-        result["startEventId"] = from_str(self.start_event_id)
-        return result
-
-
-@dataclass
-class CompletionReceiptFinalTool:
+@_record
+class CompletionReceiptFinalTool(_Record["CompletionReceiptFinalTool"]):
     "Final structured tool completion in the covered event range."
     status: CompletionReceiptToolStatus
     tool_call_id: str
     exit_code: int | None = None
     tool_name: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CompletionReceiptFinalTool":
-        assert isinstance(obj, dict)
-        return CompletionReceiptFinalTool(
-            status=parse_enum(CompletionReceiptToolStatus, obj.get("status")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            exit_code=from_union([from_none, from_int], obj.get("exitCode")),
-            tool_name=from_union([from_none, from_str], obj.get("toolName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["status"] = to_enum(CompletionReceiptToolStatus, self.status)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        _put_optional(result, "exitCode", self.exit_code, to_int)
-        _put_optional(result, "toolName", self.tool_name, from_str)
-        return result
-
-
-@dataclass
-class CopilotQuotaSnapshot:
+@_record
+class CopilotQuotaSnapshot(_Record["CopilotQuotaSnapshot"]):
     "GitHub Copilot budget, usage, and reset information for one quota."
     entitlement_requests: float
     is_unlimited_entitlement: bool
@@ -5558,43 +2407,9 @@ class CopilotQuotaSnapshot:
     reset_date_estimated: bool | None = None
     token_based_billing: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CopilotQuotaSnapshot":
-        assert isinstance(obj, dict)
-        return CopilotQuotaSnapshot(
-            entitlement_requests=from_float(obj.get("entitlementRequests")),
-            is_unlimited_entitlement=from_bool(obj.get("isUnlimitedEntitlement")),
-            overage=from_float(obj.get("overage")),
-            overage_allowed_with_exhausted_quota=from_bool(obj.get("overageAllowedWithExhaustedQuota")),
-            remaining_percentage=from_float(obj.get("remainingPercentage")),
-            usage_allowed_with_exhausted_quota=from_bool(obj.get("usageAllowedWithExhaustedQuota")),
-            used_requests=from_float(obj.get("usedRequests")),
-            has_quota=from_union([from_none, from_bool], obj.get("hasQuota")),
-            overage_entitlement=from_union([from_none, from_float], obj.get("overageEntitlement")),
-            reset_date_epoch_ms=from_union([from_none, from_float], obj.get("resetDateEpochMs")),
-            reset_date_estimated=from_union([from_none, from_bool], obj.get("resetDateEstimated")),
-            token_based_billing=from_union([from_none, from_bool], obj.get("tokenBasedBilling")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["entitlementRequests"] = to_float(self.entitlement_requests)
-        result["isUnlimitedEntitlement"] = from_bool(self.is_unlimited_entitlement)
-        result["overage"] = to_float(self.overage)
-        result["overageAllowedWithExhaustedQuota"] = from_bool(self.overage_allowed_with_exhausted_quota)
-        result["remainingPercentage"] = to_float(self.remaining_percentage)
-        result["usageAllowedWithExhaustedQuota"] = from_bool(self.usage_allowed_with_exhausted_quota)
-        result["usedRequests"] = to_float(self.used_requests)
-        _put_optional(result, "hasQuota", self.has_quota, from_bool)
-        _put_optional(result, "overageEntitlement", self.overage_entitlement, to_float)
-        _put_optional(result, "resetDateEpochMs", self.reset_date_epoch_ms, to_float)
-        _put_optional(result, "resetDateEstimated", self.reset_date_estimated, from_bool)
-        _put_optional(result, "tokenBasedBilling", self.token_based_billing, from_bool)
-        return result
-
-
-@dataclass
-class CustomAgentsUpdatedAgent:
+@_record
+class CustomAgentsUpdatedAgent(_Record["CustomAgentsUpdatedAgent"]):
     "A single loaded custom agent in `session.custom_agents_updated`, with identity, source, tools, invocability, and authored model configuration."
     description: str
     display_name: str
@@ -5608,68 +2423,18 @@ class CustomAgentsUpdatedAgent:
     model_policy: AgentModelPolicy | None = None
     models: list[str] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "CustomAgentsUpdatedAgent":
-        assert isinstance(obj, dict)
-        return CustomAgentsUpdatedAgent(
-            description=from_str(obj.get("description")),
-            display_name=from_str(obj.get("displayName")),
-            id=from_str(obj.get("id")),
-            name=from_str(obj.get("name")),
-            source=from_str(obj.get("source")),
-            tools=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("tools")),
-            user_invocable=from_bool(obj.get("userInvocable")),
-            disable_model_invocation=from_union([from_none, from_bool], obj.get("disableModelInvocation")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            model_policy=from_union([from_none, lambda x: parse_enum(AgentModelPolicy, x)], obj.get("modelPolicy")),
-            models=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("models")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["description"] = from_str(self.description)
-        result["displayName"] = from_str(self.display_name)
-        result["id"] = from_str(self.id)
-        result["name"] = from_str(self.name)
-        result["source"] = from_str(self.source)
-        result["tools"] = from_union([from_none, lambda x: from_list(from_str, x)], self.tools)
-        result["userInvocable"] = from_bool(self.user_invocable)
-        _put_optional(result, "disableModelInvocation", self.disable_model_invocation, from_bool)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "modelPolicy", self.model_policy, lambda x: to_enum(AgentModelPolicy, x))
-        _put_optional(result, "models", self.models, lambda x: from_list(from_str, x))
-        return result
-
-
-@dataclass
-class ElicitationCompletedData:
+@_record
+class ElicitationCompletedData(_Record["ElicitationCompletedData"]):
     "Elicitation request completion with the user's response"
     request_id: str
     action: ElicitationCompletedAction | None = None
     content: dict[str, Any] | None = None
     _meta: dict[str, Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ElicitationCompletedData":
-        assert isinstance(obj, dict)
-        return ElicitationCompletedData(
-            request_id=from_str(obj.get("requestId")),
-            action=from_union([from_none, lambda x: parse_enum(ElicitationCompletedAction, x)], obj.get("action")),
-            content=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("content")),
-            _meta=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("_meta")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "action", self.action, lambda x: to_enum(ElicitationCompletedAction, x))
-        _put_optional(result, "content", self.content, lambda x: from_dict(lambda x: x, x))
-        _put_optional(result, "_meta", self._meta, lambda x: from_dict(lambda x: x, x))
-        return result
-
-
-@dataclass
-class ElicitationRequestedData:
+@_record
+class ElicitationRequestedData(_Record["ElicitationRequestedData"]):
     "Elicitation request; may be form-based (structured input) or URL-based (browser redirect)"
     message: str
     request_id: str
@@ -5681,109 +2446,33 @@ class ElicitationRequestedData:
     url: str | None = None
     _meta: dict[str, Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ElicitationRequestedData":
-        assert isinstance(obj, dict)
-        return ElicitationRequestedData(
-            message=from_str(obj.get("message")),
-            request_id=from_str(obj.get("requestId")),
-            elicitation_source=from_union([from_none, from_str], obj.get("elicitationSource")),
-            elicitation_source_display_name=from_union([from_none, from_str], obj.get("elicitationSourceDisplayName")),
-            mode=from_union([from_none, lambda x: parse_enum(ElicitationRequestedMode, x)], obj.get("mode")),
-            requested_schema=from_union([from_none, ElicitationRequestedSchema.from_dict], obj.get("requestedSchema")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-            url=from_union([from_none, from_str], obj.get("url")),
-            _meta=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("_meta")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["message"] = from_str(self.message)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "elicitationSource", self.elicitation_source, from_str)
-        _put_optional(result, "elicitationSourceDisplayName", self.elicitation_source_display_name, from_str)
-        _put_optional(result, "mode", self.mode, lambda x: to_enum(ElicitationRequestedMode, x))
-        _put_optional(result, "requestedSchema", self.requested_schema, lambda x: to_class(ElicitationRequestedSchema, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        _put_optional(result, "url", self.url, from_str)
-        _put_optional(result, "_meta", self._meta, lambda x: from_dict(lambda x: x, x))
-        return result
-
-
-@dataclass
-class ElicitationRequestedSchema:
+@_record
+class ElicitationRequestedSchema(_Record["ElicitationRequestedSchema"]):
     "JSON Schema describing the form fields to present to the user (form mode only)"
     properties: dict[str, Any]
     type: str
     required: list[str] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ElicitationRequestedSchema":
-        assert isinstance(obj, dict)
-        return ElicitationRequestedSchema(
-            properties=from_dict(lambda x: x, obj.get("properties")),
-            type=from_str(obj.get("type")),
-            required=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("required")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["properties"] = from_dict(lambda x: x, self.properties)
-        result["type"] = from_str(self.type)
-        _put_optional(result, "required", self.required, lambda x: from_list(from_str, x))
-        return result
-
-
-@dataclass
-class EmbeddedBlobResourceContents:
+@_record
+class EmbeddedBlobResourceContents(_Record["EmbeddedBlobResourceContents"]):
     "Embedded binary resource contents identified by a URI, with an optional MIME type and a base64-encoded blob."
     blob: str
     uri: str
     mime_type: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "EmbeddedBlobResourceContents":
-        assert isinstance(obj, dict)
-        return EmbeddedBlobResourceContents(
-            blob=from_str(obj.get("blob")),
-            uri=from_str(obj.get("uri")),
-            mime_type=from_union([from_none, from_str], obj.get("mimeType")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["blob"] = from_str(self.blob)
-        result["uri"] = from_str(self.uri)
-        _put_optional(result, "mimeType", self.mime_type, from_str)
-        return result
-
-
-@dataclass
-class EmbeddedTextResourceContents:
+@_record
+class EmbeddedTextResourceContents(_Record["EmbeddedTextResourceContents"]):
     "Embedded text resource contents identified by a URI, with an optional MIME type and a text payload."
     text: str
     uri: str
     mime_type: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "EmbeddedTextResourceContents":
-        assert isinstance(obj, dict)
-        return EmbeddedTextResourceContents(
-            text=from_str(obj.get("text")),
-            uri=from_str(obj.get("uri")),
-            mime_type=from_union([from_none, from_str], obj.get("mimeType")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["text"] = from_str(self.text)
-        result["uri"] = from_str(self.uri)
-        _put_optional(result, "mimeType", self.mime_type, from_str)
-        return result
-
-
-@dataclass
-class ExitPlanModeCompletedData:
+@_record
+class ExitPlanModeCompletedData(_Record["ExitPlanModeCompletedData"]):
     "Plan mode exit completion with the user's approval decision and optional feedback"
     request_id: str
     approved: bool | None = None
@@ -5791,29 +2480,9 @@ class ExitPlanModeCompletedData:
     feedback: str | None = None
     selected_action: ExitPlanModeAction | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ExitPlanModeCompletedData":
-        assert isinstance(obj, dict)
-        return ExitPlanModeCompletedData(
-            request_id=from_str(obj.get("requestId")),
-            approved=from_union([from_none, from_bool], obj.get("approved")),
-            auto_approve_edits=from_union([from_none, from_bool], obj.get("autoApproveEdits")),
-            feedback=from_union([from_none, from_str], obj.get("feedback")),
-            selected_action=from_union([from_none, lambda x: parse_enum(ExitPlanModeAction, x)], obj.get("selectedAction")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "approved", self.approved, from_bool)
-        _put_optional(result, "autoApproveEdits", self.auto_approve_edits, from_bool)
-        _put_optional(result, "feedback", self.feedback, from_str)
-        _put_optional(result, "selectedAction", self.selected_action, lambda x: to_enum(ExitPlanModeAction, x))
-        return result
-
-
-@dataclass
-class ExitPlanModeRequestedData:
+@_record
+class ExitPlanModeRequestedData(_Record["ExitPlanModeRequestedData"]):
     "Plan approval request with plan content and available user actions"
     actions: list[ExitPlanModeAction]
     plan_content: str
@@ -5822,74 +2491,24 @@ class ExitPlanModeRequestedData:
     summary: str
     model: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ExitPlanModeRequestedData":
-        assert isinstance(obj, dict)
-        return ExitPlanModeRequestedData(
-            actions=from_list(lambda x: parse_enum(ExitPlanModeAction, x), obj.get("actions")),
-            plan_content=from_str(obj.get("planContent")),
-            recommended_action=parse_enum(ExitPlanModeAction, obj.get("recommendedAction")),
-            request_id=from_str(obj.get("requestId")),
-            summary=from_str(obj.get("summary")),
-            model=from_union([from_none, from_str], obj.get("model")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["actions"] = from_list(lambda x: to_enum(ExitPlanModeAction, x), self.actions)
-        result["planContent"] = from_str(self.plan_content)
-        result["recommendedAction"] = to_enum(ExitPlanModeAction, self.recommended_action)
-        result["requestId"] = from_str(self.request_id)
-        result["summary"] = from_str(self.summary)
-        _put_optional(result, "model", self.model, from_str)
-        return result
-
-
-@dataclass
-class ExtensionsLoadedExtension:
+@_record
+class ExtensionsLoadedExtension(_Record["ExtensionsLoadedExtension"]):
     "A single extension discovered by `session.extensions_loaded`, including qualified ID, source, and current status."
     id: str
     name: str
     source: ExtensionsLoadedExtensionSource
     status: ExtensionsLoadedExtensionStatus
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ExtensionsLoadedExtension":
-        assert isinstance(obj, dict)
-        return ExtensionsLoadedExtension(
-            id=from_str(obj.get("id")),
-            name=from_str(obj.get("name")),
-            source=parse_enum(ExtensionsLoadedExtensionSource, obj.get("source")),
-            status=parse_enum(ExtensionsLoadedExtensionStatus, obj.get("status")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = from_str(self.id)
-        result["name"] = from_str(self.name)
-        result["source"] = to_enum(ExtensionsLoadedExtensionSource, self.source)
-        result["status"] = to_enum(ExtensionsLoadedExtensionStatus, self.status)
-        return result
-
-
-@dataclass
-class ExternalToolCompletedData:
+@_record
+class ExternalToolCompletedData(_Record["ExternalToolCompletedData"]):
     "External tool completion notification signaling UI dismissal"
     request_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ExternalToolCompletedData":
-        assert isinstance(obj, dict)
-        return ExternalToolCompletedData(
-            request_id=from_str(obj.get("requestId")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"requestId": from_str(self.request_id)}
-
-
-@dataclass
-class ExternalToolRequestedData:
+@_record
+class ExternalToolRequestedData(_Record["ExternalToolRequestedData"]):
     "External tool invocation request for client-side tool execution"
     request_id: str
     session_id: str
@@ -5903,136 +2522,41 @@ class ExternalToolRequestedData:
     tracestate: str | None = None
     working_directory: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ExternalToolRequestedData":
-        assert isinstance(obj, dict)
-        return ExternalToolRequestedData(
-            request_id=from_str(obj.get("requestId")),
-            session_id=from_str(obj.get("sessionId")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            tool_name=from_str(obj.get("toolName")),
-            arguments=obj.get("arguments"),
-            _has_handler=from_union([from_none, from_bool], obj.get("hasHandler")),
-            provider_id=from_union([from_none, from_str], obj.get("providerId")),
-            traceparent=from_union([from_none, from_str], obj.get("traceparent")),
-            tracestate=from_union([from_none, from_str], obj.get("tracestate")),
-            working_directory=from_union([from_none, from_str], obj.get("workingDirectory")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        result["sessionId"] = from_str(self.session_id)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        result["toolName"] = from_str(self.tool_name)
-        if self.arguments is not None:
-            result["arguments"] = self.arguments
-        _put_optional(result, "hasHandler", self._has_handler, from_bool)
-        _put_optional(result, "providerId", self.provider_id, from_str)
-        _put_optional(result, "traceparent", self.traceparent, from_str)
-        _put_optional(result, "tracestate", self.tracestate, from_str)
-        _put_optional(result, "workingDirectory", self.working_directory, from_str)
-        return result
-
-
-@dataclass
-class GitHubMcpToolConfig:
+@_record
+class GitHubMcpToolConfig(_Record["GitHubMcpToolConfig"]):
     "Per-session configuration for the built-in GitHub MCP server"
     additional_tools: list[str] | None = None
     additional_toolsets: list[str] | None = None
     enable_all_tools: bool | None = None
     enable_insiders_mode: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "GitHubMcpToolConfig":
-        assert isinstance(obj, dict)
-        return GitHubMcpToolConfig(
-            additional_tools=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("additionalTools")),
-            additional_toolsets=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("additionalToolsets")),
-            enable_all_tools=from_union([from_none, from_bool], obj.get("enableAllTools")),
-            enable_insiders_mode=from_union([from_none, from_bool], obj.get("enableInsidersMode")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "additionalTools", self.additional_tools, lambda x: from_list(from_str, x))
-        _put_optional(result, "additionalToolsets", self.additional_toolsets, lambda x: from_list(from_str, x))
-        _put_optional(result, "enableAllTools", self.enable_all_tools, from_bool)
-        _put_optional(result, "enableInsidersMode", self.enable_insiders_mode, from_bool)
-        return result
-
-
-@dataclass
-class GitHubRepoRef:
+@_record
+class GitHubRepoRef(_Record["GitHubRepoRef"]):
     "Pointer to a GitHub repository."
     name: str
     owner: str
     id: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "GitHubRepoRef":
-        assert isinstance(obj, dict)
-        return GitHubRepoRef(
-            name=from_str(obj.get("name")),
-            owner=from_str(obj.get("owner")),
-            id=from_union([from_none, from_int], obj.get("id")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["owner"] = from_str(self.owner)
-        _put_optional(result, "id", self.id, to_int)
-        return result
-
-
-@dataclass
-class HandoffRepository:
+@_record
+class HandoffRepository(_Record["HandoffRepository"]):
     "Repository context for the handed-off session"
     name: str
     owner: str
     branch: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "HandoffRepository":
-        assert isinstance(obj, dict)
-        return HandoffRepository(
-            name=from_str(obj.get("name")),
-            owner=from_str(obj.get("owner")),
-            branch=from_union([from_none, from_str], obj.get("branch")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["owner"] = from_str(self.owner)
-        _put_optional(result, "branch", self.branch, from_str)
-        return result
-
-
-@dataclass
-class HeaderEntry:
+@_record
+class HeaderEntry(_Record["HeaderEntry"]):
     "Single HTTP header entry as a name/value pair."
     name: str
     value: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "HeaderEntry":
-        assert isinstance(obj, dict)
-        return HeaderEntry(
-            name=from_str(obj.get("name")),
-            value=from_str(obj.get("value")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["value"] = from_str(self.value)
-        return result
-
-
-@dataclass
-class HookEndData:
+@_record
+class HookEndData(_Record["HookEndData"]):
     "Hook invocation completion details including output, success status, and error information"
     hook_invocation_id: str
     hook_type: str
@@ -6041,129 +2565,41 @@ class HookEndData:
     output: Any = None
     parent_tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "HookEndData":
-        assert isinstance(obj, dict)
-        return HookEndData(
-            hook_invocation_id=from_str(obj.get("hookInvocationId")),
-            hook_type=from_str(obj.get("hookType")),
-            success=from_bool(obj.get("success")),
-            error=from_union([from_none, HookEndError.from_dict], obj.get("error")),
-            output=obj.get("output"),
-            parent_tool_call_id=from_union([from_none, from_str], obj.get("parentToolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["hookInvocationId"] = from_str(self.hook_invocation_id)
-        result["hookType"] = from_str(self.hook_type)
-        result["success"] = from_bool(self.success)
-        _put_optional(result, "error", self.error, lambda x: to_class(HookEndError, x))
-        if self.output is not None:
-            result["output"] = self.output
-        _put_optional(result, "parentToolCallId", self.parent_tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class HookEndError:
+@_record
+class HookEndError(_Record["HookEndError"]):
     "Error details when the hook failed"
     message: str
     source: str | None = None
     stack: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "HookEndError":
-        assert isinstance(obj, dict)
-        return HookEndError(
-            message=from_str(obj.get("message")),
-            source=from_union([from_none, from_str], obj.get("source")),
-            stack=from_union([from_none, from_str], obj.get("stack")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["message"] = from_str(self.message)
-        _put_optional(result, "source", self.source, from_str)
-        _put_optional(result, "stack", self.stack, from_str)
-        return result
-
-
-@dataclass
-class HookProgressData:
+@_record
+class HookProgressData(_Record["HookProgressData"]):
     "Ephemeral progress update from a running hook process"
     message: str
     temporary: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "HookProgressData":
-        assert isinstance(obj, dict)
-        return HookProgressData(
-            message=from_str(obj.get("message")),
-            temporary=from_union([from_none, from_bool], obj.get("temporary")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["message"] = from_str(self.message)
-        _put_optional(result, "temporary", self.temporary, from_bool)
-        return result
-
-
-@dataclass
-class HookStartData:
+@_record
+class HookStartData(_Record["HookStartData"]):
     "Hook invocation start details including type and input data"
     hook_invocation_id: str
     hook_type: str
     input: Any = None
     parent_tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "HookStartData":
-        assert isinstance(obj, dict)
-        return HookStartData(
-            hook_invocation_id=from_str(obj.get("hookInvocationId")),
-            hook_type=from_str(obj.get("hookType")),
-            input=obj.get("input"),
-            parent_tool_call_id=from_union([from_none, from_str], obj.get("parentToolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["hookInvocationId"] = from_str(self.hook_invocation_id)
-        result["hookType"] = from_str(self.hook_type)
-        if self.input is not None:
-            result["input"] = self.input
-        _put_optional(result, "parentToolCallId", self.parent_tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class HostInstructionData:
+@_record
+class HostInstructionData(_Record["HostInstructionData"]):
     "A stored instruction supplied by the owning host. It is not a user message or fixed session policy."
     content: str
     message_id: str
     role: HostInstructionRole
 
-    @staticmethod
-    def from_dict(obj: Any) -> "HostInstructionData":
-        assert isinstance(obj, dict)
-        return HostInstructionData(
-            content=from_str(obj.get("content")),
-            message_id=from_str(obj.get("messageId")),
-            role=parse_enum(HostInstructionRole, obj.get("role")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["messageId"] = from_str(self.message_id)
-        result["role"] = to_enum(HostInstructionRole, self.role)
-        return result
-
-
-@dataclass
-class HumanResponseRecordedData:
+@_record
+class HumanResponseRecordedData(_Record["HumanResponseRecordedData"]):
     "Durable request-correlated evidence for a typed response to a runtime-owned question or plan review."
     actor: HumanResponseActor
     request_id: str
@@ -6171,26 +2607,6 @@ class HumanResponseRecordedData:
     tool_call_id: str | None = None
     # Experimental: this field is part of an experimental API and may change or be removed.
     predicted: bool | None = None
-
-    @staticmethod
-    def from_dict(obj: Any) -> "HumanResponseRecordedData":
-        assert isinstance(obj, dict)
-        return HumanResponseRecordedData(
-            actor=parse_enum(HumanResponseActor, obj.get("actor")),
-            request_id=from_str(obj.get("requestId")),
-            response=HumanResponseRecordedResponse.from_dict(obj.get("response")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-            predicted=from_union([from_none, from_bool], obj.get("predicted")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["actor"] = to_enum(HumanResponseActor, self.actor)
-        result["requestId"] = from_str(self.request_id)
-        result["response"] = to_class(HumanResponseRecordedResponse, self.response)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        _put_optional(result, "predicted", self.predicted, from_bool)
-        return result
 
 
 @dataclass
@@ -6265,24 +2681,14 @@ class HumanResponseRecordedResponse:
         return result
 
 
-@dataclass
-class IdeAddFileReferenceData:
+@_record
+class IdeAddFileReferenceData(_Record["IdeAddFileReferenceData"]):
     "An IDE request to attach a file or selection to the composer."
     reference: IdeFileReference
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeAddFileReferenceData":
-        assert isinstance(obj, dict)
-        return IdeAddFileReferenceData(
-            reference=IdeFileReference.from_dict(obj.get("reference")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"reference": to_class(IdeFileReference, self.reference)}
-
-
-@dataclass
-class IdeConnectedInfo:
+@_record
+class IdeConnectedInfo(_Record["IdeConnectedInfo"]):
     "An IDE connection on the runtime host."
     ide_name: str
     lock_file_path: str
@@ -6290,138 +2696,46 @@ class IdeConnectedInfo:
     server_name: str
     workspace_folder: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeConnectedInfo":
-        assert isinstance(obj, dict)
-        return IdeConnectedInfo(
-            ide_name=from_str(obj.get("ideName")),
-            lock_file_path=from_str(obj.get("lockFilePath")),
-            pid=from_int(obj.get("pid")),
-            server_name=from_str(obj.get("serverName")),
-            workspace_folder=from_str(obj.get("workspaceFolder")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["ideName"] = from_str(self.ide_name)
-        result["lockFilePath"] = from_str(self.lock_file_path)
-        result["pid"] = to_int(self.pid)
-        result["serverName"] = from_str(self.server_name)
-        result["workspaceFolder"] = from_str(self.workspace_folder)
-        return result
-
-
-@dataclass
-class IdeConnectionChangedData:
+@_record
+class IdeConnectionChangedData(_Record["IdeConnectionChangedData"]):
     "Live IDE state. This state never restores a connection from session history."
     connected_ide: IdeConnectedInfo | None = None
     retained_ide: IdeConnectedInfo | None = None
     selection: IdeSelection | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeConnectionChangedData":
-        assert isinstance(obj, dict)
-        return IdeConnectionChangedData(
-            connected_ide=from_union([from_none, IdeConnectedInfo.from_dict], obj.get("connectedIde")),
-            retained_ide=from_union([from_none, IdeConnectedInfo.from_dict], obj.get("retainedIde")),
-            selection=from_union([from_none, IdeSelection.from_dict], obj.get("selection")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "connectedIde", self.connected_ide, lambda x: to_class(IdeConnectedInfo, x))
-        _put_optional(result, "retainedIde", self.retained_ide, lambda x: to_class(IdeConnectedInfo, x))
-        _put_optional(result, "selection", self.selection, lambda x: to_class(IdeSelection, x))
-        return result
-
-
-@dataclass
-class IdeElicitationCompleteData:
+@_record
+class IdeElicitationCompleteData(_Record["IdeElicitationCompleteData"]):
     "An IDE elicitation completion notification."
     elicitation_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeElicitationCompleteData":
-        assert isinstance(obj, dict)
-        return IdeElicitationCompleteData(
-            elicitation_id=from_str(obj.get("elicitationId")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"elicitationId": from_str(self.elicitation_id)}
-
-
-@dataclass
-class IdeFileReference:
+@_record
+class IdeFileReference(_Record["IdeFileReference"]):
     "A validated IDE request to attach a file or selected text."
     file_path: str
     file_url: str
     selected_text: str | None
     selection: IdeRange | None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeFileReference":
-        assert isinstance(obj, dict)
-        return IdeFileReference(
-            file_path=from_str(obj.get("filePath")),
-            file_url=from_str(obj.get("fileUrl")),
-            selected_text=from_union([from_none, from_str], obj.get("selectedText")),
-            selection=from_union([from_none, IdeRange.from_dict], obj.get("selection")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["filePath"] = from_str(self.file_path)
-        result["fileUrl"] = from_str(self.file_url)
-        result["selectedText"] = from_union([from_none, from_str], self.selected_text)
-        result["selection"] = from_union([from_none, lambda x: to_class(IdeRange, x)], self.selection)
-        return result
-
-
-@dataclass
-class IdePosition:
+@_record
+class IdePosition(_Record["IdePosition"]):
     "A zero-based location in an IDE document."
     character: float
     line: float
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdePosition":
-        assert isinstance(obj, dict)
-        return IdePosition(
-            character=from_float(obj.get("character")),
-            line=from_float(obj.get("line")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["character"] = to_float(self.character)
-        result["line"] = to_float(self.line)
-        return result
-
-
-@dataclass
-class IdeRange:
+@_record
+class IdeRange(_Record["IdeRange"]):
     "The endpoints of an IDE file reference."
     end: IdePosition
     start: IdePosition
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeRange":
-        assert isinstance(obj, dict)
-        return IdeRange(
-            end=IdePosition.from_dict(obj.get("end")),
-            start=IdePosition.from_dict(obj.get("start")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["end"] = to_class(IdePosition, self.end)
-        result["start"] = to_class(IdePosition, self.start)
-        return result
-
-
-@dataclass
-class IdeSelection:
+@_record
+class IdeSelection(_Record["IdeSelection"]):
     "A validated live IDE selection."
     file_path: str
     file_url: str
@@ -6429,69 +2743,23 @@ class IdeSelection:
     text: str
     current: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeSelection":
-        assert isinstance(obj, dict)
-        return IdeSelection(
-            file_path=from_str(obj.get("filePath")),
-            file_url=from_str(obj.get("fileUrl")),
-            selection=IdeSelectionRange.from_dict(obj.get("selection")),
-            text=from_str(obj.get("text")),
-            current=from_union([from_none, from_bool], obj.get("current")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["filePath"] = from_str(self.file_path)
-        result["fileUrl"] = from_str(self.file_url)
-        result["selection"] = to_class(IdeSelectionRange, self.selection)
-        result["text"] = from_str(self.text)
-        _put_optional(result, "current", self.current, from_bool)
-        return result
-
-
-@dataclass
-class IdeSelectionChangedData:
+@_record
+class IdeSelectionChangedData(_Record["IdeSelectionChangedData"]):
     "A validated selection from the live IDE, or an explicit clear."
     selection: IdeSelection | None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeSelectionChangedData":
-        assert isinstance(obj, dict)
-        return IdeSelectionChangedData(
-            selection=from_union([from_none, IdeSelection.from_dict], obj.get("selection")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"selection": from_union([from_none, lambda x: to_class(IdeSelection, x)], self.selection)}
-
-
-@dataclass
-class IdeSelectionRange:
+@_record
+class IdeSelectionRange(_Record["IdeSelectionRange"]):
     "The active selection range in an IDE document."
     end: IdePosition
     is_empty: bool
     start: IdePosition
 
-    @staticmethod
-    def from_dict(obj: Any) -> "IdeSelectionRange":
-        assert isinstance(obj, dict)
-        return IdeSelectionRange(
-            end=IdePosition.from_dict(obj.get("end")),
-            is_empty=from_bool(obj.get("isEmpty")),
-            start=IdePosition.from_dict(obj.get("start")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["end"] = to_class(IdePosition, self.end)
-        result["isEmpty"] = from_bool(self.is_empty)
-        result["start"] = to_class(IdePosition, self.start)
-        return result
-
-
-@dataclass
-class InstructionUpdateData:
+@_record
+class InstructionUpdateData(_Record["InstructionUpdateData"]):
     "An authoritative developer-instruction update. Event order defines instruction order. Persistent updates are durable and restore across replay, resume, rewind, fork, and compaction; turn-scoped updates must be emitted with ephemeral=true and are never restored."
     authority: InstructionUpdateAuthority
     boundary: InstructionUpdateBoundary
@@ -6502,33 +2770,9 @@ class InstructionUpdateData:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _post_initial: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "InstructionUpdateData":
-        assert isinstance(obj, dict)
-        return InstructionUpdateData(
-            authority=parse_enum(InstructionUpdateAuthority, obj.get("authority")),
-            boundary=parse_enum(InstructionUpdateBoundary, obj.get("boundary")),
-            content=from_str(obj.get("content")),
-            fallback=parse_enum(InstructionUpdateFallback, obj.get("fallback")),
-            lifetime=parse_enum(InstructionUpdateLifetime, obj.get("lifetime")),
-            name=from_union([from_none, from_str], obj.get("name")),
-            _post_initial=from_union([from_none, from_bool], obj.get("postInitial")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["authority"] = to_enum(InstructionUpdateAuthority, self.authority)
-        result["boundary"] = to_enum(InstructionUpdateBoundary, self.boundary)
-        result["content"] = from_str(self.content)
-        result["fallback"] = to_enum(InstructionUpdateFallback, self.fallback)
-        result["lifetime"] = to_enum(InstructionUpdateLifetime, self.lifetime)
-        _put_optional(result, "name", self.name, from_str)
-        _put_optional(result, "postInitial", self._post_initial, from_bool)
-        return result
-
-
-@dataclass
-class M365QuotaSnapshot:
+@_record
+class M365QuotaSnapshot(_Record["M365QuotaSnapshot"]):
     "Microsoft 365 Copilot enterprise quota and monthly AI credit usage. Omitted or null quantities are unknown."
     access_state: str | None = None
     available_quantity: int | None = None
@@ -6546,71 +2790,16 @@ class M365QuotaSnapshot:
     usage_state: str | None = None
     usage_unit: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "M365QuotaSnapshot":
-        assert isinstance(obj, dict)
-        return M365QuotaSnapshot(
-            access_state=from_union([from_none, from_str], obj.get("accessState")),
-            available_quantity=from_union([from_none, from_int], obj.get("availableQuantity")),
-            capacity_state=from_union([from_none, from_str], obj.get("capacityState")),
-            consumed_quantity=from_union([from_none, from_float], obj.get("consumedQuantity")),
-            entitled_quantity=from_union([from_none, from_int], obj.get("entitledQuantity")),
-            has_quota=from_union([from_none, from_bool], obj.get("hasQuota")),
-            reason=from_union([from_none, from_str], obj.get("reason")),
-            service=from_union([from_none, from_str], obj.get("service")),
-            source=from_union([from_none, from_str], obj.get("source")),
-            usage_cycle_start=from_union([from_none, from_str], obj.get("usageCycleStart")),
-            usage_queried_at=from_union([from_none, from_str], obj.get("usageQueriedAt")),
-            usage_reset_on=from_union([from_none, from_str], obj.get("usageResetOn")),
-            usage_scope=from_union([from_none, from_str], obj.get("usageScope")),
-            usage_state=from_union([from_none, from_str], obj.get("usageState")),
-            usage_unit=from_union([from_none, from_str], obj.get("usageUnit")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "accessState", self.access_state, from_str)
-        _put_optional(result, "availableQuantity", self.available_quantity, to_int)
-        _put_optional(result, "capacityState", self.capacity_state, from_str)
-        _put_optional(result, "consumedQuantity", self.consumed_quantity, to_float)
-        _put_optional(result, "entitledQuantity", self.entitled_quantity, to_int)
-        _put_optional(result, "hasQuota", self.has_quota, from_bool)
-        _put_optional(result, "reason", self.reason, from_str)
-        _put_optional(result, "service", self.service, from_str)
-        _put_optional(result, "source", self.source, from_str)
-        _put_optional(result, "usageCycleStart", self.usage_cycle_start, from_str)
-        _put_optional(result, "usageQueriedAt", self.usage_queried_at, from_str)
-        _put_optional(result, "usageResetOn", self.usage_reset_on, from_str)
-        _put_optional(result, "usageScope", self.usage_scope, from_str)
-        _put_optional(result, "usageState", self.usage_state, from_str)
-        _put_optional(result, "usageUnit", self.usage_unit, from_str)
-        return result
-
-
-@dataclass
-class ManagedPermissionsContext:
+@_record
+class ManagedPermissionsContext(_Record["ManagedPermissionsContext"]):
     "Reusable managed permission evaluation context. Treat permissions as runtime-owned policy data and retain it verbatim; it includes source-aware composition metadata. This is a snapshot, not a capability or approval token; only use contexts obtained from trusted policy sources."
     fail_closed: bool
     permissions: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ManagedPermissionsContext":
-        assert isinstance(obj, dict)
-        return ManagedPermissionsContext(
-            fail_closed=from_bool(obj.get("failClosed")),
-            permissions=obj.get("permissions"),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["failClosed"] = from_bool(self.fail_closed)
-        if self.permissions is not None:
-            result["permissions"] = self.permissions
-        return result
-
-
-@dataclass
-class McpAppToolCallCompleteData:
+@_record
+class McpAppToolCallCompleteData(_Record["McpAppToolCallCompleteData"]):
     "MCP App view called a tool on a connected MCP server (SEP-1865)"
     duration_ms: float
     server_name: str
@@ -6621,207 +2810,67 @@ class McpAppToolCallCompleteData:
     result: dict[str, Any] | None = None
     tool_meta: McpAppToolCallCompleteToolMeta | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpAppToolCallCompleteData":
-        assert isinstance(obj, dict)
-        return McpAppToolCallCompleteData(
-            duration_ms=from_float(obj.get("durationMs")),
-            server_name=from_str(obj.get("serverName")),
-            success=from_bool(obj.get("success")),
-            tool_name=from_str(obj.get("toolName")),
-            arguments=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("arguments")),
-            error=from_union([from_none, McpAppToolCallCompleteError.from_dict], obj.get("error")),
-            result=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("result")),
-            tool_meta=from_union([from_none, McpAppToolCallCompleteToolMeta.from_dict], obj.get("toolMeta")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["durationMs"] = to_float(self.duration_ms)
-        result["serverName"] = from_str(self.server_name)
-        result["success"] = from_bool(self.success)
-        result["toolName"] = from_str(self.tool_name)
-        _put_optional(result, "arguments", self.arguments, lambda x: from_dict(lambda x: x, x))
-        _put_optional(result, "error", self.error, lambda x: to_class(McpAppToolCallCompleteError, x))
-        _put_optional(result, "result", self.result, lambda x: from_dict(lambda x: x, x))
-        _put_optional(result, "toolMeta", self.tool_meta, lambda x: to_class(McpAppToolCallCompleteToolMeta, x))
-        return result
-
-
-@dataclass
-class McpAppToolCallCompleteError:
+@_record
+class McpAppToolCallCompleteError(_Record["McpAppToolCallCompleteError"]):
     "Set when the underlying tools/call threw an error before returning a CallToolResult"
     message: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpAppToolCallCompleteError":
-        assert isinstance(obj, dict)
-        return McpAppToolCallCompleteError(
-            message=from_str(obj.get("message")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"message": from_str(self.message)}
-
-
-@dataclass
-class McpAppToolCallCompleteToolMeta:
+@_record
+class McpAppToolCallCompleteToolMeta(_Record["McpAppToolCallCompleteToolMeta"]):
     "The tool's `_meta.ui` block at the time of the call, so consumers can decide whether to forward the result to the model without re-listing tools."
     ui: McpAppToolCallCompleteToolMetaUI | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpAppToolCallCompleteToolMeta":
-        assert isinstance(obj, dict)
-        return McpAppToolCallCompleteToolMeta(
-            ui=from_union([from_none, McpAppToolCallCompleteToolMetaUI.from_dict], obj.get("ui")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "ui", self.ui, lambda x: to_class(McpAppToolCallCompleteToolMetaUI, x))
-        return result
-
-
-@dataclass
-class McpAppToolCallCompleteToolMetaUI:
+@_record
+class McpAppToolCallCompleteToolMetaUI(_Record["McpAppToolCallCompleteToolMetaUI"]):
     "MCP App tool `_meta.ui` resource URI and SEP-1865 visibility captured with an `mcp_app.tool_call_complete` result."
     resource_uri: str | None = None
     visibility: list[str] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpAppToolCallCompleteToolMetaUI":
-        assert isinstance(obj, dict)
-        return McpAppToolCallCompleteToolMetaUI(
-            resource_uri=from_union([from_none, from_str], obj.get("resourceUri")),
-            visibility=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("visibility")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "resourceUri", self.resource_uri, from_str)
-        _put_optional(result, "visibility", self.visibility, lambda x: from_list(from_str, x))
-        return result
-
-
-@dataclass
-class McpHeadersRefreshCompletedData:
+@_record
+class McpHeadersRefreshCompletedData(_Record["McpHeadersRefreshCompletedData"]):
     "MCP headers refresh request completion notification"
     outcome: McpHeadersRefreshCompletedOutcome
     request_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpHeadersRefreshCompletedData":
-        assert isinstance(obj, dict)
-        return McpHeadersRefreshCompletedData(
-            outcome=parse_enum(McpHeadersRefreshCompletedOutcome, obj.get("outcome")),
-            request_id=from_str(obj.get("requestId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["outcome"] = to_enum(McpHeadersRefreshCompletedOutcome, self.outcome)
-        result["requestId"] = from_str(self.request_id)
-        return result
-
-
-@dataclass
-class McpHeadersRefreshRequiredData:
+@_record
+class McpHeadersRefreshRequiredData(_Record["McpHeadersRefreshRequiredData"]):
     "Dynamic headers refresh request for a remote MCP server"
     reason: McpHeadersRefreshRequiredReason
     request_id: str
     server_name: str
     server_url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpHeadersRefreshRequiredData":
-        assert isinstance(obj, dict)
-        return McpHeadersRefreshRequiredData(
-            reason=parse_enum(McpHeadersRefreshRequiredReason, obj.get("reason")),
-            request_id=from_str(obj.get("requestId")),
-            server_name=from_str(obj.get("serverName")),
-            server_url=from_str(obj.get("serverUrl")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = to_enum(McpHeadersRefreshRequiredReason, self.reason)
-        result["requestId"] = from_str(self.request_id)
-        result["serverName"] = from_str(self.server_name)
-        result["serverUrl"] = from_str(self.server_url)
-        return result
-
-
-@dataclass
-class McpOauthCompletedData:
+@_record
+class McpOauthCompletedData(_Record["McpOauthCompletedData"]):
     "MCP OAuth request completion notification"
     outcome: McpOauthCompletionOutcome
     request_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpOauthCompletedData":
-        assert isinstance(obj, dict)
-        return McpOauthCompletedData(
-            outcome=parse_enum(McpOauthCompletionOutcome, obj.get("outcome")),
-            request_id=from_str(obj.get("requestId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["outcome"] = to_enum(McpOauthCompletionOutcome, self.outcome)
-        result["requestId"] = from_str(self.request_id)
-        return result
-
-
-@dataclass
-class McpOauthHttpResponse:
+@_record
+class McpOauthHttpResponse(_Record["McpOauthHttpResponse"]):
     "Raw HTTP response details from the OAuth auth challenge, as observed by the runtime."
     headers: list[HeaderEntry]
     status_code: int
     body: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpOauthHttpResponse":
-        assert isinstance(obj, dict)
-        return McpOauthHttpResponse(
-            headers=from_list(HeaderEntry.from_dict, obj.get("headers")),
-            status_code=from_int(obj.get("statusCode")),
-            body=from_union([from_none, from_str], obj.get("body")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["headers"] = from_list(lambda x: to_class(HeaderEntry, x), self.headers)
-        result["statusCode"] = to_int(self.status_code)
-        _put_optional(result, "body", self.body, from_str)
-        return result
-
-
-@dataclass
-class McpOauthRecoveryCompletedData:
+@_record
+class McpOauthRecoveryCompletedData(_Record["McpOauthRecoveryCompletedData"]):
     "Terminal outcome of a runtime-owned MCP OAuth recovery accepted through a runtimeRefresh handoff"
     outcome: McpOauthRecoveryCompletedOutcome
     request_id: str
     server_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpOauthRecoveryCompletedData":
-        assert isinstance(obj, dict)
-        return McpOauthRecoveryCompletedData(
-            outcome=parse_enum(McpOauthRecoveryCompletedOutcome, obj.get("outcome")),
-            request_id=from_str(obj.get("requestId")),
-            server_name=from_str(obj.get("serverName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["outcome"] = to_enum(McpOauthRecoveryCompletedOutcome, self.outcome)
-        result["requestId"] = from_str(self.request_id)
-        result["serverName"] = from_str(self.server_name)
-        return result
-
-
-@dataclass
-class McpOauthRequiredData:
+@_record
+class McpOauthRequiredData(_Record["McpOauthRequiredData"]):
     "OAuth authentication request for an MCP server"
     reason: McpOauthRequestReason
     request_id: str
@@ -6834,39 +2883,9 @@ class McpOauthRequiredData:
     www_authenticate_params: McpOauthWWWAuthenticateParams | None = None
     configured_scope: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpOauthRequiredData":
-        assert isinstance(obj, dict)
-        return McpOauthRequiredData(
-            reason=parse_enum(McpOauthRequestReason, obj.get("reason")),
-            request_id=from_str(obj.get("requestId")),
-            server_name=from_str(obj.get("serverName")),
-            server_url=from_str(obj.get("serverUrl")),
-            http_response=from_union([from_none, McpOauthHttpResponse.from_dict], obj.get("httpResponse")),
-            resource_metadata=from_union([from_none, from_str], obj.get("resourceMetadata")),
-            runtime_refresh_supported=from_union([from_none, from_bool], obj.get("runtimeRefreshSupported")),
-            static_client_config=from_union([from_none, McpOauthRequiredStaticClientConfig.from_dict], obj.get("staticClientConfig")),
-            www_authenticate_params=from_union([from_none, McpOauthWWWAuthenticateParams.from_dict], obj.get("wwwAuthenticateParams")),
-            configured_scope=from_union([from_none, from_str], obj.get("configuredScope")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = to_enum(McpOauthRequestReason, self.reason)
-        result["requestId"] = from_str(self.request_id)
-        result["serverName"] = from_str(self.server_name)
-        result["serverUrl"] = from_str(self.server_url)
-        _put_optional(result, "httpResponse", self.http_response, lambda x: to_class(McpOauthHttpResponse, x))
-        _put_optional(result, "resourceMetadata", self.resource_metadata, from_str)
-        _put_optional(result, "runtimeRefreshSupported", self.runtime_refresh_supported, from_bool)
-        _put_optional(result, "staticClientConfig", self.static_client_config, lambda x: to_class(McpOauthRequiredStaticClientConfig, x))
-        _put_optional(result, "wwwAuthenticateParams", self.www_authenticate_params, lambda x: to_class(McpOauthWWWAuthenticateParams, x))
-        _put_optional(result, "configuredScope", self.configured_scope, from_str)
-        return result
-
-
-@dataclass
-class McpOauthRequiredStaticClientConfig:
+@_record
+class McpOauthRequiredStaticClientConfig(_Record["McpOauthRequiredStaticClientConfig"]):
     "Static OAuth client configuration, if the server specifies one"
     client_id: str
     client_secret: str | None = None
@@ -6874,101 +2893,35 @@ class McpOauthRequiredStaticClientConfig:
     public_client: bool | None = None
     scope: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpOauthRequiredStaticClientConfig":
-        assert isinstance(obj, dict)
-        return McpOauthRequiredStaticClientConfig(
-            client_id=from_str(obj.get("clientId")),
-            client_secret=from_union([from_none, from_str], obj.get("clientSecret")),
-            grant_type=from_union([from_none, from_str], obj.get("grantType")),
-            public_client=from_union([from_none, from_bool], obj.get("publicClient")),
-            scope=from_union([from_none, from_str], obj.get("scope")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["clientId"] = from_str(self.client_id)
-        _put_optional(result, "clientSecret", self.client_secret, from_str)
-        _put_optional(result, "grantType", self.grant_type, from_str)
-        _put_optional(result, "publicClient", self.public_client, from_bool)
-        _put_optional(result, "scope", self.scope, from_str)
-        return result
-
-
-@dataclass
-class McpOauthWWWAuthenticateParams:
+@_record
+class McpOauthWWWAuthenticateParams(_Record["McpOauthWWWAuthenticateParams"]):
     "OAuth WWW-Authenticate parameters parsed from an MCP auth challenge"
     error: str | None = None
     resource_metadata_url: str | None = None
     scope: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpOauthWWWAuthenticateParams":
-        assert isinstance(obj, dict)
-        return McpOauthWWWAuthenticateParams(
-            error=from_union([from_none, from_str], obj.get("error")),
-            resource_metadata_url=from_union([from_none, from_str], obj.get("resourceMetadataUrl")),
-            scope=from_union([from_none, from_str], obj.get("scope")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "error", self.error, from_str)
-        _put_optional(result, "resourceMetadataUrl", self.resource_metadata_url, from_str)
-        _put_optional(result, "scope", self.scope, from_str)
-        return result
-
-
-@dataclass
-class McpPromptsListChangedData:
+@_record
+class McpPromptsListChangedData(_Record["McpPromptsListChangedData"]):
     "Payload identifying the MCP server associated with a list change."
     server_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpPromptsListChangedData":
-        assert isinstance(obj, dict)
-        return McpPromptsListChangedData(
-            server_name=from_str(obj.get("serverName")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"serverName": from_str(self.server_name)}
-
-
-@dataclass
-class McpResourcesListChangedData:
+@_record
+class McpResourcesListChangedData(_Record["McpResourcesListChangedData"]):
     "Payload identifying the MCP server associated with a list change."
     server_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpResourcesListChangedData":
-        assert isinstance(obj, dict)
-        return McpResourcesListChangedData(
-            server_name=from_str(obj.get("serverName")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"serverName": from_str(self.server_name)}
-
-
-@dataclass
-class McpServerMetadata:
+@_record
+class McpServerMetadata(_Record["McpServerMetadata"]):
     "Server-advertised metadata learned through modern discovery or legacy initialization."
     instructions: str | None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpServerMetadata":
-        assert isinstance(obj, dict)
-        return McpServerMetadata(
-            instructions=from_union([from_none, from_str], obj.get("instructions")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"instructions": from_union([from_none, from_str], self.instructions)}
-
-
-@dataclass
-class McpServersLoadedServer:
+@_record
+class McpServersLoadedServer(_Record["McpServersLoadedServer"]):
     "A single MCP server status summary in `session.mcp_servers_loaded`, including name, status, source, transport, and plugin metadata."
     name: str
     status: McpServerStatus
@@ -6980,74 +2933,22 @@ class McpServersLoadedServer:
     source: McpServerSource | None = None
     transport: McpServerTransport | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpServersLoadedServer":
-        assert isinstance(obj, dict)
-        return McpServersLoadedServer(
-            name=from_str(obj.get("name")),
-            status=parse_enum(McpServerStatus, obj.get("status")),
-            display_name=from_union([from_none, from_str], obj.get("displayName")),
-            error=from_union([from_none, from_str], obj.get("error")),
-            plugin_name=from_union([from_none, from_str], obj.get("pluginName")),
-            plugin_version=from_union([from_none, from_str], obj.get("pluginVersion")),
-            server_metadata=from_union([from_none, McpServerMetadata.from_dict], obj.get("serverMetadata")),
-            source=from_union([from_none, lambda x: parse_enum(McpServerSource, x)], obj.get("source")),
-            transport=from_union([from_none, lambda x: parse_enum(McpServerTransport, x)], obj.get("transport")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["status"] = to_enum(McpServerStatus, self.status)
-        _put_optional(result, "displayName", self.display_name, from_str)
-        _put_optional(result, "error", self.error, from_str)
-        _put_optional(result, "pluginName", self.plugin_name, from_str)
-        _put_optional(result, "pluginVersion", self.plugin_version, from_str)
-        _put_optional(result, "serverMetadata", self.server_metadata, lambda x: to_class(McpServerMetadata, x))
-        _put_optional(result, "source", self.source, lambda x: to_enum(McpServerSource, x))
-        _put_optional(result, "transport", self.transport, lambda x: to_enum(McpServerTransport, x))
-        return result
-
-
-@dataclass
-class McpSkillOrigin:
+@_record
+class McpSkillOrigin(_Record["McpSkillOrigin"]):
     "Public MCP skill provenance. The server name and resource URI address session.mcp.resources.read without invoking the skill; they do not grant permission or identify a durable server registration."
     server_name: str
     uri: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpSkillOrigin":
-        assert isinstance(obj, dict)
-        return McpSkillOrigin(
-            server_name=from_str(obj.get("serverName")),
-            uri=from_str(obj.get("uri")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["serverName"] = from_str(self.server_name)
-        result["uri"] = from_str(self.uri)
-        return result
-
-
-@dataclass
-class McpToolsListChangedData:
+@_record
+class McpToolsListChangedData(_Record["McpToolsListChangedData"]):
     "Payload identifying the MCP server associated with a list change."
     server_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "McpToolsListChangedData":
-        assert isinstance(obj, dict)
-        return McpToolsListChangedData(
-            server_name=from_str(obj.get("serverName")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"serverName": from_str(self.server_name)}
-
-
-@dataclass
-class ModelCallFailureData:
+@_record
+class ModelCallFailureData(_Record["ModelCallFailureData"]):
     "Failed LLM API call metadata for telemetry"
     source: ModelCallFailureSource
     api_call_id: str | None = None
@@ -7123,147 +3024,9 @@ class ModelCallFailureData:
     websocket_saw_response_created: bool | None = field(default=None, kw_only=True)
     websocket_streamed_to_consumer: bool | None = field(default=None, kw_only=True)
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ModelCallFailureData":
-        assert isinstance(obj, dict)
-        return ModelCallFailureData(
-            source=parse_enum(ModelCallFailureSource, obj.get("source")),
-            api_call_id=from_union([from_none, from_str], obj.get("apiCallId")),
-            api_endpoint=from_union([from_none, lambda x: parse_enum(AssistantUsageApiEndpoint, x)], obj.get("apiEndpoint")),
-            bad_request_kind=from_union([from_none, lambda x: parse_enum(ModelCallFailureBadRequestKind, x)], obj.get("badRequestKind")),
-            byok_kind=from_union([from_none, from_str], obj.get("byokKind")),
-            duration=from_union([from_none, from_timedelta], obj.get("durationMs")),
-            error_code=from_union([from_none, from_str], obj.get("errorCode")),
-            error_message=from_union([from_none, from_str], obj.get("errorMessage")),
-            error_type=from_union([from_none, from_str], obj.get("errorType")),
-            failure_kind=from_union([from_none, lambda x: parse_enum(ModelCallFailureKind, x)], obj.get("failureKind")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            incomplete_stream_reason=from_union([from_none, from_str], obj.get("incompleteStreamReason")),
-            inference_gateway=from_union([from_none, from_bool], obj.get("inferenceGateway")),
-            initiator=from_union([from_none, from_str], obj.get("initiator")),
-            _instruction_update_delivery_id=from_union([from_none, from_str], obj.get("instructionUpdateDeliveryId")),
-            _instruction_update_latest_event_id=from_union([from_none, from_str], obj.get("instructionUpdateLatestEventId")),
-            interaction_type=from_union([from_none, from_str], obj.get("interactionType")),
-            is_auto=from_union([from_none, from_bool], obj.get("isAuto")),
-            is_byok=from_union([from_none, from_bool], obj.get("isByok")),
-            max_output_tokens=from_union([from_none, from_int], obj.get("maxOutputTokens")),
-            max_prompt_tokens=from_union([from_none, from_int], obj.get("maxPromptTokens")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            model_provider=from_union([from_none, from_str], obj.get("modelProvider")),
-            parent_tool_call_id=from_union([from_none, from_str], obj.get("parentToolCallId")),
-            _product_state_error=from_union([from_none, lambda x: parse_enum(_ModelCallProductStateError, x)], obj.get("productStateError")),
-            provider_call_id=from_union([from_none, from_str], obj.get("providerCallId")),
-            _provider_type=from_union([from_none, from_str], obj.get("providerType")),
-            quota=from_union([from_none, Quota.from_dict], obj.get("quota")),
-            _quota_snapshots=from_union([from_none, lambda x: from_dict(_AssistantUsageQuotaSnapshot.from_dict, x)], obj.get("quotaSnapshots")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            request_body_bytes=from_union([from_none, from_int], obj.get("requestBodyBytes")),
-            request_body_compression_fallback=from_union([from_none, lambda x: parse_enum(ModelCallRequestBodyCompressionFallback, x)], obj.get("requestBodyCompressionFallback")),
-            request_body_compression_fallback_from=from_union([from_none, lambda x: parse_enum(ModelCallRequestBodyEncoding, x)], obj.get("requestBodyCompressionFallbackFrom")),
-            request_body_compression_rejected_status=from_union([from_none, from_int], obj.get("requestBodyCompressionRejectedStatus")),
-            request_body_encoding=from_union([from_none, lambda x: parse_enum(ModelCallRequestBodyEncoding, x)], obj.get("requestBodyEncoding")),
-            request_body_wire_bytes=from_union([from_none, from_int], obj.get("requestBodyWireBytes")),
-            request_fingerprint=from_union([from_none, ModelCallFailureRequestFingerprint.from_dict], obj.get("requestFingerprint")),
-            _response_ids_from_git_hub=from_union([from_none, from_bool], obj.get("responseIdsFromGitHub")),
-            retry_attempt=from_union([from_none, from_int], obj.get("retryAttempt")),
-            rte=from_union([from_none, from_bool], obj.get("rte")),
-            _runtime_request_id=from_union([from_none, from_str], obj.get("runtimeRequestId")),
-            service_request_id=from_union([from_none, from_str], obj.get("serviceRequestId")),
-            status_code=from_union([from_none, from_int], obj.get("statusCode")),
-            stream_done_received=from_union([from_none, from_bool], obj.get("streamDoneReceived")),
-            transport=from_union([from_none, lambda x: parse_enum(ModelCallFailureTransport, x)], obj.get("transport")),
-            transport_connect_stage=from_union([from_none, from_bool], obj.get("transportConnectStage")),
-            transport_error_kind=from_union([from_none, from_str], obj.get("transportErrorKind")),
-            transport_error_origin=from_union([from_none, from_str], obj.get("transportErrorOrigin")),
-            transport_error_phase=from_union([from_none, from_str], obj.get("transportErrorPhase")),
-            transport_failure_class=from_union([from_none, from_str], obj.get("transportFailureClass")),
-            transport_failure_operation=from_union([from_none, from_str], obj.get("transportFailureOperation")),
-            transport_network_error_code=from_union([from_none, from_str], obj.get("transportNetworkErrorCode")),
-            transport_protocol_reason=from_union([from_none, from_str], obj.get("transportProtocolReason")),
-            websocket_attempt_disposition=from_union([from_none, from_str], obj.get("websocketAttemptDisposition")),
-            websocket_connection_reused=from_union([from_none, from_bool], obj.get("websocketConnectionReused")),
-            websocket_fallback_after=from_union([from_none, from_timedelta], obj.get("websocketFallbackAfterMs")),
-            websocket_fallback_close_code=from_union([from_none, from_int], obj.get("websocketFallbackCloseCode")),
-            websocket_fallback_error_kind=from_union([from_none, lambda x: parse_enum(ModelCallWebSocketFallbackErrorKind, x)], obj.get("websocketFallbackErrorKind")),
-            websocket_fallback_reason=from_union([from_none, lambda x: parse_enum(ModelCallWebSocketFallbackReason, x)], obj.get("websocketFallbackReason")),
-            websocket_fallback_reconnect_attempted=from_union([from_none, from_bool], obj.get("websocketFallbackReconnectAttempted")),
-            websocket_fallback_started_this_call=from_union([from_none, from_bool], obj.get("websocketFallbackStartedThisCall")),
-            websocket_fallback_status_code=from_union([from_none, from_int], obj.get("websocketFallbackStatusCode")),
-            websocket_saw_response_created=from_union([from_none, from_bool], obj.get("websocketSawResponseCreated")),
-            websocket_streamed_to_consumer=from_union([from_none, from_bool], obj.get("websocketStreamedToConsumer")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["source"] = to_enum(ModelCallFailureSource, self.source)
-        _put_optional(result, "apiCallId", self.api_call_id, from_str)
-        _put_optional(result, "apiEndpoint", self.api_endpoint, lambda x: to_enum(AssistantUsageApiEndpoint, x))
-        _put_optional(result, "badRequestKind", self.bad_request_kind, lambda x: to_enum(ModelCallFailureBadRequestKind, x))
-        _put_optional(result, "byokKind", self.byok_kind, from_str)
-        _put_optional(result, "durationMs", self.duration, to_timedelta_int)
-        _put_optional(result, "errorCode", self.error_code, from_str)
-        _put_optional(result, "errorMessage", self.error_message, from_str)
-        _put_optional(result, "errorType", self.error_type, from_str)
-        _put_optional(result, "failureKind", self.failure_kind, lambda x: to_enum(ModelCallFailureKind, x))
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "incompleteStreamReason", self.incomplete_stream_reason, from_str)
-        _put_optional(result, "inferenceGateway", self.inference_gateway, from_bool)
-        _put_optional(result, "initiator", self.initiator, from_str)
-        _put_optional(result, "instructionUpdateDeliveryId", self._instruction_update_delivery_id, from_str)
-        _put_optional(result, "instructionUpdateLatestEventId", self._instruction_update_latest_event_id, from_str)
-        _put_optional(result, "interactionType", self.interaction_type, from_str)
-        _put_optional(result, "isAuto", self.is_auto, from_bool)
-        _put_optional(result, "isByok", self.is_byok, from_bool)
-        _put_optional(result, "maxOutputTokens", self.max_output_tokens, to_int)
-        _put_optional(result, "maxPromptTokens", self.max_prompt_tokens, to_int)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "modelProvider", self.model_provider, from_str)
-        _put_optional(result, "parentToolCallId", self.parent_tool_call_id, from_str)
-        _put_optional(result, "productStateError", self._product_state_error, lambda x: to_enum(_ModelCallProductStateError, x))
-        _put_optional(result, "providerCallId", self.provider_call_id, from_str)
-        _put_optional(result, "providerType", self._provider_type, from_str)
-        _put_optional(result, "quota", self.quota, lambda x: to_class(Quota, x))
-        _put_optional(result, "quotaSnapshots", self._quota_snapshots, lambda x: from_dict(lambda x: to_class(_AssistantUsageQuotaSnapshot, x), x))
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "requestBodyBytes", self.request_body_bytes, to_int)
-        _put_optional(result, "requestBodyCompressionFallback", self.request_body_compression_fallback, lambda x: to_enum(ModelCallRequestBodyCompressionFallback, x))
-        _put_optional(result, "requestBodyCompressionFallbackFrom", self.request_body_compression_fallback_from, lambda x: to_enum(ModelCallRequestBodyEncoding, x))
-        _put_optional(result, "requestBodyCompressionRejectedStatus", self.request_body_compression_rejected_status, to_int)
-        _put_optional(result, "requestBodyEncoding", self.request_body_encoding, lambda x: to_enum(ModelCallRequestBodyEncoding, x))
-        _put_optional(result, "requestBodyWireBytes", self.request_body_wire_bytes, to_int)
-        _put_optional(result, "requestFingerprint", self.request_fingerprint, lambda x: to_class(ModelCallFailureRequestFingerprint, x))
-        _put_optional(result, "responseIdsFromGitHub", self._response_ids_from_git_hub, from_bool)
-        _put_optional(result, "retryAttempt", self.retry_attempt, to_int)
-        _put_optional(result, "rte", self.rte, from_bool)
-        _put_optional(result, "runtimeRequestId", self._runtime_request_id, from_str)
-        _put_optional(result, "serviceRequestId", self.service_request_id, from_str)
-        _put_optional(result, "statusCode", self.status_code, to_int)
-        _put_optional(result, "streamDoneReceived", self.stream_done_received, from_bool)
-        _put_optional(result, "transport", self.transport, lambda x: to_enum(ModelCallFailureTransport, x))
-        _put_optional(result, "transportConnectStage", self.transport_connect_stage, from_bool)
-        _put_optional(result, "transportErrorKind", self.transport_error_kind, from_str)
-        _put_optional(result, "transportErrorOrigin", self.transport_error_origin, from_str)
-        _put_optional(result, "transportErrorPhase", self.transport_error_phase, from_str)
-        _put_optional(result, "transportFailureClass", self.transport_failure_class, from_str)
-        _put_optional(result, "transportFailureOperation", self.transport_failure_operation, from_str)
-        _put_optional(result, "transportNetworkErrorCode", self.transport_network_error_code, from_str)
-        _put_optional(result, "transportProtocolReason", self.transport_protocol_reason, from_str)
-        _put_optional(result, "websocketAttemptDisposition", self.websocket_attempt_disposition, from_str)
-        _put_optional(result, "websocketConnectionReused", self.websocket_connection_reused, from_bool)
-        _put_optional(result, "websocketFallbackAfterMs", self.websocket_fallback_after, to_timedelta_int)
-        _put_optional(result, "websocketFallbackCloseCode", self.websocket_fallback_close_code, to_int)
-        _put_optional(result, "websocketFallbackErrorKind", self.websocket_fallback_error_kind, lambda x: to_enum(ModelCallWebSocketFallbackErrorKind, x))
-        _put_optional(result, "websocketFallbackReason", self.websocket_fallback_reason, lambda x: to_enum(ModelCallWebSocketFallbackReason, x))
-        _put_optional(result, "websocketFallbackReconnectAttempted", self.websocket_fallback_reconnect_attempted, from_bool)
-        _put_optional(result, "websocketFallbackStartedThisCall", self.websocket_fallback_started_this_call, from_bool)
-        _put_optional(result, "websocketFallbackStatusCode", self.websocket_fallback_status_code, to_int)
-        _put_optional(result, "websocketSawResponseCreated", self.websocket_saw_response_created, from_bool)
-        _put_optional(result, "websocketStreamedToConsumer", self.websocket_streamed_to_consumer, from_bool)
-        return result
-
-
-@dataclass
-class ModelCallFailureRequestFingerprint:
+@_record
+class ModelCallFailureRequestFingerprint(_Record["ModelCallFailureRequestFingerprint"]):
     "Content-free structural summary of the failing request for diagnosing malformed 4xx calls"
     image_part_count: int
     image_parts_missing_media_type: int
@@ -7279,69 +3042,17 @@ class ModelCallFailureRequestFingerprint:
     reasoning_item_count: int | None = None
     unmatched_tool_result_count: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ModelCallFailureRequestFingerprint":
-        assert isinstance(obj, dict)
-        return ModelCallFailureRequestFingerprint(
-            image_part_count=from_int(obj.get("imagePartCount")),
-            image_parts_missing_media_type=from_int(obj.get("imagePartsMissingMediaType")),
-            message_count=from_int(obj.get("messageCount")),
-            nameless_tool_call_count=from_int(obj.get("namelessToolCallCount")),
-            tool_call_count=from_int(obj.get("toolCallCount")),
-            tool_result_message_count=from_int(obj.get("toolResultMessageCount")),
-            custom_tool_call_count=from_union([from_none, from_int], obj.get("customToolCallCount")),
-            encrypted_content_bytes=from_union([from_none, from_int], obj.get("encryptedContentBytes")),
-            image_bytes=from_union([from_none, from_int], obj.get("imageBytes")),
-            last_message_role=from_union([from_none, from_str], obj.get("lastMessageRole")),
-            orphan_tool_call_count=from_union([from_none, from_int], obj.get("orphanToolCallCount")),
-            reasoning_item_count=from_union([from_none, from_int], obj.get("reasoningItemCount")),
-            unmatched_tool_result_count=from_union([from_none, from_int], obj.get("unmatchedToolResultCount")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["imagePartCount"] = to_int(self.image_part_count)
-        result["imagePartsMissingMediaType"] = to_int(self.image_parts_missing_media_type)
-        result["messageCount"] = to_int(self.message_count)
-        result["namelessToolCallCount"] = to_int(self.nameless_tool_call_count)
-        result["toolCallCount"] = to_int(self.tool_call_count)
-        result["toolResultMessageCount"] = to_int(self.tool_result_message_count)
-        _put_optional(result, "customToolCallCount", self.custom_tool_call_count, to_int)
-        _put_optional(result, "encryptedContentBytes", self.encrypted_content_bytes, to_int)
-        _put_optional(result, "imageBytes", self.image_bytes, to_int)
-        _put_optional(result, "lastMessageRole", self.last_message_role, from_str)
-        _put_optional(result, "orphanToolCallCount", self.orphan_tool_call_count, to_int)
-        _put_optional(result, "reasoningItemCount", self.reasoning_item_count, to_int)
-        _put_optional(result, "unmatchedToolResultCount", self.unmatched_tool_result_count, to_int)
-        return result
-
-
-@dataclass
-class ModelCallFinalResultData:
+@_record
+class ModelCallFinalResultData(_Record["ModelCallFinalResultData"]):
     "Internal telemetry result for one logical model operation after all orchestrator-owned retries settle"
     model: str
     result: ModelCallFinalResult
     is_byok: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ModelCallFinalResultData":
-        assert isinstance(obj, dict)
-        return ModelCallFinalResultData(
-            model=from_str(obj.get("model")),
-            result=parse_enum(ModelCallFinalResult, obj.get("result")),
-            is_byok=from_union([from_none, from_bool], obj.get("isByok")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["model"] = from_str(self.model)
-        result["result"] = to_enum(ModelCallFinalResult, self.result)
-        _put_optional(result, "isByok", self.is_byok, from_bool)
-        return result
-
-
-@dataclass
-class ModelCallFinishedData:
+@_record
+class ModelCallFinishedData(_Record["ModelCallFinishedData"]):
     "Final lifecycle outcome for one logical model dispatch. A logical dispatch may include internal reconnect or fallback work, so event count is not provider HTTP-request count."
     dispatch_duration: timedelta
     edit_classifier_version: int
@@ -7350,31 +3061,9 @@ class ModelCallFinishedData:
     contains_built_in_file_edit_request: bool | None = None
     interaction_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ModelCallFinishedData":
-        assert isinstance(obj, dict)
-        return ModelCallFinishedData(
-            dispatch_duration=from_timedelta(obj.get("dispatchDurationMs")),
-            edit_classifier_version=from_int(obj.get("editClassifierVersion")),
-            outcome=parse_enum(ModelCallFinishedOutcome, obj.get("outcome")),
-            turn_id=from_str(obj.get("turnId")),
-            contains_built_in_file_edit_request=from_union([from_none, from_bool], obj.get("containsBuiltInFileEditRequest")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["dispatchDurationMs"] = to_timedelta(self.dispatch_duration)
-        result["editClassifierVersion"] = to_int(self.edit_classifier_version)
-        result["outcome"] = to_enum(ModelCallFinishedOutcome, self.outcome)
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "containsBuiltInFileEditRequest", self.contains_built_in_file_edit_request, from_bool)
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        return result
-
-
-@dataclass
-class ModelCallStartData:
+@_record
+class ModelCallStartData(_Record["ModelCallStartData"]):
     "Model API dispatch metadata for internal telemetry"
     turn_id: str
     # Experimental: this field is part of an experimental API and may change or be removed.
@@ -7384,198 +3073,68 @@ class ModelCallStartData:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _previous_response_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ModelCallStartData":
-        assert isinstance(obj, dict)
-        return ModelCallStartData(
-            turn_id=from_str(obj.get("turnId")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            parent_tool_call_id=from_union([from_none, from_str], obj.get("parentToolCallId")),
-            _previous_response_id=from_union([from_none, from_str], obj.get("previousResponseId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["turnId"] = from_str(self.turn_id)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "parentToolCallId", self.parent_tool_call_id, from_str)
-        _put_optional(result, "previousResponseId", self._previous_response_id, from_str)
-        return result
-
-
-@dataclass
-class PendingMessagesModifiedData:
+@_record
+class PendingMessagesModifiedData(_Record["PendingMessagesModifiedData"]):
     "Empty payload; the event signals that the pending message queue has changed"
-    @staticmethod
-    def from_dict(obj: Any) -> "PendingMessagesModifiedData":
-        assert isinstance(obj, dict)
-        return PendingMessagesModifiedData()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class PermissionApprovalEvaluation:
+@_record
+class PermissionApprovalEvaluation(_Record["PermissionApprovalEvaluation"]):
     "Bounded runtime attribution, independent of free-text rationale. Telemetry revalidates this vocabulary before standard collection."
     evaluation_stage: PermissionApprovalEvaluationEvaluationStage
     judge_status: PermissionApprovalEvaluationJudgeStatus
     reason_code: PermissionApprovalEvaluationReasonCode
     judge_attempted: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionApprovalEvaluation":
-        assert isinstance(obj, dict)
-        return PermissionApprovalEvaluation(
-            evaluation_stage=parse_enum(PermissionApprovalEvaluationEvaluationStage, obj.get("evaluationStage")),
-            judge_status=parse_enum(PermissionApprovalEvaluationJudgeStatus, obj.get("judgeStatus")),
-            reason_code=parse_enum(PermissionApprovalEvaluationReasonCode, obj.get("reasonCode")),
-            judge_attempted=from_union([from_none, from_bool], obj.get("judgeAttempted")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["evaluationStage"] = to_enum(PermissionApprovalEvaluationEvaluationStage, self.evaluation_stage)
-        result["judgeStatus"] = to_enum(PermissionApprovalEvaluationJudgeStatus, self.judge_status)
-        result["reasonCode"] = to_enum(PermissionApprovalEvaluationReasonCode, self.reason_code)
-        _put_optional(result, "judgeAttempted", self.judge_attempted, from_bool)
-        return result
-
-
-@dataclass
-class PermissionApprovalPolicy:
+@_record
+class PermissionApprovalPolicy(_Record["PermissionApprovalPolicy"]):
     "Runtime-computed approval policy for a permission request, stating which non-human approval paths policy permits. When both fields are false, a human decision is required."
     can_accept_assisted_approval: bool
     host_auto_approval_allowed: bool
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionApprovalPolicy":
-        assert isinstance(obj, dict)
-        return PermissionApprovalPolicy(
-            can_accept_assisted_approval=from_bool(obj.get("canAcceptAssistedApproval")),
-            host_auto_approval_allowed=from_bool(obj.get("hostAutoApprovalAllowed")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canAcceptAssistedApproval"] = from_bool(self.can_accept_assisted_approval)
-        result["hostAutoApprovalAllowed"] = from_bool(self.host_auto_approval_allowed)
-        return result
-
-
-@dataclass
-class PermissionApproved:
+@_record
+class PermissionApproved(_Record["PermissionApproved"]):
     "Permission response variant indicating the request was approved without persisting an approval rule."
     kind: ClassVar[str] = "approved"
     managed_approval_handled: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionApproved":
-        assert isinstance(obj, dict)
-        return PermissionApproved(
-            managed_approval_handled=from_union([from_none, from_bool], obj.get("managedApprovalHandled")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        _put_optional(result, "managedApprovalHandled", self.managed_approval_handled, from_bool)
-        return result
-
-
-@dataclass
-class PermissionApprovedForLocation:
+@_record
+class PermissionApprovedForLocation(_Record["PermissionApprovedForLocation"]):
     "Permission response variant that approves a request and persists the provided approval to a project location key."
     approval: UserToolSessionApproval
     kind: ClassVar[str] = "approved-for-location"
     location_key: str
     managed_approval_handled: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionApprovedForLocation":
-        assert isinstance(obj, dict)
-        return PermissionApprovedForLocation(
-            approval=_load_UserToolSessionApproval(obj.get("approval")),
-            location_key=from_str(obj.get("locationKey")),
-            managed_approval_handled=from_union([from_none, from_bool], obj.get("managedApprovalHandled")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["approval"] = self.approval.to_dict()
-        result["kind"] = self.kind
-        result["locationKey"] = from_str(self.location_key)
-        _put_optional(result, "managedApprovalHandled", self.managed_approval_handled, from_bool)
-        return result
-
-
-@dataclass
-class PermissionApprovedForSession:
+@_record
+class PermissionApprovedForSession(_Record["PermissionApprovedForSession"]):
     "Permission response variant that approves a request and remembers the provided approval for the rest of the session."
     approval: UserToolSessionApproval
     kind: ClassVar[str] = "approved-for-session"
     managed_approval_handled: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionApprovedForSession":
-        assert isinstance(obj, dict)
-        return PermissionApprovedForSession(
-            approval=_load_UserToolSessionApproval(obj.get("approval")),
-            managed_approval_handled=from_union([from_none, from_bool], obj.get("managedApprovalHandled")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["approval"] = self.approval.to_dict()
-        result["kind"] = self.kind
-        _put_optional(result, "managedApprovalHandled", self.managed_approval_handled, from_bool)
-        return result
-
-
-@dataclass
-class PermissionApprovedReadOnlyForSession:
+@_record
+class PermissionApprovedReadOnlyForSession(_Record["PermissionApprovedReadOnlyForSession"]):
     "Permission response variant that approves a request and records file-tool read authority for specific directories in this logical session."
     directories: list[str]
     kind: ClassVar[str] = "approved-read-only-for-session"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionApprovedReadOnlyForSession":
-        assert isinstance(obj, dict)
-        return PermissionApprovedReadOnlyForSession(
-            directories=from_list(from_str, obj.get("directories")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["directories"] = from_list(from_str, self.directories)
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class PermissionCancelled:
+@_record
+class PermissionCancelled(_Record["PermissionCancelled"]):
     "Permission response variant indicating the request was cancelled before use, with an optional reason."
     kind: ClassVar[str] = "cancelled"
     reason: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionCancelled":
-        assert isinstance(obj, dict)
-        return PermissionCancelled(
-            reason=from_union([from_none, from_str], obj.get("reason")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        _put_optional(result, "reason", self.reason, from_str)
-        return result
-
-
-@dataclass
-class PermissionCompletedData:
+@_record
+class PermissionCompletedData(_Record["PermissionCompletedData"]):
     "Permission request completion notification signaling UI dismissal"
     request_id: str
     result: PermissionResult
@@ -7585,137 +3144,46 @@ class PermissionCompletedData:
     recovery_episode_id: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionCompletedData":
-        assert isinstance(obj, dict)
-        return PermissionCompletedData(
-            request_id=from_str(obj.get("requestId")),
-            result=_load_PermissionResult(obj.get("result")),
-            blocker=from_union([from_none, TaskBlocker.from_dict], obj.get("blocker")),
-            decision_source=from_union([from_none, lambda x: parse_enum(PermissionDecisionSource, x)], obj.get("decisionSource")),
-            recovery_episode_id=from_union([from_none, from_str], obj.get("recoveryEpisodeId")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        result["result"] = self.result.to_dict()
-        _put_optional(result, "blocker", self.blocker, lambda x: to_class(TaskBlocker, x))
-        _put_optional(result, "decisionSource", self.decision_source, lambda x: to_enum(PermissionDecisionSource, x))
-        _put_optional(result, "recoveryEpisodeId", self.recovery_episode_id, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionDeniedByContentExclusionPolicy:
+@_record
+class PermissionDeniedByContentExclusionPolicy(_Record["PermissionDeniedByContentExclusionPolicy"]):
     "Permission response variant denying a path under content exclusion policy, with the path and message."
     kind: ClassVar[str] = "denied-by-content-exclusion-policy"
     message: str
     path: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionDeniedByContentExclusionPolicy":
-        assert isinstance(obj, dict)
-        return PermissionDeniedByContentExclusionPolicy(
-            message=from_str(obj.get("message")),
-            path=from_str(obj.get("path")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["message"] = from_str(self.message)
-        result["path"] = from_str(self.path)
-        return result
-
-
-@dataclass
-class PermissionDeniedByPermissionRequestHook:
+@_record
+class PermissionDeniedByPermissionRequestHook(_Record["PermissionDeniedByPermissionRequestHook"]):
     "Permission response variant denied by a permission-request hook, with optional message and interrupt flag."
     kind: ClassVar[str] = "denied-by-permission-request-hook"
     interrupt: bool | None = None
     message: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionDeniedByPermissionRequestHook":
-        assert isinstance(obj, dict)
-        return PermissionDeniedByPermissionRequestHook(
-            interrupt=from_union([from_none, from_bool], obj.get("interrupt")),
-            message=from_union([from_none, from_str], obj.get("message")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        _put_optional(result, "interrupt", self.interrupt, from_bool)
-        _put_optional(result, "message", self.message, from_str)
-        return result
-
-
-@dataclass
-class PermissionDeniedByRules:
+@_record
+class PermissionDeniedByRules(_Record["PermissionDeniedByRules"]):
     "Permission response variant denied because matching approval rules explicitly blocked the request."
     kind: ClassVar[str] = "denied-by-rules"
     rules: list[PermissionRule]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionDeniedByRules":
-        assert isinstance(obj, dict)
-        return PermissionDeniedByRules(
-            rules=from_list(PermissionRule.from_dict, obj.get("rules")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["rules"] = from_list(lambda x: to_class(PermissionRule, x), self.rules)
-        return result
-
-
-@dataclass
-class PermissionDeniedInteractivelyByUser:
+@_record
+class PermissionDeniedInteractivelyByUser(_Record["PermissionDeniedInteractivelyByUser"]):
     "Permission response variant for a rejection given in answer to a permission prompt, with optional feedback and force-reject flag. A person or an automated responder, such as the Assisted Permissions judge or a host policy, may have given it; the completion's `decisionSource` says which."
     kind: ClassVar[str] = "denied-interactively-by-user"
     feedback: str | None = None
     force_reject: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionDeniedInteractivelyByUser":
-        assert isinstance(obj, dict)
-        return PermissionDeniedInteractivelyByUser(
-            feedback=from_union([from_none, from_str], obj.get("feedback")),
-            force_reject=from_union([from_none, from_bool], obj.get("forceReject")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        _put_optional(result, "feedback", self.feedback, from_str)
-        _put_optional(result, "forceReject", self.force_reject, from_bool)
-        return result
-
-
-@dataclass
-class PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser:
+@_record
+class PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser(_Record["PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser"]):
     "Permission response variant denied because no approval rule matched and user confirmation was unavailable."
     kind: ClassVar[str] = "denied-no-approval-rule-and-could-not-request-from-user"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser":
-        assert isinstance(obj, dict)
-        return PermissionDeniedNoApprovalRuleAndCouldNotRequestFromUser(
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class PermissionPromptRequestCommands:
+@_record
+class PermissionPromptRequestCommands(_Record["PermissionPromptRequestCommands"]):
     "Shell command permission prompt"
     can_offer_session_approval: bool
     command_identifiers: list[str]
@@ -7734,46 +3202,9 @@ class PermissionPromptRequestCommands:
     tool_call_id: str | None = None
     warning: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestCommands":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestCommands(
-            can_offer_session_approval=from_bool(obj.get("canOfferSessionApproval")),
-            command_identifiers=from_list(from_str, obj.get("commandIdentifiers")),
-            full_command_text=from_str(obj.get("fullCommandText")),
-            intention=from_str(obj.get("intention")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            read_only=from_union([from_none, from_bool], obj.get("readOnly")),
-            request_sandbox_bypass=from_union([from_none, from_bool], obj.get("requestSandboxBypass")),
-            request_sandbox_bypass_reason=from_union([from_none, from_str], obj.get("requestSandboxBypassReason")),
-            request_sandbox_permissive=from_union([from_none, from_bool], obj.get("requestSandboxPermissive")),
-            sandbox_path_grant=from_union([from_none, PermissionSandboxPathGrant.from_dict], obj.get("sandboxPathGrant")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-            warning=from_union([from_none, from_str], obj.get("warning")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canOfferSessionApproval"] = from_bool(self.can_offer_session_approval)
-        result["commandIdentifiers"] = from_list(from_str, self.command_identifiers)
-        result["fullCommandText"] = from_str(self.full_command_text)
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "readOnly", self.read_only, from_bool)
-        _put_optional(result, "requestSandboxBypass", self.request_sandbox_bypass, from_bool)
-        _put_optional(result, "requestSandboxBypassReason", self.request_sandbox_bypass_reason, from_str)
-        _put_optional(result, "requestSandboxPermissive", self.request_sandbox_permissive, from_bool)
-        _put_optional(result, "sandboxPathGrant", self.sandbox_path_grant, lambda x: to_class(PermissionSandboxPathGrant, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        _put_optional(result, "warning", self.warning, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestCustomTool:
+@_record
+class PermissionPromptRequestCustomTool(_Record["PermissionPromptRequestCustomTool"]):
     "Custom tool invocation permission prompt"
     kind: ClassVar[str] = "custom-tool"
     tool_description: str
@@ -7783,31 +3214,9 @@ class PermissionPromptRequestCustomTool:
     assisted_approval: PermissionAssistedApproval | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestCustomTool":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestCustomTool(
-            tool_description=from_str(obj.get("toolDescription")),
-            tool_name=from_str(obj.get("toolName")),
-            args=obj.get("args"),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["toolDescription"] = from_str(self.tool_description)
-        result["toolName"] = from_str(self.tool_name)
-        if self.args is not None:
-            result["args"] = self.args
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestExtensionEnvAccess:
+@_record
+class PermissionPromptRequestExtensionEnvAccess(_Record["PermissionPromptRequestExtensionEnvAccess"]):
     "Extension sensitive environment variable access prompt"
     environment_variables: list[str]
     extension_name: str
@@ -7816,28 +3225,9 @@ class PermissionPromptRequestExtensionEnvAccess:
     assisted_approval: PermissionAssistedApproval | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestExtensionEnvAccess":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestExtensionEnvAccess(
-            environment_variables=from_list(from_str, obj.get("environmentVariables")),
-            extension_name=from_str(obj.get("extensionName")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["environmentVariables"] = from_list(from_str, self.environment_variables)
-        result["extensionName"] = from_str(self.extension_name)
-        result["kind"] = self.kind
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestExtensionLaunch:
+@_record
+class PermissionPromptRequestExtensionLaunch(_Record["PermissionPromptRequestExtensionLaunch"]):
     "Approval to run extension code and access the session before its process starts."
     extension_name: str
     kind: ClassVar[str] = "extension-launch"
@@ -7848,30 +3238,9 @@ class PermissionPromptRequestExtensionLaunch:
     remembered_consent: bool | None = field(default=None, kw_only=True)
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestExtensionLaunch":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestExtensionLaunch(
-            extension_name=from_str(obj.get("extensionName")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            capabilities=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("capabilities")),
-            remembered_consent=from_union([from_none, from_bool], obj.get("rememberedConsent")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["extensionName"] = from_str(self.extension_name)
-        result["kind"] = self.kind
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "capabilities", self.capabilities, lambda x: from_list(from_str, x))
-        _put_optional(result, "rememberedConsent", self.remembered_consent, from_bool)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestExtensionManagement:
+@_record
+class PermissionPromptRequestExtensionManagement(_Record["PermissionPromptRequestExtensionManagement"]):
     "Extension management permission prompt"
     kind: ClassVar[str] = "extension-management"
     operation: str
@@ -7880,28 +3249,9 @@ class PermissionPromptRequestExtensionManagement:
     extension_name: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestExtensionManagement":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestExtensionManagement(
-            operation=from_str(obj.get("operation")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            extension_name=from_union([from_none, from_str], obj.get("extensionName")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["operation"] = from_str(self.operation)
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "extensionName", self.extension_name, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestHook:
+@_record
+class PermissionPromptRequestHook(_Record["PermissionPromptRequestHook"]):
     "Hook confirmation permission prompt"
     kind: ClassVar[str] = "hook"
     tool_name: str
@@ -7911,31 +3261,9 @@ class PermissionPromptRequestHook:
     tool_args: Any = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestHook":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestHook(
-            tool_name=from_str(obj.get("toolName")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            hook_message=from_union([from_none, from_str], obj.get("hookMessage")),
-            tool_args=obj.get("toolArgs"),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["toolName"] = from_str(self.tool_name)
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "hookMessage", self.hook_message, from_str)
-        if self.tool_args is not None:
-            result["toolArgs"] = self.tool_args
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestMcp:
+@_record
+class PermissionPromptRequestMcp(_Record["PermissionPromptRequestMcp"]):
     "MCP tool invocation permission prompt"
     kind: ClassVar[str] = "mcp"
     server_name: str
@@ -7950,39 +3278,9 @@ class PermissionPromptRequestMcp:
     server_display_name: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestMcp":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestMcp(
-            server_name=from_str(obj.get("serverName")),
-            tool_name=from_str(obj.get("toolName")),
-            tool_title=from_str(obj.get("toolTitle")),
-            args=obj.get("args"),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            can_offer_server_wide_approval=from_union([from_none, from_bool], obj.get("canOfferServerWideApproval")),
-            permission_recommendation=from_union([from_none, lambda x: parse_enum(PermissionRecommendation, x)], obj.get("permissionRecommendation")),
-            server_display_name=from_union([from_none, from_str], obj.get("serverDisplayName")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["serverName"] = from_str(self.server_name)
-        result["toolName"] = from_str(self.tool_name)
-        result["toolTitle"] = from_str(self.tool_title)
-        if self.args is not None:
-            result["args"] = self.args
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "canOfferServerWideApproval", self.can_offer_server_wide_approval, from_bool)
-        _put_optional(result, "permissionRecommendation", self.permission_recommendation, lambda x: to_enum(PermissionRecommendation, x))
-        _put_optional(result, "serverDisplayName", self.server_display_name, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestMemory:
+@_record
+class PermissionPromptRequestMemory(_Record["PermissionPromptRequestMemory"]):
     "Memory operation permission prompt"
     fact: str
     kind: ClassVar[str] = "memory"
@@ -7995,36 +3293,9 @@ class PermissionPromptRequestMemory:
     subject: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestMemory":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestMemory(
-            fact=from_str(obj.get("fact")),
-            action=from_union([from_none, lambda x: parse_enum(PermissionRequestMemoryAction, x)], obj.get("action")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            citations=from_union([from_none, from_str], obj.get("citations")),
-            direction=from_union([from_none, lambda x: parse_enum(PermissionRequestMemoryDirection, x)], obj.get("direction")),
-            reason=from_union([from_none, from_str], obj.get("reason")),
-            subject=from_union([from_none, from_str], obj.get("subject")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["fact"] = from_str(self.fact)
-        result["kind"] = self.kind
-        _put_optional(result, "action", self.action, lambda x: to_enum(PermissionRequestMemoryAction, x))
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "citations", self.citations, from_str)
-        _put_optional(result, "direction", self.direction, lambda x: to_enum(PermissionRequestMemoryDirection, x))
-        _put_optional(result, "reason", self.reason, from_str)
-        _put_optional(result, "subject", self.subject, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestPath:
+@_record
+class PermissionPromptRequestPath(_Record["PermissionPromptRequestPath"]):
     "Path access permission prompt"
     access_kind: PermissionPromptRequestPathAccessKind
     kind: ClassVar[str] = "path"
@@ -8037,34 +3308,9 @@ class PermissionPromptRequestPath:
     read_only_directories: list[str] | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestPath":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestPath(
-            access_kind=parse_enum(PermissionPromptRequestPathAccessKind, obj.get("accessKind")),
-            paths=from_list(from_str, obj.get("paths")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            full_command_text=from_union([from_none, from_str], obj.get("fullCommandText")),
-            intention=from_union([from_none, from_str], obj.get("intention")),
-            read_only_directories=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("readOnlyDirectories")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["accessKind"] = to_enum(PermissionPromptRequestPathAccessKind, self.access_kind)
-        result["kind"] = self.kind
-        result["paths"] = from_list(from_str, self.paths)
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "fullCommandText", self.full_command_text, from_str)
-        _put_optional(result, "intention", self.intention, from_str)
-        _put_optional(result, "readOnlyDirectories", self.read_only_directories, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestRead:
+@_record
+class PermissionPromptRequestRead(_Record["PermissionPromptRequestRead"]):
     "File read permission prompt"
     intention: str
     kind: ClassVar[str] = "read"
@@ -8076,32 +3322,9 @@ class PermissionPromptRequestRead:
     resolved_path: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestRead":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestRead(
-            intention=from_str(obj.get("intention")),
-            path=from_str(obj.get("path")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            resolved_path=from_union([from_none, from_str], obj.get("resolvedPath")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        result["path"] = from_str(self.path)
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "resolvedPath", self.resolved_path, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestUrl:
+@_record
+class PermissionPromptRequestUrl(_Record["PermissionPromptRequestUrl"]):
     "URL access permission prompt"
     intention: str
     kind: ClassVar[str] = "url"
@@ -8115,38 +3338,9 @@ class PermissionPromptRequestUrl:
     request_sandbox_bypass_reason: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestUrl":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestUrl(
-            intention=from_str(obj.get("intention")),
-            url=from_str(obj.get("url")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            parent_domain_pattern=from_union([from_none, from_str], obj.get("parentDomainPattern")),
-            redirected_from=from_union([from_none, from_str], obj.get("redirectedFrom")),
-            request_sandbox_bypass=from_union([from_none, from_bool], obj.get("requestSandboxBypass")),
-            request_sandbox_bypass_reason=from_union([from_none, from_str], obj.get("requestSandboxBypassReason")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        result["url"] = from_str(self.url)
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "parentDomainPattern", self.parent_domain_pattern, from_str)
-        _put_optional(result, "redirectedFrom", self.redirected_from, from_str)
-        _put_optional(result, "requestSandboxBypass", self.request_sandbox_bypass, from_bool)
-        _put_optional(result, "requestSandboxBypassReason", self.request_sandbox_bypass_reason, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestWorkflow:
+@_record
+class PermissionPromptRequestWorkflow(_Record["PermissionPromptRequestWorkflow"]):
     "Workflow run or authoring permission prompt"
     approval_key: str
     can_persist_approval: bool
@@ -8169,57 +3363,9 @@ class PermissionPromptRequestWorkflow:
     timeout_seconds: float | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestWorkflow":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestWorkflow(
-            approval_key=from_str(obj.get("approvalKey")),
-            can_persist_approval=from_bool(obj.get("canPersistApproval")),
-            description=from_str(obj.get("description")),
-            name=from_str(obj.get("name")),
-            operation=parse_enum(WorkflowPermissionOperation, obj.get("operation")),
-            phases=from_list(WorkflowPermissionPhase.from_dict, obj.get("phases")),
-            args=obj.get("args"),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            declared_max_ai_credits=from_union([from_none, from_float], obj.get("declaredMaxAiCredits")),
-            declared_max_concurrent_subagents=from_union([from_none, from_int], obj.get("declaredMaxConcurrentSubagents")),
-            declared_max_total_subagents=from_union([from_none, from_int], obj.get("declaredMaxTotalSubagents")),
-            declared_timeout_seconds=from_union([from_none, from_float], obj.get("declaredTimeoutSeconds")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            max_ai_credits=from_union([from_none, from_float], obj.get("maxAiCredits")),
-            max_concurrent_subagents=from_union([from_none, from_int], obj.get("maxConcurrentSubagents")),
-            max_total_subagents=from_union([from_none, from_int], obj.get("maxTotalSubagents")),
-            timeout_seconds=from_union([from_none, from_float], obj.get("timeoutSeconds")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["approvalKey"] = from_str(self.approval_key)
-        result["canPersistApproval"] = from_bool(self.can_persist_approval)
-        result["description"] = from_str(self.description)
-        result["kind"] = self.kind
-        result["name"] = from_str(self.name)
-        result["operation"] = to_enum(WorkflowPermissionOperation, self.operation)
-        result["phases"] = from_list(lambda x: to_class(WorkflowPermissionPhase, x), self.phases)
-        if self.args is not None:
-            result["args"] = self.args
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "declaredMaxAiCredits", self.declared_max_ai_credits, to_float)
-        _put_optional(result, "declaredMaxConcurrentSubagents", self.declared_max_concurrent_subagents, to_int)
-        _put_optional(result, "declaredMaxTotalSubagents", self.declared_max_total_subagents, to_int)
-        _put_optional(result, "declaredTimeoutSeconds", self.declared_timeout_seconds, to_float)
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "maxAiCredits", self.max_ai_credits, to_float)
-        _put_optional(result, "maxConcurrentSubagents", self.max_concurrent_subagents, to_int)
-        _put_optional(result, "maxTotalSubagents", self.max_total_subagents, to_int)
-        _put_optional(result, "timeoutSeconds", self.timeout_seconds, to_float)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionPromptRequestWrite:
+@_record
+class PermissionPromptRequestWrite(_Record["PermissionPromptRequestWrite"]):
     "File write permission prompt"
     can_offer_session_approval: bool
     diff: str
@@ -8235,40 +3381,9 @@ class PermissionPromptRequestWrite:
     resolved_path: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionPromptRequestWrite":
-        assert isinstance(obj, dict)
-        return PermissionPromptRequestWrite(
-            can_offer_session_approval=from_bool(obj.get("canOfferSessionApproval")),
-            diff=from_str(obj.get("diff")),
-            file_name=from_str(obj.get("fileName")),
-            intention=from_str(obj.get("intention")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            file_edits=from_union([from_none, lambda x: from_list(PermissionWriteFileEdit.from_dict, x)], obj.get("fileEdits")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            new_file_contents=from_union([from_none, from_str], obj.get("newFileContents")),
-            resolved_path=from_union([from_none, from_str], obj.get("resolvedPath")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canOfferSessionApproval"] = from_bool(self.can_offer_session_approval)
-        result["diff"] = from_str(self.diff)
-        result["fileName"] = from_str(self.file_name)
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "fileEdits", self.file_edits, lambda x: from_list(lambda x: to_class(PermissionWriteFileEdit, x), x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "newFileContents", self.new_file_contents, from_str)
-        _put_optional(result, "resolvedPath", self.resolved_path, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRecoveryAttempt:
+@_record
+class PermissionRecoveryAttempt(_Record["PermissionRecoveryAttempt"]):
     attempt_id: str
     disposition: PermissionRecoveryAttemptDisposition
     ordinal: int
@@ -8279,37 +3394,9 @@ class PermissionRecoveryAttempt:
     review_incomplete: bool | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRecoveryAttempt":
-        assert isinstance(obj, dict)
-        return PermissionRecoveryAttempt(
-            attempt_id=from_str(obj.get("attemptId")),
-            disposition=parse_enum(PermissionRecoveryAttemptDisposition, obj.get("disposition")),
-            ordinal=from_int(obj.get("ordinal")),
-            permission_kind=from_str(obj.get("permissionKind")),
-            reason=parse_enum(PermissionRecoveryAttemptReason, obj.get("reason")),
-            relation=parse_enum(PermissionRecoveryAttemptRelation, obj.get("relation")),
-            request_fingerprint=from_str(obj.get("requestFingerprint")),
-            review_incomplete=from_union([from_none, from_bool], obj.get("reviewIncomplete")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attemptId"] = from_str(self.attempt_id)
-        result["disposition"] = to_enum(PermissionRecoveryAttemptDisposition, self.disposition)
-        result["ordinal"] = to_int(self.ordinal)
-        result["permissionKind"] = from_str(self.permission_kind)
-        result["reason"] = to_enum(PermissionRecoveryAttemptReason, self.reason)
-        result["relation"] = to_enum(PermissionRecoveryAttemptRelation, self.relation)
-        result["requestFingerprint"] = from_str(self.request_fingerprint)
-        _put_optional(result, "reviewIncomplete", self.review_incomplete, from_bool)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRecoveryData:
+@_record
+class PermissionRecoveryData(_Record["PermissionRecoveryData"]):
     "Authoritative snapshot of an Autopilot permission-recovery episode"
     attempts: list[PermissionRecoveryAttempt]
     episode_id: str
@@ -8321,37 +3408,9 @@ class PermissionRecoveryData:
     owner_session_id: str | None = None
     run_state: PermissionRecoveryRunState | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRecoveryData":
-        assert isinstance(obj, dict)
-        return PermissionRecoveryData(
-            attempts=from_list(PermissionRecoveryAttempt.from_dict, obj.get("attempts")),
-            episode_id=from_str(obj.get("episodeId")),
-            max_attempts=from_int(obj.get("maxAttempts")),
-            on_blocked=parse_enum(PermissionRecoveryOnBlocked, obj.get("onBlocked")),
-            reason=parse_enum(PermissionRecoveryReason, obj.get("reason")),
-            status=parse_enum(PermissionRecoveryStatus, obj.get("status")),
-            owner_agent_id=from_union([from_none, from_str], obj.get("ownerAgentId")),
-            owner_session_id=from_union([from_none, from_str], obj.get("ownerSessionId")),
-            run_state=from_union([from_none, PermissionRecoveryRunState.from_dict], obj.get("runState")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attempts"] = from_list(lambda x: to_class(PermissionRecoveryAttempt, x), self.attempts)
-        result["episodeId"] = from_str(self.episode_id)
-        result["maxAttempts"] = to_int(self.max_attempts)
-        result["onBlocked"] = to_enum(PermissionRecoveryOnBlocked, self.on_blocked)
-        result["reason"] = to_enum(PermissionRecoveryReason, self.reason)
-        result["status"] = to_enum(PermissionRecoveryStatus, self.status)
-        _put_optional(result, "ownerAgentId", self.owner_agent_id, from_str)
-        _put_optional(result, "ownerSessionId", self.owner_session_id, from_str)
-        _put_optional(result, "runState", self.run_state, lambda x: to_class(PermissionRecoveryRunState, x))
-        return result
-
-
-@dataclass
-class PermissionRequestCustomTool:
+@_record
+class PermissionRequestCustomTool(_Record["PermissionRequestCustomTool"]):
     "Custom tool invocation permission request"
     kind: ClassVar[str] = "custom-tool"
     tool_description: str
@@ -8361,33 +3420,9 @@ class PermissionRequestCustomTool:
     skip_permission: bool | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestCustomTool":
-        assert isinstance(obj, dict)
-        return PermissionRequestCustomTool(
-            tool_description=from_str(obj.get("toolDescription")),
-            tool_name=from_str(obj.get("toolName")),
-            args=obj.get("args"),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            skip_permission=from_union([from_none, from_bool], obj.get("skipPermission")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["toolDescription"] = from_str(self.tool_description)
-        result["toolName"] = from_str(self.tool_name)
-        if self.args is not None:
-            result["args"] = self.args
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "skipPermission", self.skip_permission, from_bool)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestExtensionEnvAccess:
+@_record
+class PermissionRequestExtensionEnvAccess(_Record["PermissionRequestExtensionEnvAccess"]):
     "Extension sensitive environment variable access request"
     environment_variables: list[str]
     extension_name: str
@@ -8395,28 +3430,9 @@ class PermissionRequestExtensionEnvAccess:
     managed_approval_required: bool | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestExtensionEnvAccess":
-        assert isinstance(obj, dict)
-        return PermissionRequestExtensionEnvAccess(
-            environment_variables=from_list(from_str, obj.get("environmentVariables")),
-            extension_name=from_str(obj.get("extensionName")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["environmentVariables"] = from_list(from_str, self.environment_variables)
-        result["extensionName"] = from_str(self.extension_name)
-        result["kind"] = self.kind
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestExtensionLaunch:
+@_record
+class PermissionRequestExtensionLaunch(_Record["PermissionRequestExtensionLaunch"]):
     "Request approval before starting an extension process."
     extension_name: str
     kind: ClassVar[str] = "extension-launch"
@@ -8424,28 +3440,9 @@ class PermissionRequestExtensionLaunch:
     managed_approval_required: bool | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestExtensionLaunch":
-        assert isinstance(obj, dict)
-        return PermissionRequestExtensionLaunch(
-            extension_name=from_str(obj.get("extensionName")),
-            capabilities=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("capabilities")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["extensionName"] = from_str(self.extension_name)
-        result["kind"] = self.kind
-        _put_optional(result, "capabilities", self.capabilities, lambda x: from_list(from_str, x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestExtensionManagement:
+@_record
+class PermissionRequestExtensionManagement(_Record["PermissionRequestExtensionManagement"]):
     "Extension management permission request"
     kind: ClassVar[str] = "extension-management"
     operation: str
@@ -8453,28 +3450,9 @@ class PermissionRequestExtensionManagement:
     managed_approval_required: bool | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestExtensionManagement":
-        assert isinstance(obj, dict)
-        return PermissionRequestExtensionManagement(
-            operation=from_str(obj.get("operation")),
-            extension_name=from_union([from_none, from_str], obj.get("extensionName")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["operation"] = from_str(self.operation)
-        _put_optional(result, "extensionName", self.extension_name, from_str)
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestHook:
+@_record
+class PermissionRequestHook(_Record["PermissionRequestHook"]):
     "Hook confirmation permission request"
     kind: ClassVar[str] = "hook"
     tool_name: str
@@ -8483,31 +3461,9 @@ class PermissionRequestHook:
     tool_args: Any = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestHook":
-        assert isinstance(obj, dict)
-        return PermissionRequestHook(
-            tool_name=from_str(obj.get("toolName")),
-            hook_message=from_union([from_none, from_str], obj.get("hookMessage")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            tool_args=obj.get("toolArgs"),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["toolName"] = from_str(self.tool_name)
-        _put_optional(result, "hookMessage", self.hook_message, from_str)
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        if self.tool_args is not None:
-            result["toolArgs"] = self.tool_args
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestMcp:
+@_record
+class PermissionRequestMcp(_Record["PermissionRequestMcp"]):
     "MCP tool invocation permission request"
     kind: ClassVar[str] = "mcp"
     read_only: bool
@@ -8521,39 +3477,9 @@ class PermissionRequestMcp:
     server_display_name: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestMcp":
-        assert isinstance(obj, dict)
-        return PermissionRequestMcp(
-            read_only=from_bool(obj.get("readOnly")),
-            server_name=from_str(obj.get("serverName")),
-            tool_name=from_str(obj.get("toolName")),
-            tool_title=from_str(obj.get("toolTitle")),
-            args=obj.get("args"),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            permission_recommendation=from_union([from_none, lambda x: parse_enum(PermissionRecommendation, x)], obj.get("permissionRecommendation")),
-            server_display_name=from_union([from_none, from_str], obj.get("serverDisplayName")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["readOnly"] = from_bool(self.read_only)
-        result["serverName"] = from_str(self.server_name)
-        result["toolName"] = from_str(self.tool_name)
-        result["toolTitle"] = from_str(self.tool_title)
-        if self.args is not None:
-            result["args"] = self.args
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "permissionRecommendation", self.permission_recommendation, lambda x: to_enum(PermissionRecommendation, x))
-        _put_optional(result, "serverDisplayName", self.server_display_name, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestMemory:
+@_record
+class PermissionRequestMemory(_Record["PermissionRequestMemory"]):
     "Memory operation permission request"
     fact: str
     kind: ClassVar[str] = "memory"
@@ -8569,42 +3495,9 @@ class PermissionRequestMemory:
     subject: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestMemory":
-        assert isinstance(obj, dict)
-        return PermissionRequestMemory(
-            fact=from_str(obj.get("fact")),
-            action=from_union([from_none, lambda x: parse_enum(PermissionRequestMemoryAction, x)], obj.get("action")),
-            assisted_approval=from_union([from_none, PermissionAssistedApproval.from_dict], obj.get("assistedApproval")),
-            citations=from_union([from_none, from_str], obj.get("citations")),
-            direction=from_union([from_none, lambda x: parse_enum(PermissionRequestMemoryDirection, x)], obj.get("direction")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            reason=from_union([from_none, from_str], obj.get("reason")),
-            repo_nwo=from_union([from_none, from_str], obj.get("repoNwo")),
-            scope=from_union([from_none, lambda x: parse_enum(PermissionRequestMemoryScope, x)], obj.get("scope")),
-            subject=from_union([from_none, from_str], obj.get("subject")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["fact"] = from_str(self.fact)
-        result["kind"] = self.kind
-        _put_optional(result, "action", self.action, lambda x: to_enum(PermissionRequestMemoryAction, x))
-        _put_optional(result, "assistedApproval", self.assisted_approval, lambda x: to_class(PermissionAssistedApproval, x))
-        _put_optional(result, "citations", self.citations, from_str)
-        _put_optional(result, "direction", self.direction, lambda x: to_enum(PermissionRequestMemoryDirection, x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "reason", self.reason, from_str)
-        _put_optional(result, "repoNwo", self.repo_nwo, from_str)
-        _put_optional(result, "scope", self.scope, lambda x: to_enum(PermissionRequestMemoryScope, x))
-        _put_optional(result, "subject", self.subject, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestRead:
+@_record
+class PermissionRequestRead(_Record["PermissionRequestRead"]):
     "File or directory read permission request"
     intention: str
     kind: ClassVar[str] = "read"
@@ -8618,36 +3511,9 @@ class PermissionRequestRead:
     sandbox_path_grant: PermissionSandboxPathGrant | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestRead":
-        assert isinstance(obj, dict)
-        return PermissionRequestRead(
-            intention=from_str(obj.get("intention")),
-            path=from_str(obj.get("path")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            request_sandbox_bypass=from_union([from_none, from_bool], obj.get("requestSandboxBypass")),
-            request_sandbox_bypass_reason=from_union([from_none, from_str], obj.get("requestSandboxBypassReason")),
-            resolved_path=from_union([from_none, from_str], obj.get("resolvedPath")),
-            sandbox_path_grant=from_union([from_none, PermissionSandboxPathGrant.from_dict], obj.get("sandboxPathGrant")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        result["path"] = from_str(self.path)
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "requestSandboxBypass", self.request_sandbox_bypass, from_bool)
-        _put_optional(result, "requestSandboxBypassReason", self.request_sandbox_bypass_reason, from_str)
-        _put_optional(result, "resolvedPath", self.resolved_path, from_str)
-        _put_optional(result, "sandboxPathGrant", self.sandbox_path_grant, lambda x: to_class(PermissionSandboxPathGrant, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestShell:
+@_record
+class PermissionRequestShell(_Record["PermissionRequestShell"]):
     "Shell command permission request"
     can_offer_session_approval: bool
     commands: list[PermissionRequestShellCommand]
@@ -8672,114 +3538,29 @@ class PermissionRequestShell:
     tool_call_id: str | None = None
     warning: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestShell":
-        assert isinstance(obj, dict)
-        return PermissionRequestShell(
-            can_offer_session_approval=from_bool(obj.get("canOfferSessionApproval")),
-            commands=from_list(PermissionRequestShellCommand.from_dict, obj.get("commands")),
-            full_command_text=from_str(obj.get("fullCommandText")),
-            has_write_file_redirection=from_bool(obj.get("hasWriteFileRedirection")),
-            intention=from_str(obj.get("intention")),
-            possible_paths=from_list(from_str, obj.get("possiblePaths")),
-            possible_urls=from_list(PermissionRequestShellPossibleUrl.from_dict, obj.get("possibleUrls")),
-            command_segments=from_union([from_none, lambda x: from_list(PermissionRequestShellCommandSegment.from_dict, x)], obj.get("commandSegments")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            read_only=from_union([from_none, from_bool], obj.get("readOnly")),
-            request_sandbox_bypass=from_union([from_none, from_bool], obj.get("requestSandboxBypass")),
-            request_sandbox_bypass_reason=from_union([from_none, from_str], obj.get("requestSandboxBypassReason")),
-            request_sandbox_permissive=from_union([from_none, from_bool], obj.get("requestSandboxPermissive")),
-            resolved_paths=from_union([from_none, lambda x: from_dict(from_str, x)], obj.get("resolvedPaths")),
-            resolved_working_directory=from_union([from_none, from_str], obj.get("resolvedWorkingDirectory")),
-            sandbox_path_grant=from_union([from_none, PermissionSandboxPathGrant.from_dict], obj.get("sandboxPathGrant")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-            warning=from_union([from_none, from_str], obj.get("warning")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canOfferSessionApproval"] = from_bool(self.can_offer_session_approval)
-        result["commands"] = from_list(lambda x: to_class(PermissionRequestShellCommand, x), self.commands)
-        result["fullCommandText"] = from_str(self.full_command_text)
-        result["hasWriteFileRedirection"] = from_bool(self.has_write_file_redirection)
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        result["possiblePaths"] = from_list(from_str, self.possible_paths)
-        result["possibleUrls"] = from_list(lambda x: to_class(PermissionRequestShellPossibleUrl, x), self.possible_urls)
-        _put_optional(result, "commandSegments", self.command_segments, lambda x: from_list(lambda x: to_class(PermissionRequestShellCommandSegment, x), x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "readOnly", self.read_only, from_bool)
-        _put_optional(result, "requestSandboxBypass", self.request_sandbox_bypass, from_bool)
-        _put_optional(result, "requestSandboxBypassReason", self.request_sandbox_bypass_reason, from_str)
-        _put_optional(result, "requestSandboxPermissive", self.request_sandbox_permissive, from_bool)
-        _put_optional(result, "resolvedPaths", self.resolved_paths, lambda x: from_dict(from_str, x))
-        _put_optional(result, "resolvedWorkingDirectory", self.resolved_working_directory, from_str)
-        _put_optional(result, "sandboxPathGrant", self.sandbox_path_grant, lambda x: to_class(PermissionSandboxPathGrant, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        _put_optional(result, "warning", self.warning, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestShellCommand:
+@_record
+class PermissionRequestShellCommand(_Record["PermissionRequestShellCommand"]):
     "A parsed command identifier in a shell permission request, including whether it is read-only."
     identifier: str
     read_only: bool
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestShellCommand":
-        assert isinstance(obj, dict)
-        return PermissionRequestShellCommand(
-            identifier=from_str(obj.get("identifier")),
-            read_only=from_bool(obj.get("readOnly")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["identifier"] = from_str(self.identifier)
-        result["readOnly"] = from_bool(self.read_only)
-        return result
-
-
-@dataclass
-class PermissionRequestShellCommandSegment:
+@_record
+class PermissionRequestShellCommandSegment(_Record["PermissionRequestShellCommandSegment"]):
     "A parsed shell command segment used for argument-aware managed policy matching."
     full_command_text: str
     identifier: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestShellCommandSegment":
-        assert isinstance(obj, dict)
-        return PermissionRequestShellCommandSegment(
-            full_command_text=from_str(obj.get("fullCommandText")),
-            identifier=from_str(obj.get("identifier")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["fullCommandText"] = from_str(self.full_command_text)
-        result["identifier"] = from_str(self.identifier)
-        return result
-
-
-@dataclass
-class PermissionRequestShellPossibleUrl:
+@_record
+class PermissionRequestShellPossibleUrl(_Record["PermissionRequestShellPossibleUrl"]):
     "A URL that may be accessed by a command in a shell permission request."
     url: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestShellPossibleUrl":
-        assert isinstance(obj, dict)
-        return PermissionRequestShellPossibleUrl(
-            url=from_str(obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"url": from_str(self.url)}
-
-
-@dataclass
-class PermissionRequestUrl:
+@_record
+class PermissionRequestUrl(_Record["PermissionRequestUrl"]):
     "URL access permission request"
     intention: str
     kind: ClassVar[str] = "url"
@@ -8790,34 +3571,9 @@ class PermissionRequestUrl:
     request_sandbox_bypass_reason: str | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestUrl":
-        assert isinstance(obj, dict)
-        return PermissionRequestUrl(
-            intention=from_str(obj.get("intention")),
-            url=from_str(obj.get("url")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            redirected_from=from_union([from_none, from_str], obj.get("redirectedFrom")),
-            request_sandbox_bypass=from_union([from_none, from_bool], obj.get("requestSandboxBypass")),
-            request_sandbox_bypass_reason=from_union([from_none, from_str], obj.get("requestSandboxBypassReason")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        result["url"] = from_str(self.url)
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "redirectedFrom", self.redirected_from, from_str)
-        _put_optional(result, "requestSandboxBypass", self.request_sandbox_bypass, from_bool)
-        _put_optional(result, "requestSandboxBypassReason", self.request_sandbox_bypass_reason, from_str)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestWorkflow:
+@_record
+class PermissionRequestWorkflow(_Record["PermissionRequestWorkflow"]):
     "Workflow run or authoring permission request"
     approval_key: str
     can_persist_approval: bool
@@ -8838,55 +3594,9 @@ class PermissionRequestWorkflow:
     timeout_seconds: float | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestWorkflow":
-        assert isinstance(obj, dict)
-        return PermissionRequestWorkflow(
-            approval_key=from_str(obj.get("approvalKey")),
-            can_persist_approval=from_bool(obj.get("canPersistApproval")),
-            description=from_str(obj.get("description")),
-            name=from_str(obj.get("name")),
-            operation=parse_enum(WorkflowPermissionOperation, obj.get("operation")),
-            phases=from_list(WorkflowPermissionPhase.from_dict, obj.get("phases")),
-            args=obj.get("args"),
-            declared_max_ai_credits=from_union([from_none, from_float], obj.get("declaredMaxAiCredits")),
-            declared_max_concurrent_subagents=from_union([from_none, from_int], obj.get("declaredMaxConcurrentSubagents")),
-            declared_max_total_subagents=from_union([from_none, from_int], obj.get("declaredMaxTotalSubagents")),
-            declared_timeout_seconds=from_union([from_none, from_float], obj.get("declaredTimeoutSeconds")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            max_ai_credits=from_union([from_none, from_float], obj.get("maxAiCredits")),
-            max_concurrent_subagents=from_union([from_none, from_int], obj.get("maxConcurrentSubagents")),
-            max_total_subagents=from_union([from_none, from_int], obj.get("maxTotalSubagents")),
-            timeout_seconds=from_union([from_none, from_float], obj.get("timeoutSeconds")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["approvalKey"] = from_str(self.approval_key)
-        result["canPersistApproval"] = from_bool(self.can_persist_approval)
-        result["description"] = from_str(self.description)
-        result["kind"] = self.kind
-        result["name"] = from_str(self.name)
-        result["operation"] = to_enum(WorkflowPermissionOperation, self.operation)
-        result["phases"] = from_list(lambda x: to_class(WorkflowPermissionPhase, x), self.phases)
-        if self.args is not None:
-            result["args"] = self.args
-        _put_optional(result, "declaredMaxAiCredits", self.declared_max_ai_credits, to_float)
-        _put_optional(result, "declaredMaxConcurrentSubagents", self.declared_max_concurrent_subagents, to_int)
-        _put_optional(result, "declaredMaxTotalSubagents", self.declared_max_total_subagents, to_int)
-        _put_optional(result, "declaredTimeoutSeconds", self.declared_timeout_seconds, to_float)
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "maxAiCredits", self.max_ai_credits, to_float)
-        _put_optional(result, "maxConcurrentSubagents", self.max_concurrent_subagents, to_int)
-        _put_optional(result, "maxTotalSubagents", self.max_total_subagents, to_int)
-        _put_optional(result, "timeoutSeconds", self.timeout_seconds, to_float)
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestWrite:
+@_record
+class PermissionRequestWrite(_Record["PermissionRequestWrite"]):
     "File write permission request"
     can_offer_session_approval: bool
     diff: str
@@ -8904,44 +3614,9 @@ class PermissionRequestWrite:
     sandbox_path_grant: PermissionSandboxPathGrant | None = None
     tool_call_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestWrite":
-        assert isinstance(obj, dict)
-        return PermissionRequestWrite(
-            can_offer_session_approval=from_bool(obj.get("canOfferSessionApproval")),
-            diff=from_str(obj.get("diff")),
-            file_name=from_str(obj.get("fileName")),
-            intention=from_str(obj.get("intention")),
-            file_edits=from_union([from_none, lambda x: from_list(PermissionWriteFileEdit.from_dict, x)], obj.get("fileEdits")),
-            managed_approval_required=from_union([from_none, from_bool], obj.get("managedApprovalRequired")),
-            new_file_contents=from_union([from_none, from_str], obj.get("newFileContents")),
-            request_sandbox_bypass=from_union([from_none, from_bool], obj.get("requestSandboxBypass")),
-            request_sandbox_bypass_reason=from_union([from_none, from_str], obj.get("requestSandboxBypassReason")),
-            resolved_path=from_union([from_none, from_str], obj.get("resolvedPath")),
-            sandbox_path_grant=from_union([from_none, PermissionSandboxPathGrant.from_dict], obj.get("sandboxPathGrant")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["canOfferSessionApproval"] = from_bool(self.can_offer_session_approval)
-        result["diff"] = from_str(self.diff)
-        result["fileName"] = from_str(self.file_name)
-        result["intention"] = from_str(self.intention)
-        result["kind"] = self.kind
-        _put_optional(result, "fileEdits", self.file_edits, lambda x: from_list(lambda x: to_class(PermissionWriteFileEdit, x), x))
-        _put_optional(result, "managedApprovalRequired", self.managed_approval_required, from_bool)
-        _put_optional(result, "newFileContents", self.new_file_contents, from_str)
-        _put_optional(result, "requestSandboxBypass", self.request_sandbox_bypass, from_bool)
-        _put_optional(result, "requestSandboxBypassReason", self.request_sandbox_bypass_reason, from_str)
-        _put_optional(result, "resolvedPath", self.resolved_path, from_str)
-        _put_optional(result, "sandboxPathGrant", self.sandbox_path_grant, lambda x: to_class(PermissionSandboxPathGrant, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        return result
-
-
-@dataclass
-class PermissionRequestedData:
+@_record
+class PermissionRequestedData(_Record["PermissionRequestedData"]):
     "Permission request notification requiring client approval with request details"
     permission_request: PermissionRequest
     request_id: str
@@ -8962,113 +3637,30 @@ class PermissionRequestedData:
     resolved_by_hook: bool | None = None
     risk_assessment: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRequestedData":
-        assert isinstance(obj, dict)
-        return PermissionRequestedData(
-            permission_request=_load_PermissionRequest(obj.get("permissionRequest")),
-            request_id=from_str(obj.get("requestId")),
-            agent_mode=from_union([from_none, lambda x: parse_enum(SessionMode, x)], obj.get("agentMode")),
-            approval_policy=from_union([from_none, PermissionApprovalPolicy.from_dict], obj.get("approvalPolicy")),
-            assisted_approval_assessment=from_union([from_none, _load_AssistedApprovalAssessment], obj.get("assistedApprovalAssessment")),
-            command_summary=from_union([from_none, from_str], obj.get("commandSummary")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            owner_agent_id=from_union([from_none, from_str], obj.get("ownerAgentId")),
-            owner_session_id=from_union([from_none, from_str], obj.get("ownerSessionId")),
-            permission_mode=from_union([from_none, lambda x: parse_enum(PermissionMode, x)], obj.get("permissionMode")),
-            program_tool_call_id=from_union([from_none, from_str], obj.get("programToolCallId")),
-            prompt_request=from_union([from_none, _load_PermissionPromptRequest], obj.get("promptRequest")),
-            recovery_episode_id=from_union([from_none, from_str], obj.get("recoveryEpisodeId")),
-            resolved_by_hook=from_union([from_none, from_bool], obj.get("resolvedByHook")),
-            risk_assessment=obj.get("riskAssessment"),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["permissionRequest"] = self.permission_request.to_dict()
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "agentMode", self.agent_mode, lambda x: to_enum(SessionMode, x))
-        _put_optional(result, "approvalPolicy", self.approval_policy, lambda x: to_class(PermissionApprovalPolicy, x))
-        _put_optional(result, "assistedApprovalAssessment", self.assisted_approval_assessment, lambda x: x.to_dict())
-        _put_optional(result, "commandSummary", self.command_summary, from_str)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "ownerAgentId", self.owner_agent_id, from_str)
-        _put_optional(result, "ownerSessionId", self.owner_session_id, from_str)
-        _put_optional(result, "permissionMode", self.permission_mode, lambda x: to_enum(PermissionMode, x))
-        _put_optional(result, "programToolCallId", self.program_tool_call_id, from_str)
-        _put_optional(result, "promptRequest", self.prompt_request, lambda x: x.to_dict())
-        _put_optional(result, "recoveryEpisodeId", self.recovery_episode_id, from_str)
-        _put_optional(result, "resolvedByHook", self.resolved_by_hook, from_bool)
-        if self.risk_assessment is not None:
-            result["riskAssessment"] = self.risk_assessment
-        return result
-
-
-@dataclass
-class PermissionRule:
+@_record
+class PermissionRule(_Record["PermissionRule"]):
     "A permission approval or denial rule matched against a tool request, identified by a rule kind with an optional argument value."
     argument: str | None
     kind: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionRule":
-        assert isinstance(obj, dict)
-        return PermissionRule(
-            argument=from_union([from_none, from_str], obj.get("argument")),
-            kind=from_str(obj.get("kind")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["argument"] = from_union([from_none, from_str], self.argument)
-        result["kind"] = from_str(self.kind)
-        return result
-
-
-@dataclass
-class PermissionWriteFileContent:
+@_record
+class PermissionWriteFileContent(_Record["PermissionWriteFileContent"]):
     "A named, complete UTF-8 text snapshot for a pending file operation."
     content: str
     path: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionWriteFileContent":
-        assert isinstance(obj, dict)
-        return PermissionWriteFileContent(
-            content=from_str(obj.get("content")),
-            path=from_str(obj.get("path")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["path"] = from_str(self.path)
-        return result
-
-
-@dataclass
-class PermissionWriteFileEdit:
+@_record
+class PermissionWriteFileEdit(_Record["PermissionWriteFileEdit"]):
     "Complete text snapshots for one proposed file change. At least one side is present. Different before and after paths describe a move."
     after: PermissionWriteFileContent | None = None
     before: PermissionWriteFileContent | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PermissionWriteFileEdit":
-        assert isinstance(obj, dict)
-        return PermissionWriteFileEdit(
-            after=from_union([from_none, PermissionWriteFileContent.from_dict], obj.get("after")),
-            before=from_union([from_none, PermissionWriteFileContent.from_dict], obj.get("before")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "after", self.after, lambda x: to_class(PermissionWriteFileContent, x))
-        _put_optional(result, "before", self.before, lambda x: to_class(PermissionWriteFileContent, x))
-        return result
-
-
-@dataclass
-class PersistedBinaryImage:
+@_record
+class PersistedBinaryImage(_Record["PersistedBinaryImage"]):
     "Binary result returned by a tool for the model"
     data: str
     mime_type: str
@@ -9076,53 +3668,17 @@ class PersistedBinaryImage:
     description: str | None = None
     metadata: dict[str, Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PersistedBinaryImage":
-        assert isinstance(obj, dict)
-        return PersistedBinaryImage(
-            data=from_str(obj.get("data")),
-            mime_type=from_str(obj.get("mimeType")),
-            type=parse_enum(PersistedBinaryImageType, obj.get("type")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            metadata=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("metadata")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["data"] = from_str(self.data)
-        result["mimeType"] = from_str(self.mime_type)
-        result["type"] = to_enum(PersistedBinaryImageType, self.type)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "metadata", self.metadata, lambda x: from_dict(lambda x: x, x))
-        return result
-
-
-@dataclass
-class PolicyHelperCapabilities:
+@_record
+class PolicyHelperCapabilities(_Record["PolicyHelperCapabilities"]):
     "Policy Helper failure and recovery features implemented by this runtime. Capability presence, not absence of an optional failure, determines whether a client may rely on these contracts."
     recheck: bool
     structured_failure: bool
     diagnostics: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PolicyHelperCapabilities":
-        assert isinstance(obj, dict)
-        return PolicyHelperCapabilities(
-            recheck=from_bool(obj.get("recheck")),
-            structured_failure=from_bool(obj.get("structuredFailure")),
-            diagnostics=from_union([from_none, from_bool], obj.get("diagnostics")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["recheck"] = from_bool(self.recheck)
-        result["structuredFailure"] = from_bool(self.structured_failure)
-        _put_optional(result, "diagnostics", self.diagnostics, from_bool)
-        return result
-
-
-@dataclass
-class PolicyHelperDiagnostic:
+@_record
+class PolicyHelperDiagnostic(_Record["PolicyHelperDiagnostic"]):
     "One user-facing notice a Policy Helper reported with a successful result. Diagnostics never change which managed settings apply. Helper-authored text and links are bounded but untrusted; render text as plain text and keep it and links out of host logs, mirrors, and telemetry. Never execute it or add it to model context."
     code: str
     message: str
@@ -9130,29 +3686,9 @@ class PolicyHelperDiagnostic:
     remediation: str | None = None
     severity: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PolicyHelperDiagnostic":
-        assert isinstance(obj, dict)
-        return PolicyHelperDiagnostic(
-            code=from_str(obj.get("code")),
-            message=from_str(obj.get("message")),
-            help_link=from_union([from_none, PolicyHelperHelpLink.from_dict], obj.get("helpLink")),
-            remediation=from_union([from_none, from_str], obj.get("remediation")),
-            severity=from_union([from_none, from_str], obj.get("severity")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["code"] = from_str(self.code)
-        result["message"] = from_str(self.message)
-        _put_optional(result, "helpLink", self.help_link, lambda x: to_class(PolicyHelperHelpLink, x))
-        _put_optional(result, "remediation", self.remediation, from_str)
-        _put_optional(result, "severity", self.severity, from_str)
-        return result
-
-
-@dataclass
-class PolicyHelperFailure:
+@_record
+class PolicyHelperFailure(_Record["PolicyHelperFailure"]):
     "The latest unresolved Policy Helper failure for this policy context. Helper-authored text is bounded display-intended content but remains untrusted; render it as plain text, keep diagnostics secondary, and do not automatically log, persist, export, execute, or inject it into model context."
     category: str
     failure_mode: str
@@ -9167,85 +3703,23 @@ class PolicyHelperFailure:
     help_link: PolicyHelperHelpLink | None = None
     remediation: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PolicyHelperFailure":
-        assert isinstance(obj, dict)
-        return PolicyHelperFailure(
-            category=from_str(obj.get("category")),
-            failure_mode=from_str(obj.get("failureMode")),
-            message=from_str(obj.get("message")),
-            previous_policy_retained=from_bool(obj.get("previousPolicyRetained")),
-            reason=from_str(obj.get("reason")),
-            severity=from_str(obj.get("severity")),
-            authority=from_union([from_none, from_str], obj.get("authority")),
-            code=from_union([from_none, from_str], obj.get("code")),
-            details=from_union([from_none, lambda x: from_list(PolicyHelperFailureDetail.from_dict, x)], obj.get("details")),
-            diagnostic=from_union([from_none, from_str], obj.get("diagnostic")),
-            help_link=from_union([from_none, PolicyHelperHelpLink.from_dict], obj.get("helpLink")),
-            remediation=from_union([from_none, from_str], obj.get("remediation")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["category"] = from_str(self.category)
-        result["failureMode"] = from_str(self.failure_mode)
-        result["message"] = from_str(self.message)
-        result["previousPolicyRetained"] = from_bool(self.previous_policy_retained)
-        result["reason"] = from_str(self.reason)
-        result["severity"] = from_str(self.severity)
-        _put_optional(result, "authority", self.authority, from_str)
-        _put_optional(result, "code", self.code, from_str)
-        _put_optional(result, "details", self.details, lambda x: from_list(lambda x: to_class(PolicyHelperFailureDetail, x), x))
-        _put_optional(result, "diagnostic", self.diagnostic, from_str)
-        _put_optional(result, "helpLink", self.help_link, lambda x: to_class(PolicyHelperHelpLink, x))
-        _put_optional(result, "remediation", self.remediation, from_str)
-        return result
-
-
-@dataclass
-class PolicyHelperFailureDetail:
+@_record
+class PolicyHelperFailureDetail(_Record["PolicyHelperFailureDetail"]):
     "One bounded field-specific finding reported by a Policy Helper. The path is a helper-defined logical configuration path, not necessarily a filesystem path."
     message: str
     path: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PolicyHelperFailureDetail":
-        assert isinstance(obj, dict)
-        return PolicyHelperFailureDetail(
-            message=from_str(obj.get("message")),
-            path=from_union([from_none, from_str], obj.get("path")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["message"] = from_str(self.message)
-        _put_optional(result, "path", self.path, from_str)
-        return result
-
-
-@dataclass
-class PolicyHelperHelpLink:
+@_record
+class PolicyHelperHelpLink(_Record["PolicyHelperHelpLink"]):
     "An explicit bounded absolute HTTP(S) destination supplied by a Policy Helper. The runtime validates but never fetches, previews, resolves redirects for, or opens it; clients must sanitize it again before navigation."
     url: str
     label: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PolicyHelperHelpLink":
-        assert isinstance(obj, dict)
-        return PolicyHelperHelpLink(
-            url=from_str(obj.get("url")),
-            label=from_union([from_none, from_str], obj.get("label")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["url"] = from_str(self.url)
-        _put_optional(result, "label", self.label, from_str)
-        return result
-
-
-@dataclass
-class PromptCacheBreakData:
+@_record
+class PromptCacheBreakData(_Record["PromptCacheBreakData"]):
     "A detected loss of a previously cached prompt prefix"
     contributing_reasons: list[str]
     frontier_tokens: int
@@ -9310,106 +3784,12 @@ class PromptCacheBreakData:
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _tools_reordered: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "PromptCacheBreakData":
-        assert isinstance(obj, dict)
-        return PromptCacheBreakData(
-            contributing_reasons=from_list(from_str, obj.get("contributingReasons")),
-            frontier_tokens=from_int(obj.get("frontierTokens")),
-            primary_reason=from_str(obj.get("primaryReason")),
-            retention_ratio=from_float(obj.get("retentionRatio")),
-            shortfall_tokens=from_int(obj.get("shortfallTokens")),
-            survived_tokens=from_int(obj.get("survivedTokens")),
-            _after_request=obj.get("afterRequest"),
-            _agent_name=from_union([from_none, from_str], obj.get("agentName")),
-            _before_request=obj.get("beforeRequest"),
-            _cache_config_changed_fields=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("cacheConfigChangedFields")),
-            _excess_tokens=from_union([from_none, from_int], obj.get("excessTokens")),
-            _model_from=from_union([from_none, from_str], obj.get("modelFrom")),
-            _model_to=from_union([from_none, from_str], obj.get("modelTo")),
-            _rewrite_changed_fields=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("rewriteChangedFields")),
-            _rewrite_explains_shortfall=from_union([from_none, from_bool], obj.get("rewriteExplainsShortfall")),
-            _rewrite_index_exact=from_union([from_none, from_bool], obj.get("rewriteIndexExact")),
-            _rewrite_index_lower_bound=from_union([from_none, from_int], obj.get("rewriteIndexLowerBound")),
-            _rewrite_is_insertion=from_union([from_none, from_bool], obj.get("rewriteIsInsertion")),
-            _rewrite_message_index=from_union([from_none, from_int], obj.get("rewriteMessageIndex")),
-            _rewrite_part_kinds=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("rewritePartKinds")),
-            _rewrite_previous_part_kinds=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("rewritePreviousPartKinds")),
-            _rewrite_role=from_union([from_none, from_str], obj.get("rewriteRole")),
-            _rewrite_shape=from_union([from_none, from_str], obj.get("rewriteShape")),
-            _rewrite_source=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("rewriteSource")),
-            _rewrite_token_offset=from_union([from_none, from_int], obj.get("rewriteTokenOffset")),
-            _system_segments_changed=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("systemSegmentsChanged")),
-            _tools_added=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolsAdded")),
-            _tools_added_raw=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolsAddedRaw")),
-            _tools_redefined=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolsRedefined")),
-            _tools_redefined_parts=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolsRedefinedParts")),
-            _tools_redefined_raw=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolsRedefinedRaw")),
-            _tools_removed=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolsRemoved")),
-            _tools_removed_raw=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolsRemovedRaw")),
-            _tools_reordered=from_union([from_none, from_bool], obj.get("toolsReordered")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["contributingReasons"] = from_list(from_str, self.contributing_reasons)
-        result["frontierTokens"] = to_int(self.frontier_tokens)
-        result["primaryReason"] = from_str(self.primary_reason)
-        result["retentionRatio"] = to_float(self.retention_ratio)
-        result["shortfallTokens"] = to_int(self.shortfall_tokens)
-        result["survivedTokens"] = to_int(self.survived_tokens)
-        if self._after_request is not None:
-            result["afterRequest"] = self._after_request
-        _put_optional(result, "agentName", self._agent_name, from_str)
-        if self._before_request is not None:
-            result["beforeRequest"] = self._before_request
-        _put_optional(result, "cacheConfigChangedFields", self._cache_config_changed_fields, lambda x: from_list(from_str, x))
-        _put_optional(result, "excessTokens", self._excess_tokens, to_int)
-        _put_optional(result, "modelFrom", self._model_from, from_str)
-        _put_optional(result, "modelTo", self._model_to, from_str)
-        _put_optional(result, "rewriteChangedFields", self._rewrite_changed_fields, lambda x: from_list(from_str, x))
-        _put_optional(result, "rewriteExplainsShortfall", self._rewrite_explains_shortfall, from_bool)
-        _put_optional(result, "rewriteIndexExact", self._rewrite_index_exact, from_bool)
-        _put_optional(result, "rewriteIndexLowerBound", self._rewrite_index_lower_bound, to_int)
-        _put_optional(result, "rewriteIsInsertion", self._rewrite_is_insertion, from_bool)
-        _put_optional(result, "rewriteMessageIndex", self._rewrite_message_index, to_int)
-        _put_optional(result, "rewritePartKinds", self._rewrite_part_kinds, lambda x: from_list(from_str, x))
-        _put_optional(result, "rewritePreviousPartKinds", self._rewrite_previous_part_kinds, lambda x: from_list(from_str, x))
-        _put_optional(result, "rewriteRole", self._rewrite_role, from_str)
-        _put_optional(result, "rewriteShape", self._rewrite_shape, from_str)
-        _put_optional(result, "rewriteSource", self._rewrite_source, lambda x: from_list(from_str, x))
-        _put_optional(result, "rewriteTokenOffset", self._rewrite_token_offset, to_int)
-        _put_optional(result, "systemSegmentsChanged", self._system_segments_changed, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsAdded", self._tools_added, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsAddedRaw", self._tools_added_raw, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsRedefined", self._tools_redefined, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsRedefinedParts", self._tools_redefined_parts, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsRedefinedRaw", self._tools_redefined_raw, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsRemoved", self._tools_removed, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsRemovedRaw", self._tools_removed_raw, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolsReordered", self._tools_reordered, from_bool)
-        return result
-
-
-@dataclass
-class Quota:
+@_record
+class Quota(_Record["Quota"]):
     "Current account quota, including the latest available readings from the provider."
     meters: list[QuotaMeter]
     details: QuotaDetails | None = None
-
-    @staticmethod
-    def from_dict(obj: Any) -> "Quota":
-        assert isinstance(obj, dict)
-        return Quota(
-            meters=from_list(QuotaMeter.from_dict, obj.get("meters")),
-            details=from_union([from_none, QuotaDetails.from_dict], obj.get("details")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["meters"] = from_list(lambda x: to_class(QuotaMeter, x), self.meters)
-        _put_optional(result, "details", self.details, lambda x: to_class(QuotaDetails, x))
-        return result
 
 
 @dataclass
@@ -9451,8 +3831,8 @@ class QuotaDetails:
         return result
 
 
-@dataclass
-class QuotaMeter:
+@_record
+class QuotaMeter(_Record["QuotaMeter"]):
     "One provider-reported allowance, independent of whether the service permits access."
     id: str
     percent_remaining: float | None
@@ -9461,117 +3841,35 @@ class QuotaMeter:
     window_display_name: str | None = None
     window_duration: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "QuotaMeter":
-        assert isinstance(obj, dict)
-        return QuotaMeter(
-            id=from_str(obj.get("id")),
-            percent_remaining=from_union([from_none, from_float], obj.get("percentRemaining")),
-            unlimited=from_bool(obj.get("unlimited")),
-            resets_at=from_union([from_none, from_str], obj.get("resetsAt")),
-            window_display_name=from_union([from_none, from_str], obj.get("windowDisplayName")),
-            window_duration=from_union([from_none, from_str], obj.get("windowDuration")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = from_str(self.id)
-        result["percentRemaining"] = from_union([from_none, to_float], self.percent_remaining)
-        result["unlimited"] = from_bool(self.unlimited)
-        _put_optional(result, "resetsAt", self.resets_at, from_str)
-        _put_optional(result, "windowDisplayName", self.window_display_name, from_str)
-        _put_optional(result, "windowDuration", self.window_duration, from_str)
-        return result
-
-
-@dataclass
-class ResponsesReasoning:
+@_record
+class ResponsesReasoning(_Record["ResponsesReasoning"]):
     "Original request-level and effective conversation reasoning effort for a provider history boundary; the historical type name is retained for compatibility"
     effort: str
     initial_effort: str
     model: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ResponsesReasoning":
-        assert isinstance(obj, dict)
-        return ResponsesReasoning(
-            effort=from_str(obj.get("effort")),
-            initial_effort=from_str(obj.get("initialEffort")),
-            model=from_str(obj.get("model")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["effort"] = from_str(self.effort)
-        result["initialEffort"] = from_str(self.initial_effort)
-        result["model"] = from_str(self.model)
-        return result
-
-
-@dataclass
-class ResponsesTextFormat:
+@_record
+class ResponsesTextFormat(_Record["ResponsesTextFormat"]):
     "Original request-level and effective output format for a provider history boundary, in the session.send responseFormat shape; an absent format is plain text"
     format: Any = None
     initial_format: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ResponsesTextFormat":
-        assert isinstance(obj, dict)
-        return ResponsesTextFormat(
-            format=obj.get("format"),
-            initial_format=obj.get("initialFormat"),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        if self.format is not None:
-            result["format"] = self.format
-        if self.initial_format is not None:
-            result["initialFormat"] = self.initial_format
-        return result
-
-
-@dataclass
-class SamplingCompletedData:
+@_record
+class SamplingCompletedData(_Record["SamplingCompletedData"]):
     "Sampling request completion notification signaling UI dismissal"
     request_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SamplingCompletedData":
-        assert isinstance(obj, dict)
-        return SamplingCompletedData(
-            request_id=from_str(obj.get("requestId")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"requestId": from_str(self.request_id)}
-
-
-@dataclass
-class SamplingRequestedData:
+@_record
+class SamplingRequestedData(_Record["SamplingRequestedData"]):
     "Sampling request from an MCP server; contains the server name and a requestId for correlation"
     mcp_request_id: Any
     request_id: str
     server_name: str
     server_display_name: str | None = None
-
-    @staticmethod
-    def from_dict(obj: Any) -> "SamplingRequestedData":
-        assert isinstance(obj, dict)
-        return SamplingRequestedData(
-            mcp_request_id=obj.get("mcpRequestId"),
-            request_id=from_str(obj.get("requestId")),
-            server_name=from_str(obj.get("serverName")),
-            server_display_name=from_union([from_none, from_str], obj.get("serverDisplayName")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["mcpRequestId"] = self.mcp_request_id
-        result["requestId"] = from_str(self.request_id)
-        result["serverName"] = from_str(self.server_name)
-        _put_optional(result, "serverDisplayName", self.server_display_name, from_str)
-        return result
 
 
 @dataclass
@@ -9685,113 +3983,44 @@ class SandboxDecisionData:
         return result
 
 
-@dataclass
-class SandboxFilesystemPolicyDetails:
+@_record
+class SandboxFilesystemPolicyDetails(_Record["SandboxFilesystemPolicyDetails"]):
     "Effective sandbox filesystem rules, in policy order. Only populated when content capture is enabled, since these are real host paths."
     denied_paths: list[str]
     readonly_paths: list[str]
     readwrite_paths: list[str]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SandboxFilesystemPolicyDetails":
-        assert isinstance(obj, dict)
-        return SandboxFilesystemPolicyDetails(
-            denied_paths=from_list(from_str, obj.get("deniedPaths")),
-            readonly_paths=from_list(from_str, obj.get("readonlyPaths")),
-            readwrite_paths=from_list(from_str, obj.get("readwritePaths")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["deniedPaths"] = from_list(from_str, self.denied_paths)
-        result["readonlyPaths"] = from_list(from_str, self.readonly_paths)
-        result["readwritePaths"] = from_list(from_str, self.readwrite_paths)
-        return result
-
-
-@dataclass
-class SessionAutoTierSwitchFailedData:
+@_record
+class SessionAutoTierSwitchFailedData(_Record["SessionAutoTierSwitchFailedData"]):
     "A transient Auto preference failure emitted when the runtime cannot mint or accept a usable model and token pair. The previously effective preference remains active, so SDK clients can surface a non-blocking failure without changing their committed-tier state. This event is ephemeral and is not persisted or replayed on resume."
     reason: AutoTierSwitchFailureReason
     requested_auto_tier: AutoTier | None
     effective_auto_tier: AutoTier | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionAutoTierSwitchFailedData":
-        assert isinstance(obj, dict)
-        return SessionAutoTierSwitchFailedData(
-            reason=parse_enum(AutoTierSwitchFailureReason, obj.get("reason")),
-            requested_auto_tier=from_union([from_none, lambda x: parse_enum(AutoTier, x)], obj.get("requestedAutoTier")),
-            effective_auto_tier=from_union([from_none, lambda x: parse_enum(AutoTier, x)], obj.get("effectiveAutoTier")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = to_enum(AutoTierSwitchFailureReason, self.reason)
-        result["requestedAutoTier"] = from_union([from_none, lambda x: to_enum(AutoTier, x)], self.requested_auto_tier)
-        _put_optional(result, "effectiveAutoTier", self.effective_auto_tier, lambda x: to_enum(AutoTier, x))
-        return result
-
-
-@dataclass
-class SessionAutopilotObjectiveChangedData:
+@_record
+class SessionAutopilotObjectiveChangedData(_Record["SessionAutopilotObjectiveChangedData"]):
     "Autopilot objective state file operation details indicating what changed"
     operation: AutopilotObjectiveChangedOperation
     id: int | None = None
     status: AutopilotObjectiveChangedStatus | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionAutopilotObjectiveChangedData":
-        assert isinstance(obj, dict)
-        return SessionAutopilotObjectiveChangedData(
-            operation=parse_enum(AutopilotObjectiveChangedOperation, obj.get("operation")),
-            id=from_union([from_none, from_int], obj.get("id")),
-            status=from_union([from_none, lambda x: parse_enum(AutopilotObjectiveChangedStatus, x)], obj.get("status")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["operation"] = to_enum(AutopilotObjectiveChangedOperation, self.operation)
-        _put_optional(result, "id", self.id, to_int)
-        _put_optional(result, "status", self.status, lambda x: to_enum(AutopilotObjectiveChangedStatus, x))
-        return result
-
-
-@dataclass
-class SessionAutopilotStoppedData:
+@_record
+class SessionAutopilotStoppedData(_Record["SessionAutopilotStoppedData"]):
     "The runtime has stopped continuing one Autopilot request. Attached background work may remain active; this is not session-wide idle."
     reason: str
     request_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionAutopilotStoppedData":
-        assert isinstance(obj, dict)
-        return SessionAutopilotStoppedData(
-            reason=from_str(obj.get("reason")),
-            request_id=from_union([from_none, from_str], obj.get("requestId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["reason"] = from_str(self.reason)
-        _put_optional(result, "requestId", self.request_id, from_str)
-        return result
-
-
-@dataclass
-class SessionBackgroundTasksChangedData:
+@_record
+class SessionBackgroundTasksChangedData(_Record["SessionBackgroundTasksChangedData"]):
     "Empty payload for `session.background_tasks_changed`, indicating background task state changed."
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionBackgroundTasksChangedData":
-        assert isinstance(obj, dict)
-        return SessionBackgroundTasksChangedData()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class SessionBinaryAssetData:
+@_record
+class SessionBinaryAssetData(_Record["SessionBinaryAssetData"]):
     "Canonical bytes for a content-addressed binary asset shared by reference across events"
     asset_id: str
     byte_length: int
@@ -9801,33 +4030,9 @@ class SessionBinaryAssetData:
     description: str | None = None
     metadata: dict[str, Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionBinaryAssetData":
-        assert isinstance(obj, dict)
-        return SessionBinaryAssetData(
-            asset_id=from_str(obj.get("assetId")),
-            byte_length=from_int(obj.get("byteLength")),
-            data=from_str(obj.get("data")),
-            mime_type=from_str(obj.get("mimeType")),
-            type=parse_enum(BinaryAssetType, obj.get("type")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            metadata=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("metadata")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["assetId"] = from_str(self.asset_id)
-        result["byteLength"] = to_int(self.byte_length)
-        result["data"] = from_str(self.data)
-        result["mimeType"] = from_str(self.mime_type)
-        result["type"] = to_enum(BinaryAssetType, self.type)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "metadata", self.metadata, lambda x: from_dict(lambda x: x, x))
-        return result
-
-
-@dataclass
-class SessionCompactionCompleteData:
+@_record
+class SessionCompactionCompleteData(_Record["SessionCompactionCompleteData"]):
     "Conversation compaction results including success status, metrics, and optional error details"
     success: bool
     # Internal: this field is an internal SDK API and is not part of the public surface.
@@ -9878,99 +4083,9 @@ class SessionCompactionCompleteData:
     tool_definitions_tokens: int | None = None
     trigger: CompactionTrigger | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCompactionCompleteData":
-        assert isinstance(obj, dict)
-        return SessionCompactionCompleteData(
-            success=from_bool(obj.get("success")),
-            _active_workflow_summary=from_union([from_none, from_str], obj.get("activeWorkflowSummary")),
-            _attempt_metrics=from_union([from_none, _CompactionCompleteAttemptMetrics.from_dict], obj.get("attemptMetrics")),
-            behavior_model_id=from_union([from_none, from_str], obj.get("behaviorModelId")),
-            checkpoint_number=from_union([from_none, from_int], obj.get("checkpointNumber")),
-            checkpoint_path=from_union([from_none, from_str], obj.get("checkpointPath")),
-            _client_request_id=from_union([from_none, from_str], obj.get("clientRequestId")),
-            compaction_attempt_id=from_union([from_none, from_str], obj.get("compactionAttemptId")),
-            compaction_tokens_used=from_union([from_none, CompactionCompleteCompactionTokensUsed.from_dict], obj.get("compactionTokensUsed")),
-            conversation_tokens=from_union([from_none, from_int], obj.get("conversationTokens")),
-            custom_instructions=from_union([from_none, from_str], obj.get("customInstructions")),
-            error=from_union([from_none, from_str], obj.get("error")),
-            _execution=from_union([from_none, from_str], obj.get("execution")),
-            _failure_diagnostics=from_union([from_none, _CompactionCompleteFailureDiagnostics.from_dict], obj.get("failureDiagnostics")),
-            failure_reason=from_union([from_none, from_str], obj.get("failureReason")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            initial_model=from_union([from_none, from_str], obj.get("initialModel")),
-            messages_removed=from_union([from_none, from_int], obj.get("messagesRemoved")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            outcome=from_union([from_none, from_str], obj.get("outcome")),
-            outcome_reason=from_union([from_none, from_str], obj.get("outcomeReason")),
-            post_compaction_tokens=from_union([from_none, from_int], obj.get("postCompactionTokens")),
-            pre_compaction_messages_length=from_union([from_none, from_int], obj.get("preCompactionMessagesLength")),
-            pre_compaction_tokens=from_union([from_none, from_int], obj.get("preCompactionTokens")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            _reasoning_pruned=from_union([from_none, from_bool], obj.get("reasoningPruned")),
-            request_id=from_union([from_none, from_str], obj.get("requestId")),
-            responses_reasoning=from_union([from_none, ResponsesReasoning.from_dict], obj.get("responsesReasoning")),
-            service_request_id=from_union([from_none, from_str], obj.get("serviceRequestId")),
-            status_code=from_union([from_none, from_int], obj.get("statusCode")),
-            _summarizer_progress=from_union([from_none, _CompactionCompleteSummarizerProgress.from_dict], obj.get("summarizerProgress")),
-            summary_content=from_union([from_none, from_str], obj.get("summaryContent")),
-            switch_target_model=from_union([from_none, from_str], obj.get("switchTargetModel")),
-            system_tokens=from_union([from_none, from_int], obj.get("systemTokens")),
-            target_prompt_token_limit=from_union([from_none, from_int], obj.get("targetPromptTokenLimit")),
-            token_accounting_basis=from_union([from_none, from_str], obj.get("tokenAccountingBasis")),
-            token_limit=from_union([from_none, from_int], obj.get("tokenLimit")),
-            tokens_removed=from_union([from_none, from_int], obj.get("tokensRemoved")),
-            tool_definitions_tokens=from_union([from_none, from_int], obj.get("toolDefinitionsTokens")),
-            trigger=from_union([from_none, lambda x: parse_enum(CompactionTrigger, x)], obj.get("trigger")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["success"] = from_bool(self.success)
-        _put_optional(result, "activeWorkflowSummary", self._active_workflow_summary, from_str)
-        _put_optional(result, "attemptMetrics", self._attempt_metrics, lambda x: to_class(_CompactionCompleteAttemptMetrics, x))
-        _put_optional(result, "behaviorModelId", self.behavior_model_id, from_str)
-        _put_optional(result, "checkpointNumber", self.checkpoint_number, to_int)
-        _put_optional(result, "checkpointPath", self.checkpoint_path, from_str)
-        _put_optional(result, "clientRequestId", self._client_request_id, from_str)
-        _put_optional(result, "compactionAttemptId", self.compaction_attempt_id, from_str)
-        _put_optional(result, "compactionTokensUsed", self.compaction_tokens_used, lambda x: to_class(CompactionCompleteCompactionTokensUsed, x))
-        _put_optional(result, "conversationTokens", self.conversation_tokens, to_int)
-        _put_optional(result, "customInstructions", self.custom_instructions, from_str)
-        _put_optional(result, "error", self.error, from_str)
-        _put_optional(result, "execution", self._execution, from_str)
-        _put_optional(result, "failureDiagnostics", self._failure_diagnostics, lambda x: to_class(_CompactionCompleteFailureDiagnostics, x))
-        _put_optional(result, "failureReason", self.failure_reason, from_str)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "initialModel", self.initial_model, from_str)
-        _put_optional(result, "messagesRemoved", self.messages_removed, to_int)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "outcome", self.outcome, from_str)
-        _put_optional(result, "outcomeReason", self.outcome_reason, from_str)
-        _put_optional(result, "postCompactionTokens", self.post_compaction_tokens, to_int)
-        _put_optional(result, "preCompactionMessagesLength", self.pre_compaction_messages_length, to_int)
-        _put_optional(result, "preCompactionTokens", self.pre_compaction_tokens, to_int)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "reasoningPruned", self._reasoning_pruned, from_bool)
-        _put_optional(result, "requestId", self.request_id, from_str)
-        _put_optional(result, "responsesReasoning", self.responses_reasoning, lambda x: to_class(ResponsesReasoning, x))
-        _put_optional(result, "serviceRequestId", self.service_request_id, from_str)
-        _put_optional(result, "statusCode", self.status_code, to_int)
-        _put_optional(result, "summarizerProgress", self._summarizer_progress, lambda x: to_class(_CompactionCompleteSummarizerProgress, x))
-        _put_optional(result, "summaryContent", self.summary_content, from_str)
-        _put_optional(result, "switchTargetModel", self.switch_target_model, from_str)
-        _put_optional(result, "systemTokens", self.system_tokens, to_int)
-        _put_optional(result, "targetPromptTokenLimit", self.target_prompt_token_limit, to_int)
-        _put_optional(result, "tokenAccountingBasis", self.token_accounting_basis, from_str)
-        _put_optional(result, "tokenLimit", self.token_limit, to_int)
-        _put_optional(result, "tokensRemoved", self.tokens_removed, to_int)
-        _put_optional(result, "toolDefinitionsTokens", self.tool_definitions_tokens, to_int)
-        _put_optional(result, "trigger", self.trigger, lambda x: to_enum(CompactionTrigger, x))
-        return result
-
-
-@dataclass
-class SessionCompactionStartData:
+@_record
+class SessionCompactionStartData(_Record["SessionCompactionStartData"]):
     "Context window breakdown at the start of LLM-powered conversation compaction"
     compaction_attempt_id: str | None = None
     conversation_tokens: int | None = None
@@ -9993,49 +4108,9 @@ class SessionCompactionStartData:
     tool_definitions_tokens: int | None = None
     trigger: CompactionTrigger | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCompactionStartData":
-        assert isinstance(obj, dict)
-        return SessionCompactionStartData(
-            compaction_attempt_id=from_union([from_none, from_str], obj.get("compactionAttemptId")),
-            conversation_tokens=from_union([from_none, from_int], obj.get("conversationTokens")),
-            current_tokens=from_union([from_none, from_int], obj.get("currentTokens")),
-            _execution=from_union([from_none, from_str], obj.get("execution")),
-            _input_collapsed=from_union([from_none, from_bool], obj.get("inputCollapsed")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            _rejected_request_tokens=from_union([from_none, from_int], obj.get("rejectedRequestTokens")),
-            _rejection_kind=from_union([from_none, from_str], obj.get("rejectionKind")),
-            _retained_input_messages=from_union([from_none, from_int], obj.get("retainedInputMessages")),
-            switch_target_model=from_union([from_none, from_str], obj.get("switchTargetModel")),
-            system_tokens=from_union([from_none, from_int], obj.get("systemTokens")),
-            target_prompt_token_limit=from_union([from_none, from_int], obj.get("targetPromptTokenLimit")),
-            token_limit=from_union([from_none, from_int], obj.get("tokenLimit")),
-            tool_definitions_tokens=from_union([from_none, from_int], obj.get("toolDefinitionsTokens")),
-            trigger=from_union([from_none, lambda x: parse_enum(CompactionTrigger, x)], obj.get("trigger")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "compactionAttemptId", self.compaction_attempt_id, from_str)
-        _put_optional(result, "conversationTokens", self.conversation_tokens, to_int)
-        _put_optional(result, "currentTokens", self.current_tokens, to_int)
-        _put_optional(result, "execution", self._execution, from_str)
-        _put_optional(result, "inputCollapsed", self._input_collapsed, from_bool)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "rejectedRequestTokens", self._rejected_request_tokens, to_int)
-        _put_optional(result, "rejectionKind", self._rejection_kind, from_str)
-        _put_optional(result, "retainedInputMessages", self._retained_input_messages, to_int)
-        _put_optional(result, "switchTargetModel", self.switch_target_model, from_str)
-        _put_optional(result, "systemTokens", self.system_tokens, to_int)
-        _put_optional(result, "targetPromptTokenLimit", self.target_prompt_token_limit, to_int)
-        _put_optional(result, "tokenLimit", self.token_limit, to_int)
-        _put_optional(result, "toolDefinitionsTokens", self.tool_definitions_tokens, to_int)
-        _put_optional(result, "trigger", self.trigger, lambda x: to_enum(CompactionTrigger, x))
-        return result
-
-
-@dataclass
-class SessionCompactionSummarizedData:
+@_record
+class SessionCompactionSummarizedData(_Record["SessionCompactionSummarizedData"]):
     "A background compaction's summarizer settled; its summary is not applied to the conversation yet. The matching session.compaction_complete follows once it is applied (or discarded) and remains authoritative."
     apply_pending: bool
     compaction_attempt_id: str
@@ -10045,33 +4120,9 @@ class SessionCompactionSummarizedData:
     error: str | None = None
     failure_reason: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCompactionSummarizedData":
-        assert isinstance(obj, dict)
-        return SessionCompactionSummarizedData(
-            apply_pending=from_bool(obj.get("applyPending")),
-            compaction_attempt_id=from_str(obj.get("compactionAttemptId")),
-            execution=from_str(obj.get("execution")),
-            outcome=from_str(obj.get("outcome")),
-            success=from_bool(obj.get("success")),
-            error=from_union([from_none, from_str], obj.get("error")),
-            failure_reason=from_union([from_none, from_str], obj.get("failureReason")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["applyPending"] = from_bool(self.apply_pending)
-        result["compactionAttemptId"] = from_str(self.compaction_attempt_id)
-        result["execution"] = from_str(self.execution)
-        result["outcome"] = from_str(self.outcome)
-        result["success"] = from_bool(self.success)
-        _put_optional(result, "error", self.error, from_str)
-        _put_optional(result, "failureReason", self.failure_reason, from_str)
-        return result
-
-
-@dataclass
-class SessionContextChangedData:
+@_record
+class SessionContextChangedData(_Record["SessionContextChangedData"]):
     "Working directory and git context at session start"
     cwd: str
     base_commit: str | None = None
@@ -10083,82 +4134,24 @@ class SessionContextChangedData:
     repository: str | None = None
     repository_host: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionContextChangedData":
-        assert isinstance(obj, dict)
-        return SessionContextChangedData(
-            cwd=from_str(obj.get("cwd")),
-            base_commit=from_union([from_none, from_str], obj.get("baseCommit")),
-            branch=from_union([from_none, from_str], obj.get("branch")),
-            git_root=from_union([from_none, from_str], obj.get("gitRoot")),
-            head_commit=from_union([from_none, from_str], obj.get("headCommit")),
-            host_type=from_union([from_none, lambda x: parse_enum(WorkingDirectoryContextHostType, x)], obj.get("hostType")),
-            pending_git_context=from_union([from_none, from_bool], obj.get("pendingGitContext")),
-            repository=from_union([from_none, from_str], obj.get("repository")),
-            repository_host=from_union([from_none, from_str], obj.get("repositoryHost")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cwd"] = from_str(self.cwd)
-        _put_optional(result, "baseCommit", self.base_commit, from_str)
-        _put_optional(result, "branch", self.branch, from_str)
-        _put_optional(result, "gitRoot", self.git_root, from_str)
-        _put_optional(result, "headCommit", self.head_commit, from_str)
-        _put_optional(result, "hostType", self.host_type, lambda x: to_enum(WorkingDirectoryContextHostType, x))
-        _put_optional(result, "pendingGitContext", self.pending_git_context, from_bool)
-        _put_optional(result, "repository", self.repository, from_str)
-        _put_optional(result, "repositoryHost", self.repository_host, from_str)
-        return result
-
-
-@dataclass
-class SessionContextClearedData:
+@_record
+class SessionContextClearedData(_Record["SessionContextClearedData"]):
     "Context-cleared details emitted when the conversation is cleared (the session.history.clearContext RPC, or the runtime starting a fresh context window)"
     messages_cleared: int
     initial_message: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionContextClearedData":
-        assert isinstance(obj, dict)
-        return SessionContextClearedData(
-            messages_cleared=from_int(obj.get("messagesCleared")),
-            initial_message=from_union([from_none, from_str], obj.get("initialMessage")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["messagesCleared"] = to_int(self.messages_cleared)
-        _put_optional(result, "initialMessage", self.initial_message, from_str)
-        return result
-
-
-@dataclass
-class SessionCustomAgentsUpdatedData:
+@_record
+class SessionCustomAgentsUpdatedData(_Record["SessionCustomAgentsUpdatedData"]):
     "Payload of `session.custom_agents_updated` with loaded custom agents plus non-fatal warnings and fatal errors."
     agents: list[CustomAgentsUpdatedAgent]
     errors: list[str]
     warnings: list[str]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCustomAgentsUpdatedData":
-        assert isinstance(obj, dict)
-        return SessionCustomAgentsUpdatedData(
-            agents=from_list(CustomAgentsUpdatedAgent.from_dict, obj.get("agents")),
-            errors=from_list(from_str, obj.get("errors")),
-            warnings=from_list(from_str, obj.get("warnings")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["agents"] = from_list(lambda x: to_class(CustomAgentsUpdatedAgent, x), self.agents)
-        result["errors"] = from_list(from_str, self.errors)
-        result["warnings"] = from_list(from_str, self.warnings)
-        return result
-
-
-@dataclass
-class SessionCustomNotificationData:
+@_record
+class SessionCustomNotificationData(_Record["SessionCustomNotificationData"]):
     "Opaque custom notification data. Consumers may branch on source and name, but payload semantics are source-defined."
     name: str
     payload: Any
@@ -10166,29 +4159,9 @@ class SessionCustomNotificationData:
     subject: dict[str, str] | None = None
     version: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionCustomNotificationData":
-        assert isinstance(obj, dict)
-        return SessionCustomNotificationData(
-            name=from_str(obj.get("name")),
-            payload=obj.get("payload"),
-            source=from_str(obj.get("source")),
-            subject=from_union([from_none, lambda x: from_dict(from_str, x)], obj.get("subject")),
-            version=from_union([from_none, from_int], obj.get("version")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["payload"] = self.payload
-        result["source"] = from_str(self.source)
-        _put_optional(result, "subject", self.subject, lambda x: from_dict(from_str, x))
-        _put_optional(result, "version", self.version, to_int)
-        return result
-
-
-@dataclass
-class SessionErrorData:
+@_record
+class SessionErrorData(_Record["SessionErrorData"]):
     "Session error details for timeline display. Request-correlated completion RPC failures carry the terminal error's same fields in their error data, with stack and completionEventId. errorCode is an optional runtime or Copilot API classification, not a closed enum; clients must tolerate unknown values. CAPI HTTP 429 normalizes missing or unknown codes to rate_limited, while HTTP 402 forwards upstream codes or omits an absent code. Direct BYOK provider codes use the separate providerErrorCode field. A code alone does not define remediation or retry policy."
     error_type: str
     message: str
@@ -10208,85 +4181,21 @@ class SessionErrorData:
     url: str | None = None
     retry_after_seconds: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionErrorData":
-        assert isinstance(obj, dict)
-        return SessionErrorData(
-            error_type=from_str(obj.get("errorType")),
-            message=from_str(obj.get("message")),
-            dlp_block=from_union([from_none, lambda x: parse_enum(DlpBlockKind, x)], obj.get("dlpBlock")),
-            eligible_for_auto_switch=from_union([from_none, from_bool], obj.get("eligibleForAutoSwitch")),
-            error_code=from_union([from_none, from_str], obj.get("errorCode")),
-            originating_message_id=from_union([from_none, from_str], obj.get("originatingMessageId")),
-            provider_call_id=from_union([from_none, from_str], obj.get("providerCallId")),
-            provider_error_code=from_union([from_none, from_str], obj.get("providerErrorCode")),
-            provider_error_param=from_union([from_none, from_str], obj.get("providerErrorParam")),
-            provider_error_type=from_union([from_none, from_str], obj.get("providerErrorType")),
-            remediation=from_union([from_none, lambda x: parse_enum(RemediationAction, x)], obj.get("remediation")),
-            service_request_id=from_union([from_none, from_str], obj.get("serviceRequestId")),
-            stack=from_union([from_none, from_str], obj.get("stack")),
-            status_code=from_union([from_none, from_int], obj.get("statusCode")),
-            turn_id=from_union([from_none, from_str], obj.get("turnId")),
-            url=from_union([from_none, from_str], obj.get("url")),
-            retry_after_seconds=from_union([from_none, from_float], obj.get("retryAfterSeconds")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["errorType"] = from_str(self.error_type)
-        result["message"] = from_str(self.message)
-        _put_optional(result, "dlpBlock", self.dlp_block, lambda x: to_enum(DlpBlockKind, x))
-        _put_optional(result, "eligibleForAutoSwitch", self.eligible_for_auto_switch, from_bool)
-        _put_optional(result, "errorCode", self.error_code, from_str)
-        _put_optional(result, "originatingMessageId", self.originating_message_id, from_str)
-        _put_optional(result, "providerCallId", self.provider_call_id, from_str)
-        _put_optional(result, "providerErrorCode", self.provider_error_code, from_str)
-        _put_optional(result, "providerErrorParam", self.provider_error_param, from_str)
-        _put_optional(result, "providerErrorType", self.provider_error_type, from_str)
-        _put_optional(result, "remediation", self.remediation, lambda x: to_enum(RemediationAction, x))
-        _put_optional(result, "serviceRequestId", self.service_request_id, from_str)
-        _put_optional(result, "stack", self.stack, from_str)
-        _put_optional(result, "statusCode", self.status_code, to_int)
-        _put_optional(result, "turnId", self.turn_id, from_str)
-        _put_optional(result, "url", self.url, from_str)
-        _put_optional(result, "retryAfterSeconds", self.retry_after_seconds, to_float)
-        return result
-
-
-@dataclass
-class SessionExtensionsAttachmentsPushedData:
+@_record
+class SessionExtensionsAttachmentsPushedData(_Record["SessionExtensionsAttachmentsPushedData"]):
     "Payload of `session.extensions.attachments_pushed` with extension-contributed attachments for the next send."
     attachments: list[Attachment]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionExtensionsAttachmentsPushedData":
-        assert isinstance(obj, dict)
-        return SessionExtensionsAttachmentsPushedData(
-            attachments=from_list(_load_Attachment, obj.get("attachments")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"attachments": from_list(lambda x: x.to_dict(), self.attachments)}
-
-
-@dataclass
-class SessionExtensionsLoadedData:
+@_record
+class SessionExtensionsLoadedData(_Record["SessionExtensionsLoadedData"]):
     "Payload of `session.extensions_loaded` listing discovered extensions and their statuses."
     extensions: list[ExtensionsLoadedExtension]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionExtensionsLoadedData":
-        assert isinstance(obj, dict)
-        return SessionExtensionsLoadedData(
-            extensions=from_list(ExtensionsLoadedExtension.from_dict, obj.get("extensions")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"extensions": from_list(lambda x: to_class(ExtensionsLoadedExtension, x), self.extensions)}
-
-
-@dataclass
-class SessionHandoffData:
+@_record
+class SessionHandoffData(_Record["SessionHandoffData"]):
     "Session handoff metadata including source, context, and repository information"
     handoff_time: datetime
     source_type: HandoffSourceType
@@ -10296,50 +4205,12 @@ class SessionHandoffData:
     repository: HandoffRepository | None = None
     summary: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionHandoffData":
-        assert isinstance(obj, dict)
-        return SessionHandoffData(
-            handoff_time=from_datetime(obj.get("handoffTime")),
-            source_type=parse_enum(HandoffSourceType, obj.get("sourceType")),
-            context=from_union([from_none, from_str], obj.get("context")),
-            host=from_union([from_none, from_str], obj.get("host")),
-            remote_session_id=from_union([from_none, from_str], obj.get("remoteSessionId")),
-            repository=from_union([from_none, HandoffRepository.from_dict], obj.get("repository")),
-            summary=from_union([from_none, from_str], obj.get("summary")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["handoffTime"] = to_datetime(self.handoff_time)
-        result["sourceType"] = to_enum(HandoffSourceType, self.source_type)
-        _put_optional(result, "context", self.context, from_str)
-        _put_optional(result, "host", self.host, from_str)
-        _put_optional(result, "remoteSessionId", self.remote_session_id, from_str)
-        _put_optional(result, "repository", self.repository, lambda x: to_class(HandoffRepository, x))
-        _put_optional(result, "summary", self.summary, from_str)
-        return result
-
-
-@dataclass
-class SessionIdleData:
+@_record
+class SessionIdleData(_Record["SessionIdleData"]):
     "Payload indicating the session is idle with no background agents or attached shell commands in flight"
     aborted: bool | None = None
     mode: SessionMode | None = None
-
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionIdleData":
-        assert isinstance(obj, dict)
-        return SessionIdleData(
-            aborted=from_union([from_none, from_bool], obj.get("aborted")),
-            mode=from_union([from_none, lambda x: parse_enum(SessionMode, x)], obj.get("mode")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "aborted", self.aborted, from_bool)
-        _put_optional(result, "mode", self.mode, lambda x: to_enum(SessionMode, x))
-        return result
 
 
 @dataclass
@@ -10417,8 +4288,8 @@ class SessionIndexedSearchData:
         return result
 
 
-@dataclass
-class SessionInfoData:
+@_record
+class SessionInfoData(_Record["SessionInfoData"]):
     "Informational message for timeline display with categorization"
     info_type: str
     message: str
@@ -10431,177 +4302,58 @@ class SessionInfoData:
     tip: str | None = None
     url: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionInfoData":
-        assert isinstance(obj, dict)
-        return SessionInfoData(
-            info_type=from_str(obj.get("infoType")),
-            message=from_str(obj.get("message")),
-            _provider_routing=obj.get("providerRouting"),
-            _reasoning_replay_removals=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("reasoningReplayRemovals")),
-            _responses_reasoning=from_union([from_none, ResponsesReasoning.from_dict], obj.get("responsesReasoning")),
-            tip=from_union([from_none, from_str], obj.get("tip")),
-            url=from_union([from_none, from_str], obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["infoType"] = from_str(self.info_type)
-        result["message"] = from_str(self.message)
-        if self._provider_routing is not None:
-            result["providerRouting"] = self._provider_routing
-        _put_optional(result, "reasoningReplayRemovals", self._reasoning_replay_removals, lambda x: from_list(from_str, x))
-        _put_optional(result, "responsesReasoning", self._responses_reasoning, lambda x: to_class(ResponsesReasoning, x))
-        _put_optional(result, "tip", self.tip, from_str)
-        _put_optional(result, "url", self.url, from_str)
-        return result
-
-
-@dataclass
-class SessionJournalLinkData:
+@_record
+class SessionJournalLinkData(_Record["SessionJournalLinkData"]):
     "Links a standalone replay head to its complete preceding numbered journal archive."
     previous_file: str
     session_id: str
     version: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionJournalLinkData":
-        assert isinstance(obj, dict)
-        return SessionJournalLinkData(
-            previous_file=from_str(obj.get("previousFile")),
-            session_id=from_str(obj.get("sessionId")),
-            version=from_int(obj.get("version")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["previousFile"] = from_str(self.previous_file)
-        result["sessionId"] = from_str(self.session_id)
-        result["version"] = to_int(self.version)
-        return result
-
-
-@dataclass
-class SessionLimitsConfig:
+@_record
+class SessionLimitsConfig(_Record["SessionLimitsConfig"]):
     "Optional session limits."
     max_ai_credits: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionLimitsConfig":
-        assert isinstance(obj, dict)
-        return SessionLimitsConfig(
-            max_ai_credits=from_union([from_none, from_float], obj.get("maxAiCredits")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "maxAiCredits", self.max_ai_credits, to_float)
-        return result
-
-
-@dataclass
-class SessionLimitsExhaustedCompletedData:
+@_record
+class SessionLimitsExhaustedCompletedData(_Record["SessionLimitsExhaustedCompletedData"]):
     "Session limit exhaustion prompt completion notification."
     request_id: str
     response: SessionLimitsExhaustedResponse
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionLimitsExhaustedCompletedData":
-        assert isinstance(obj, dict)
-        return SessionLimitsExhaustedCompletedData(
-            request_id=from_str(obj.get("requestId")),
-            response=SessionLimitsExhaustedResponse.from_dict(obj.get("response")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        result["response"] = to_class(SessionLimitsExhaustedResponse, self.response)
-        return result
-
-
-@dataclass
-class SessionLimitsExhaustedRequestedData:
+@_record
+class SessionLimitsExhaustedRequestedData(_Record["SessionLimitsExhaustedRequestedData"]):
     "Session limit exhaustion notification requiring user action."
     max_ai_credits: float
     request_id: str
     used_ai_credits: float
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionLimitsExhaustedRequestedData":
-        assert isinstance(obj, dict)
-        return SessionLimitsExhaustedRequestedData(
-            max_ai_credits=from_float(obj.get("maxAiCredits")),
-            request_id=from_str(obj.get("requestId")),
-            used_ai_credits=from_float(obj.get("usedAiCredits")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["maxAiCredits"] = to_float(self.max_ai_credits)
-        result["requestId"] = from_str(self.request_id)
-        result["usedAiCredits"] = to_float(self.used_ai_credits)
-        return result
-
-
-@dataclass
-class SessionLimitsExhaustedResponse:
+@_record
+class SessionLimitsExhaustedResponse(_Record["SessionLimitsExhaustedResponse"]):
     "The user's selected action for an exhausted session limit."
     action: SessionLimitsExhaustedResponseAction
     additional_ai_credits: float | None = None
     max_ai_credits: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionLimitsExhaustedResponse":
-        assert isinstance(obj, dict)
-        return SessionLimitsExhaustedResponse(
-            action=parse_enum(SessionLimitsExhaustedResponseAction, obj.get("action")),
-            additional_ai_credits=from_union([from_none, from_float], obj.get("additionalAiCredits")),
-            max_ai_credits=from_union([from_none, from_float], obj.get("maxAiCredits")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["action"] = to_enum(SessionLimitsExhaustedResponseAction, self.action)
-        _put_optional(result, "additionalAiCredits", self.additional_ai_credits, to_float)
-        _put_optional(result, "maxAiCredits", self.max_ai_credits, to_float)
-        return result
-
-
-@dataclass
-class SessionMcpServerNeedsReconnectData:
+@_record
+class SessionMcpServerNeedsReconnectData(_Record["SessionMcpServerNeedsReconnectData"]):
     "Payload of `session.mcp_server_needs_reconnect` identifying an MCP server whose connection must be re-established."
     server_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionMcpServerNeedsReconnectData":
-        assert isinstance(obj, dict)
-        return SessionMcpServerNeedsReconnectData(
-            server_name=from_str(obj.get("serverName")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"serverName": from_str(self.server_name)}
-
-
-@dataclass
-class SessionMcpServerRemovedData:
+@_record
+class SessionMcpServerRemovedData(_Record["SessionMcpServerRemovedData"]):
     "Payload of `session.mcp_server_removed` identifying an MCP server the graph no longer runs."
     server_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionMcpServerRemovedData":
-        assert isinstance(obj, dict)
-        return SessionMcpServerRemovedData(
-            server_name=from_str(obj.get("serverName")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"serverName": from_str(self.server_name)}
-
-
-@dataclass
-class SessionMcpServerStatusChangedData:
+@_record
+class SessionMcpServerStatusChangedData(_Record["SessionMcpServerStatusChangedData"]):
     "Payload of `session.mcp_server_status_changed` for one MCP server's status and optional failure error."
     server_name: str
     status: McpServerStatus
@@ -10609,111 +4361,37 @@ class SessionMcpServerStatusChangedData:
     error: str | None = None
     error_classification: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionMcpServerStatusChangedData":
-        assert isinstance(obj, dict)
-        return SessionMcpServerStatusChangedData(
-            server_name=from_str(obj.get("serverName")),
-            status=parse_enum(McpServerStatus, obj.get("status")),
-            config_source=from_union([from_none, from_str], obj.get("configSource")),
-            error=from_union([from_none, from_str], obj.get("error")),
-            error_classification=from_union([from_none, from_str], obj.get("errorClassification")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["serverName"] = from_str(self.server_name)
-        result["status"] = to_enum(McpServerStatus, self.status)
-        _put_optional(result, "configSource", self.config_source, from_str)
-        _put_optional(result, "error", self.error, from_str)
-        _put_optional(result, "errorClassification", self.error_classification, from_str)
-        return result
-
-
-@dataclass
-class SessionMcpServerToolsLoadedData:
+@_record
+class SessionMcpServerToolsLoadedData(_Record["SessionMcpServerToolsLoadedData"]):
     "Payload of `session.mcp_server_tools_loaded`, emitted once per connection when an MCP server's tools first become available from tools/list or a cached snapshot. A connected server is still loading tools if this event has not fired since the server last left connected; it can precede connected when the tools come from a cached snapshot."
     server_name: str
     tool_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionMcpServerToolsLoadedData":
-        assert isinstance(obj, dict)
-        return SessionMcpServerToolsLoadedData(
-            server_name=from_str(obj.get("serverName")),
-            tool_count=from_int(obj.get("toolCount")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["serverName"] = from_str(self.server_name)
-        result["toolCount"] = to_int(self.tool_count)
-        return result
-
-
-@dataclass
-class SessionMcpServersLoadedData:
+@_record
+class SessionMcpServersLoadedData(_Record["SessionMcpServersLoadedData"]):
     "Payload of `session.mcp_servers_loaded` listing MCP server status summaries."
     servers: list[McpServersLoadedServer]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionMcpServersLoadedData":
-        assert isinstance(obj, dict)
-        return SessionMcpServersLoadedData(
-            servers=from_list(McpServersLoadedServer.from_dict, obj.get("servers")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"servers": from_list(lambda x: to_class(McpServersLoadedServer, x), self.servers)}
-
-
-@dataclass
-class SessionModeChangedData:
+@_record
+class SessionModeChangedData(_Record["SessionModeChangedData"]):
     "Agent mode change details including previous and new modes"
     new_mode: SessionMode
     previous_mode: SessionMode
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionModeChangedData":
-        assert isinstance(obj, dict)
-        return SessionModeChangedData(
-            new_mode=parse_enum(SessionMode, obj.get("newMode")),
-            previous_mode=parse_enum(SessionMode, obj.get("previousMode")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["newMode"] = to_enum(SessionMode, self.new_mode)
-        result["previousMode"] = to_enum(SessionMode, self.previous_mode)
-        return result
-
-
-@dataclass
-class SessionModeNoticeDeliveredData:
+@_record
+class SessionModeNoticeDeliveredData(_Record["SessionModeNoticeDeliveredData"]):
     "Records that a mode transition notice reached the model so cache-stable mode tools can remain offered across resume."
     mode: SessionMode
     content: str | None = None
     instruction_update_persisted: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionModeNoticeDeliveredData":
-        assert isinstance(obj, dict)
-        return SessionModeNoticeDeliveredData(
-            mode=parse_enum(SessionMode, obj.get("mode")),
-            content=from_union([from_none, from_str], obj.get("content")),
-            instruction_update_persisted=from_union([from_none, from_bool], obj.get("instructionUpdatePersisted")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["mode"] = to_enum(SessionMode, self.mode)
-        _put_optional(result, "content", self.content, from_str)
-        _put_optional(result, "instructionUpdatePersisted", self.instruction_update_persisted, from_bool)
-        return result
-
-
-@dataclass
-class SessionModelChangeData:
+@_record
+class SessionModelChangeData(_Record["SessionModelChangeData"]):
     "Model change details including previous and new model identifiers"
     new_model: str
     auto_tier: AutoTier | None = None
@@ -10739,85 +4417,16 @@ class SessionModelChangeData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     service_tier: ServiceTierOptions | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionModelChangeData":
-        assert isinstance(obj, dict)
-        return SessionModelChangeData(
-            new_model=from_str(obj.get("newModel")),
-            auto_tier=from_union([from_none, lambda x: parse_enum(AutoTier, x)], obj.get("autoTier")),
-            auto_tier_managed=from_union([from_none, from_bool], obj.get("autoTierManaged")),
-            cause=from_union([from_none, from_str], obj.get("cause")),
-            context_tier=from_union([from_none, lambda x: parse_enum(ContextTier, x)], obj.get("contextTier")),
-            context_tier_managed=from_union([from_none, from_bool], obj.get("contextTierManaged")),
-            previous_auto_tier=from_union([from_none, lambda x: parse_enum(AutoTier, x)], obj.get("previousAutoTier")),
-            previous_model=from_union([from_none, from_str], obj.get("previousModel")),
-            previous_provider_id=from_union([from_none, from_str], obj.get("previousProviderId")),
-            previous_reasoning_effort=from_union([from_none, from_str], obj.get("previousReasoningEffort")),
-            previous_reasoning_summary=from_union([from_none, lambda x: parse_enum(ReasoningSummary, x)], obj.get("previousReasoningSummary")),
-            previous_verbosity=from_union([from_none, lambda x: parse_enum(Verbosity, x)], obj.get("previousVerbosity")),
-            provider_id=from_union([from_none, from_str], obj.get("providerId")),
-            provider_routing=obj.get("providerRouting"),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            reasoning_effort_managed=from_union([from_none, from_bool], obj.get("reasoningEffortManaged")),
-            reasoning_effort_model=from_union([from_none, from_str], obj.get("reasoningEffortModel")),
-            reasoning_invalidated=from_union([from_none, from_bool], obj.get("reasoningInvalidated")),
-            reasoning_summary=from_union([from_none, lambda x: parse_enum(ReasoningSummary, x)], obj.get("reasoningSummary")),
-            source=from_union([from_none, lambda x: parse_enum(ModelChangeSource, x)], obj.get("source")),
-            verbosity=from_union([from_none, lambda x: parse_enum(Verbosity, x)], obj.get("verbosity")),
-            service_tier=from_union([from_none, ServiceTierOptions.from_dict], obj.get("serviceTier")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["newModel"] = from_str(self.new_model)
-        _put_optional(result, "autoTier", self.auto_tier, lambda x: to_enum(AutoTier, x))
-        _put_optional(result, "autoTierManaged", self.auto_tier_managed, from_bool)
-        _put_optional(result, "cause", self.cause, from_str)
-        _put_optional(result, "contextTier", self.context_tier, lambda x: to_enum(ContextTier, x))
-        _put_optional(result, "contextTierManaged", self.context_tier_managed, from_bool)
-        _put_optional(result, "previousAutoTier", self.previous_auto_tier, lambda x: to_enum(AutoTier, x))
-        _put_optional(result, "previousModel", self.previous_model, from_str)
-        _put_optional(result, "previousProviderId", self.previous_provider_id, from_str)
-        _put_optional(result, "previousReasoningEffort", self.previous_reasoning_effort, from_str)
-        _put_optional(result, "previousReasoningSummary", self.previous_reasoning_summary, lambda x: to_enum(ReasoningSummary, x))
-        _put_optional(result, "previousVerbosity", self.previous_verbosity, lambda x: to_enum(Verbosity, x))
-        _put_optional(result, "providerId", self.provider_id, from_str)
-        if self.provider_routing is not None:
-            result["providerRouting"] = self.provider_routing
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "reasoningEffortManaged", self.reasoning_effort_managed, from_bool)
-        _put_optional(result, "reasoningEffortModel", self.reasoning_effort_model, from_str)
-        _put_optional(result, "reasoningInvalidated", self.reasoning_invalidated, from_bool)
-        _put_optional(result, "reasoningSummary", self.reasoning_summary, lambda x: to_enum(ReasoningSummary, x))
-        _put_optional(result, "source", self.source, lambda x: to_enum(ModelChangeSource, x))
-        _put_optional(result, "verbosity", self.verbosity, lambda x: to_enum(Verbosity, x))
-        _put_optional(result, "serviceTier", self.service_tier, lambda x: to_class(ServiceTierOptions, x))
-        return result
-
-
-@dataclass
-class SessionModelDeselectedData:
+@_record
+class SessionModelDeselectedData(_Record["SessionModelDeselectedData"]):
     "The model the user had explicitly selected is no longer available, because the host that published it withdrew it, so the session no longer has an explicit selection. The next turn resolves a default as though the user had never chosen a model. Clients should stop presenting the previous model as selected. This event is durable because resume rebuilds the selected model from the event log; without it a resumed session would restore a model its provider no longer serves. Reasoning effort, verbosity, and other session-level preferences are deliberately unchanged, because they belong to the session rather than to the model."
     previous_model: str
     reason: ModelDeselectedReason
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionModelDeselectedData":
-        assert isinstance(obj, dict)
-        return SessionModelDeselectedData(
-            previous_model=from_str(obj.get("previousModel")),
-            reason=parse_enum(ModelDeselectedReason, obj.get("reason")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["previousModel"] = from_str(self.previous_model)
-        result["reason"] = to_enum(ModelDeselectedReason, self.reason)
-        return result
-
-
-@dataclass
-class SessionPermissionRecoveryData:
+@_record
+class SessionPermissionRecoveryData(_Record["SessionPermissionRecoveryData"]):
     "Authoritative snapshot of an Autopilot permission-recovery episode"
     attempts: list[PermissionRecoveryAttempt]
     episode_id: str
@@ -10829,69 +4438,21 @@ class SessionPermissionRecoveryData:
     owner_session_id: str | None = None
     run_state: PermissionRecoveryRunState | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionPermissionRecoveryData":
-        assert isinstance(obj, dict)
-        return SessionPermissionRecoveryData(
-            attempts=from_list(PermissionRecoveryAttempt.from_dict, obj.get("attempts")),
-            episode_id=from_str(obj.get("episodeId")),
-            max_attempts=from_int(obj.get("maxAttempts")),
-            on_blocked=parse_enum(PermissionRecoveryOnBlocked, obj.get("onBlocked")),
-            reason=parse_enum(PermissionRecoveryReason, obj.get("reason")),
-            status=parse_enum(PermissionRecoveryStatus, obj.get("status")),
-            owner_agent_id=from_union([from_none, from_str], obj.get("ownerAgentId")),
-            owner_session_id=from_union([from_none, from_str], obj.get("ownerSessionId")),
-            run_state=from_union([from_none, PermissionRecoveryRunState.from_dict], obj.get("runState")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attempts"] = from_list(lambda x: to_class(PermissionRecoveryAttempt, x), self.attempts)
-        result["episodeId"] = from_str(self.episode_id)
-        result["maxAttempts"] = to_int(self.max_attempts)
-        result["onBlocked"] = to_enum(PermissionRecoveryOnBlocked, self.on_blocked)
-        result["reason"] = to_enum(PermissionRecoveryReason, self.reason)
-        result["status"] = to_enum(PermissionRecoveryStatus, self.status)
-        _put_optional(result, "ownerAgentId", self.owner_agent_id, from_str)
-        _put_optional(result, "ownerSessionId", self.owner_session_id, from_str)
-        _put_optional(result, "runState", self.run_state, lambda x: to_class(PermissionRecoveryRunState, x))
-        return result
-
-
-@dataclass
-class SessionPlanChangedData:
+@_record
+class SessionPlanChangedData(_Record["SessionPlanChangedData"]):
     "Plan file operation details indicating what changed"
     operation: PlanChangedOperation
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionPlanChangedData":
-        assert isinstance(obj, dict)
-        return SessionPlanChangedData(
-            operation=parse_enum(PlanChangedOperation, obj.get("operation")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"operation": to_enum(PlanChangedOperation, self.operation)}
-
-
-@dataclass
-class SessionRemoteSteerableChangedData:
+@_record
+class SessionRemoteSteerableChangedData(_Record["SessionRemoteSteerableChangedData"]):
     "Notifies that the session's remote steering capability has changed"
     remote_steerable: bool
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionRemoteSteerableChangedData":
-        assert isinstance(obj, dict)
-        return SessionRemoteSteerableChangedData(
-            remote_steerable=from_bool(obj.get("remoteSteerable")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"remoteSteerable": from_bool(self.remote_steerable)}
-
-
-@dataclass
-class SessionResumeData:
+@_record
+class SessionResumeData(_Record["SessionResumeData"]):
     "Session resume metadata including current context and event count"
     event_count: int
     resume_time: datetime
@@ -10920,70 +4481,9 @@ class SessionResumeData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     service_tier: ServiceTierOptions | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionResumeData":
-        assert isinstance(obj, dict)
-        return SessionResumeData(
-            event_count=from_int(obj.get("eventCount")),
-            resume_time=from_datetime(obj.get("resumeTime")),
-            already_in_use=from_union([from_none, from_bool], obj.get("alreadyInUse")),
-            auto_tier=from_union([from_none, lambda x: parse_enum(AutoTier, x)], obj.get("autoTier")),
-            auto_tier_managed=from_union([from_none, from_bool], obj.get("autoTierManaged")),
-            context=from_union([from_none, WorkingDirectoryContext.from_dict], obj.get("context")),
-            context_tier=from_union([from_none, lambda x: parse_enum(ContextTier, x)], obj.get("contextTier")),
-            context_tier_managed=from_union([from_none, from_bool], obj.get("contextTierManaged")),
-            continue_pending_work=from_union([from_none, from_bool], obj.get("continuePendingWork")),
-            events_file_size_bytes=from_union([from_none, from_int], obj.get("eventsFileSizeBytes")),
-            max_tool_turns=from_union([from_none, from_int], obj.get("maxToolTurns")),
-            provider_id=from_union([from_none, from_str], obj.get("providerId")),
-            provider_routing=obj.get("providerRouting"),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            reasoning_effort_managed=from_union([from_none, from_bool], obj.get("reasoningEffortManaged")),
-            reasoning_effort_model=from_union([from_none, from_str], obj.get("reasoningEffortModel")),
-            reasoning_summary=from_union([from_none, lambda x: parse_enum(ReasoningSummary, x)], obj.get("reasoningSummary")),
-            remote_steerable=from_union([from_none, from_bool], obj.get("remoteSteerable")),
-            responses_reasoning_kept=from_union([from_none, from_bool], obj.get("responsesReasoningKept")),
-            responses_reasoning_overridden=from_union([from_none, from_bool], obj.get("responsesReasoningOverridden")),
-            selected_model=from_union([from_none, from_str], obj.get("selectedModel")),
-            session_limits=from_union([from_none, SessionLimitsConfig.from_dict], obj.get("sessionLimits")),
-            session_was_active=from_union([from_none, from_bool], obj.get("sessionWasActive")),
-            verbosity=from_union([from_none, lambda x: parse_enum(Verbosity, x)], obj.get("verbosity")),
-            service_tier=from_union([from_none, ServiceTierOptions.from_dict], obj.get("serviceTier")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["eventCount"] = to_int(self.event_count)
-        result["resumeTime"] = to_datetime(self.resume_time)
-        _put_optional(result, "alreadyInUse", self.already_in_use, from_bool)
-        _put_optional(result, "autoTier", self.auto_tier, lambda x: to_enum(AutoTier, x))
-        _put_optional(result, "autoTierManaged", self.auto_tier_managed, from_bool)
-        _put_optional(result, "context", self.context, lambda x: to_class(WorkingDirectoryContext, x))
-        _put_optional(result, "contextTier", self.context_tier, lambda x: to_enum(ContextTier, x))
-        _put_optional(result, "contextTierManaged", self.context_tier_managed, from_bool)
-        _put_optional(result, "continuePendingWork", self.continue_pending_work, from_bool)
-        _put_optional(result, "eventsFileSizeBytes", self.events_file_size_bytes, to_int)
-        _put_optional(result, "maxToolTurns", self.max_tool_turns, to_int)
-        _put_optional(result, "providerId", self.provider_id, from_str)
-        if self.provider_routing is not None:
-            result["providerRouting"] = self.provider_routing
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "reasoningEffortManaged", self.reasoning_effort_managed, from_bool)
-        _put_optional(result, "reasoningEffortModel", self.reasoning_effort_model, from_str)
-        _put_optional(result, "reasoningSummary", self.reasoning_summary, lambda x: to_enum(ReasoningSummary, x))
-        _put_optional(result, "remoteSteerable", self.remote_steerable, from_bool)
-        _put_optional(result, "responsesReasoningKept", self.responses_reasoning_kept, from_bool)
-        _put_optional(result, "responsesReasoningOverridden", self.responses_reasoning_overridden, from_bool)
-        _put_optional(result, "selectedModel", self.selected_model, from_str)
-        _put_optional(result, "sessionLimits", self.session_limits, lambda x: to_class(SessionLimitsConfig, x))
-        _put_optional(result, "sessionWasActive", self.session_was_active, from_bool)
-        _put_optional(result, "verbosity", self.verbosity, lambda x: to_enum(Verbosity, x))
-        _put_optional(result, "serviceTier", self.service_tier, lambda x: to_class(ServiceTierOptions, x))
-        return result
-
-
-@dataclass
-class SessionSandboxStateChangedData:
+@_record
+class SessionSandboxStateChangedData(_Record["SessionSandboxStateChangedData"]):
     "Read-only sandbox state after a live session policy transition."
     auto_approve_bypass: bool
     config: Any
@@ -10994,51 +4494,15 @@ class SessionSandboxStateChangedData:
     session_override: bool | None
     choice_revision: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionSandboxStateChangedData":
-        assert isinstance(obj, dict)
-        return SessionSandboxStateChangedData(
-            auto_approve_bypass=from_bool(obj.get("autoApproveBypass")),
-            config=obj.get("config"),
-            config_source=from_str(obj.get("configSource")),
-            disabled_for_session=from_bool(obj.get("disabledForSession")),
-            incarnation=from_int(obj.get("incarnation")),
-            revision=from_int(obj.get("revision")),
-            session_override=from_union([from_none, from_bool], obj.get("sessionOverride")),
-            choice_revision=from_union([from_none, from_int], obj.get("choiceRevision")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["autoApproveBypass"] = from_bool(self.auto_approve_bypass)
-        result["config"] = self.config
-        result["configSource"] = from_str(self.config_source)
-        result["disabledForSession"] = from_bool(self.disabled_for_session)
-        result["incarnation"] = to_int(self.incarnation)
-        result["revision"] = to_int(self.revision)
-        result["sessionOverride"] = from_union([from_none, from_bool], self.session_override)
-        _put_optional(result, "choiceRevision", self.choice_revision, to_int)
-        return result
-
-
-@dataclass
-class SessionScheduleCancelledData:
+@_record
+class SessionScheduleCancelledData(_Record["SessionScheduleCancelledData"]):
     "Scheduled prompt cancelled from the schedule manager dialog"
     id: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionScheduleCancelledData":
-        assert isinstance(obj, dict)
-        return SessionScheduleCancelledData(
-            id=from_int(obj.get("id")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"id": to_int(self.id)}
-
-
-@dataclass
-class SessionScheduleCreatedData:
+@_record
+class SessionScheduleCreatedData(_Record["SessionScheduleCreatedData"]):
     "Scheduled prompt registered via /every or /after"
     id: int
     prompt: str
@@ -11051,76 +4515,22 @@ class SessionScheduleCreatedData:
     self_paced: bool | None = None
     tz: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionScheduleCreatedData":
-        assert isinstance(obj, dict)
-        return SessionScheduleCreatedData(
-            id=from_int(obj.get("id")),
-            prompt=from_str(obj.get("prompt")),
-            at=from_union([from_none, from_int], obj.get("at")),
-            cron=from_union([from_none, from_str], obj.get("cron")),
-            display_prompt=from_union([from_none, from_str], obj.get("displayPrompt")),
-            interval=from_union([from_none, from_timedelta], obj.get("intervalMs")),
-            origin=from_union([from_none, lambda x: parse_enum(ScheduleOrigin, x)], obj.get("origin")),
-            recurring=from_union([from_none, from_bool], obj.get("recurring")),
-            self_paced=from_union([from_none, from_bool], obj.get("selfPaced")),
-            tz=from_union([from_none, from_str], obj.get("tz")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = to_int(self.id)
-        result["prompt"] = from_str(self.prompt)
-        _put_optional(result, "at", self.at, to_int)
-        _put_optional(result, "cron", self.cron, from_str)
-        _put_optional(result, "displayPrompt", self.display_prompt, from_str)
-        _put_optional(result, "intervalMs", self.interval, to_timedelta_int)
-        _put_optional(result, "origin", self.origin, lambda x: to_enum(ScheduleOrigin, x))
-        _put_optional(result, "recurring", self.recurring, from_bool)
-        _put_optional(result, "selfPaced", self.self_paced, from_bool)
-        _put_optional(result, "tz", self.tz, from_str)
-        return result
-
-
-@dataclass
-class SessionScheduleRearmedData:
+@_record
+class SessionScheduleRearmedData(_Record["SessionScheduleRearmedData"]):
     "Self-paced schedule re-armed for its next run"
     id: int
     next_run_at: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionScheduleRearmedData":
-        assert isinstance(obj, dict)
-        return SessionScheduleRearmedData(
-            id=from_int(obj.get("id")),
-            next_run_at=from_int(obj.get("nextRunAt")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["id"] = to_int(self.id)
-        result["nextRunAt"] = to_int(self.next_run_at)
-        return result
-
-
-@dataclass
-class SessionSessionLimitsChangedData:
+@_record
+class SessionSessionLimitsChangedData(_Record["SessionSessionLimitsChangedData"]):
     "Session limits update details. Null clears the limits."
     session_limits: SessionLimitsConfig | None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionSessionLimitsChangedData":
-        assert isinstance(obj, dict)
-        return SessionSessionLimitsChangedData(
-            session_limits=from_union([from_none, SessionLimitsConfig.from_dict], obj.get("sessionLimits")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"sessionLimits": from_union([from_none, lambda x: to_class(SessionLimitsConfig, x)], self.session_limits)}
-
-
-@dataclass
-class SessionShutdownData:
+@_record
+class SessionShutdownData(_Record["SessionShutdownData"]):
     "Session termination metrics including usage statistics, code changes, and shutdown reason"
     code_changes: ShutdownCodeChanges
     model_metrics: dict[str, ShutdownModelMetric]
@@ -11149,112 +4559,26 @@ class SessionShutdownData:
     _total_premium_requests: float | None = None
     usage_accounting_watermarks: dict[str, int] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionShutdownData":
-        assert isinstance(obj, dict)
-        return SessionShutdownData(
-            code_changes=ShutdownCodeChanges.from_dict(obj.get("codeChanges")),
-            model_metrics=from_dict(ShutdownModelMetric.from_dict, obj.get("modelMetrics")),
-            session_start_time=from_int(obj.get("sessionStartTime")),
-            shutdown_type=parse_enum(ShutdownType, obj.get("shutdownType")),
-            total_api_duration=from_timedelta(obj.get("totalApiDurationMs")),
-            _accounting_snapshot=from_union([from_none, UsageGetMetricsResult.from_dict], obj.get("accountingSnapshot")),
-            _agent_invocation_counts=from_union([from_none, lambda x: from_dict(from_int, x)], obj.get("agentInvocationCounts")),
-            agent_metrics=from_union([from_none, lambda x: from_dict(ShutdownAgentMetric.from_dict, x)], obj.get("agentMetrics")),
-            conversation_tokens=from_union([from_none, from_int], obj.get("conversationTokens")),
-            current_model=from_union([from_none, from_str], obj.get("currentModel")),
-            current_tokens=from_union([from_none, from_int], obj.get("currentTokens")),
-            error_reason=from_union([from_none, from_str], obj.get("errorReason")),
-            events_file_size_bytes=from_union([from_none, from_int], obj.get("eventsFileSizeBytes")),
-            provider_model_metrics=from_union([from_none, lambda x: from_list(UsageMetricsProviderModelMetric.from_dict, x)], obj.get("providerModelMetrics")),
-            system_tokens=from_union([from_none, from_int], obj.get("systemTokens")),
-            token_details=from_union([from_none, lambda x: from_dict(ShutdownTokenDetail.from_dict, x)], obj.get("tokenDetails")),
-            tool_definitions_tokens=from_union([from_none, from_int], obj.get("toolDefinitionsTokens")),
-            _tool_usage_request_ids=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolUsageRequestIds")),
-            total_nano_aiu=from_union([from_none, from_float], obj.get("totalNanoAiu")),
-            _total_premium_requests=from_union([from_none, from_float], obj.get("totalPremiumRequests")),
-            usage_accounting_watermarks=from_union([from_none, lambda x: from_dict(from_int, x)], obj.get("usageAccountingWatermarks")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["codeChanges"] = to_class(ShutdownCodeChanges, self.code_changes)
-        result["modelMetrics"] = from_dict(lambda x: to_class(ShutdownModelMetric, x), self.model_metrics)
-        result["sessionStartTime"] = to_int(self.session_start_time)
-        result["shutdownType"] = to_enum(ShutdownType, self.shutdown_type)
-        result["totalApiDurationMs"] = to_timedelta_int(self.total_api_duration)
-        _put_optional(result, "accountingSnapshot", self._accounting_snapshot, lambda x: to_class(UsageGetMetricsResult, x))
-        _put_optional(result, "agentInvocationCounts", self._agent_invocation_counts, lambda x: from_dict(to_int, x))
-        _put_optional(result, "agentMetrics", self.agent_metrics, lambda x: from_dict(lambda x: to_class(ShutdownAgentMetric, x), x))
-        _put_optional(result, "conversationTokens", self.conversation_tokens, to_int)
-        _put_optional(result, "currentModel", self.current_model, from_str)
-        _put_optional(result, "currentTokens", self.current_tokens, to_int)
-        _put_optional(result, "errorReason", self.error_reason, from_str)
-        _put_optional(result, "eventsFileSizeBytes", self.events_file_size_bytes, to_int)
-        _put_optional(result, "providerModelMetrics", self.provider_model_metrics, lambda x: from_list(lambda x: to_class(UsageMetricsProviderModelMetric, x), x))
-        _put_optional(result, "systemTokens", self.system_tokens, to_int)
-        _put_optional(result, "tokenDetails", self.token_details, lambda x: from_dict(lambda x: to_class(ShutdownTokenDetail, x), x))
-        _put_optional(result, "toolDefinitionsTokens", self.tool_definitions_tokens, to_int)
-        _put_optional(result, "toolUsageRequestIds", self._tool_usage_request_ids, lambda x: from_list(from_str, x))
-        _put_optional(result, "totalNanoAiu", self.total_nano_aiu, to_float)
-        _put_optional(result, "totalPremiumRequests", self._total_premium_requests, to_float)
-        _put_optional(result, "usageAccountingWatermarks", self.usage_accounting_watermarks, lambda x: from_dict(to_int, x))
-        return result
-
-
-@dataclass
-class SessionSkillsLoadedData:
+@_record
+class SessionSkillsLoadedData(_Record["SessionSkillsLoadedData"]):
     "Payload of `session.skills_loaded` listing resolved skill metadata."
     skills: list[SkillsLoadedSkill]
     errors: list[str] | None = None
     warnings: list[str] | None = None
     truncation: SkillsTruncation | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionSkillsLoadedData":
-        assert isinstance(obj, dict)
-        return SessionSkillsLoadedData(
-            skills=from_list(SkillsLoadedSkill.from_dict, obj.get("skills")),
-            errors=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("errors")),
-            warnings=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("warnings")),
-            truncation=from_union([from_none, SkillsTruncation.from_dict], obj.get("truncation")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["skills"] = from_list(lambda x: to_class(SkillsLoadedSkill, x), self.skills)
-        _put_optional(result, "errors", self.errors, lambda x: from_list(from_str, x))
-        _put_optional(result, "warnings", self.warnings, lambda x: from_list(from_str, x))
-        _put_optional(result, "truncation", self.truncation, lambda x: to_class(SkillsTruncation, x))
-        return result
-
-
-@dataclass
-class SessionSnapshotRewindData:
+@_record
+class SessionSnapshotRewindData(_Record["SessionSnapshotRewindData"]):
     "Session rewind details including target event and count of removed events"
     events_removed: int
     up_to_event_id: str
     event_ids: list[str] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionSnapshotRewindData":
-        assert isinstance(obj, dict)
-        return SessionSnapshotRewindData(
-            events_removed=from_int(obj.get("eventsRemoved")),
-            up_to_event_id=from_str(obj.get("upToEventId")),
-            event_ids=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("eventIds")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["eventsRemoved"] = to_int(self.events_removed)
-        result["upToEventId"] = from_str(self.up_to_event_id)
-        _put_optional(result, "eventIds", self.event_ids, lambda x: from_list(from_str, x))
-        return result
-
-
-@dataclass
-class SessionStartData:
+@_record
+class SessionStartData(_Record["SessionStartData"]):
     "Session initialization metadata including context and configuration"
     copilot_version: str
     producer: str
@@ -11283,70 +4607,9 @@ class SessionStartData:
     # Experimental: this field is part of an experimental API and may change or be removed.
     service_tier: ServiceTierOptions | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionStartData":
-        assert isinstance(obj, dict)
-        return SessionStartData(
-            copilot_version=from_str(obj.get("copilotVersion")),
-            producer=from_str(obj.get("producer")),
-            session_id=from_str(obj.get("sessionId")),
-            start_time=from_datetime(obj.get("startTime")),
-            version=from_int(obj.get("version")),
-            already_in_use=from_union([from_none, from_bool], obj.get("alreadyInUse")),
-            auto_tier=from_union([from_none, lambda x: parse_enum(AutoTier, x)], obj.get("autoTier")),
-            auto_tier_managed=from_union([from_none, from_bool], obj.get("autoTierManaged")),
-            context=from_union([from_none, WorkingDirectoryContext.from_dict], obj.get("context")),
-            context_tier=from_union([from_none, lambda x: parse_enum(ContextTier, x)], obj.get("contextTier")),
-            context_tier_managed=from_union([from_none, from_bool], obj.get("contextTierManaged")),
-            detached_from_spawning_parent_session_id=from_union([from_none, from_str], obj.get("detachedFromSpawningParentSessionId")),
-            github_mcp_tool_config=from_union([from_none, GitHubMcpToolConfig.from_dict], obj.get("githubMcpToolConfig")),
-            max_tool_turns=from_union([from_none, from_int], obj.get("maxToolTurns")),
-            provider_id=from_union([from_none, from_str], obj.get("providerId")),
-            provider_routing=obj.get("providerRouting"),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-            reasoning_effort_managed=from_union([from_none, from_bool], obj.get("reasoningEffortManaged")),
-            reasoning_effort_model=from_union([from_none, from_str], obj.get("reasoningEffortModel")),
-            reasoning_summary=from_union([from_none, lambda x: parse_enum(ReasoningSummary, x)], obj.get("reasoningSummary")),
-            remote_steerable=from_union([from_none, from_bool], obj.get("remoteSteerable")),
-            selected_model=from_union([from_none, from_str], obj.get("selectedModel")),
-            session_limits=from_union([from_none, SessionLimitsConfig.from_dict], obj.get("sessionLimits")),
-            verbosity=from_union([from_none, lambda x: parse_enum(Verbosity, x)], obj.get("verbosity")),
-            service_tier=from_union([from_none, ServiceTierOptions.from_dict], obj.get("serviceTier")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["copilotVersion"] = from_str(self.copilot_version)
-        result["producer"] = from_str(self.producer)
-        result["sessionId"] = from_str(self.session_id)
-        result["startTime"] = to_datetime(self.start_time)
-        result["version"] = to_int(self.version)
-        _put_optional(result, "alreadyInUse", self.already_in_use, from_bool)
-        _put_optional(result, "autoTier", self.auto_tier, lambda x: to_enum(AutoTier, x))
-        _put_optional(result, "autoTierManaged", self.auto_tier_managed, from_bool)
-        _put_optional(result, "context", self.context, lambda x: to_class(WorkingDirectoryContext, x))
-        _put_optional(result, "contextTier", self.context_tier, lambda x: to_enum(ContextTier, x))
-        _put_optional(result, "contextTierManaged", self.context_tier_managed, from_bool)
-        _put_optional(result, "detachedFromSpawningParentSessionId", self.detached_from_spawning_parent_session_id, from_str)
-        _put_optional(result, "githubMcpToolConfig", self.github_mcp_tool_config, lambda x: to_class(GitHubMcpToolConfig, x))
-        _put_optional(result, "maxToolTurns", self.max_tool_turns, to_int)
-        _put_optional(result, "providerId", self.provider_id, from_str)
-        if self.provider_routing is not None:
-            result["providerRouting"] = self.provider_routing
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        _put_optional(result, "reasoningEffortManaged", self.reasoning_effort_managed, from_bool)
-        _put_optional(result, "reasoningEffortModel", self.reasoning_effort_model, from_str)
-        _put_optional(result, "reasoningSummary", self.reasoning_summary, lambda x: to_enum(ReasoningSummary, x))
-        _put_optional(result, "remoteSteerable", self.remote_steerable, from_bool)
-        _put_optional(result, "selectedModel", self.selected_model, from_str)
-        _put_optional(result, "sessionLimits", self.session_limits, lambda x: to_class(SessionLimitsConfig, x))
-        _put_optional(result, "verbosity", self.verbosity, lambda x: to_enum(Verbosity, x))
-        _put_optional(result, "serviceTier", self.service_tier, lambda x: to_class(ServiceTierOptions, x))
-        return result
-
-
-@dataclass
-class SessionTaskCompleteData:
+@_record
+class SessionTaskCompleteData(_Record["SessionTaskCompleteData"]):
     "Task completion notification with summary from the agent"
     blocked_actions: list[BlockedPermissionAction] | None = None
     blocker: TaskBlocker | None = None
@@ -11356,77 +4619,26 @@ class SessionTaskCompleteData:
     success: bool | None = None
     summary: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionTaskCompleteData":
-        assert isinstance(obj, dict)
-        return SessionTaskCompleteData(
-            blocked_actions=from_union([from_none, lambda x: from_list(BlockedPermissionAction.from_dict, x)], obj.get("blockedActions")),
-            blocker=from_union([from_none, TaskBlocker.from_dict], obj.get("blocker")),
-            objective_id=from_union([from_none, from_int], obj.get("objectiveId")),
-            outcome=from_union([from_none, lambda x: parse_enum(TaskCompletionOutcome, x)], obj.get("outcome")),
-            reason=from_union([from_none, from_str], obj.get("reason")),
-            success=from_union([from_none, from_bool], obj.get("success")),
-            summary=from_union([from_none, from_str], obj.get("summary")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "blockedActions", self.blocked_actions, lambda x: from_list(lambda x: to_class(BlockedPermissionAction, x), x))
-        _put_optional(result, "blocker", self.blocker, lambda x: to_class(TaskBlocker, x))
-        _put_optional(result, "objectiveId", self.objective_id, to_int)
-        _put_optional(result, "outcome", self.outcome, lambda x: to_enum(TaskCompletionOutcome, x))
-        _put_optional(result, "reason", self.reason, from_str)
-        _put_optional(result, "success", self.success, from_bool)
-        _put_optional(result, "summary", self.summary, from_str)
-        return result
-
-
-@dataclass
-class SessionTitleChangedData:
+@_record
+class SessionTitleChangedData(_Record["SessionTitleChangedData"]):
     "Session title change payload containing the new display title"
     title: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionTitleChangedData":
-        assert isinstance(obj, dict)
-        return SessionTitleChangedData(
-            title=from_str(obj.get("title")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"title": from_str(self.title)}
-
-
-@dataclass
-class SessionTodosChangedData:
+@_record
+class SessionTodosChangedData(_Record["SessionTodosChangedData"]):
     "Signal-only event: the agent's todos or todo_deps table was written to. No payload — clients should call session.plan.readSqlTodosWithDependencies() to fetch the current state. Events arrive in order; clients can debounce on arrival if needed."
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionTodosChangedData":
-        assert isinstance(obj, dict)
-        return SessionTodosChangedData()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class SessionToolsUpdatedData:
+@_record
+class SessionToolsUpdatedData(_Record["SessionToolsUpdatedData"]):
     "Payload of `session.tools_updated` identifying the model whose resolved tools were updated."
     model: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionToolsUpdatedData":
-        assert isinstance(obj, dict)
-        return SessionToolsUpdatedData(
-            model=from_str(obj.get("model")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"model": from_str(self.model)}
-
-
-@dataclass
-class SessionTruncationData:
+@_record
+class SessionTruncationData(_Record["SessionTruncationData"]):
     "Conversation truncation statistics including token counts and removed content metrics"
     messages_removed_during_truncation: int
     performed_by: str
@@ -11438,37 +4650,9 @@ class SessionTruncationData:
     tokens_removed_during_truncation: int
     compaction_attempt_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionTruncationData":
-        assert isinstance(obj, dict)
-        return SessionTruncationData(
-            messages_removed_during_truncation=from_int(obj.get("messagesRemovedDuringTruncation")),
-            performed_by=from_str(obj.get("performedBy")),
-            post_truncation_messages_length=from_int(obj.get("postTruncationMessagesLength")),
-            post_truncation_tokens_in_messages=from_int(obj.get("postTruncationTokensInMessages")),
-            pre_truncation_messages_length=from_int(obj.get("preTruncationMessagesLength")),
-            pre_truncation_tokens_in_messages=from_int(obj.get("preTruncationTokensInMessages")),
-            token_limit=from_int(obj.get("tokenLimit")),
-            tokens_removed_during_truncation=from_int(obj.get("tokensRemovedDuringTruncation")),
-            compaction_attempt_id=from_union([from_none, from_str], obj.get("compactionAttemptId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["messagesRemovedDuringTruncation"] = to_int(self.messages_removed_during_truncation)
-        result["performedBy"] = from_str(self.performed_by)
-        result["postTruncationMessagesLength"] = to_int(self.post_truncation_messages_length)
-        result["postTruncationTokensInMessages"] = to_int(self.post_truncation_tokens_in_messages)
-        result["preTruncationMessagesLength"] = to_int(self.pre_truncation_messages_length)
-        result["preTruncationTokensInMessages"] = to_int(self.pre_truncation_tokens_in_messages)
-        result["tokenLimit"] = to_int(self.token_limit)
-        result["tokensRemovedDuringTruncation"] = to_int(self.tokens_removed_during_truncation)
-        _put_optional(result, "compactionAttemptId", self.compaction_attempt_id, from_str)
-        return result
-
-
-@dataclass
-class SessionUsageCheckpointData:
+@_record
+class SessionUsageCheckpointData(_Record["SessionUsageCheckpointData"]):
     "Durable session usage checkpoint for reconstructing aggregate accounting on resume"
     total_nano_aiu: float
     # Internal: this field is an internal SDK API and is not part of the public surface.
@@ -11486,37 +4670,9 @@ class SessionUsageCheckpointData:
     _total_premium_requests: float | None = None
     usage_accounting_watermarks: dict[str, int] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionUsageCheckpointData":
-        assert isinstance(obj, dict)
-        return SessionUsageCheckpointData(
-            total_nano_aiu=from_float(obj.get("totalNanoAiu")),
-            _accounting_snapshot=from_union([from_none, UsageGetMetricsResult.from_dict], obj.get("accountingSnapshot")),
-            _agent_invocation_counts=from_union([from_none, lambda x: from_dict(from_int, x)], obj.get("agentInvocationCounts")),
-            _model_cache_state=from_union([from_none, lambda x: from_list(_UsageCheckpointModelCacheState.from_dict, x)], obj.get("modelCacheState")),
-            _prompt_cache_break_state=from_union([from_none, lambda x: from_list(lambda x: x, x)], obj.get("promptCacheBreakState")),
-            provider_model_metrics=from_union([from_none, lambda x: from_list(UsageMetricsProviderModelMetric.from_dict, x)], obj.get("providerModelMetrics")),
-            _tool_usage_request_ids=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolUsageRequestIds")),
-            _total_premium_requests=from_union([from_none, from_float], obj.get("totalPremiumRequests")),
-            usage_accounting_watermarks=from_union([from_none, lambda x: from_dict(from_int, x)], obj.get("usageAccountingWatermarks")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["totalNanoAiu"] = to_float(self.total_nano_aiu)
-        _put_optional(result, "accountingSnapshot", self._accounting_snapshot, lambda x: to_class(UsageGetMetricsResult, x))
-        _put_optional(result, "agentInvocationCounts", self._agent_invocation_counts, lambda x: from_dict(to_int, x))
-        _put_optional(result, "modelCacheState", self._model_cache_state, lambda x: from_list(lambda x: to_class(_UsageCheckpointModelCacheState, x), x))
-        _put_optional(result, "promptCacheBreakState", self._prompt_cache_break_state, lambda x: from_list(lambda x: x, x))
-        _put_optional(result, "providerModelMetrics", self.provider_model_metrics, lambda x: from_list(lambda x: to_class(UsageMetricsProviderModelMetric, x), x))
-        _put_optional(result, "toolUsageRequestIds", self._tool_usage_request_ids, lambda x: from_list(from_str, x))
-        _put_optional(result, "totalPremiumRequests", self._total_premium_requests, to_float)
-        _put_optional(result, "usageAccountingWatermarks", self.usage_accounting_watermarks, lambda x: from_dict(to_int, x))
-        return result
-
-
-@dataclass
-class SessionUsageInfoData:
+@_record
+class SessionUsageInfoData(_Record["SessionUsageInfoData"]):
     "Current context window usage statistics including token and message counts"
     current_tokens: int
     messages_length: int
@@ -11526,33 +4682,9 @@ class SessionUsageInfoData:
     system_tokens: int | None = None
     tool_definitions_tokens: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionUsageInfoData":
-        assert isinstance(obj, dict)
-        return SessionUsageInfoData(
-            current_tokens=from_int(obj.get("currentTokens")),
-            messages_length=from_int(obj.get("messagesLength")),
-            token_limit=from_int(obj.get("tokenLimit")),
-            conversation_tokens=from_union([from_none, from_int], obj.get("conversationTokens")),
-            is_initial=from_union([from_none, from_bool], obj.get("isInitial")),
-            system_tokens=from_union([from_none, from_int], obj.get("systemTokens")),
-            tool_definitions_tokens=from_union([from_none, from_int], obj.get("toolDefinitionsTokens")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["currentTokens"] = to_int(self.current_tokens)
-        result["messagesLength"] = to_int(self.messages_length)
-        result["tokenLimit"] = to_int(self.token_limit)
-        _put_optional(result, "conversationTokens", self.conversation_tokens, to_int)
-        _put_optional(result, "isInitial", self.is_initial, from_bool)
-        _put_optional(result, "systemTokens", self.system_tokens, to_int)
-        _put_optional(result, "toolDefinitionsTokens", self.tool_definitions_tokens, to_int)
-        return result
-
-
-@dataclass
-class SessionWarningData:
+@_record
+class SessionWarningData(_Record["SessionWarningData"]):
     "Warning message for timeline display with categorization"
     message: str
     warning_type: str
@@ -11560,50 +4692,16 @@ class SessionWarningData:
     remediation: RemediationAction | None = None
     url: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionWarningData":
-        assert isinstance(obj, dict)
-        return SessionWarningData(
-            message=from_str(obj.get("message")),
-            warning_type=from_str(obj.get("warningType")),
-            originating_message_id=from_union([from_none, from_str], obj.get("originatingMessageId")),
-            remediation=from_union([from_none, lambda x: parse_enum(RemediationAction, x)], obj.get("remediation")),
-            url=from_union([from_none, from_str], obj.get("url")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["message"] = from_str(self.message)
-        result["warningType"] = from_str(self.warning_type)
-        _put_optional(result, "originatingMessageId", self.originating_message_id, from_str)
-        _put_optional(result, "remediation", self.remediation, lambda x: to_enum(RemediationAction, x))
-        _put_optional(result, "url", self.url, from_str)
-        return result
-
-
-@dataclass
-class SessionWorkspaceFileChangedData:
+@_record
+class SessionWorkspaceFileChangedData(_Record["SessionWorkspaceFileChangedData"]):
     "Workspace file change details including path and operation type"
     operation: WorkspaceFileChangedOperation
     path: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SessionWorkspaceFileChangedData":
-        assert isinstance(obj, dict)
-        return SessionWorkspaceFileChangedData(
-            operation=parse_enum(WorkspaceFileChangedOperation, obj.get("operation")),
-            path=from_str(obj.get("path")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["operation"] = to_enum(WorkspaceFileChangedOperation, self.operation)
-        result["path"] = from_str(self.path)
-        return result
-
-
-@dataclass
-class ShutdownAgentMetric:
+@_record
+class ShutdownAgentMetric(_Record["ShutdownAgentMetric"]):
     "Usage summed across invocations of one configured agent at session shutdown."
     model_metrics: dict[str, ShutdownModelMetric]
     total_api_duration: timedelta
@@ -11612,55 +4710,17 @@ class ShutdownAgentMetric:
     agent_name: str | None = None
     invocation_count: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ShutdownAgentMetric":
-        assert isinstance(obj, dict)
-        return ShutdownAgentMetric(
-            model_metrics=from_dict(ShutdownModelMetric.from_dict, obj.get("modelMetrics")),
-            total_api_duration=from_timedelta(obj.get("totalApiDurationMs")),
-            total_nano_aiu=from_float(obj.get("totalNanoAiu")),
-            agent_display_name=from_union([from_none, from_str], obj.get("agentDisplayName")),
-            agent_name=from_union([from_none, from_str], obj.get("agentName")),
-            invocation_count=from_union([from_none, from_int], obj.get("invocationCount")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["modelMetrics"] = from_dict(lambda x: to_class(ShutdownModelMetric, x), self.model_metrics)
-        result["totalApiDurationMs"] = to_timedelta_int(self.total_api_duration)
-        result["totalNanoAiu"] = to_float(self.total_nano_aiu)
-        _put_optional(result, "agentDisplayName", self.agent_display_name, from_str)
-        _put_optional(result, "agentName", self.agent_name, from_str)
-        _put_optional(result, "invocationCount", self.invocation_count, to_int)
-        return result
-
-
-@dataclass
-class ShutdownCodeChanges:
+@_record
+class ShutdownCodeChanges(_Record["ShutdownCodeChanges"]):
     "Aggregate code change metrics for the session"
     files_modified: list[str]
     lines_added: int
     lines_removed: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ShutdownCodeChanges":
-        assert isinstance(obj, dict)
-        return ShutdownCodeChanges(
-            files_modified=from_list(from_str, obj.get("filesModified")),
-            lines_added=from_int(obj.get("linesAdded")),
-            lines_removed=from_int(obj.get("linesRemoved")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["filesModified"] = from_list(from_str, self.files_modified)
-        result["linesAdded"] = to_int(self.lines_added)
-        result["linesRemoved"] = to_int(self.lines_removed)
-        return result
-
-
-@dataclass
-class ShutdownModelMetric:
+@_record
+class ShutdownModelMetric(_Record["ShutdownModelMetric"]):
     "Per-model shutdown metrics with request counts, token usage, nano-AI units, and token details."
     requests: ShutdownModelMetricRequests
     usage: ShutdownModelMetricUsage
@@ -11668,66 +4728,24 @@ class ShutdownModelMetric:
     # Experimental: this field is part of an experimental API and may change or be removed.
     total_nano_aiu: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ShutdownModelMetric":
-        assert isinstance(obj, dict)
-        return ShutdownModelMetric(
-            requests=ShutdownModelMetricRequests.from_dict(obj.get("requests")),
-            usage=ShutdownModelMetricUsage.from_dict(obj.get("usage")),
-            token_details=from_union([from_none, lambda x: from_dict(ShutdownModelMetricTokenDetail.from_dict, x)], obj.get("tokenDetails")),
-            total_nano_aiu=from_union([from_none, from_float], obj.get("totalNanoAiu")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requests"] = to_class(ShutdownModelMetricRequests, self.requests)
-        result["usage"] = to_class(ShutdownModelMetricUsage, self.usage)
-        _put_optional(result, "tokenDetails", self.token_details, lambda x: from_dict(lambda x: to_class(ShutdownModelMetricTokenDetail, x), x))
-        _put_optional(result, "totalNanoAiu", self.total_nano_aiu, to_float)
-        return result
-
-
-@dataclass
-class ShutdownModelMetricRequests:
+@_record
+class ShutdownModelMetricRequests(_Record["ShutdownModelMetricRequests"]):
     "Request count and cost metrics"
     # Experimental: this field is part of an experimental API and may change or be removed.
     cost: float | None = None
     # Experimental: this field is part of an experimental API and may change or be removed.
     count: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ShutdownModelMetricRequests":
-        assert isinstance(obj, dict)
-        return ShutdownModelMetricRequests(
-            cost=from_union([from_none, from_float], obj.get("cost")),
-            count=from_union([from_none, from_int], obj.get("count")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "cost", self.cost, to_float)
-        _put_optional(result, "count", self.count, to_int)
-        return result
-
-
-@dataclass
-class ShutdownModelMetricTokenDetail:
+@_record
+class ShutdownModelMetricTokenDetail(_Record["ShutdownModelMetricTokenDetail"]):
     "A token-type entry in a shutdown model metric, storing the accumulated token count."
     token_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ShutdownModelMetricTokenDetail":
-        assert isinstance(obj, dict)
-        return ShutdownModelMetricTokenDetail(
-            token_count=from_int(obj.get("tokenCount")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"tokenCount": to_int(self.token_count)}
-
-
-@dataclass
-class ShutdownModelMetricUsage:
+@_record
+class ShutdownModelMetricUsage(_Record["ShutdownModelMetricUsage"]):
     "Token usage breakdown"
     cache_read_tokens: int
     cache_write_tokens: int
@@ -11735,69 +4753,23 @@ class ShutdownModelMetricUsage:
     output_tokens: int
     reasoning_tokens: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ShutdownModelMetricUsage":
-        assert isinstance(obj, dict)
-        return ShutdownModelMetricUsage(
-            cache_read_tokens=from_int(obj.get("cacheReadTokens")),
-            cache_write_tokens=from_int(obj.get("cacheWriteTokens")),
-            input_tokens=from_int(obj.get("inputTokens")),
-            output_tokens=from_int(obj.get("outputTokens")),
-            reasoning_tokens=from_union([from_none, from_int], obj.get("reasoningTokens")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cacheReadTokens"] = to_int(self.cache_read_tokens)
-        result["cacheWriteTokens"] = to_int(self.cache_write_tokens)
-        result["inputTokens"] = to_int(self.input_tokens)
-        result["outputTokens"] = to_int(self.output_tokens)
-        _put_optional(result, "reasoningTokens", self.reasoning_tokens, to_int)
-        return result
-
-
-@dataclass
-class ShutdownTokenDetail:
+@_record
+class ShutdownTokenDetail(_Record["ShutdownTokenDetail"]):
     "A session-wide shutdown token-type entry storing the accumulated token count."
     token_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ShutdownTokenDetail":
-        assert isinstance(obj, dict)
-        return ShutdownTokenDetail(
-            token_count=from_int(obj.get("tokenCount")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"tokenCount": to_int(self.token_count)}
-
-
-@dataclass
-class SkillContextDeliveredData:
+@_record
+class SkillContextDeliveredData(_Record["SkillContextDeliveredData"]):
     "Exact skill context delivered to the model during a tool phase. This is not a user submission or another skill invocation."
     content: str
     source: str
     interaction_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SkillContextDeliveredData":
-        assert isinstance(obj, dict)
-        return SkillContextDeliveredData(
-            content=from_str(obj.get("content")),
-            source=from_str(obj.get("source")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["source"] = from_str(self.source)
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        return result
-
-
-@dataclass
-class SkillContextDeliveredRefData:
+@_record
+class SkillContextDeliveredRefData(_Record["SkillContextDeliveredRefData"]):
     "Internal durable receipt that reconstructs exact model-visible skill context from earlier session content."
     content_id: str
     source: str
@@ -11805,29 +4777,9 @@ class SkillContextDeliveredRefData:
     prefix: str | None = None
     suffix: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SkillContextDeliveredRefData":
-        assert isinstance(obj, dict)
-        return SkillContextDeliveredRefData(
-            content_id=from_str(obj.get("contentId")),
-            source=from_str(obj.get("source")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            prefix=from_union([from_none, from_str], obj.get("prefix")),
-            suffix=from_union([from_none, from_str], obj.get("suffix")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["contentId"] = from_str(self.content_id)
-        result["source"] = from_str(self.source)
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "prefix", self.prefix, from_str)
-        _put_optional(result, "suffix", self.suffix, from_str)
-        return result
-
-
-@dataclass
-class SkillInvokedData:
+@_record
+class SkillInvokedData(_Record["SkillInvokedData"]):
     "Skill invocation details including content, allowed tools, and plugin metadata"
     content: str
     name: str
@@ -11845,51 +4797,9 @@ class SkillInvokedData:
     source: str | None = None
     trigger: SkillInvokedTrigger | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SkillInvokedData":
-        assert isinstance(obj, dict)
-        return SkillInvokedData(
-            content=from_str(obj.get("content")),
-            name=from_str(obj.get("name")),
-            path=from_str(obj.get("path")),
-            allowed_tools=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("allowedTools")),
-            arguments=from_union([from_none, from_str], obj.get("arguments")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            disable_model_invocation=from_union([from_none, from_bool], obj.get("disableModelInvocation")),
-            invoked_at_turn=from_union([from_none, from_int], obj.get("invokedAtTurn")),
-            mcp_meta=obj.get("mcpMeta"),
-            mcp_origin=obj.get("mcpOrigin"),
-            model=from_union([from_none, from_str], obj.get("model")),
-            plugin_name=from_union([from_none, from_str], obj.get("pluginName")),
-            plugin_version=from_union([from_none, from_str], obj.get("pluginVersion")),
-            source=from_union([from_none, from_str], obj.get("source")),
-            trigger=from_union([from_none, lambda x: parse_enum(SkillInvokedTrigger, x)], obj.get("trigger")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["name"] = from_str(self.name)
-        result["path"] = from_str(self.path)
-        _put_optional(result, "allowedTools", self.allowed_tools, lambda x: from_list(from_str, x))
-        _put_optional(result, "arguments", self.arguments, from_str)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "disableModelInvocation", self.disable_model_invocation, from_bool)
-        _put_optional(result, "invokedAtTurn", self.invoked_at_turn, to_int)
-        if self.mcp_meta is not None:
-            result["mcpMeta"] = self.mcp_meta
-        if self.mcp_origin is not None:
-            result["mcpOrigin"] = self.mcp_origin
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "pluginName", self.plugin_name, from_str)
-        _put_optional(result, "pluginVersion", self.plugin_version, from_str)
-        _put_optional(result, "source", self.source, from_str)
-        _put_optional(result, "trigger", self.trigger, lambda x: to_enum(SkillInvokedTrigger, x))
-        return result
-
-
-@dataclass
-class SkillInvokedRefData:
+@_record
+class SkillInvokedRefData(_Record["SkillInvokedRefData"]):
     "Internal durable skill invocation receipt whose content resolves from an earlier inline skill event in the same session."
     content_id: str
     content_length: int
@@ -11908,53 +4818,9 @@ class SkillInvokedRefData:
     source: str | None = None
     trigger: SkillInvokedTrigger | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SkillInvokedRefData":
-        assert isinstance(obj, dict)
-        return SkillInvokedRefData(
-            content_id=from_str(obj.get("contentId")),
-            content_length=from_int(obj.get("contentLength")),
-            name=from_str(obj.get("name")),
-            path=from_str(obj.get("path")),
-            allowed_tools=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("allowedTools")),
-            arguments=from_union([from_none, from_str], obj.get("arguments")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            disable_model_invocation=from_union([from_none, from_bool], obj.get("disableModelInvocation")),
-            invoked_at_turn=from_union([from_none, from_int], obj.get("invokedAtTurn")),
-            mcp_meta=obj.get("mcpMeta"),
-            mcp_origin=obj.get("mcpOrigin"),
-            model=from_union([from_none, from_str], obj.get("model")),
-            plugin_name=from_union([from_none, from_str], obj.get("pluginName")),
-            plugin_version=from_union([from_none, from_str], obj.get("pluginVersion")),
-            source=from_union([from_none, from_str], obj.get("source")),
-            trigger=from_union([from_none, lambda x: parse_enum(SkillInvokedTrigger, x)], obj.get("trigger")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["contentId"] = from_str(self.content_id)
-        result["contentLength"] = to_int(self.content_length)
-        result["name"] = from_str(self.name)
-        result["path"] = from_str(self.path)
-        _put_optional(result, "allowedTools", self.allowed_tools, lambda x: from_list(from_str, x))
-        _put_optional(result, "arguments", self.arguments, from_str)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "disableModelInvocation", self.disable_model_invocation, from_bool)
-        _put_optional(result, "invokedAtTurn", self.invoked_at_turn, to_int)
-        if self.mcp_meta is not None:
-            result["mcpMeta"] = self.mcp_meta
-        if self.mcp_origin is not None:
-            result["mcpOrigin"] = self.mcp_origin
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "pluginName", self.plugin_name, from_str)
-        _put_optional(result, "pluginVersion", self.plugin_version, from_str)
-        _put_optional(result, "source", self.source, from_str)
-        _put_optional(result, "trigger", self.trigger, lambda x: to_enum(SkillInvokedTrigger, x))
-        return result
-
-
-@dataclass
-class SkillsLoadedSkill:
+@_record
+class SkillsLoadedSkill(_Record["SkillsLoadedSkill"]):
     "A single resolved skill in `session.skills_loaded`, including source, invocability, enabled state, path, and argument hint."
     description: str
     enabled: bool
@@ -11968,65 +4834,17 @@ class SkillsLoadedSkill:
     path: str | None = None
     truncated: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SkillsLoadedSkill":
-        assert isinstance(obj, dict)
-        return SkillsLoadedSkill(
-            description=from_str(obj.get("description")),
-            enabled=from_bool(obj.get("enabled")),
-            name=from_str(obj.get("name")),
-            source=parse_enum(SkillSource, obj.get("source")),
-            user_invocable=from_bool(obj.get("userInvocable")),
-            argument_hint=from_union([from_none, from_str], obj.get("argumentHint")),
-            command_name=from_union([from_none, from_str], obj.get("commandName")),
-            declared_name=from_union([from_none, from_str], obj.get("declaredName")),
-            mcp_origin=from_union([from_none, McpSkillOrigin.from_dict], obj.get("mcpOrigin")),
-            path=from_union([from_none, from_str], obj.get("path")),
-            truncated=from_union([from_none, from_bool], obj.get("truncated")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["description"] = from_str(self.description)
-        result["enabled"] = from_bool(self.enabled)
-        result["name"] = from_str(self.name)
-        result["source"] = to_enum(SkillSource, self.source)
-        result["userInvocable"] = from_bool(self.user_invocable)
-        _put_optional(result, "argumentHint", self.argument_hint, from_str)
-        _put_optional(result, "commandName", self.command_name, from_str)
-        _put_optional(result, "declaredName", self.declared_name, from_str)
-        _put_optional(result, "mcpOrigin", self.mcp_origin, lambda x: to_class(McpSkillOrigin, x))
-        _put_optional(result, "path", self.path, from_str)
-        _put_optional(result, "truncated", self.truncated, from_bool)
-        return result
-
-
-@dataclass
-class SkillsTruncation:
+@_record
+class SkillsTruncation(_Record["SkillsTruncation"]):
     "Prompt-budget truncation summary when active model-invocable skills exceed `SKILL_CHAR_BUDGET`."
     char_budget: int
     total_chars: int
     truncated_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SkillsTruncation":
-        assert isinstance(obj, dict)
-        return SkillsTruncation(
-            char_budget=from_int(obj.get("charBudget")),
-            total_chars=from_int(obj.get("totalChars")),
-            truncated_count=from_int(obj.get("truncatedCount")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["charBudget"] = to_int(self.char_budget)
-        result["totalChars"] = to_int(self.total_chars)
-        result["truncatedCount"] = to_int(self.truncated_count)
-        return result
-
-
-@dataclass
-class SubagentCompletedData:
+@_record
+class SubagentCompletedData(_Record["SubagentCompletedData"]):
     "Sub-agent completion details for successful execution"
     agent_display_name: str
     agent_name: str
@@ -12045,90 +4863,23 @@ class SubagentCompletedData:
     total_tokens: int | None = None
     total_tool_calls: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SubagentCompletedData":
-        assert isinstance(obj, dict)
-        return SubagentCompletedData(
-            agent_display_name=from_str(obj.get("agentDisplayName")),
-            agent_name=from_str(obj.get("agentName")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            cancelled=from_union([from_none, from_bool], obj.get("cancelled")),
-            configured_model_matches_actual=from_union([from_none, from_bool], obj.get("configuredModelMatchesActual")),
-            configured_model_preference=from_union([from_none, from_str], obj.get("configuredModelPreference")),
-            duration=from_union([from_none, from_timedelta], obj.get("durationMs")),
-            explicit_model_matches_preference=from_union([from_none, from_bool], obj.get("explicitModelMatchesPreference")),
-            explicit_model_override=from_union([from_none, from_str], obj.get("explicitModelOverride")),
-            first_dispatched_model=from_union([from_none, from_str], obj.get("firstDispatchedModel")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            model_override_reason=from_union([from_none, from_str], obj.get("modelOverrideReason")),
-            model_selection_source=from_union([from_none, lambda x: parse_enum(SubagentModelSelectionSource, x)], obj.get("modelSelectionSource")),
-            total_tokens=from_union([from_none, from_int], obj.get("totalTokens")),
-            total_tool_calls=from_union([from_none, from_int], obj.get("totalToolCalls")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["agentDisplayName"] = from_str(self.agent_display_name)
-        result["agentName"] = from_str(self.agent_name)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        _put_optional(result, "cancelled", self.cancelled, from_bool)
-        _put_optional(result, "configuredModelMatchesActual", self.configured_model_matches_actual, from_bool)
-        _put_optional(result, "configuredModelPreference", self.configured_model_preference, from_str)
-        _put_optional(result, "durationMs", self.duration, to_timedelta_int)
-        _put_optional(result, "explicitModelMatchesPreference", self.explicit_model_matches_preference, from_bool)
-        _put_optional(result, "explicitModelOverride", self.explicit_model_override, from_str)
-        _put_optional(result, "firstDispatchedModel", self.first_dispatched_model, from_str)
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "modelOverrideReason", self.model_override_reason, from_str)
-        _put_optional(result, "modelSelectionSource", self.model_selection_source, lambda x: to_enum(SubagentModelSelectionSource, x))
-        _put_optional(result, "totalTokens", self.total_tokens, to_int)
-        _put_optional(result, "totalToolCalls", self.total_tool_calls, to_int)
-        return result
-
-
-@dataclass
-class SubagentConfiguredData:
+@_record
+class SubagentConfiguredData(_Record["SubagentConfiguredData"]):
     "Resolved runtime configuration for a configured sub-agent"
     model: str
     multi_turn: bool
     context_tier: str | None = None
     reasoning_effort: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SubagentConfiguredData":
-        assert isinstance(obj, dict)
-        return SubagentConfiguredData(
-            model=from_str(obj.get("model")),
-            multi_turn=from_bool(obj.get("multiTurn")),
-            context_tier=from_union([from_none, from_str], obj.get("contextTier")),
-            reasoning_effort=from_union([from_none, from_str], obj.get("reasoningEffort")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["model"] = from_str(self.model)
-        result["multiTurn"] = from_bool(self.multi_turn)
-        _put_optional(result, "contextTier", self.context_tier, from_str)
-        _put_optional(result, "reasoningEffort", self.reasoning_effort, from_str)
-        return result
-
-
-@dataclass
-class SubagentDeselectedData:
+@_record
+class SubagentDeselectedData(_Record["SubagentDeselectedData"]):
     "Empty payload; the event signals that the custom agent was deselected, returning to the default agent"
-    @staticmethod
-    def from_dict(obj: Any) -> "SubagentDeselectedData":
-        assert isinstance(obj, dict)
-        return SubagentDeselectedData()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class SubagentFailedData:
+@_record
+class SubagentFailedData(_Record["SubagentFailedData"]):
     "Sub-agent failure details including error message and agent information"
     agent_display_name: str
     agent_name: str
@@ -12147,75 +4898,17 @@ class SubagentFailedData:
     total_tokens: int | None = None
     total_tool_calls: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SubagentFailedData":
-        assert isinstance(obj, dict)
-        return SubagentFailedData(
-            agent_display_name=from_str(obj.get("agentDisplayName")),
-            agent_name=from_str(obj.get("agentName")),
-            error=from_str(obj.get("error")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            configured_model_matches_actual=from_union([from_none, from_bool], obj.get("configuredModelMatchesActual")),
-            configured_model_preference=from_union([from_none, from_str], obj.get("configuredModelPreference")),
-            duration=from_union([from_none, from_timedelta], obj.get("durationMs")),
-            explicit_model_matches_preference=from_union([from_none, from_bool], obj.get("explicitModelMatchesPreference")),
-            explicit_model_override=from_union([from_none, from_str], obj.get("explicitModelOverride")),
-            first_dispatched_model=from_union([from_none, from_str], obj.get("firstDispatchedModel")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            model_override_reason=from_union([from_none, from_str], obj.get("modelOverrideReason")),
-            model_selection_source=from_union([from_none, lambda x: parse_enum(SubagentModelSelectionSource, x)], obj.get("modelSelectionSource")),
-            total_tokens=from_union([from_none, from_int], obj.get("totalTokens")),
-            total_tool_calls=from_union([from_none, from_int], obj.get("totalToolCalls")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["agentDisplayName"] = from_str(self.agent_display_name)
-        result["agentName"] = from_str(self.agent_name)
-        result["error"] = from_str(self.error)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        _put_optional(result, "configuredModelMatchesActual", self.configured_model_matches_actual, from_bool)
-        _put_optional(result, "configuredModelPreference", self.configured_model_preference, from_str)
-        _put_optional(result, "durationMs", self.duration, to_timedelta_int)
-        _put_optional(result, "explicitModelMatchesPreference", self.explicit_model_matches_preference, from_bool)
-        _put_optional(result, "explicitModelOverride", self.explicit_model_override, from_str)
-        _put_optional(result, "firstDispatchedModel", self.first_dispatched_model, from_str)
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "modelOverrideReason", self.model_override_reason, from_str)
-        _put_optional(result, "modelSelectionSource", self.model_selection_source, lambda x: to_enum(SubagentModelSelectionSource, x))
-        _put_optional(result, "totalTokens", self.total_tokens, to_int)
-        _put_optional(result, "totalToolCalls", self.total_tool_calls, to_int)
-        return result
-
-
-@dataclass
-class SubagentSelectedData:
+@_record
+class SubagentSelectedData(_Record["SubagentSelectedData"]):
     "Custom agent selection details including name and available tools"
     agent_display_name: str
     agent_name: str
     tools: list[str] | None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SubagentSelectedData":
-        assert isinstance(obj, dict)
-        return SubagentSelectedData(
-            agent_display_name=from_str(obj.get("agentDisplayName")),
-            agent_name=from_str(obj.get("agentName")),
-            tools=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("tools")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["agentDisplayName"] = from_str(self.agent_display_name)
-        result["agentName"] = from_str(self.agent_name)
-        result["tools"] = from_union([from_none, lambda x: from_list(from_str, x)], self.tools)
-        return result
-
-
-@dataclass
-class SubagentStartedData:
+@_record
+class SubagentStartedData(_Record["SubagentStartedData"]):
     "Sub-agent startup details including parent tool call and agent information"
     agent_description: str
     agent_display_name: str
@@ -12231,69 +4924,17 @@ class SubagentStartedData:
     task_model_source: SubagentTaskModelSource | None = None
     workflow_run_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SubagentStartedData":
-        assert isinstance(obj, dict)
-        return SubagentStartedData(
-            agent_description=from_str(obj.get("agentDescription")),
-            agent_display_name=from_str(obj.get("agentDisplayName")),
-            agent_name=from_str(obj.get("agentName")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            agent_type=from_union([from_none, from_str], obj.get("agentType")),
-            execution_mode=from_union([from_none, from_str], obj.get("executionMode")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            model_selection_source=from_union([from_none, lambda x: parse_enum(SubagentModelSelectionSource, x)], obj.get("modelSelectionSource")),
-            parent_id=from_union([from_none, from_str], obj.get("parentId")),
-            resumable=from_union([from_none, from_bool], obj.get("resumable")),
-            task_model_source=from_union([from_none, lambda x: parse_enum(SubagentTaskModelSource, x)], obj.get("taskModelSource")),
-            workflow_run_id=from_union([from_none, from_str], obj.get("workflowRunId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["agentDescription"] = from_str(self.agent_description)
-        result["agentDisplayName"] = from_str(self.agent_display_name)
-        result["agentName"] = from_str(self.agent_name)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        _put_optional(result, "agentType", self.agent_type, from_str)
-        _put_optional(result, "executionMode", self.execution_mode, from_str)
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "modelSelectionSource", self.model_selection_source, lambda x: to_enum(SubagentModelSelectionSource, x))
-        _put_optional(result, "parentId", self.parent_id, from_str)
-        _put_optional(result, "resumable", self.resumable, from_bool)
-        _put_optional(result, "taskModelSource", self.task_model_source, lambda x: to_enum(SubagentTaskModelSource, x))
-        _put_optional(result, "workflowRunId", self.workflow_run_id, from_str)
-        return result
-
-
-@dataclass
-class SystemMessageContentBlock:
+@_record
+class SystemMessageContentBlock(_Record["SystemMessageContentBlock"]):
     "One persisted structured system-message block and its cache intent"
     content: str
     cache_breakpoint: bool | None = None
     is_static: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemMessageContentBlock":
-        assert isinstance(obj, dict)
-        return SystemMessageContentBlock(
-            content=from_str(obj.get("content")),
-            cache_breakpoint=from_union([from_none, from_bool], obj.get("cacheBreakpoint")),
-            is_static=from_union([from_none, from_bool], obj.get("isStatic")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        _put_optional(result, "cacheBreakpoint", self.cache_breakpoint, from_bool)
-        _put_optional(result, "isStatic", self.is_static, from_bool)
-        return result
-
-
-@dataclass
-class SystemMessageData:
+@_record
+class SystemMessageData(_Record["SystemMessageData"]):
     "System/developer instruction content with role and optional template metadata"
     content: str
     role: SystemMessageRole
@@ -12302,52 +4943,16 @@ class SystemMessageData:
     metadata: SystemMessageMetadata | None = None
     name: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemMessageData":
-        assert isinstance(obj, dict)
-        return SystemMessageData(
-            content=from_str(obj.get("content")),
-            role=parse_enum(SystemMessageRole, obj.get("role")),
-            content_blocks=from_union([from_none, lambda x: from_list(SystemMessageContentBlock.from_dict, x)], obj.get("contentBlocks")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            metadata=from_union([from_none, SystemMessageMetadata.from_dict], obj.get("metadata")),
-            name=from_union([from_none, from_str], obj.get("name")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["role"] = to_enum(SystemMessageRole, self.role)
-        _put_optional(result, "contentBlocks", self.content_blocks, lambda x: from_list(lambda x: to_class(SystemMessageContentBlock, x), x))
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "metadata", self.metadata, lambda x: to_class(SystemMessageMetadata, x))
-        _put_optional(result, "name", self.name, from_str)
-        return result
-
-
-@dataclass
-class SystemMessageMetadata:
+@_record
+class SystemMessageMetadata(_Record["SystemMessageMetadata"]):
     "Metadata about the prompt template and its construction"
     prompt_version: str | None = None
     variables: dict[str, Any] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemMessageMetadata":
-        assert isinstance(obj, dict)
-        return SystemMessageMetadata(
-            prompt_version=from_union([from_none, from_str], obj.get("promptVersion")),
-            variables=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("variables")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "promptVersion", self.prompt_version, from_str)
-        _put_optional(result, "variables", self.variables, lambda x: from_dict(lambda x: x, x))
-        return result
-
-
-@dataclass
-class SystemNotificationAgentCompleted:
+@_record
+class SystemNotificationAgentCompleted(_Record["SystemNotificationAgentCompleted"]):
     "System notification metadata for a background agent that completed or failed, including agent ID, type, status, description, and prompt."
     agent_id: str
     agent_type: str
@@ -12357,32 +4962,9 @@ class SystemNotificationAgentCompleted:
     display_name: str | None = None
     prompt: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationAgentCompleted":
-        assert isinstance(obj, dict)
-        return SystemNotificationAgentCompleted(
-            agent_id=from_str(obj.get("agentId")),
-            agent_type=from_str(obj.get("agentType")),
-            status=parse_enum(SystemNotificationAgentCompletedStatus, obj.get("status")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            display_name=from_union([from_none, from_str], obj.get("displayName")),
-            prompt=from_union([from_none, from_str], obj.get("prompt")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["agentId"] = from_str(self.agent_id)
-        result["agentType"] = from_str(self.agent_type)
-        result["status"] = to_enum(SystemNotificationAgentCompletedStatus, self.status)
-        result["type"] = self.type
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "displayName", self.display_name, from_str)
-        _put_optional(result, "prompt", self.prompt, from_str)
-        return result
-
-
-@dataclass
-class SystemNotificationAgentIdle:
+@_record
+class SystemNotificationAgentIdle(_Record["SystemNotificationAgentIdle"]):
     "System notification metadata for a background agent that became idle, including agent ID, type, and description."
     agent_id: str
     agent_type: str
@@ -12390,28 +4972,9 @@ class SystemNotificationAgentIdle:
     description: str | None = None
     display_name: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationAgentIdle":
-        assert isinstance(obj, dict)
-        return SystemNotificationAgentIdle(
-            agent_id=from_str(obj.get("agentId")),
-            agent_type=from_str(obj.get("agentType")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            display_name=from_union([from_none, from_str], obj.get("displayName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["agentId"] = from_str(self.agent_id)
-        result["agentType"] = from_str(self.agent_type)
-        result["type"] = self.type
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "displayName", self.display_name, from_str)
-        return result
-
-
-@dataclass
-class SystemNotificationData:
+@_record
+class SystemNotificationData(_Record["SystemNotificationData"]):
     "System-generated notification for runtime events like background task completion"
     content: str
     kind: SystemNotification
@@ -12419,29 +4982,9 @@ class SystemNotificationData:
     responses_reasoning: ResponsesReasoning | None = None
     responses_text_format: ResponsesTextFormat | None = field(default=None, kw_only=True)
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationData":
-        assert isinstance(obj, dict)
-        return SystemNotificationData(
-            content=from_str(obj.get("content")),
-            kind=_load_SystemNotification(obj.get("kind")),
-            causal_dependencies=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("causalDependencies")),
-            responses_reasoning=from_union([from_none, ResponsesReasoning.from_dict], obj.get("responsesReasoning")),
-            responses_text_format=from_union([from_none, ResponsesTextFormat.from_dict], obj.get("responsesTextFormat")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        result["kind"] = self.kind.to_dict()
-        _put_optional(result, "causalDependencies", self.causal_dependencies, lambda x: from_list(from_str, x))
-        _put_optional(result, "responsesReasoning", self.responses_reasoning, lambda x: to_class(ResponsesReasoning, x))
-        _put_optional(result, "responsesTextFormat", self.responses_text_format, lambda x: to_class(ResponsesTextFormat, x))
-        return result
-
-
-@dataclass
-class SystemNotificationInstructionDiscovered:
+@_record
+class SystemNotificationInstructionDiscovered(_Record["SystemNotificationInstructionDiscovered"]):
     "System notification metadata for an instruction file discovered during tool access, including source, trigger file, and tool."
     source_path: str
     trigger_file: str
@@ -12449,28 +4992,9 @@ class SystemNotificationInstructionDiscovered:
     type: ClassVar[str] = "instruction_discovered"
     description: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationInstructionDiscovered":
-        assert isinstance(obj, dict)
-        return SystemNotificationInstructionDiscovered(
-            source_path=from_str(obj.get("sourcePath")),
-            trigger_file=from_str(obj.get("triggerFile")),
-            trigger_tool=from_str(obj.get("triggerTool")),
-            description=from_union([from_none, from_str], obj.get("description")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["sourcePath"] = from_str(self.source_path)
-        result["triggerFile"] = from_str(self.trigger_file)
-        result["triggerTool"] = from_str(self.trigger_tool)
-        result["type"] = self.type
-        _put_optional(result, "description", self.description, from_str)
-        return result
-
-
-@dataclass
-class SystemNotificationNewInboxMessage:
+@_record
+class SystemNotificationNewInboxMessage(_Record["SystemNotificationNewInboxMessage"]):
     "System notification metadata for a new inbox message, including entry ID, sender details, and summary."
     entry_id: str
     sender_name: str
@@ -12478,98 +5002,33 @@ class SystemNotificationNewInboxMessage:
     summary: str
     type: ClassVar[str] = "new_inbox_message"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationNewInboxMessage":
-        assert isinstance(obj, dict)
-        return SystemNotificationNewInboxMessage(
-            entry_id=from_str(obj.get("entryId")),
-            sender_name=from_str(obj.get("senderName")),
-            sender_type=from_str(obj.get("senderType")),
-            summary=from_str(obj.get("summary")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["entryId"] = from_str(self.entry_id)
-        result["senderName"] = from_str(self.sender_name)
-        result["senderType"] = from_str(self.sender_type)
-        result["summary"] = from_str(self.summary)
-        result["type"] = self.type
-        return result
-
-
-@dataclass
-class SystemNotificationShellCompleted:
+@_record
+class SystemNotificationShellCompleted(_Record["SystemNotificationShellCompleted"]):
     "System notification metadata for a shell session that completed, including shell ID, optional exit code, and description."
     shell_id: str
     type: ClassVar[str] = "shell_completed"
     description: str | None = None
     exit_code: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationShellCompleted":
-        assert isinstance(obj, dict)
-        return SystemNotificationShellCompleted(
-            shell_id=from_str(obj.get("shellId")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            exit_code=from_union([from_none, from_int], obj.get("exitCode")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["shellId"] = from_str(self.shell_id)
-        result["type"] = self.type
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "exitCode", self.exit_code, to_int)
-        return result
-
-
-@dataclass
-class SystemNotificationShellDetachedCompleted:
+@_record
+class SystemNotificationShellDetachedCompleted(_Record["SystemNotificationShellDetachedCompleted"]):
     "System notification metadata for a detached shell session that completed, including shell ID and description."
     shell_id: str
     type: ClassVar[str] = "shell_detached_completed"
     description: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationShellDetachedCompleted":
-        assert isinstance(obj, dict)
-        return SystemNotificationShellDetachedCompleted(
-            shell_id=from_str(obj.get("shellId")),
-            description=from_union([from_none, from_str], obj.get("description")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["shellId"] = from_str(self.shell_id)
-        result["type"] = self.type
-        _put_optional(result, "description", self.description, from_str)
-        return result
-
-
-@dataclass
-class SystemNotificationUnclassified:
+@_record
+class SystemNotificationUnclassified(_Record["SystemNotificationUnclassified"]):
     "System notification metadata from an external host that does not match a runtime-owned notification kind."
     type: ClassVar[str] = "unclassified"
     metadata: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationUnclassified":
-        assert isinstance(obj, dict)
-        return SystemNotificationUnclassified(
-            metadata=obj.get("metadata"),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["type"] = self.type
-        if self.metadata is not None:
-            result["metadata"] = self.metadata
-        return result
-
-
-@dataclass
-class SystemNotificationWorkflowCompleted:
+@_record
+class SystemNotificationWorkflowCompleted(_Record["SystemNotificationWorkflowCompleted"]):
     "System notification metadata for a workflow execution attempt that reached a terminal state."
     attempt: int
     consumed_nano_aiu: int
@@ -12583,40 +5042,6 @@ class SystemNotificationWorkflowCompleted:
     pause_info: SystemNotificationWorkflowPauseInfo | None = None
     result_preview: str | None = None
     retry_guidance: str | None = None
-
-    @staticmethod
-    def from_dict(obj: Any) -> "SystemNotificationWorkflowCompleted":
-        assert isinstance(obj, dict)
-        return SystemNotificationWorkflowCompleted(
-            attempt=from_int(obj.get("attempt")),
-            consumed_nano_aiu=from_int(obj.get("consumedNanoAiu")),
-            consumed_subagents=from_int(obj.get("consumedSubagents")),
-            elapsed_ms=from_int(obj.get("elapsedMs")),
-            run_id=from_str(obj.get("runId")),
-            status=parse_enum(SystemNotificationWorkflowCompletedStatus, obj.get("status")),
-            workflow_name=from_str(obj.get("workflowName")),
-            failure=obj.get("failure"),
-            pause_info=from_union([from_none, SystemNotificationWorkflowPauseInfo.from_dict], obj.get("pauseInfo")),
-            result_preview=from_union([from_none, from_str], obj.get("resultPreview")),
-            retry_guidance=from_union([from_none, from_str], obj.get("retryGuidance")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["attempt"] = to_int(self.attempt)
-        result["consumedNanoAiu"] = to_int(self.consumed_nano_aiu)
-        result["consumedSubagents"] = to_int(self.consumed_subagents)
-        result["elapsedMs"] = to_int(self.elapsed_ms)
-        result["runId"] = from_str(self.run_id)
-        result["status"] = to_enum(SystemNotificationWorkflowCompletedStatus, self.status)
-        result["type"] = self.type
-        result["workflowName"] = from_str(self.workflow_name)
-        if self.failure is not None:
-            result["failure"] = self.failure
-        _put_optional(result, "pauseInfo", self.pause_info, lambda x: to_class(SystemNotificationWorkflowPauseInfo, x))
-        _put_optional(result, "resultPreview", self.result_preview, from_str)
-        _put_optional(result, "retryGuidance", self.retry_guidance, from_str)
-        return result
 
 
 @dataclass
@@ -12640,74 +5065,31 @@ class SystemNotificationWorkflowPauseInfo:
         return result
 
 
-@dataclass
-class ToolExecutionCompleteContentAudio:
+@_record
+class ToolExecutionCompleteContentAudio(_Record["ToolExecutionCompleteContentAudio"]):
     "Audio content block with base64-encoded data"
     data: str
     mime_type: str
     type: ClassVar[str] = "audio"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteContentAudio":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteContentAudio(
-            data=from_str(obj.get("data")),
-            mime_type=from_str(obj.get("mimeType")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["data"] = from_str(self.data)
-        result["mimeType"] = from_str(self.mime_type)
-        result["type"] = self.type
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteContentImage:
+@_record
+class ToolExecutionCompleteContentImage(_Record["ToolExecutionCompleteContentImage"]):
     "Image content block with base64-encoded data"
     data: str
     mime_type: str
     type: ClassVar[str] = "image"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteContentImage":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteContentImage(
-            data=from_str(obj.get("data")),
-            mime_type=from_str(obj.get("mimeType")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["data"] = from_str(self.data)
-        result["mimeType"] = from_str(self.mime_type)
-        result["type"] = self.type
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteContentResource:
+@_record
+class ToolExecutionCompleteContentResource(_Record["ToolExecutionCompleteContentResource"]):
     "Embedded resource content block with inline text or binary data"
     resource: ToolExecutionCompleteContentResourceDetails
     type: ClassVar[str] = "resource"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteContentResource":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteContentResource(
-            resource=from_union([EmbeddedTextResourceContents.from_dict, EmbeddedBlobResourceContents.from_dict], obj.get("resource")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["resource"] = from_union([lambda x: to_class(EmbeddedTextResourceContents, x), lambda x: to_class(EmbeddedBlobResourceContents, x)], self.resource)
-        result["type"] = self.type
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteContentResourceLink:
+@_record
+class ToolExecutionCompleteContentResourceLink(_Record["ToolExecutionCompleteContentResourceLink"]):
     "Resource link content block referencing an external resource"
     name: str
     type: ClassVar[str] = "resource_link"
@@ -12718,61 +5100,18 @@ class ToolExecutionCompleteContentResourceLink:
     size: int | None = None
     title: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteContentResourceLink":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteContentResourceLink(
-            name=from_str(obj.get("name")),
-            uri=from_str(obj.get("uri")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            icons=from_union([from_none, lambda x: from_list(ToolExecutionCompleteContentResourceLinkIcon.from_dict, x)], obj.get("icons")),
-            mime_type=from_union([from_none, from_str], obj.get("mimeType")),
-            size=from_union([from_none, from_int], obj.get("size")),
-            title=from_union([from_none, from_str], obj.get("title")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        result["type"] = self.type
-        result["uri"] = from_str(self.uri)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "icons", self.icons, lambda x: from_list(lambda x: to_class(ToolExecutionCompleteContentResourceLinkIcon, x), x))
-        _put_optional(result, "mimeType", self.mime_type, from_str)
-        _put_optional(result, "size", self.size, to_int)
-        _put_optional(result, "title", self.title, from_str)
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteContentResourceLinkIcon:
+@_record
+class ToolExecutionCompleteContentResourceLinkIcon(_Record["ToolExecutionCompleteContentResourceLinkIcon"]):
     "Icon image for a resource"
     src: str
     mime_type: str | None = None
     sizes: list[str] | None = None
     theme: ToolExecutionCompleteContentResourceLinkIconTheme | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteContentResourceLinkIcon":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteContentResourceLinkIcon(
-            src=from_str(obj.get("src")),
-            mime_type=from_union([from_none, from_str], obj.get("mimeType")),
-            sizes=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("sizes")),
-            theme=from_union([from_none, lambda x: parse_enum(ToolExecutionCompleteContentResourceLinkIconTheme, x)], obj.get("theme")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["src"] = from_str(self.src)
-        _put_optional(result, "mimeType", self.mime_type, from_str)
-        _put_optional(result, "sizes", self.sizes, lambda x: from_list(from_str, x))
-        _put_optional(result, "theme", self.theme, lambda x: to_enum(ToolExecutionCompleteContentResourceLinkIconTheme, x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteContentShellExit:
+@_record
+class ToolExecutionCompleteContentShellExit(_Record["ToolExecutionCompleteContentShellExit"]):
     "Shell command exit metadata with optional output preview"
     exit_code: int
     shell_id: str
@@ -12782,52 +5121,16 @@ class ToolExecutionCompleteContentShellExit:
     output_preview: str | None = None
     output_truncated: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteContentShellExit":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteContentShellExit(
-            exit_code=from_int(obj.get("exitCode")),
-            shell_id=from_str(obj.get("shellId")),
-            cwd=from_union([from_none, from_str], obj.get("cwd")),
-            output_file_path=from_union([from_none, from_str], obj.get("outputFilePath")),
-            output_preview=from_union([from_none, from_str], obj.get("outputPreview")),
-            output_truncated=from_union([from_none, from_bool], obj.get("outputTruncated")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["exitCode"] = to_int(self.exit_code)
-        result["shellId"] = from_str(self.shell_id)
-        result["type"] = self.type
-        _put_optional(result, "cwd", self.cwd, from_str)
-        _put_optional(result, "outputFilePath", self.output_file_path, from_str)
-        _put_optional(result, "outputPreview", self.output_preview, from_str)
-        _put_optional(result, "outputTruncated", self.output_truncated, from_bool)
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteContentText:
+@_record
+class ToolExecutionCompleteContentText(_Record["ToolExecutionCompleteContentText"]):
     "Plain text content block"
     text: str
     type: ClassVar[str] = "text"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteContentText":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteContentText(
-            text=from_str(obj.get("text")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["text"] = from_str(self.text)
-        result["type"] = self.type
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteData:
+@_record
+class ToolExecutionCompleteData(_Record["ToolExecutionCompleteData"]):
     "Tool execution completion results including success status, detailed output, and error information"
     success: bool
     tool_call_id: str
@@ -12856,84 +5159,17 @@ class ToolExecutionCompleteData:
     tool_usage: ToolExecutionUsage | None = None
     turn_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteData":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteData(
-            success=from_bool(obj.get("success")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            causal_dependencies=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("causalDependencies")),
-            error=from_union([from_none, ToolExecutionCompleteError.from_dict], obj.get("error")),
-            file_edits=from_union([from_none, lambda x: from_list(ToolExecutionCompleteFileEdit.from_dict, x)], obj.get("fileEdits")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            is_user_requested=from_union([from_none, from_bool], obj.get("isUserRequested")),
-            mcp_meta=obj.get("mcpMeta"),
-            model=from_union([from_none, from_str], obj.get("model")),
-            program_tool_call_id=from_union([from_none, from_str], obj.get("programToolCallId")),
-            result=from_union([from_none, ToolExecutionCompleteResult.from_dict], obj.get("result")),
-            rte=from_union([from_none, from_bool], obj.get("rte")),
-            sandboxed=from_union([from_none, from_bool], obj.get("sandboxed")),
-            sandbox_enforcement=from_union([from_none, ToolExecutionCompleteSandboxEnforcement.from_dict], obj.get("sandboxEnforcement")),
-            shell_execution=from_union([from_none, ToolExecutionCompleteShellExecution.from_dict], obj.get("shellExecution")),
-            tool_description=from_union([from_none, ToolExecutionCompleteToolDescription.from_dict], obj.get("toolDescription")),
-            tool_telemetry=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("toolTelemetry")),
-            tool_usage=from_union([from_none, ToolExecutionUsage.from_dict], obj.get("toolUsage")),
-            turn_id=from_union([from_none, from_str], obj.get("turnId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["success"] = from_bool(self.success)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        _put_optional(result, "causalDependencies", self.causal_dependencies, lambda x: from_list(from_str, x))
-        _put_optional(result, "error", self.error, lambda x: to_class(ToolExecutionCompleteError, x))
-        _put_optional(result, "fileEdits", self.file_edits, lambda x: from_list(lambda x: to_class(ToolExecutionCompleteFileEdit, x), x))
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "isUserRequested", self.is_user_requested, from_bool)
-        if self.mcp_meta is not None:
-            result["mcpMeta"] = self.mcp_meta
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "programToolCallId", self.program_tool_call_id, from_str)
-        _put_optional(result, "result", self.result, lambda x: to_class(ToolExecutionCompleteResult, x))
-        _put_optional(result, "rte", self.rte, from_bool)
-        _put_optional(result, "sandboxed", self.sandboxed, from_bool)
-        _put_optional(result, "sandboxEnforcement", self.sandbox_enforcement, lambda x: to_class(ToolExecutionCompleteSandboxEnforcement, x))
-        _put_optional(result, "shellExecution", self.shell_execution, lambda x: to_class(ToolExecutionCompleteShellExecution, x))
-        _put_optional(result, "toolDescription", self.tool_description, lambda x: to_class(ToolExecutionCompleteToolDescription, x))
-        _put_optional(result, "toolTelemetry", self.tool_telemetry, lambda x: from_dict(lambda x: x, x))
-        _put_optional(result, "toolUsage", self.tool_usage, lambda x: to_class(ToolExecutionUsage, x))
-        _put_optional(result, "turnId", self.turn_id, from_str)
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteError:
+@_record
+class ToolExecutionCompleteError(_Record["ToolExecutionCompleteError"]):
     "Error details when the tool execution failed"
     message: str
     code: str | None = None
     remediation: RemediationAction | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteError":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteError(
-            message=from_str(obj.get("message")),
-            code=from_union([from_none, from_str], obj.get("code")),
-            remediation=from_union([from_none, lambda x: parse_enum(RemediationAction, x)], obj.get("remediation")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["message"] = from_str(self.message)
-        _put_optional(result, "code", self.code, from_str)
-        _put_optional(result, "remediation", self.remediation, lambda x: to_enum(RemediationAction, x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteResult:
+@_record
+class ToolExecutionCompleteResult(_Record["ToolExecutionCompleteResult"]):
     "Tool execution result on success"
     content: str
     # Experimental: this field is part of an experimental API and may change or be removed.
@@ -12952,106 +5188,30 @@ class ToolExecutionCompleteResult:
     tool_references: list[str] | None = None
     ui_resource: ToolExecutionCompleteUIResource | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteResult":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteResult(
-            content=from_str(obj.get("content")),
-            binary_results_for_llm=from_union([from_none, lambda x: from_list(lambda x: from_union([PersistedBinaryImage.from_dict, OmittedBinaryResult.from_dict, BinaryAssetReference.from_dict], x), x)], obj.get("binaryResultsForLlm")),
-            citable_sources=from_union([from_none, lambda x: from_list(CitableSource.from_dict, x)], obj.get("citableSources")),
-            contents=from_union([from_none, lambda x: from_list(_load_ToolExecutionCompleteContent, x)], obj.get("contents")),
-            detailed_content=from_union([from_none, from_str], obj.get("detailedContent")),
-            mcp_meta=obj.get("mcpMeta"),
-            mcp_result_meta=from_union([from_none, lambda x: from_dict(lambda x: x, x)], obj.get("mcpResultMeta")),
-            sensitivity_label=from_union([from_none, SensitivityLabel.from_dict], obj.get("sensitivityLabel")),
-            structured_content=obj.get("structuredContent"),
-            tool_references=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("toolReferences")),
-            ui_resource=from_union([from_none, ToolExecutionCompleteUIResource.from_dict], obj.get("uiResource")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        _put_optional(result, "binaryResultsForLlm", self.binary_results_for_llm, lambda x: from_list(lambda x: from_union([lambda x: to_class(PersistedBinaryImage, x), lambda x: to_class(OmittedBinaryResult, x), lambda x: to_class(BinaryAssetReference, x)], x), x))
-        _put_optional(result, "citableSources", self.citable_sources, lambda x: from_list(lambda x: to_class(CitableSource, x), x))
-        _put_optional(result, "contents", self.contents, lambda x: from_list(lambda x: x.to_dict(), x))
-        _put_optional(result, "detailedContent", self.detailed_content, from_str)
-        if self.mcp_meta is not None:
-            result["mcpMeta"] = self.mcp_meta
-        _put_optional(result, "mcpResultMeta", self.mcp_result_meta, lambda x: from_dict(lambda x: x, x))
-        _put_optional(result, "sensitivityLabel", self.sensitivity_label, lambda x: to_class(SensitivityLabel, x))
-        if self.structured_content is not None:
-            result["structuredContent"] = self.structured_content
-        _put_optional(result, "toolReferences", self.tool_references, lambda x: from_list(from_str, x))
-        _put_optional(result, "uiResource", self.ui_resource, lambda x: to_class(ToolExecutionCompleteUIResource, x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteToolDescription:
+@_record
+class ToolExecutionCompleteToolDescription(_Record["ToolExecutionCompleteToolDescription"]):
     "Tool definition metadata, present for MCP tools with MCP Apps support"
     name: str
     _meta: ToolExecutionCompleteToolDescriptionMeta | None = None
     description: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteToolDescription":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteToolDescription(
-            name=from_str(obj.get("name")),
-            _meta=from_union([from_none, ToolExecutionCompleteToolDescriptionMeta.from_dict], obj.get("_meta")),
-            description=from_union([from_none, from_str], obj.get("description")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        _put_optional(result, "_meta", self._meta, lambda x: to_class(ToolExecutionCompleteToolDescriptionMeta, x))
-        _put_optional(result, "description", self.description, from_str)
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteToolDescriptionMeta:
+@_record
+class ToolExecutionCompleteToolDescriptionMeta(_Record["ToolExecutionCompleteToolDescriptionMeta"]):
     "MCP Apps metadata for UI resource association"
     ui: ToolExecutionCompleteToolDescriptionMetaUI | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteToolDescriptionMeta":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteToolDescriptionMeta(
-            ui=from_union([from_none, ToolExecutionCompleteToolDescriptionMetaUI.from_dict], obj.get("ui")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "ui", self.ui, lambda x: to_class(ToolExecutionCompleteToolDescriptionMetaUI, x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteToolDescriptionMetaUI:
+@_record
+class ToolExecutionCompleteToolDescriptionMetaUI(_Record["ToolExecutionCompleteToolDescriptionMetaUI"]):
     "MCP Apps tool `_meta.ui` resource URI and visibility captured on `tool.execution_complete`."
     resource_uri: str | None = None
     visibility: list[ToolExecutionCompleteToolDescriptionMetaUIVisibility] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteToolDescriptionMetaUI":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteToolDescriptionMetaUI(
-            resource_uri=from_union([from_none, from_str], obj.get("resourceUri")),
-            visibility=from_union([from_none, lambda x: from_list(lambda x: parse_enum(ToolExecutionCompleteToolDescriptionMetaUIVisibility, x), x)], obj.get("visibility")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "resourceUri", self.resource_uri, from_str)
-        _put_optional(result, "visibility", self.visibility, lambda x: from_list(lambda x: to_enum(ToolExecutionCompleteToolDescriptionMetaUIVisibility, x), x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteUIResource:
+@_record
+class ToolExecutionCompleteUIResource(_Record["ToolExecutionCompleteUIResource"]):
     "MCP Apps UI resource content for rendering in a sandboxed iframe"
     mime_type: str
     uri: str
@@ -13059,202 +5219,71 @@ class ToolExecutionCompleteUIResource:
     blob: str | None = None
     text: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResource":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResource(
-            mime_type=from_str(obj.get("mimeType")),
-            uri=from_str(obj.get("uri")),
-            _meta=from_union([from_none, ToolExecutionCompleteUIResourceMeta.from_dict], obj.get("_meta")),
-            blob=from_union([from_none, from_str], obj.get("blob")),
-            text=from_union([from_none, from_str], obj.get("text")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["mimeType"] = from_str(self.mime_type)
-        result["uri"] = from_str(self.uri)
-        _put_optional(result, "_meta", self._meta, lambda x: to_class(ToolExecutionCompleteUIResourceMeta, x))
-        _put_optional(result, "blob", self.blob, from_str)
-        _put_optional(result, "text", self.text, from_str)
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteUIResourceMeta:
+@_record
+class ToolExecutionCompleteUIResourceMeta(_Record["ToolExecutionCompleteUIResourceMeta"]):
     "Resource-level UI metadata (CSP, permissions, visual preferences)"
     ui: ToolExecutionCompleteUIResourceMetaUI | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMeta":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMeta(
-            ui=from_union([from_none, ToolExecutionCompleteUIResourceMetaUI.from_dict], obj.get("ui")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "ui", self.ui, lambda x: to_class(ToolExecutionCompleteUIResourceMetaUI, x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteUIResourceMetaUI:
+@_record
+class ToolExecutionCompleteUIResourceMetaUI(_Record["ToolExecutionCompleteUIResourceMetaUI"]):
     "MCP Apps UI resource metadata for a completed tool result, including CSP, permissions, domain, and border preference."
     csp: ToolExecutionCompleteUIResourceMetaUICsp | None = None
     domain: str | None = None
     permissions: ToolExecutionCompleteUIResourceMetaUIPermissions | None = None
     prefers_border: bool | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMetaUI":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMetaUI(
-            csp=from_union([from_none, ToolExecutionCompleteUIResourceMetaUICsp.from_dict], obj.get("csp")),
-            domain=from_union([from_none, from_str], obj.get("domain")),
-            permissions=from_union([from_none, ToolExecutionCompleteUIResourceMetaUIPermissions.from_dict], obj.get("permissions")),
-            prefers_border=from_union([from_none, from_bool], obj.get("prefersBorder")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "csp", self.csp, lambda x: to_class(ToolExecutionCompleteUIResourceMetaUICsp, x))
-        _put_optional(result, "domain", self.domain, from_str)
-        _put_optional(result, "permissions", self.permissions, lambda x: to_class(ToolExecutionCompleteUIResourceMetaUIPermissions, x))
-        _put_optional(result, "prefersBorder", self.prefers_border, from_bool)
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteUIResourceMetaUICsp:
+@_record
+class ToolExecutionCompleteUIResourceMetaUICsp(_Record["ToolExecutionCompleteUIResourceMetaUICsp"]):
     "CSP domain allowlists for an MCP Apps UI resource, including connect, resource, frame, and base URI domains."
     base_uri_domains: list[str] | None = None
     connect_domains: list[str] | None = None
     frame_domains: list[str] | None = None
     resource_domains: list[str] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMetaUICsp":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMetaUICsp(
-            base_uri_domains=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("baseUriDomains")),
-            connect_domains=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("connectDomains")),
-            frame_domains=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("frameDomains")),
-            resource_domains=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("resourceDomains")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "baseUriDomains", self.base_uri_domains, lambda x: from_list(from_str, x))
-        _put_optional(result, "connectDomains", self.connect_domains, lambda x: from_list(from_str, x))
-        _put_optional(result, "frameDomains", self.frame_domains, lambda x: from_list(from_str, x))
-        _put_optional(result, "resourceDomains", self.resource_domains, lambda x: from_list(from_str, x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteUIResourceMetaUIPermissions:
+@_record
+class ToolExecutionCompleteUIResourceMetaUIPermissions(_Record["ToolExecutionCompleteUIResourceMetaUIPermissions"]):
     "Browser permission metadata for an MCP Apps UI resource, including camera, microphone, geolocation, and clipboard-write."
     camera: ToolExecutionCompleteUIResourceMetaUIPermissionsCamera | None = None
     clipboard_write: ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite | None = None
     geolocation: ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation | None = None
     microphone: ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMetaUIPermissions":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMetaUIPermissions(
-            camera=from_union([from_none, ToolExecutionCompleteUIResourceMetaUIPermissionsCamera.from_dict], obj.get("camera")),
-            clipboard_write=from_union([from_none, ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite.from_dict], obj.get("clipboardWrite")),
-            geolocation=from_union([from_none, ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation.from_dict], obj.get("geolocation")),
-            microphone=from_union([from_none, ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone.from_dict], obj.get("microphone")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "camera", self.camera, lambda x: to_class(ToolExecutionCompleteUIResourceMetaUIPermissionsCamera, x))
-        _put_optional(result, "clipboardWrite", self.clipboard_write, lambda x: to_class(ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite, x))
-        _put_optional(result, "geolocation", self.geolocation, lambda x: to_class(ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation, x))
-        _put_optional(result, "microphone", self.microphone, lambda x: to_class(ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone, x))
-        return result
-
-
-@dataclass
-class ToolExecutionCompleteUIResourceMetaUIPermissionsCamera:
+@_record
+class ToolExecutionCompleteUIResourceMetaUIPermissionsCamera(_Record["ToolExecutionCompleteUIResourceMetaUIPermissionsCamera"]):
     "Marker object for camera permission on an MCP Apps UI resource."
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMetaUIPermissionsCamera":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMetaUIPermissionsCamera()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite:
+@_record
+class ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite(_Record["ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite"]):
     "Marker object for clipboard-write permission on an MCP Apps UI resource."
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMetaUIPermissionsClipboardWrite()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation:
+@_record
+class ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation(_Record["ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation"]):
     "Marker object for geolocation permission on an MCP Apps UI resource."
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMetaUIPermissionsGeolocation()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone:
+@_record
+class ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone(_Record["ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone"]):
     "Marker object for microphone permission on an MCP Apps UI resource."
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone":
-        assert isinstance(obj, dict)
-        return ToolExecutionCompleteUIResourceMetaUIPermissionsMicrophone()
-
-    def to_dict(self) -> dict:
-        return {}
 
 
-@dataclass
-class ToolExecutionProgressData:
+@_record
+class ToolExecutionProgressData(_Record["ToolExecutionProgressData"]):
     "Tool execution progress notification with status message"
     progress_message: str
     tool_call_id: str
     # Experimental: this field is part of an experimental API and may change or be removed.
     structured_content: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionProgressData":
-        assert isinstance(obj, dict)
-        return ToolExecutionProgressData(
-            progress_message=from_str(obj.get("progressMessage")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            structured_content=obj.get("structuredContent"),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["progressMessage"] = from_str(self.progress_message)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        if self.structured_content is not None:
-            result["structuredContent"] = self.structured_content
-        return result
-
-
-@dataclass
-class ToolExecutionStartData:
+@_record
+class ToolExecutionStartData(_Record["ToolExecutionStartData"]):
     "Tool execution startup details including MCP server information when applicable"
     tool_call_id: str
     tool_name: str
@@ -13277,188 +5306,53 @@ class ToolExecutionStartData:
     tool_title: str | None = None
     turn_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionStartData":
-        assert isinstance(obj, dict)
-        return ToolExecutionStartData(
-            tool_call_id=from_str(obj.get("toolCallId")),
-            tool_name=from_str(obj.get("toolName")),
-            arguments=obj.get("arguments"),
-            display_verbatim=from_union([from_none, from_bool], obj.get("displayVerbatim")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            mcp_config_server_name=from_union([from_none, from_str], obj.get("mcpConfigServerName")),
-            mcp_config_source=from_union([from_none, lambda x: parse_enum(McpServerSource, x)], obj.get("mcpConfigSource")),
-            mcp_server_display_name=from_union([from_none, from_str], obj.get("mcpServerDisplayName")),
-            mcp_server_name=from_union([from_none, from_str], obj.get("mcpServerName")),
-            mcp_tool_name=from_union([from_none, from_str], obj.get("mcpToolName")),
-            mcp_transport=from_union([from_none, lambda x: parse_enum(McpServerTransport, x)], obj.get("mcpTransport")),
-            model=from_union([from_none, from_str], obj.get("model")),
-            program_tool_call_id=from_union([from_none, from_str], obj.get("programToolCallId")),
-            read_only=from_union([from_none, from_bool], obj.get("readOnly")),
-            rte=from_union([from_none, from_bool], obj.get("rte")),
-            shell_tool_info=from_union([from_none, ToolExecutionStartShellToolInfo.from_dict], obj.get("shellToolInfo")),
-            tool_description=from_union([from_none, ToolExecutionStartToolDescription.from_dict], obj.get("toolDescription")),
-            tool_title=from_union([from_none, from_str], obj.get("toolTitle")),
-            turn_id=from_union([from_none, from_str], obj.get("turnId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["toolCallId"] = from_str(self.tool_call_id)
-        result["toolName"] = from_str(self.tool_name)
-        if self.arguments is not None:
-            result["arguments"] = self.arguments
-        _put_optional(result, "displayVerbatim", self.display_verbatim, from_bool)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "mcpConfigServerName", self.mcp_config_server_name, from_str)
-        _put_optional(result, "mcpConfigSource", self.mcp_config_source, lambda x: to_enum(McpServerSource, x))
-        _put_optional(result, "mcpServerDisplayName", self.mcp_server_display_name, from_str)
-        _put_optional(result, "mcpServerName", self.mcp_server_name, from_str)
-        _put_optional(result, "mcpToolName", self.mcp_tool_name, from_str)
-        _put_optional(result, "mcpTransport", self.mcp_transport, lambda x: to_enum(McpServerTransport, x))
-        _put_optional(result, "model", self.model, from_str)
-        _put_optional(result, "programToolCallId", self.program_tool_call_id, from_str)
-        _put_optional(result, "readOnly", self.read_only, from_bool)
-        _put_optional(result, "rte", self.rte, from_bool)
-        _put_optional(result, "shellToolInfo", self.shell_tool_info, lambda x: to_class(ToolExecutionStartShellToolInfo, x))
-        _put_optional(result, "toolDescription", self.tool_description, lambda x: to_class(ToolExecutionStartToolDescription, x))
-        _put_optional(result, "toolTitle", self.tool_title, from_str)
-        _put_optional(result, "turnId", self.turn_id, from_str)
-        return result
-
-
-@dataclass
-class ToolExecutionStartShellToolInfo:
+@_record
+class ToolExecutionStartShellToolInfo(_Record["ToolExecutionStartShellToolInfo"]):
     "Shell-aware path hints for a shell tool's command, captured at start time so consumers can snapshot a file's pre-image before the tool runs."
     has_write_file_redirection: bool
     possible_paths: list[str]
     # Experimental: this field is part of an experimental API and may change or be removed.
     display_command: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionStartShellToolInfo":
-        assert isinstance(obj, dict)
-        return ToolExecutionStartShellToolInfo(
-            has_write_file_redirection=from_bool(obj.get("hasWriteFileRedirection")),
-            possible_paths=from_list(from_str, obj.get("possiblePaths")),
-            display_command=from_union([from_none, from_str], obj.get("displayCommand")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["hasWriteFileRedirection"] = from_bool(self.has_write_file_redirection)
-        result["possiblePaths"] = from_list(from_str, self.possible_paths)
-        _put_optional(result, "displayCommand", self.display_command, from_str)
-        return result
-
-
-@dataclass
-class ToolExecutionStartToolDescription:
+@_record
+class ToolExecutionStartToolDescription(_Record["ToolExecutionStartToolDescription"]):
     "Tool definition metadata, present for MCP tools with MCP Apps support"
     name: str
     _meta: ToolExecutionStartToolDescriptionMeta | None = None
     description: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionStartToolDescription":
-        assert isinstance(obj, dict)
-        return ToolExecutionStartToolDescription(
-            name=from_str(obj.get("name")),
-            _meta=from_union([from_none, ToolExecutionStartToolDescriptionMeta.from_dict], obj.get("_meta")),
-            description=from_union([from_none, from_str], obj.get("description")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["name"] = from_str(self.name)
-        _put_optional(result, "_meta", self._meta, lambda x: to_class(ToolExecutionStartToolDescriptionMeta, x))
-        _put_optional(result, "description", self.description, from_str)
-        return result
-
-
-@dataclass
-class ToolExecutionStartToolDescriptionMeta:
+@_record
+class ToolExecutionStartToolDescriptionMeta(_Record["ToolExecutionStartToolDescriptionMeta"]):
     "MCP Apps metadata for UI resource association"
     ui: ToolExecutionStartToolDescriptionMetaUI | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionStartToolDescriptionMeta":
-        assert isinstance(obj, dict)
-        return ToolExecutionStartToolDescriptionMeta(
-            ui=from_union([from_none, ToolExecutionStartToolDescriptionMetaUI.from_dict], obj.get("ui")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "ui", self.ui, lambda x: to_class(ToolExecutionStartToolDescriptionMetaUI, x))
-        return result
-
-
-@dataclass
-class ToolExecutionStartToolDescriptionMetaUI:
+@_record
+class ToolExecutionStartToolDescriptionMetaUI(_Record["ToolExecutionStartToolDescriptionMetaUI"]):
     "MCP Apps tool `_meta.ui` resource URI and visibility captured on `tool.execution_start`."
     resource_uri: str | None = None
     visibility: list[ToolExecutionStartToolDescriptionMetaUIVisibility] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionStartToolDescriptionMetaUI":
-        assert isinstance(obj, dict)
-        return ToolExecutionStartToolDescriptionMetaUI(
-            resource_uri=from_union([from_none, from_str], obj.get("resourceUri")),
-            visibility=from_union([from_none, lambda x: from_list(lambda x: parse_enum(ToolExecutionStartToolDescriptionMetaUIVisibility, x), x)], obj.get("visibility")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        _put_optional(result, "resourceUri", self.resource_uri, from_str)
-        _put_optional(result, "visibility", self.visibility, lambda x: from_list(lambda x: to_enum(ToolExecutionStartToolDescriptionMetaUIVisibility, x), x))
-        return result
-
-
-@dataclass
-class ToolExecutionUsageTokenDetails:
+@_record
+class ToolExecutionUsageTokenDetails(_Record["ToolExecutionUsageTokenDetails"]):
     "Provider-reported image and text token counts, which are subsets of the corresponding total rather than additional tokens."
     image_tokens: int
     text_tokens: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolExecutionUsageTokenDetails":
-        assert isinstance(obj, dict)
-        return ToolExecutionUsageTokenDetails(
-            image_tokens=from_int(obj.get("imageTokens")),
-            text_tokens=from_int(obj.get("textTokens")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["imageTokens"] = to_int(self.image_tokens)
-        result["textTokens"] = to_int(self.text_tokens)
-        return result
-
-
-@dataclass
-class ToolSearchActivatedData:
+@_record
+class ToolSearchActivatedData(_Record["ToolSearchActivatedData"]):
     "Persisted generic client-side tool activations restored when a session resumes."
     strategy: str
     tool_names: list[str]
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolSearchActivatedData":
-        assert isinstance(obj, dict)
-        return ToolSearchActivatedData(
-            strategy=from_str(obj.get("strategy")),
-            tool_names=from_list(from_str, obj.get("toolNames")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["strategy"] = from_str(self.strategy)
-        result["toolNames"] = from_list(from_str, self.tool_names)
-        return result
-
-
-@dataclass
-class ToolShellOutputData:
+@_record
+class ToolShellOutputData(_Record["ToolShellOutputData"]):
     "Live, append-only shell output. Not persisted or replayed to late subscribers. Text is decoded and redacted per chunk; chunks need not contain complete lines."
     sequence: int
     text: str
@@ -13467,123 +5361,40 @@ class ToolShellOutputData:
     fusion: FusionAttribution | None = None
     stream: ToolShellOutputStream | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolShellOutputData":
-        assert isinstance(obj, dict)
-        return ToolShellOutputData(
-            sequence=from_int(obj.get("sequence")),
-            text=from_str(obj.get("text")),
-            tool_call_id=from_str(obj.get("toolCallId")),
-            fusion=from_union([from_none, FusionAttribution.from_dict], obj.get("fusion")),
-            stream=from_union([from_none, lambda x: parse_enum(ToolShellOutputStream, x)], obj.get("stream")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["sequence"] = to_int(self.sequence)
-        result["text"] = from_str(self.text)
-        result["toolCallId"] = from_str(self.tool_call_id)
-        _put_optional(result, "fusion", self.fusion, lambda x: to_class(FusionAttribution, x))
-        _put_optional(result, "stream", self.stream, lambda x: to_enum(ToolShellOutputStream, x))
-        return result
-
-
-@dataclass
-class ToolTurnBudget:
+@_record
+class ToolTurnBudget(_Record["ToolTurnBudget"]):
     limit: int
     used: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolTurnBudget":
-        assert isinstance(obj, dict)
-        return ToolTurnBudget(
-            limit=from_int(obj.get("limit")),
-            used=from_int(obj.get("used")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["limit"] = to_int(self.limit)
-        result["used"] = to_int(self.used)
-        return result
-
-
-@dataclass
-class ToolUserRequestedData:
+@_record
+class ToolUserRequestedData(_Record["ToolUserRequestedData"]):
     "User-initiated tool invocation request with tool name and arguments"
     tool_call_id: str
     tool_name: str
     arguments: Any = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "ToolUserRequestedData":
-        assert isinstance(obj, dict)
-        return ToolUserRequestedData(
-            tool_call_id=from_str(obj.get("toolCallId")),
-            tool_name=from_str(obj.get("toolName")),
-            arguments=obj.get("arguments"),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["toolCallId"] = from_str(self.tool_call_id)
-        result["toolName"] = from_str(self.tool_name)
-        if self.arguments is not None:
-            result["arguments"] = self.arguments
-        return result
-
-
-@dataclass
-class UsageAccountingIdentity:
+@_record
+class UsageAccountingIdentity(_Record["UsageAccountingIdentity"]):
     "Ordered accounting identity assigned under the source session's emission lock."
     sequence: int
     source_session_id: str
     usage_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageAccountingIdentity":
-        assert isinstance(obj, dict)
-        return UsageAccountingIdentity(
-            sequence=from_int(obj.get("sequence")),
-            source_session_id=from_str(obj.get("sourceSessionId")),
-            usage_id=from_str(obj.get("usageId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["sequence"] = to_int(self.sequence)
-        result["sourceSessionId"] = from_str(self.source_session_id)
-        result["usageId"] = from_str(self.usage_id)
-        return result
-
-
-@dataclass
-class _UsageCheckpointModelCacheState:
+@_record
+class _UsageCheckpointModelCacheState(_Record["_UsageCheckpointModelCacheState"]):
     "Internal prompt-cache expiration state for one model"
     cache_expires_at: datetime
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _cache_ttl_seconds: int
     model_id: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "_UsageCheckpointModelCacheState":
-        assert isinstance(obj, dict)
-        return _UsageCheckpointModelCacheState(
-            cache_expires_at=from_datetime(obj.get("cacheExpiresAt")),
-            _cache_ttl_seconds=from_int(obj.get("cacheTtlSeconds")),
-            model_id=from_str(obj.get("modelId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cacheExpiresAt"] = to_datetime(self.cache_expires_at)
-        result["cacheTtlSeconds"] = to_int(self._cache_ttl_seconds)
-        result["modelId"] = from_str(self.model_id)
-        return result
-
-
-@dataclass
-class UsageGetMetricsResult:
+@_record
+class UsageGetMetricsResult(_Record["UsageGetMetricsResult"]):
     "Accumulated session usage metrics, including premium request cost, token counts, model breakdown, and code-change totals."
     code_changes: UsageMetricsCodeChanges
     last_call_input_tokens: int
@@ -13600,47 +5411,9 @@ class UsageGetMetricsResult:
     token_details: dict[str, UsageMetricsTokenDetail] | None = None
     total_nano_aiu: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageGetMetricsResult":
-        assert isinstance(obj, dict)
-        return UsageGetMetricsResult(
-            code_changes=UsageMetricsCodeChanges.from_dict(obj.get("codeChanges")),
-            last_call_input_tokens=from_int(obj.get("lastCallInputTokens")),
-            last_call_output_tokens=from_int(obj.get("lastCallOutputTokens")),
-            model_metrics=from_dict(UsageMetricsModelMetric.from_dict, obj.get("modelMetrics")),
-            session_start_time=from_datetime(obj.get("sessionStartTime")),
-            total_api_duration=from_timedelta(obj.get("totalApiDurationMs")),
-            total_premium_request_cost=from_float(obj.get("totalPremiumRequestCost")),
-            total_user_requests=from_int(obj.get("totalUserRequests")),
-            agent_metrics=from_union([from_none, lambda x: from_dict(UsageMetricsAgentMetric.from_dict, x)], obj.get("agentMetrics")),
-            ai_credits_status=from_union([from_none, lambda x: parse_enum(AiCreditsStatus, x)], obj.get("aiCreditsStatus")),
-            current_model=from_union([from_none, from_str], obj.get("currentModel")),
-            provider_model_metrics=from_union([from_none, lambda x: from_list(UsageMetricsProviderModelMetric.from_dict, x)], obj.get("providerModelMetrics")),
-            token_details=from_union([from_none, lambda x: from_dict(UsageMetricsTokenDetail.from_dict, x)], obj.get("tokenDetails")),
-            total_nano_aiu=from_union([from_none, from_float], obj.get("totalNanoAiu")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["codeChanges"] = to_class(UsageMetricsCodeChanges, self.code_changes)
-        result["lastCallInputTokens"] = to_int(self.last_call_input_tokens)
-        result["lastCallOutputTokens"] = to_int(self.last_call_output_tokens)
-        result["modelMetrics"] = from_dict(lambda x: to_class(UsageMetricsModelMetric, x), self.model_metrics)
-        result["sessionStartTime"] = to_datetime(self.session_start_time)
-        result["totalApiDurationMs"] = to_timedelta_int(self.total_api_duration)
-        result["totalPremiumRequestCost"] = to_float(self.total_premium_request_cost)
-        result["totalUserRequests"] = to_int(self.total_user_requests)
-        _put_optional(result, "agentMetrics", self.agent_metrics, lambda x: from_dict(lambda x: to_class(UsageMetricsAgentMetric, x), x))
-        _put_optional(result, "aiCreditsStatus", self.ai_credits_status, lambda x: to_enum(AiCreditsStatus, x))
-        _put_optional(result, "currentModel", self.current_model, from_str)
-        _put_optional(result, "providerModelMetrics", self.provider_model_metrics, lambda x: from_list(lambda x: to_class(UsageMetricsProviderModelMetric, x), x))
-        _put_optional(result, "tokenDetails", self.token_details, lambda x: from_dict(lambda x: to_class(UsageMetricsTokenDetail, x), x))
-        _put_optional(result, "totalNanoAiu", self.total_nano_aiu, to_float)
-        return result
-
-
-@dataclass
-class UsageMetricsAgentMetric:
+@_record
+class UsageMetricsAgentMetric(_Record["UsageMetricsAgentMetric"]):
     "Usage summed across invocations of one configured agent."
     model_metrics: dict[str, UsageMetricsModelMetric]
     total_api_duration: timedelta
@@ -13649,58 +5422,18 @@ class UsageMetricsAgentMetric:
     agent_name: str | None = None
     invocation_count: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsAgentMetric":
-        assert isinstance(obj, dict)
-        return UsageMetricsAgentMetric(
-            model_metrics=from_dict(UsageMetricsModelMetric.from_dict, obj.get("modelMetrics")),
-            total_api_duration=from_timedelta(obj.get("totalApiDurationMs")),
-            total_nano_aiu=from_float(obj.get("totalNanoAiu")),
-            agent_display_name=from_union([from_none, from_str], obj.get("agentDisplayName")),
-            agent_name=from_union([from_none, from_str], obj.get("agentName")),
-            invocation_count=from_union([from_none, from_int], obj.get("invocationCount")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["modelMetrics"] = from_dict(lambda x: to_class(UsageMetricsModelMetric, x), self.model_metrics)
-        result["totalApiDurationMs"] = to_timedelta_int(self.total_api_duration)
-        result["totalNanoAiu"] = to_float(self.total_nano_aiu)
-        _put_optional(result, "agentDisplayName", self.agent_display_name, from_str)
-        _put_optional(result, "agentName", self.agent_name, from_str)
-        _put_optional(result, "invocationCount", self.invocation_count, to_int)
-        return result
-
-
-@dataclass
-class UsageMetricsCodeChanges:
+@_record
+class UsageMetricsCodeChanges(_Record["UsageMetricsCodeChanges"]):
     "Aggregated code change metrics"
     files_modified: list[str]
     files_modified_count: int
     lines_added: int
     lines_removed: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsCodeChanges":
-        assert isinstance(obj, dict)
-        return UsageMetricsCodeChanges(
-            files_modified=from_list(from_str, obj.get("filesModified")),
-            files_modified_count=from_int(obj.get("filesModifiedCount")),
-            lines_added=from_int(obj.get("linesAdded")),
-            lines_removed=from_int(obj.get("linesRemoved")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["filesModified"] = from_list(from_str, self.files_modified)
-        result["filesModifiedCount"] = to_int(self.files_modified_count)
-        result["linesAdded"] = to_int(self.lines_added)
-        result["linesRemoved"] = to_int(self.lines_removed)
-        return result
-
-
-@dataclass
-class UsageMetricsModelMetric:
+@_record
+class UsageMetricsModelMetric(_Record["UsageMetricsModelMetric"]):
     "Per-model usage metrics, including request counts/costs, token usage, nano-AI units, and per-token-type details."
     requests: UsageMetricsModelMetricRequests
     usage: UsageMetricsModelMetricUsage
@@ -13709,68 +5442,22 @@ class UsageMetricsModelMetric:
     token_details: dict[str, UsageMetricsModelMetricTokenDetail] | None = None
     total_nano_aiu: float | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsModelMetric":
-        assert isinstance(obj, dict)
-        return UsageMetricsModelMetric(
-            requests=UsageMetricsModelMetricRequests.from_dict(obj.get("requests")),
-            usage=UsageMetricsModelMetricUsage.from_dict(obj.get("usage")),
-            ai_credits_status=from_union([from_none, lambda x: parse_enum(AiCreditsStatus, x)], obj.get("aiCreditsStatus")),
-            cache_expires_at=from_union([from_none, from_datetime], obj.get("cacheExpiresAt")),
-            token_details=from_union([from_none, lambda x: from_dict(UsageMetricsModelMetricTokenDetail.from_dict, x)], obj.get("tokenDetails")),
-            total_nano_aiu=from_union([from_none, from_float], obj.get("totalNanoAiu")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requests"] = to_class(UsageMetricsModelMetricRequests, self.requests)
-        result["usage"] = to_class(UsageMetricsModelMetricUsage, self.usage)
-        _put_optional(result, "aiCreditsStatus", self.ai_credits_status, lambda x: to_enum(AiCreditsStatus, x))
-        _put_optional(result, "cacheExpiresAt", self.cache_expires_at, to_datetime)
-        _put_optional(result, "tokenDetails", self.token_details, lambda x: from_dict(lambda x: to_class(UsageMetricsModelMetricTokenDetail, x), x))
-        _put_optional(result, "totalNanoAiu", self.total_nano_aiu, to_float)
-        return result
-
-
-@dataclass
-class UsageMetricsModelMetricRequests:
+@_record
+class UsageMetricsModelMetricRequests(_Record["UsageMetricsModelMetricRequests"]):
     "Request count and cost metrics for this model"
     cost: float
     count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsModelMetricRequests":
-        assert isinstance(obj, dict)
-        return UsageMetricsModelMetricRequests(
-            cost=from_float(obj.get("cost")),
-            count=from_int(obj.get("count")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cost"] = to_float(self.cost)
-        result["count"] = to_int(self.count)
-        return result
-
-
-@dataclass
-class UsageMetricsModelMetricTokenDetail:
+@_record
+class UsageMetricsModelMetricTokenDetail(_Record["UsageMetricsModelMetricTokenDetail"]):
     "Per-model token-detail entry containing the accumulated token count for one token type."
     token_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsModelMetricTokenDetail":
-        assert isinstance(obj, dict)
-        return UsageMetricsModelMetricTokenDetail(
-            token_count=from_int(obj.get("tokenCount")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"tokenCount": to_int(self.token_count)}
-
-
-@dataclass
-class UsageMetricsModelMetricUsage:
+@_record
+class UsageMetricsModelMetricUsage(_Record["UsageMetricsModelMetricUsage"]):
     "Token usage metrics for this model"
     cache_read_tokens: int
     cache_write_tokens: int
@@ -13778,99 +5465,33 @@ class UsageMetricsModelMetricUsage:
     output_tokens: int
     reasoning_tokens: int | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsModelMetricUsage":
-        assert isinstance(obj, dict)
-        return UsageMetricsModelMetricUsage(
-            cache_read_tokens=from_int(obj.get("cacheReadTokens")),
-            cache_write_tokens=from_int(obj.get("cacheWriteTokens")),
-            input_tokens=from_int(obj.get("inputTokens")),
-            output_tokens=from_int(obj.get("outputTokens")),
-            reasoning_tokens=from_union([from_none, from_int], obj.get("reasoningTokens")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cacheReadTokens"] = to_int(self.cache_read_tokens)
-        result["cacheWriteTokens"] = to_int(self.cache_write_tokens)
-        result["inputTokens"] = to_int(self.input_tokens)
-        result["outputTokens"] = to_int(self.output_tokens)
-        _put_optional(result, "reasoningTokens", self.reasoning_tokens, to_int)
-        return result
-
-
-@dataclass
-class UsageMetricsProviderModelMetric:
+@_record
+class UsageMetricsProviderModelMetric(_Record["UsageMetricsProviderModelMetric"]):
     "Usage for one recorded provider and model, without merging identical model IDs across providers."
     metrics: UsageMetricsModelMetric
     model_id: str | None
     provider: ModelProviderRef | None
     model_display_name: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsProviderModelMetric":
-        assert isinstance(obj, dict)
-        return UsageMetricsProviderModelMetric(
-            metrics=UsageMetricsModelMetric.from_dict(obj.get("metrics")),
-            model_id=from_union([from_none, from_str], obj.get("modelId")),
-            provider=from_union([from_none, ModelProviderRef.from_dict], obj.get("provider")),
-            model_display_name=from_union([from_none, from_str], obj.get("modelDisplayName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["metrics"] = to_class(UsageMetricsModelMetric, self.metrics)
-        result["modelId"] = from_union([from_none, from_str], self.model_id)
-        result["provider"] = from_union([from_none, lambda x: to_class(ModelProviderRef, x)], self.provider)
-        _put_optional(result, "modelDisplayName", self.model_display_name, from_str)
-        return result
-
-
-@dataclass
-class UsageMetricsTokenDetail:
+@_record
+class UsageMetricsTokenDetail(_Record["UsageMetricsTokenDetail"]):
     "Session-wide token-detail entry containing the accumulated token count for one token type."
     token_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UsageMetricsTokenDetail":
-        assert isinstance(obj, dict)
-        return UsageMetricsTokenDetail(
-            token_count=from_int(obj.get("tokenCount")),
-        )
 
-    def to_dict(self) -> dict:
-        return {"tokenCount": to_int(self.token_count)}
-
-
-@dataclass
-class UserInputCompletedData:
+@_record
+class UserInputCompletedData(_Record["UserInputCompletedData"]):
     "User input request completion with the user's response"
     request_id: str
     answer: str | None = None
     was_freeform: bool | None = None
     attachments: list[UserInputImageAttachment] | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserInputCompletedData":
-        assert isinstance(obj, dict)
-        return UserInputCompletedData(
-            request_id=from_str(obj.get("requestId")),
-            answer=from_union([from_none, from_str], obj.get("answer")),
-            was_freeform=from_union([from_none, from_bool], obj.get("wasFreeform")),
-            attachments=from_union([from_none, lambda x: from_list(UserInputImageAttachment.from_dict, x)], obj.get("attachments")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "answer", self.answer, from_str)
-        _put_optional(result, "wasFreeform", self.was_freeform, from_bool)
-        _put_optional(result, "attachments", self.attachments, lambda x: from_list(lambda x: to_class(UserInputImageAttachment, x), x))
-        return result
-
-
-@dataclass
-class UserInputImageAttachment:
+@_record
+class UserInputImageAttachment(_Record["UserInputImageAttachment"]):
     "An inline image supplied in an answer to a legacy ask_user request that advertises image support."
     data: str
     mime_type: str
@@ -13878,53 +5499,17 @@ class UserInputImageAttachment:
     description: str | None = None
     display_name: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserInputImageAttachment":
-        assert isinstance(obj, dict)
-        return UserInputImageAttachment(
-            data=from_str(obj.get("data")),
-            mime_type=from_str(obj.get("mimeType")),
-            type=from_str(obj.get("type")),
-            description=from_union([from_none, from_str], obj.get("description")),
-            display_name=from_union([from_none, from_str], obj.get("displayName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["data"] = from_str(self.data)
-        result["mimeType"] = from_str(self.mime_type)
-        result["type"] = from_str(self.type)
-        _put_optional(result, "description", self.description, from_str)
-        _put_optional(result, "displayName", self.display_name, from_str)
-        return result
-
-
-@dataclass
-class UserInputImageAttachmentConstraints:
+@_record
+class UserInputImageAttachmentConstraints(_Record["UserInputImageAttachmentConstraints"]):
     "Runtime-advertised image support for a legacy ask_user request. Absent when the request cannot accept images."
     allowed_mime_types: list[str]
     max_bytes_per_image: int
     max_count: int
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserInputImageAttachmentConstraints":
-        assert isinstance(obj, dict)
-        return UserInputImageAttachmentConstraints(
-            allowed_mime_types=from_list(from_str, obj.get("allowedMimeTypes")),
-            max_bytes_per_image=from_int(obj.get("maxBytesPerImage")),
-            max_count=from_int(obj.get("maxCount")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["allowedMimeTypes"] = from_list(from_str, self.allowed_mime_types)
-        result["maxBytesPerImage"] = to_int(self.max_bytes_per_image)
-        result["maxCount"] = to_int(self.max_count)
-        return result
-
-
-@dataclass
-class UserInputRequestedData:
+@_record
+class UserInputRequestedData(_Record["UserInputRequestedData"]):
     "User input request notification with question and optional predefined choices"
     question: str
     request_id: str
@@ -13933,31 +5518,9 @@ class UserInputRequestedData:
     tool_call_id: str | None = None
     image_attachment_constraints: UserInputImageAttachmentConstraints | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserInputRequestedData":
-        assert isinstance(obj, dict)
-        return UserInputRequestedData(
-            question=from_str(obj.get("question")),
-            request_id=from_str(obj.get("requestId")),
-            allow_freeform=from_union([from_none, from_bool], obj.get("allowFreeform")),
-            choices=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("choices")),
-            tool_call_id=from_union([from_none, from_str], obj.get("toolCallId")),
-            image_attachment_constraints=from_union([from_none, UserInputImageAttachmentConstraints.from_dict], obj.get("imageAttachmentConstraints")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["question"] = from_str(self.question)
-        result["requestId"] = from_str(self.request_id)
-        _put_optional(result, "allowFreeform", self.allow_freeform, from_bool)
-        _put_optional(result, "choices", self.choices, lambda x: from_list(from_str, x))
-        _put_optional(result, "toolCallId", self.tool_call_id, from_str)
-        _put_optional(result, "imageAttachmentConstraints", self.image_attachment_constraints, lambda x: to_class(UserInputImageAttachmentConstraints, x))
-        return result
-
-
-@dataclass
-class UserMessageData:
+@_record
+class UserMessageData(_Record["UserMessageData"]):
     "Payload of `user.message` with displayed and model-transformed content, attachments, source/delivery metadata, actor attribution, mode, and telemetry IDs."
     content: str
     actor_login: str | None = field(default=None, kw_only=True)
@@ -13983,281 +5546,85 @@ class UserMessageData:
     transformed_content: str | None = None
     turn_id: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserMessageData":
-        assert isinstance(obj, dict)
-        return UserMessageData(
-            content=from_str(obj.get("content")),
-            actor_login=from_union([from_none, from_str], obj.get("actorLogin")),
-            _agent_authored=from_union([from_none, from_bool], obj.get("agentAuthored")),
-            agent_mode=from_union([from_none, lambda x: parse_enum(UserMessageAgentMode, x)], obj.get("agentMode")),
-            attachments=from_union([from_none, lambda x: from_list(_load_Attachment, x)], obj.get("attachments")),
-            causal_dependencies=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("causalDependencies")),
-            client_turn_id=from_union([from_none, from_str], obj.get("clientTurnId")),
-            delivery=from_union([from_none, lambda x: parse_enum(UserMessageDelivery, x)], obj.get("delivery")),
-            has_submitted_task=from_union([from_none, from_bool], obj.get("hasSubmittedTask")),
-            host_instructions_after=from_union([from_none, lambda x: from_list(HostInstructionData.from_dict, x)], obj.get("hostInstructionsAfter")),
-            host_instructions_before=from_union([from_none, lambda x: from_list(HostInstructionData.from_dict, x)], obj.get("hostInstructionsBefore")),
-            interaction_id=from_union([from_none, from_str], obj.get("interactionId")),
-            is_autopilot_continuation=from_union([from_none, from_bool], obj.get("isAutopilotContinuation")),
-            message_id=from_union([from_none, from_str], obj.get("messageId")),
-            native_document_path_fallback_paths=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("nativeDocumentPathFallbackPaths")),
-            parent_agent_task_id=from_union([from_none, from_str], obj.get("parentAgentTaskId")),
-            responses_reasoning=from_union([from_none, ResponsesReasoning.from_dict], obj.get("responsesReasoning")),
-            responses_text_format=from_union([from_none, ResponsesTextFormat.from_dict], obj.get("responsesTextFormat")),
-            source=from_union([from_none, from_str], obj.get("source")),
-            supported_native_document_mime_types=from_union([from_none, lambda x: from_list(from_str, x)], obj.get("supportedNativeDocumentMimeTypes")),
-            transformed_content=from_union([from_none, from_str], obj.get("transformedContent")),
-            turn_id=from_union([from_none, from_str], obj.get("turnId")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["content"] = from_str(self.content)
-        _put_optional(result, "actorLogin", self.actor_login, from_str)
-        _put_optional(result, "agentAuthored", self._agent_authored, from_bool)
-        _put_optional(result, "agentMode", self.agent_mode, lambda x: to_enum(UserMessageAgentMode, x))
-        _put_optional(result, "attachments", self.attachments, lambda x: from_list(lambda x: x.to_dict(), x))
-        _put_optional(result, "causalDependencies", self.causal_dependencies, lambda x: from_list(from_str, x))
-        _put_optional(result, "clientTurnId", self.client_turn_id, from_str)
-        _put_optional(result, "delivery", self.delivery, lambda x: to_enum(UserMessageDelivery, x))
-        _put_optional(result, "hasSubmittedTask", self.has_submitted_task, from_bool)
-        _put_optional(result, "hostInstructionsAfter", self.host_instructions_after, lambda x: from_list(lambda x: to_class(HostInstructionData, x), x))
-        _put_optional(result, "hostInstructionsBefore", self.host_instructions_before, lambda x: from_list(lambda x: to_class(HostInstructionData, x), x))
-        _put_optional(result, "interactionId", self.interaction_id, from_str)
-        _put_optional(result, "isAutopilotContinuation", self.is_autopilot_continuation, from_bool)
-        _put_optional(result, "messageId", self.message_id, from_str)
-        _put_optional(result, "nativeDocumentPathFallbackPaths", self.native_document_path_fallback_paths, lambda x: from_list(from_str, x))
-        _put_optional(result, "parentAgentTaskId", self.parent_agent_task_id, from_str)
-        _put_optional(result, "responsesReasoning", self.responses_reasoning, lambda x: to_class(ResponsesReasoning, x))
-        _put_optional(result, "responsesTextFormat", self.responses_text_format, lambda x: to_class(ResponsesTextFormat, x))
-        _put_optional(result, "source", self.source, from_str)
-        _put_optional(result, "supportedNativeDocumentMimeTypes", self.supported_native_document_mime_types, lambda x: from_list(from_str, x))
-        _put_optional(result, "transformedContent", self.transformed_content, from_str)
-        _put_optional(result, "turnId", self.turn_id, from_str)
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalCommands:
+@_record
+class UserToolSessionApprovalCommands(_Record["UserToolSessionApprovalCommands"]):
     "Session-scoped tool-approval rule for specific shell command identifiers."
     command_identifiers: list[str]
     kind: ClassVar[str] = "commands"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalCommands":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalCommands(
-            command_identifiers=from_list(from_str, obj.get("commandIdentifiers")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["commandIdentifiers"] = from_list(from_str, self.command_identifiers)
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalCustomTool:
+@_record
+class UserToolSessionApprovalCustomTool(_Record["UserToolSessionApprovalCustomTool"]):
     "Session-scoped tool-approval rule for a custom tool, keyed by tool name."
     kind: ClassVar[str] = "custom-tool"
     tool_name: str
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalCustomTool":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalCustomTool(
-            tool_name=from_str(obj.get("toolName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["toolName"] = from_str(self.tool_name)
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalExtensionEnvAccess:
+@_record
+class UserToolSessionApprovalExtensionEnvAccess(_Record["UserToolSessionApprovalExtensionEnvAccess"]):
     "Session-scoped tool-approval rule for an extension's access to sensitive environment variables, keyed by extension name and the exact set of variable names."
     environment_variables: list[str]
     extension_name: str
     kind: ClassVar[str] = "extension-env-access"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalExtensionEnvAccess":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalExtensionEnvAccess(
-            environment_variables=from_list(from_str, obj.get("environmentVariables")),
-            extension_name=from_str(obj.get("extensionName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["environmentVariables"] = from_list(from_str, self.environment_variables)
-        result["extensionName"] = from_str(self.extension_name)
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalExtensionLaunch:
+@_record
+class UserToolSessionApprovalExtensionLaunch(_Record["UserToolSessionApprovalExtensionLaunch"]):
     "Reusable launch approval for one source-qualified extension identity."
     extension_name: str
     kind: ClassVar[str] = "extension-launch"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalExtensionLaunch":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalExtensionLaunch(
-            extension_name=from_str(obj.get("extensionName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["extensionName"] = from_str(self.extension_name)
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalExtensionManagement:
+@_record
+class UserToolSessionApprovalExtensionManagement(_Record["UserToolSessionApprovalExtensionManagement"]):
     "Session-scoped tool-approval rule for extension-management operations, optionally narrowed by operation."
     kind: ClassVar[str] = "extension-management"
     operation: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalExtensionManagement":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalExtensionManagement(
-            operation=from_union([from_none, from_str], obj.get("operation")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        _put_optional(result, "operation", self.operation, from_str)
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalMcp:
+@_record
+class UserToolSessionApprovalMcp(_Record["UserToolSessionApprovalMcp"]):
     "Session-scoped tool-approval rule for an MCP server tool, or all tools on the server when `toolName` is null."
     kind: ClassVar[str] = "mcp"
     server_name: str
     tool_name: str | None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalMcp":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalMcp(
-            server_name=from_str(obj.get("serverName")),
-            tool_name=from_union([from_none, from_str], obj.get("toolName")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        result["serverName"] = from_str(self.server_name)
-        result["toolName"] = from_union([from_none, from_str], self.tool_name)
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalMemory:
+@_record
+class UserToolSessionApprovalMemory(_Record["UserToolSessionApprovalMemory"]):
     "Session-scoped tool-approval rule for writes to long-term memory."
     kind: ClassVar[str] = "memory"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalMemory":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalMemory(
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalRead:
+@_record
+class UserToolSessionApprovalRead(_Record["UserToolSessionApprovalRead"]):
     "Session-scoped tool-approval rule for read-only filesystem operations."
     kind: ClassVar[str] = "read"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalRead":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalRead(
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalWorkflow:
+@_record
+class UserToolSessionApprovalWorkflow(_Record["UserToolSessionApprovalWorkflow"]):
     "Session-scoped workflow approval, optionally narrowed by approval key."
     kind: ClassVar[str] = "workflow"
     approval_key: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalWorkflow":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalWorkflow(
-            approval_key=from_union([from_none, from_str], obj.get("approvalKey")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        _put_optional(result, "approvalKey", self.approval_key, from_str)
-        return result
-
-
-@dataclass
-class UserToolSessionApprovalWrite:
+@_record
+class UserToolSessionApprovalWrite(_Record["UserToolSessionApprovalWrite"]):
     "Session-scoped tool-approval rule for filesystem write operations."
     kind: ClassVar[str] = "write"
 
-    @staticmethod
-    def from_dict(obj: Any) -> "UserToolSessionApprovalWrite":
-        assert isinstance(obj, dict)
-        return UserToolSessionApprovalWrite(
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["kind"] = self.kind
-        return result
-
-
-@dataclass
-class WorkflowPermissionPhase:
+@_record
+class WorkflowPermissionPhase(_Record["WorkflowPermissionPhase"]):
     "A declared phase shown in a workflow permission prompt."
     title: str
     detail: str | None = None
 
-    @staticmethod
-    def from_dict(obj: Any) -> "WorkflowPermissionPhase":
-        assert isinstance(obj, dict)
-        return WorkflowPermissionPhase(
-            title=from_str(obj.get("title")),
-            detail=from_union([from_none, from_str], obj.get("detail")),
-        )
 
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["title"] = from_str(self.title)
-        _put_optional(result, "detail", self.detail, from_str)
-        return result
-
-
-@dataclass
-class WorkingDirectoryContext:
+@_record
+class WorkingDirectoryContext(_Record["WorkingDirectoryContext"]):
     "Working directory and git context at session start"
     cwd: str
     base_commit: str | None = None
@@ -14268,34 +5635,6 @@ class WorkingDirectoryContext:
     pending_git_context: bool | None = None
     repository: str | None = None
     repository_host: str | None = None
-
-    @staticmethod
-    def from_dict(obj: Any) -> "WorkingDirectoryContext":
-        assert isinstance(obj, dict)
-        return WorkingDirectoryContext(
-            cwd=from_str(obj.get("cwd")),
-            base_commit=from_union([from_none, from_str], obj.get("baseCommit")),
-            branch=from_union([from_none, from_str], obj.get("branch")),
-            git_root=from_union([from_none, from_str], obj.get("gitRoot")),
-            head_commit=from_union([from_none, from_str], obj.get("headCommit")),
-            host_type=from_union([from_none, lambda x: parse_enum(WorkingDirectoryContextHostType, x)], obj.get("hostType")),
-            pending_git_context=from_union([from_none, from_bool], obj.get("pendingGitContext")),
-            repository=from_union([from_none, from_str], obj.get("repository")),
-            repository_host=from_union([from_none, from_str], obj.get("repositoryHost")),
-        )
-
-    def to_dict(self) -> dict:
-        result: dict = {}
-        result["cwd"] = from_str(self.cwd)
-        _put_optional(result, "baseCommit", self.base_commit, from_str)
-        _put_optional(result, "branch", self.branch, from_str)
-        _put_optional(result, "gitRoot", self.git_root, from_str)
-        _put_optional(result, "headCommit", self.head_commit, from_str)
-        _put_optional(result, "hostType", self.host_type, lambda x: to_enum(WorkingDirectoryContextHostType, x))
-        _put_optional(result, "pendingGitContext", self.pending_git_context, from_bool)
-        _put_optional(result, "repository", self.repository, from_str)
-        _put_optional(result, "repositoryHost", self.repository_host, from_str)
-        return result
 
 
 def _load_AssistedApprovalAssessment(obj: Any) -> "AssistedApprovalAssessment":
@@ -16592,6 +7931,356 @@ def session_event_from_dict(s: Any) -> SessionEvent:
 
 def session_event_to_dict(x: SessionEvent) -> Any:
     return x.to_dict()
+
+
+def _record_fields() -> dict[type, tuple[_Field, ...]]:
+    standard = {
+        "str": (from_str,),
+        "bool": (from_bool,),
+        "int": (from_int, to_int,),
+        "float": (from_float, to_float,),
+        "list[str]": (lambda x: from_list(from_str, x),),
+        "list[Any]": (lambda x: from_list(lambda x: x, x),),
+        "dict[str, str]": (lambda x: from_dict(from_str, x),),
+        "dict[str, bool]": (lambda x: from_dict(from_bool, x),),
+        "Any": (lambda x: x,),
+    }
+    overrides: dict[tuple[type, str], _Field] = {}
+
+    def override(cls: type, spec: _Field) -> None:
+        overrides[cls, spec[1]] = spec
+
+    override(SessionSandboxStateChangedData, _required("sessionOverride", "session_override", lambda x: from_union([from_none, from_bool], x)))
+    override(IdeSelectionChangedData, _required("selection", "selection", lambda x: from_union([from_none, IdeSelection.from_dict], x), lambda x: from_union([from_none, lambda x: to_class(IdeSelection, x)], x)))
+    override(IdeFileReference, _required("selectedText", "selected_text", lambda x: from_union([from_none, from_str], x)))
+    override(IdeFileReference, _required("selection", "selection", lambda x: from_union([from_none, IdeRange.from_dict], x), lambda x: from_union([from_none, lambda x: to_class(IdeRange, x)], x)))
+    override(SessionStartData, _required("startTime", "start_time", from_datetime, to_datetime))
+    override(SessionStartData, _omittable("providerRouting", "provider_routing", lambda x: x))
+    override(SessionResumeData, _required("resumeTime", "resume_time", from_datetime, to_datetime))
+    override(SessionResumeData, _omittable("providerRouting", "provider_routing", lambda x: x))
+    override(SessionScheduleCreatedData, _optional("intervalMs", "interval", from_timedelta, to_timedelta_int))
+    override(SessionInfoData, _omittable("providerRouting", "_provider_routing", lambda x: x))
+    override(SessionInfoData, _optional("reasoningReplayRemovals", "_reasoning_replay_removals", lambda x: from_list(from_str, x)))
+    override(SessionInfoData, _optional("responsesReasoning", "_responses_reasoning", ResponsesReasoning.from_dict, lambda x: to_class(ResponsesReasoning, x)))
+    override(SessionModelChangeData, _omittable("providerRouting", "provider_routing", lambda x: x))
+    override(SessionAutoTierSwitchFailedData, _required("requestedAutoTier", "requested_auto_tier", lambda x: from_union([from_none, lambda x: parse_enum(AutoTier, x)], x), lambda x: from_union([from_none, lambda x: to_enum(AutoTier, x)], x)))
+    override(SessionSessionLimitsChangedData, _required("sessionLimits", "session_limits", lambda x: from_union([from_none, SessionLimitsConfig.from_dict], x), lambda x: from_union([from_none, lambda x: to_class(SessionLimitsConfig, x)], x)))
+    override(SessionHandoffData, _required("handoffTime", "handoff_time", from_datetime, to_datetime))
+    override(ShutdownModelMetric, _optional("tokenDetails", "token_details", lambda x: from_dict(ShutdownModelMetricTokenDetail.from_dict, x), lambda x: from_dict(lambda x: to_class(ShutdownModelMetricTokenDetail, x), x)))
+    override(UsageMetricsModelMetric, _optional("cacheExpiresAt", "cache_expires_at", from_datetime, to_datetime))
+    override(UsageMetricsModelMetric, _optional("tokenDetails", "token_details", lambda x: from_dict(UsageMetricsModelMetricTokenDetail.from_dict, x), lambda x: from_dict(lambda x: to_class(UsageMetricsModelMetricTokenDetail, x), x)))
+    override(UsageMetricsAgentMetric, _required("modelMetrics", "model_metrics", lambda x: from_dict(UsageMetricsModelMetric.from_dict, x), lambda x: from_dict(lambda x: to_class(UsageMetricsModelMetric, x), x)))
+    override(UsageMetricsAgentMetric, _required("totalApiDurationMs", "total_api_duration", from_timedelta, to_timedelta_int))
+    override(UsageMetricsProviderModelMetric, _required("modelId", "model_id", lambda x: from_union([from_none, from_str], x)))
+    override(UsageMetricsProviderModelMetric, _required("provider", "provider", lambda x: from_union([from_none, ModelProviderRef.from_dict], x), lambda x: from_union([from_none, lambda x: to_class(ModelProviderRef, x)], x)))
+    override(UsageGetMetricsResult, _required("modelMetrics", "model_metrics", lambda x: from_dict(UsageMetricsModelMetric.from_dict, x), lambda x: from_dict(lambda x: to_class(UsageMetricsModelMetric, x), x)))
+    override(UsageGetMetricsResult, _required("sessionStartTime", "session_start_time", from_datetime, to_datetime))
+    override(UsageGetMetricsResult, _required("totalApiDurationMs", "total_api_duration", from_timedelta, to_timedelta_int))
+    override(UsageGetMetricsResult, _optional("agentMetrics", "agent_metrics", lambda x: from_dict(UsageMetricsAgentMetric.from_dict, x), lambda x: from_dict(lambda x: to_class(UsageMetricsAgentMetric, x), x)))
+    override(UsageGetMetricsResult, _optional("tokenDetails", "token_details", lambda x: from_dict(UsageMetricsTokenDetail.from_dict, x), lambda x: from_dict(lambda x: to_class(UsageMetricsTokenDetail, x), x)))
+    override(ShutdownAgentMetric, _required("modelMetrics", "model_metrics", lambda x: from_dict(ShutdownModelMetric.from_dict, x), lambda x: from_dict(lambda x: to_class(ShutdownModelMetric, x), x)))
+    override(ShutdownAgentMetric, _required("totalApiDurationMs", "total_api_duration", from_timedelta, to_timedelta_int))
+    override(SessionShutdownData, _required("modelMetrics", "model_metrics", lambda x: from_dict(ShutdownModelMetric.from_dict, x), lambda x: from_dict(lambda x: to_class(ShutdownModelMetric, x), x)))
+    override(SessionShutdownData, _required("totalApiDurationMs", "total_api_duration", from_timedelta, to_timedelta_int))
+    override(SessionShutdownData, _optional("accountingSnapshot", "_accounting_snapshot", UsageGetMetricsResult.from_dict, lambda x: to_class(UsageGetMetricsResult, x)))
+    override(SessionShutdownData, _optional("agentInvocationCounts", "_agent_invocation_counts", lambda x: from_dict(from_int, x), lambda x: from_dict(to_int, x)))
+    override(SessionShutdownData, _optional("agentMetrics", "agent_metrics", lambda x: from_dict(ShutdownAgentMetric.from_dict, x), lambda x: from_dict(lambda x: to_class(ShutdownAgentMetric, x), x)))
+    override(SessionShutdownData, _optional("tokenDetails", "token_details", lambda x: from_dict(ShutdownTokenDetail.from_dict, x), lambda x: from_dict(lambda x: to_class(ShutdownTokenDetail, x), x)))
+    override(SessionShutdownData, _optional("toolUsageRequestIds", "_tool_usage_request_ids", lambda x: from_list(from_str, x)))
+    override(SessionShutdownData, _optional("totalPremiumRequests", "_total_premium_requests", from_float, to_float))
+    override(SessionShutdownData, _optional("usageAccountingWatermarks", "usage_accounting_watermarks", lambda x: from_dict(from_int, x), lambda x: from_dict(to_int, x)))
+    override(_UsageCheckpointModelCacheState, _required("cacheExpiresAt", "cache_expires_at", from_datetime, to_datetime))
+    override(_UsageCheckpointModelCacheState, _required("cacheTtlSeconds", "_cache_ttl_seconds", from_int, to_int))
+    override(SessionUsageCheckpointData, _optional("accountingSnapshot", "_accounting_snapshot", UsageGetMetricsResult.from_dict, lambda x: to_class(UsageGetMetricsResult, x)))
+    override(SessionUsageCheckpointData, _optional("agentInvocationCounts", "_agent_invocation_counts", lambda x: from_dict(from_int, x), lambda x: from_dict(to_int, x)))
+    override(SessionUsageCheckpointData, _optional("modelCacheState", "_model_cache_state", lambda x: from_list(_UsageCheckpointModelCacheState.from_dict, x), lambda x: from_list(lambda x: to_class(_UsageCheckpointModelCacheState, x), x)))
+    override(SessionUsageCheckpointData, _optional("promptCacheBreakState", "_prompt_cache_break_state", lambda x: from_list(lambda x: x, x)))
+    override(SessionUsageCheckpointData, _optional("toolUsageRequestIds", "_tool_usage_request_ids", lambda x: from_list(from_str, x)))
+    override(SessionUsageCheckpointData, _optional("totalPremiumRequests", "_total_premium_requests", from_float, to_float))
+    override(SessionUsageCheckpointData, _optional("usageAccountingWatermarks", "usage_accounting_watermarks", lambda x: from_dict(from_int, x), lambda x: from_dict(to_int, x)))
+    override(SessionCompactionStartData, _optional("execution", "_execution", from_str))
+    override(SessionCompactionStartData, _optional("inputCollapsed", "_input_collapsed", from_bool))
+    override(SessionCompactionStartData, _optional("rejectedRequestTokens", "_rejected_request_tokens", from_int, to_int))
+    override(SessionCompactionStartData, _optional("rejectionKind", "_rejection_kind", from_str))
+    override(SessionCompactionStartData, _optional("retainedInputMessages", "_retained_input_messages", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _required("durationMs", "_duration", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("admissionInputTokens", "_admission_input_tokens", from_float, to_float))
+    override(_CompactionCompleteAttemptMetrics, _optional("admissionLimitTokens", "_admission_limit_tokens", from_float, to_float))
+    override(_CompactionCompleteAttemptMetrics, _optional("admissionOutputReserveTokens", "_admission_output_reserve_tokens", from_float, to_float))
+    override(_CompactionCompleteAttemptMetrics, _optional("applyDelayMs", "_apply_delay", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("blockingWaitMs", "_blocking_wait", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("cancelledRequestCount", "_cancelled_request_count", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("capacityRefreshOutcome", "_capacity_refresh_outcome", from_str))
+    override(_CompactionCompleteAttemptMetrics, _optional("capacitySource", "_capacity_source", from_str))
+    override(_CompactionCompleteAttemptMetrics, _optional("contextLimitOmittedToolOutputs", "_context_limit_omitted_tool_outputs", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("contextLimitShrinkCount", "_context_limit_shrink_count", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("deadlineLimitMs", "_deadline_limit", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("deadlineOvershootMs", "_deadline_overshoot", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("deadlinePolicy", "_deadline_policy", from_str))
+    override(_CompactionCompleteAttemptMetrics, _optional("dispatchWaitMs", "_dispatch_wait", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("failedRequestCount", "_failed_request_count", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("failedRequestInputTokensEstimate", "_failed_request_input_tokens_estimate", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("failureOperation", "_failure_operation", from_str))
+    override(_CompactionCompleteAttemptMetrics, _optional("inferredContextLimitTokens", "_inferred_context_limit_tokens", from_float, to_float))
+    override(_CompactionCompleteAttemptMetrics, _optional("lastRetryAfterMs", "_last_retry_after", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("maxOutputTokens", "_max_output_tokens", from_float, to_float))
+    override(_CompactionCompleteAttemptMetrics, _optional("requestedReasoningEffort", "_requested_reasoning_effort", from_str))
+    override(_CompactionCompleteAttemptMetrics, _optional("retryWaitMs", "_retry_wait", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("shrinkRemovedAttachments", "_shrink_removed_attachments", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("shrinkStrippedReasoning", "_shrink_stripped_reasoning", from_int, to_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("summarizerReasoningEffort", "_summarizer_reasoning_effort", from_str))
+    override(_CompactionCompleteAttemptMetrics, _optional("summarizerSetupStage", "_summarizer_setup_stage", from_str))
+    override(_CompactionCompleteAttemptMetrics, _optional("suspendedMs", "_suspended", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteAttemptMetrics, _optional("triggerThreshold", "_trigger_threshold", from_float, to_float))
+    override(_CompactionCompleteCompactionTokensUsedCopilotUsage, _optional("model", "_model", from_str))
+    override(_CompactionCompleteCompactionTokensUsedCopilotUsage, _optional("tokenDetails", "_token_details", lambda x: from_list(CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail.from_dict, x), lambda x: from_list(lambda x: to_class(CompactionCompleteCompactionTokensUsedCopilotUsageTokenDetail, x), x)))
+    override(CompactionCompleteCompactionTokensUsed, _optional("copilotUsage", "_copilot_usage", _CompactionCompleteCompactionTokensUsedCopilotUsage.from_dict, lambda x: to_class(_CompactionCompleteCompactionTokensUsedCopilotUsage, x)))
+    override(CompactionCompleteCompactionTokensUsed, _optional("duration", "duration", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteFailureDiagnostics, _optional("finishReason", "_finish_reason", from_str))
+    override(_CompactionCompleteFailureDiagnostics, _optional("lastAttemptFailureReason", "_last_attempt_failure_reason", from_str))
+    override(_CompactionCompleteFailureDiagnostics, _optional("providerErrorCode", "_provider_error_code", from_str))
+    override(_CompactionCompleteFailureDiagnostics, _optional("transportErrorKind", "_transport_error_kind", from_str))
+    override(_CompactionCompleteSummarizerProgress, _required("attemptCount", "_attempt_count", from_int, to_int))
+    override(_CompactionCompleteSummarizerProgress, _required("durationMs", "_duration", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _required("outputEventCount", "_output_event_count", from_int, to_int))
+    override(_CompactionCompleteSummarizerProgress, _required("streamEventCount", "_stream_event_count", from_int, to_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("answerChars", "_answer_chars", from_int, to_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("attemptAgeMs", "_attempt_age", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("attemptSettled", "_attempt_settled", from_bool))
+    override(_CompactionCompleteSummarizerProgress, _optional("idleMs", "_idle", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("inputShrunk", "_input_shrunk", from_bool))
+    override(_CompactionCompleteSummarizerProgress, _optional("inputTokensEstimate", "_input_tokens_estimate", from_int, to_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("maxOutputGapAfterAnswerMs", "_max_output_gap_after_answer", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("maxOutputGapBeforeAnswerMs", "_max_output_gap_before_answer", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("maxStreamEventGapMs", "_max_stream_event_gap", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("reasoningChars", "_reasoning_chars", from_int, to_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("sinceLastOutputMs", "_since_last_output", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("timeToFirstAnswerOutputMs", "_time_to_first_answer_output", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("timeToFirstOutputMs", "_time_to_first_output", from_timedelta, to_timedelta_int))
+    override(_CompactionCompleteSummarizerProgress, _optional("timeToFirstTokenMs", "_time_to_first_token", from_timedelta, to_timedelta_int))
+    override(SessionCompactionCompleteData, _optional("activeWorkflowSummary", "_active_workflow_summary", from_str))
+    override(SessionCompactionCompleteData, _optional("attemptMetrics", "_attempt_metrics", _CompactionCompleteAttemptMetrics.from_dict, lambda x: to_class(_CompactionCompleteAttemptMetrics, x)))
+    override(SessionCompactionCompleteData, _optional("clientRequestId", "_client_request_id", from_str))
+    override(SessionCompactionCompleteData, _optional("execution", "_execution", from_str))
+    override(SessionCompactionCompleteData, _optional("failureDiagnostics", "_failure_diagnostics", _CompactionCompleteFailureDiagnostics.from_dict, lambda x: to_class(_CompactionCompleteFailureDiagnostics, x)))
+    override(SessionCompactionCompleteData, _optional("reasoningPruned", "_reasoning_pruned", from_bool))
+    override(SessionCompactionCompleteData, _optional("summarizerProgress", "_summarizer_progress", _CompactionCompleteSummarizerProgress.from_dict, lambda x: to_class(_CompactionCompleteSummarizerProgress, x)))
+    override(SessionFusionResolvedData, _required("secondaryModel", "secondary_model", lambda x: from_union([from_none, from_str], x)))
+    override(SessionFusionCompletedData, _required("degradedReason", "degraded_reason", lambda x: from_union([from_none, from_str], x)))
+    override(SessionFusionCompletedData, _required("finalSourceModel", "final_source_model", lambda x: from_union([from_none, from_str], x)))
+    override(SessionFusionCompletedData, _required("finalSourcePhaseId", "final_source_phase_id", lambda x: from_union([from_none, from_str], x)))
+    override(AttachmentExtensionContext, _required("capturedAt", "captured_at", from_datetime, to_datetime))
+    override(AttachmentExtensionContext, _omittable("payload", "payload", lambda x: x))
+    override(ResponsesTextFormat, _omittable("format", "format", lambda x: x))
+    override(ResponsesTextFormat, _omittable("initialFormat", "initial_format", lambda x: x))
+    override(UserMessageData, _optional("agentAuthored", "_agent_authored", from_bool))
+    override(UserMessageData, _optional("attachments", "attachments", lambda x: from_list(_load_Attachment, x), lambda x: from_list(lambda x: x.to_dict(), x)))
+    override(AssistantTurnStartData, _optional("toolTurnBudget", "_tool_turn_budget", ToolTurnBudget.from_dict, lambda x: to_class(ToolTurnBudget, x)))
+    override(AgentInterruptedData, _required("elapsedMs", "elapsed", from_timedelta, to_timedelta))
+    override(AgentInterruptedData, _optional("outputTtftMs", "output_ttft", from_timedelta, to_timedelta))
+    override(AssistantFusionPhaseCompletedData, _required("verdict", "verdict", lambda x: from_union([from_none, from_str], x)))
+    override(AssistantFusionPhaseCompletedData, _omittable("projectionMessage", "_projection_message", lambda x: x))
+    override(AssistantFusionPhaseCompletedData, _optional("projectionMode", "_projection_mode", lambda x: parse_enum(_FusionProjectionMode, x), lambda x: to_enum(_FusionProjectionMode, x)))
+    override(AssistantFusionPhaseCompletedData, _optional("stagedTerminal", "_staged_terminal", _FusionStagedTerminal.from_dict, lambda x: to_class(_FusionStagedTerminal, x)))
+    override(CitationReference, _optional("location", "location", _load_CitationLocation, lambda x: x.to_dict()))
+    override(CitationReference, _omittable("providerMetadata", "provider_metadata", lambda x: x))
+    override(AssistantMessageToolRequest, _omittable("arguments", "arguments", lambda x: x))
+    override(AssistantUsageCopilotUsage, _optional("tokenDetails", "_token_details", lambda x: from_list(AssistantUsageCopilotUsageTokenDetail.from_dict, x), lambda x: from_list(lambda x: to_class(AssistantUsageCopilotUsageTokenDetail, x), x)))
+    override(QuotaMeter, _required("percentRemaining", "percent_remaining", lambda x: from_union([from_none, from_float], x), lambda x: from_union([from_none, to_float], x)))
+    override(Quota, _optional("details", "details", QuotaDetails.from_dict, lambda x: to_class(QuotaDetails, x)))
+    override(_AssistantUsageQuotaSnapshot, _required("entitlementRequests", "_entitlement_requests", from_int, to_int))
+    override(_AssistantUsageQuotaSnapshot, _required("isUnlimitedEntitlement", "_is_unlimited_entitlement", from_bool))
+    override(_AssistantUsageQuotaSnapshot, _required("overage", "_overage", from_float, to_float))
+    override(_AssistantUsageQuotaSnapshot, _required("overageAllowedWithExhaustedQuota", "_overage_allowed_with_exhausted_quota", from_bool))
+    override(_AssistantUsageQuotaSnapshot, _required("remainingPercentage", "_remaining_percentage", from_float, to_float))
+    override(_AssistantUsageQuotaSnapshot, _required("usageAllowedWithExhaustedQuota", "_usage_allowed_with_exhausted_quota", from_bool))
+    override(_AssistantUsageQuotaSnapshot, _required("usedRequests", "_used_requests", from_int, to_int))
+    override(_AssistantUsageQuotaSnapshot, _optional("hasQuota", "_has_quota", from_bool))
+    override(_AssistantUsageQuotaSnapshot, _optional("overageEntitlement", "_overage_entitlement", from_float, to_float))
+    override(_AssistantUsageQuotaSnapshot, _optional("resetDate", "_reset_date", from_datetime, to_datetime))
+    override(_AssistantUsageQuotaSnapshot, _optional("tokenBasedBilling", "_token_based_billing", from_bool))
+    override(AssistantUsageData, _optional("afterResume", "_after_resume", from_bool))
+    override(AssistantUsageData, _optional("attemptIndex", "_attempt_index", from_int, to_int))
+    override(AssistantUsageData, _optional("availableToolCount", "_available_tool_count", from_int, to_int))
+    override(AssistantUsageData, _optional("cacheDetailsReported", "_cache_details_reported", from_bool))
+    override(AssistantUsageData, _optional("cacheExpiresAt", "cache_expires_at", from_datetime, to_datetime))
+    override(AssistantUsageData, _optional("cachePolicyTtlSeconds", "_cache_policy_ttl_seconds", from_int, to_int))
+    override(AssistantUsageData, _optional("cacheTtlSeconds", "_cache_ttl_seconds", from_int, to_int))
+    override(AssistantUsageData, _optional("customToolCallCount", "_custom_tool_call_count", from_int, to_int))
+    override(AssistantUsageData, _optional("duration", "duration", from_timedelta, to_timedelta_int))
+    override(AssistantUsageData, _optional("frontierSource", "_frontier_source", from_str))
+    override(AssistantUsageData, _optional("instructionUpdateDeliveryId", "_instruction_update_delivery_id", from_str))
+    override(AssistantUsageData, _optional("instructionUpdateLatestEventId", "_instruction_update_latest_event_id", from_str))
+    override(AssistantUsageData, _optional("interTokenLatencyMs", "inter_token_latency", from_timedelta, to_timedelta))
+    override(AssistantUsageData, _optional("logicalRequestId", "_logical_request_id", from_str))
+    override(AssistantUsageData, _optional("numToolCalls", "_num_tool_calls", from_int, to_int))
+    override(AssistantUsageData, _optional("orphanToolCallCount", "_orphan_tool_call_count", from_int, to_int))
+    override(AssistantUsageData, _optional("outputTtftMs", "output_ttft", from_timedelta, to_timedelta))
+    override(AssistantUsageData, _optional("promptCacheCreditsBucket", "_prompt_cache_credits_bucket", from_str))
+    override(AssistantUsageData, _optional("promptCacheTtlReason", "_prompt_cache_ttl_reason", from_str))
+    override(AssistantUsageData, _optional("providerType", "_provider_type", from_str))
+    override(AssistantUsageData, _optional("quotaSnapshots", "_quota_snapshots", lambda x: from_dict(_AssistantUsageQuotaSnapshot.from_dict, x), lambda x: from_dict(lambda x: to_class(_AssistantUsageQuotaSnapshot, x), x)))
+    override(AssistantUsageData, _optional("resumeGeneration", "_resume_generation", from_str))
+    override(AssistantUsageData, _optional("retryIndex", "_retry_index", from_int, to_int))
+    override(AssistantUsageData, _optional("routedAutoTier", "_routed_auto_tier", from_str))
+    override(AssistantUsageData, _optional("thinkingDroppedBlocks", "_thinking_dropped_blocks", from_int, to_int))
+    override(AssistantUsageData, _optional("thinkingDroppedReasons", "_thinking_dropped_reasons", lambda x: from_list(from_str, x)))
+    override(AssistantUsageData, _optional("timeToFirstTokenMs", "time_to_first_token", from_timedelta, to_timedelta))
+    override(AssistantUsageData, _optional("toolCounts", "_tool_counts", lambda x: from_dict(from_int, x), lambda x: from_dict(to_int, x)))
+    override(AssistantUsageData, _optional("toolTokenCount", "_tool_token_count", from_int, to_int))
+    override(AssistantUsageData, _optional("unmatchedToolResultCount", "_unmatched_tool_result_count", from_int, to_int))
+    override(AssistantUsageData, _optional("websocketFallbackAfterMs", "websocket_fallback_after", from_timedelta, to_timedelta_int))
+    override(PromptCacheBreakData, _omittable("afterRequest", "_after_request", lambda x: x))
+    override(PromptCacheBreakData, _optional("agentName", "_agent_name", from_str))
+    override(PromptCacheBreakData, _omittable("beforeRequest", "_before_request", lambda x: x))
+    override(PromptCacheBreakData, _optional("cacheConfigChangedFields", "_cache_config_changed_fields", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("excessTokens", "_excess_tokens", from_int, to_int))
+    override(PromptCacheBreakData, _optional("modelFrom", "_model_from", from_str))
+    override(PromptCacheBreakData, _optional("modelTo", "_model_to", from_str))
+    override(PromptCacheBreakData, _optional("rewriteChangedFields", "_rewrite_changed_fields", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("rewriteExplainsShortfall", "_rewrite_explains_shortfall", from_bool))
+    override(PromptCacheBreakData, _optional("rewriteIndexExact", "_rewrite_index_exact", from_bool))
+    override(PromptCacheBreakData, _optional("rewriteIndexLowerBound", "_rewrite_index_lower_bound", from_int, to_int))
+    override(PromptCacheBreakData, _optional("rewriteIsInsertion", "_rewrite_is_insertion", from_bool))
+    override(PromptCacheBreakData, _optional("rewriteMessageIndex", "_rewrite_message_index", from_int, to_int))
+    override(PromptCacheBreakData, _optional("rewritePartKinds", "_rewrite_part_kinds", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("rewritePreviousPartKinds", "_rewrite_previous_part_kinds", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("rewriteRole", "_rewrite_role", from_str))
+    override(PromptCacheBreakData, _optional("rewriteShape", "_rewrite_shape", from_str))
+    override(PromptCacheBreakData, _optional("rewriteSource", "_rewrite_source", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("rewriteTokenOffset", "_rewrite_token_offset", from_int, to_int))
+    override(PromptCacheBreakData, _optional("systemSegmentsChanged", "_system_segments_changed", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsAdded", "_tools_added", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsAddedRaw", "_tools_added_raw", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsRedefined", "_tools_redefined", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsRedefinedParts", "_tools_redefined_parts", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsRedefinedRaw", "_tools_redefined_raw", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsRemoved", "_tools_removed", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsRemovedRaw", "_tools_removed_raw", lambda x: from_list(from_str, x)))
+    override(PromptCacheBreakData, _optional("toolsReordered", "_tools_reordered", from_bool))
+    override(ModelCallFailureData, _optional("durationMs", "duration", from_timedelta, to_timedelta_int))
+    override(ModelCallFailureData, _optional("instructionUpdateDeliveryId", "_instruction_update_delivery_id", from_str))
+    override(ModelCallFailureData, _optional("instructionUpdateLatestEventId", "_instruction_update_latest_event_id", from_str))
+    override(ModelCallFailureData, _optional("productStateError", "_product_state_error", lambda x: parse_enum(_ModelCallProductStateError, x), lambda x: to_enum(_ModelCallProductStateError, x)))
+    override(ModelCallFailureData, _optional("providerType", "_provider_type", from_str))
+    override(ModelCallFailureData, _optional("quotaSnapshots", "_quota_snapshots", lambda x: from_dict(_AssistantUsageQuotaSnapshot.from_dict, x), lambda x: from_dict(lambda x: to_class(_AssistantUsageQuotaSnapshot, x), x)))
+    override(ModelCallFailureData, _optional("responseIdsFromGitHub", "_response_ids_from_git_hub", from_bool))
+    override(ModelCallFailureData, _optional("runtimeRequestId", "_runtime_request_id", from_str))
+    override(ModelCallFailureData, _optional("websocketFallbackAfterMs", "websocket_fallback_after", from_timedelta, to_timedelta_int))
+    override(ModelCallFinishedData, _required("dispatchDurationMs", "dispatch_duration", from_timedelta, to_timedelta))
+    override(ModelCallStartData, _optional("previousResponseId", "_previous_response_id", from_str))
+    override(ToolUserRequestedData, _omittable("arguments", "arguments", lambda x: x))
+    override(ToolExecutionStartToolDescriptionMetaUI, _optional("visibility", "visibility", lambda x: from_list(lambda x: parse_enum(ToolExecutionStartToolDescriptionMetaUIVisibility, x), x), lambda x: from_list(lambda x: to_enum(ToolExecutionStartToolDescriptionMetaUIVisibility, x), x)))
+    override(ToolExecutionStartToolDescription, _optional("_meta", "_meta", ToolExecutionStartToolDescriptionMeta.from_dict, lambda x: to_class(ToolExecutionStartToolDescriptionMeta, x)))
+    override(ToolExecutionStartData, _omittable("arguments", "arguments", lambda x: x))
+    override(ToolExecutionProgressData, _omittable("structuredContent", "structured_content", lambda x: x))
+    override(PersistedBinaryImage, _optional("metadata", "metadata", lambda x: from_dict(lambda x: x, x)))
+    override(OmittedBinaryResult, _optional("metadata", "metadata", lambda x: from_dict(lambda x: x, x)))
+    override(BinaryAssetReference, _optional("metadata", "metadata", lambda x: from_dict(lambda x: x, x)))
+    override(ToolExecutionCompleteContentResource, _required("resource", "resource", lambda x: from_union([EmbeddedTextResourceContents.from_dict, EmbeddedBlobResourceContents.from_dict], x), lambda x: from_union([lambda x: to_class(EmbeddedTextResourceContents, x), lambda x: to_class(EmbeddedBlobResourceContents, x)], x)))
+    override(ToolExecutionCompleteUIResource, _optional("_meta", "_meta", ToolExecutionCompleteUIResourceMeta.from_dict, lambda x: to_class(ToolExecutionCompleteUIResourceMeta, x)))
+    override(ToolExecutionCompleteResult, _optional("binaryResultsForLlm", "binary_results_for_llm", lambda x: from_list(lambda x: from_union([PersistedBinaryImage.from_dict, OmittedBinaryResult.from_dict, BinaryAssetReference.from_dict], x), x), lambda x: from_list(lambda x: from_union([lambda x: to_class(PersistedBinaryImage, x), lambda x: to_class(OmittedBinaryResult, x), lambda x: to_class(BinaryAssetReference, x)], x), x)))
+    override(ToolExecutionCompleteResult, _optional("contents", "contents", lambda x: from_list(_load_ToolExecutionCompleteContent, x), lambda x: from_list(lambda x: x.to_dict(), x)))
+    override(ToolExecutionCompleteResult, _omittable("mcpMeta", "mcp_meta", lambda x: x))
+    override(ToolExecutionCompleteResult, _optional("mcpResultMeta", "mcp_result_meta", lambda x: from_dict(lambda x: x, x)))
+    override(ToolExecutionCompleteResult, _omittable("structuredContent", "structured_content", lambda x: x))
+    override(ToolExecutionCompleteToolDescriptionMetaUI, _optional("visibility", "visibility", lambda x: from_list(lambda x: parse_enum(ToolExecutionCompleteToolDescriptionMetaUIVisibility, x), x), lambda x: from_list(lambda x: to_enum(ToolExecutionCompleteToolDescriptionMetaUIVisibility, x), x)))
+    override(ToolExecutionCompleteToolDescription, _optional("_meta", "_meta", ToolExecutionCompleteToolDescriptionMeta.from_dict, lambda x: to_class(ToolExecutionCompleteToolDescriptionMeta, x)))
+    override(ToolExecutionUsage, _optional("quotaSnapshots", "_quota_snapshots", lambda x: from_dict(lambda x: x, x)))
+    override(ToolExecutionCompleteData, _omittable("mcpMeta", "mcp_meta", lambda x: x))
+    override(ToolExecutionCompleteData, _optional("toolTelemetry", "tool_telemetry", lambda x: from_dict(lambda x: x, x)))
+    override(SkillInvokedData, _omittable("mcpMeta", "mcp_meta", lambda x: x))
+    override(SkillInvokedData, _omittable("mcpOrigin", "mcp_origin", lambda x: x))
+    override(SkillInvokedRefData, _omittable("mcpMeta", "mcp_meta", lambda x: x))
+    override(SkillInvokedRefData, _omittable("mcpOrigin", "mcp_origin", lambda x: x))
+    override(SubagentCompletedData, _optional("durationMs", "duration", from_timedelta, to_timedelta_int))
+    override(SubagentFailedData, _optional("durationMs", "duration", from_timedelta, to_timedelta_int))
+    override(SubagentSelectedData, _required("tools", "tools", lambda x: from_union([from_none, lambda x: from_list(from_str, x)], x)))
+    override(HookStartData, _omittable("input", "input", lambda x: x))
+    override(HookEndData, _omittable("output", "output", lambda x: x))
+    override(SessionBinaryAssetData, _optional("metadata", "metadata", lambda x: from_dict(lambda x: x, x)))
+    override(SystemMessageMetadata, _optional("variables", "variables", lambda x: from_dict(lambda x: x, x)))
+    override(InstructionUpdateData, _optional("postInitial", "_post_initial", from_bool))
+    override(SystemNotificationWorkflowCompleted, _omittable("failure", "failure", lambda x: x))
+    override(SystemNotificationWorkflowCompleted, _optional("pauseInfo", "pause_info", SystemNotificationWorkflowPauseInfo.from_dict, lambda x: to_class(SystemNotificationWorkflowPauseInfo, x)))
+    override(SystemNotificationUnclassified, _omittable("metadata", "metadata", lambda x: x))
+    override(SystemNotificationData, _required("kind", "kind", _load_SystemNotification, lambda x: x.to_dict()))
+    override(PermissionRequestMcp, _omittable("args", "args", lambda x: x))
+    override(PermissionAssistedApproval, _optional("approvalRequiredCommandSegments", "approval_required_command_segments", lambda x: from_list(from_int, x), lambda x: from_list(to_int, x)))
+    override(PermissionRequestCustomTool, _omittable("args", "args", lambda x: x))
+    override(PermissionRequestHook, _omittable("toolArgs", "tool_args", lambda x: x))
+    override(PermissionRequestWorkflow, _omittable("args", "args", lambda x: x))
+    override(PermissionPromptRequestMcp, _omittable("args", "args", lambda x: x))
+    override(PermissionPromptRequestCustomTool, _omittable("args", "args", lambda x: x))
+    override(PermissionPromptRequestHook, _omittable("toolArgs", "tool_args", lambda x: x))
+    override(PermissionPromptRequestWorkflow, _omittable("args", "args", lambda x: x))
+    override(PermissionRequestedData, _required("permissionRequest", "permission_request", _load_PermissionRequest, lambda x: x.to_dict()))
+    override(PermissionRequestedData, _optional("assistedApprovalAssessment", "assisted_approval_assessment", _load_AssistedApprovalAssessment, lambda x: x.to_dict()))
+    override(PermissionRequestedData, _optional("promptRequest", "prompt_request", _load_PermissionPromptRequest, lambda x: x.to_dict()))
+    override(PermissionRequestedData, _omittable("riskAssessment", "risk_assessment", lambda x: x))
+    override(UserToolSessionApprovalMcp, _required("toolName", "tool_name", lambda x: from_union([from_none, from_str], x)))
+    override(PermissionApprovedForSession, _required("approval", "approval", _load_UserToolSessionApproval, lambda x: x.to_dict()))
+    override(PermissionApprovedForLocation, _required("approval", "approval", _load_UserToolSessionApproval, lambda x: x.to_dict()))
+    override(PermissionRule, _required("argument", "argument", lambda x: from_union([from_none, from_str], x)))
+    override(PermissionCompletedData, _required("result", "result", _load_PermissionResult, lambda x: x.to_dict()))
+    override(PermissionMessageAuthorizationData, _omittable("world", "world", lambda x: x))
+    override(ElicitationRequestedSchema, _required("properties", "properties", lambda x: from_dict(lambda x: x, x)))
+    override(ElicitationRequestedData, _optional("_meta", "_meta", lambda x: from_dict(lambda x: x, x)))
+    override(ElicitationCompletedData, _optional("content", "content", lambda x: from_dict(lambda x: x, x)))
+    override(ElicitationCompletedData, _optional("_meta", "_meta", lambda x: from_dict(lambda x: x, x)))
+    override(ExternalToolRequestedData, _omittable("arguments", "arguments", lambda x: x))
+    override(ExternalToolRequestedData, _optional("hasHandler", "_has_handler", from_bool))
+    override(SessionAutoModeResolvedData, _optional("categoryScores", "category_scores", lambda x: from_dict(from_float, x), lambda x: from_dict(to_float, x)))
+    override(SessionEscalatedData, _optional("hydraScores", "hydra_scores", lambda x: from_dict(from_float, x), lambda x: from_dict(to_float, x)))
+    override(ManagedPermissionsContext, _omittable("permissions", "permissions", lambda x: x))
+    override(SessionManagedSettingsResolvedData, _omittable("settings", "settings", lambda x: x))
+    override(ExitPlanModeRequestedData, _required("actions", "actions", lambda x: from_list(lambda x: parse_enum(ExitPlanModeAction, x), x), lambda x: from_list(lambda x: to_enum(ExitPlanModeAction, x), x)))
+    override(HumanResponseRecordedData, _required("response", "response", HumanResponseRecordedResponse.from_dict, lambda x: to_class(HumanResponseRecordedResponse, x)))
+    override(CustomAgentsUpdatedAgent, _required("tools", "tools", lambda x: from_union([from_none, lambda x: from_list(from_str, x)], x)))
+    override(McpServerMetadata, _required("instructions", "instructions", lambda x: from_union([from_none, from_str], x)))
+    override(SessionCanvasOpenedData, _omittable("input", "input", lambda x: x))
+    override(CanvasRegistryChangedCanvasAction, _omittable("inputSchema", "input_schema", lambda x: x))
+    override(CanvasRegistryChangedCanvas, _omittable("inputSchema", "input_schema", lambda x: x))
+    override(SessionCanvasRecordedData, _omittable("input", "input", lambda x: x))
+    override(SessionExtensionsAttachmentsPushedData, _required("attachments", "attachments", lambda x: from_list(_load_Attachment, x), lambda x: from_list(lambda x: x.to_dict(), x)))
+    override(McpAppToolCallCompleteData, _optional("arguments", "arguments", lambda x: from_dict(lambda x: x, x)))
+    override(McpAppToolCallCompleteData, _optional("result", "result", lambda x: from_dict(lambda x: x, x)))
+
+    wire_order = {
+
+    }
+
+    def converters(annotation: str) -> tuple[_Convert, ...]:
+        if (preset := standard.get(annotation)) is not None:
+            return preset
+        if annotation.startswith("list["):
+            item = globals()[annotation[5:-1]]
+            return lambda x: from_list(item.from_dict, x), lambda x: from_list(lambda v: to_class(item, v), x)
+        model = globals()[annotation]
+        if issubclass(model, Enum):
+            return lambda x: parse_enum(model, x), lambda x: to_enum(model, x)
+        return model.from_dict, lambda x: to_class(model, x)
+
+    def bind(cls: type, name: str) -> _Field:
+        annotation = cls.__annotations__[name]
+        if annotation.startswith("ClassVar["):
+            return name, name, True, None, standard["Any"][0]
+        custom = overrides.get((cls, name))
+        if custom is not None:
+            return custom
+        key = re.sub(r"_([a-z])", lambda match: match[1].upper(), name)
+        if annotation.endswith(" | None"):
+            return _optional(key, name, *converters(annotation.removesuffix(" | None")))
+        return _required(key, name, *converters(annotation))
+
+    return {
+        cls: tuple(bind(cls, name) for name in wire_order.get(cls, cls.__annotations__))
+        for cls in _records
+    }
+
+
+_fields = _record_fields()
+del _records
 
 __all__ = [
     "AbortData",

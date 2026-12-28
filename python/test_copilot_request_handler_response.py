@@ -400,7 +400,6 @@ class _CountingCondition(asyncio.Condition):
             self.waiting -= 1
 
 
-@pytest.mark.asyncio
 async def test_reads_ahead_and_coalesces_with_one_data_rpc_outstanding(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -455,7 +454,6 @@ async def test_reads_ahead_and_coalesces_with_one_data_rpc_outstanding(
     assert stream.closed.is_set()
 
 
-@pytest.mark.asyncio
 async def test_response_iterator_is_advanced_by_one_persistent_task() -> None:
     stream = _TaskAffineStream()
     response = _response(stream)
@@ -473,7 +471,6 @@ async def test_response_iterator_is_advanced_by_one_persistent_task() -> None:
     assert stream.closed.is_set()
 
 
-@pytest.mark.asyncio
 async def test_response_stream_is_closed_by_producer_when_read_ahead_is_full() -> None:
     stream = _BufferedTaskAffineStream()
     response = _response(stream)
@@ -532,7 +529,6 @@ async def _start_adapter_request(
     return rpc, adapter, exchange.task
 
 
-@pytest.mark.asyncio
 async def test_runtime_cancellation_stops_pending_read_and_closes_source() -> None:
     stream = _ControlledStream([b"first"], block_after_chunks=True)
     rpc, adapter, task = await _start_adapter_request(stream)
@@ -557,7 +553,6 @@ async def test_runtime_cancellation_stops_pending_read_and_closes_source() -> No
     assert rpc.chunks[-1].error.code == "cancelled"
 
 
-@pytest.mark.asyncio
 async def test_upstream_error_follows_all_buffered_bytes() -> None:
     stream = _ControlledStream(
         [b"first", b"partial"],
@@ -578,7 +573,6 @@ async def test_upstream_error_follows_all_buffered_bytes() -> None:
     assert stream.closed.is_set()
 
 
-@pytest.mark.asyncio
 async def test_rpc_rejection_stops_pending_read_and_closes_source() -> None:
     stream = _ControlledStream([b"first"], block_after_chunks=True)
     rpc, _, task = await _start_adapter_request(stream)
@@ -596,7 +590,6 @@ async def test_rpc_rejection_stops_pending_read_and_closes_source() -> None:
     assert rpc.chunks[-1].error.message == "runtime connection lost"
 
 
-@pytest.mark.asyncio
 async def test_connection_loss_stops_idle_read_and_closes_source() -> None:
     stream = _ControlledStream([], block_after_chunks=True)
     rpc, adapter, task = await _start_adapter_request(stream)
@@ -648,7 +641,6 @@ async def _finish_request(adapter: _CopilotRequestAdapterHandler, request_id: st
     await task
 
 
-@pytest.mark.asyncio
 async def test_frames_after_request_finished_are_ignored() -> None:
     rpc = _ImmediateAckRpc()
     handler = _EmptyResponseHandler()
@@ -677,7 +669,6 @@ async def test_frames_after_request_finished_are_ignored() -> None:
     assert adapter._pending == {}
 
 
-@pytest.mark.asyncio
 async def test_finished_request_ids_forget_the_oldest_past_256() -> None:
     rpc = _ImmediateAckRpc()
     adapter = create_copilot_request_adapter(_EmptyResponseHandler(), lambda: rpc)

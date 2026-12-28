@@ -65,16 +65,7 @@ experimental_wire! { wire_struct;
         /// Copilot telemetry endpoint URL.
         "telemetry" if is_none => pub telemetry: Option<String>,
     }
-}
 
-wire_struct! {
-    pub struct CopilotUserResponseEnterpriseListItem {
-        /// JavaScript-safe numeric database ID of the enterprise.
-        "id" if is_none => pub id: Option<i64>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Chat quota snapshot from the raw Copilot user-response passthrough, with entitlement, overage, remaining quota, reset, and billing fields.
     pub struct CopilotUserResponseQuotaSnapshotsChat {
         /// Number of requests/units included in the entitlement for this period; `-1` denotes an unlimited entitlement.
@@ -470,86 +461,7 @@ experimental_wire! { wire_struct;
         /// Feature flags indicating what the model supports
         "supports" if is_none => pub supports: Option<ModelCapabilitiesOverrideSupports>,
     }
-}
 
-/// A BYOK model definition referencing a named provider.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ProviderModelConfig {
-    /// Forward-compatible persisted on-device Auto annotation. The live counterpart is metadata.autoLocal.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub auto_local: Option<serde_json::Value>,
-    /// Optional capability overrides (vision, tool_calls, reasoning, etc.).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub capabilities: Option<ModelCapabilitiesOverride>,
-    /// Provider-local model id, unique within its provider. The session-wide selection id (shown in the model list and passed to switchTo) is the provider-qualified `provider/id`.
-    pub id: String,
-    /// Maximum context window tokens for the model.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "ProviderModelConfig::deserialize_token_limit"
-    )]
-    pub max_context_window_tokens: Option<i64>,
-    /// Maximum output tokens for the model.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "ProviderModelConfig::deserialize_token_limit"
-    )]
-    pub max_output_tokens: Option<i64>,
-    /// Maximum prompt/input tokens for the model.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "ProviderModelConfig::deserialize_token_limit"
-    )]
-    pub max_prompt_tokens: Option<i64>,
-    /// Provider-published model metadata, preserved verbatim as the public Model.metadata object.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<HashMap<String, serde_json::Value>>,
-    /// Well-known base model id used for behavior/capability/config lookup. Defaults to `id`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model_id: Option<String>,
-    /// Display name for model pickers. Defaults to the provider-qualified selection id (`provider/id`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// Name of the configured provider that serves this model.
-    pub provider: String,
-    /// System-message configuration used when the runtime builds the standard prompt for this provider-qualified model, including general-purpose subagents. It uses the same object hierarchy as session-level systemMessage configuration, except transform actions are rejected because the current callback protocol is not model-scoped. When present, it overrides the session-wide configuration on those prompt paths. Selected custom-agent and specialized-subagent prompts remain authoritative.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub system_message: Option<serde_json::Value>,
-    /// The model name sent to the provider API for inference. Defaults to `id`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub wire_model: Option<String>,
-}
-
-impl ProviderModelConfig {
-    fn deserialize_token_limit<'de, D>(deserializer: D) -> Result<Option<i64>, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let Some(number) = Option::<serde_json::Number>::deserialize(deserializer)? else {
-            return Ok(None);
-        };
-        if let Some(value) = number.as_i64() {
-            return Ok(Some(value));
-        }
-        if let Some(value) = number.as_f64()
-            && value.fract() == 0.0
-            // i64::MAX rounds up to 2^63 as f64, so the upper bound is exclusive.
-            && ((i64::MIN as f64)..-(i64::MIN as f64)).contains(&value)
-        {
-            return Ok(Some(value as i64));
-        }
-        Err(serde::de::Error::custom(
-            "expected an integer token limit in the i64 range",
-        ))
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Azure-specific provider options.
     pub struct ProviderConfigAzure {
         /// API version. When set, uses the versioned deployment route. When omitted, uses the GA versionless v1 route.
@@ -670,39 +582,7 @@ experimental_wire! { wire_struct;
         /// Copilot Fusion tier for sessions whose model is `fusion` or `auto`, matching the CLI's `--fusion-tier`. The runtime resolves the tier to the routing preference it stands for and then applies it exactly like `autoTier`, so `session.model.getCurrent` and `session.model_change` report that preference as `autoTier`; `session.model.getCurrent` also reports the resolved tier as `fusionTier` once the session's Auto tier metadata is known. Cannot be combined with `autoTier`.
         "fusionTier" if is_none => pub fusion_tier: Option<FusionTier>,
     }
-}
 
-/// Semantic digest of a strictly parsed and schema-validated JSON MCP card. Both URL-backed and embedded cards are canonicalised with RFC 8785 JSON Canonicalization Scheme, encoded as UTF-8, and hashed with SHA-256.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CardDigest {
-    /// Digest algorithm and canonical representation
-    #[serde(deserialize_with = "CardDigest::deserialize_algorithm")]
-    pub algorithm: CardDigestAlgorithm,
-    /// SHA-256 digest of the RFC 8785 canonical UTF-8 bytes, encoded as exactly 64 lowercase hexadecimal characters.
-    pub value: String,
-}
-
-impl CardDigest {
-    fn deserialize_algorithm<'de, D>(deserializer: D) -> Result<CardDigestAlgorithm, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "sha256-rfc8785" {
-            return Err(serde::de::Error::unknown_variant(
-                &value,
-                &["sha256-rfc8785"],
-            ));
-        }
-        <CardDigestAlgorithm>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
-}
-
-experimental_wire! { wire_struct;
     /// An optional catalog authentication exchange did not establish the caller's identity. Anonymous search remains supported; this refusal is reserved for an operation that cannot continue after the attempted exchange. It is distinct from `policy-rejected` and from a network failure, and the reason identifies the recovery action.
     pub struct CatalogAuthenticationRequiredError {
         /// Discriminator: the caller is not authenticated
@@ -872,38 +752,7 @@ experimental_wire! { wire_struct;
         /// Installation scope. Agent Finder Skills are installed in the user's personal Copilot home.
         "scope" => pub scope: SkillInstallationScope,
     }
-}
 
-wire_struct! {
-    /// Review for installing a verified Skill.
-    pub struct SkillInstallationReviewInstall {
-        /// Exact reviewed Skill installation action.
-        "action" => pub action: SkillInstallationReviewInstallAction,
-        /// Catalogue identity retained from the bound candidate before consent.
-        "catalogue" => pub catalogue: InstallationCatalogueIdentity,
-        /// Skill description from SKILL.md when present.
-        "description" if is_none => pub description: Option<String>,
-        /// Complete verified SKILL.md content. Planning refuses with review-too-large
-        /// when this exceeds 262144 UTF-8 bytes; it is never truncated.
-        "entrypointContent" => pub entrypoint_content: String,
-        /// Relative path of the verified Skill entrypoint.
-        "entrypointPath" => pub entrypoint_path: String,
-        /// Reviewed files and digests.
-        "files" => pub files: Vec<SkillInstallationFileReview>,
-        /// Installing never grants immediate use; the Skill is written disabled.
-        "installsDisabled" => pub installs_disabled: bool,
-        /// Skill invocation name from SKILL.md.
-        "name" => pub name: String,
-        /// Exact verified source identity.
-        "source" => pub source: SkillInstallationSource,
-        /// Exact user-scope target location without an absolute host path.
-        "target" => pub target: SkillInstallationLocation,
-        /// Total reviewed payload size in bytes.
-        "totalBytes" => pub total_bytes: i64,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Durable verified Skill ownership summary.
     pub struct SkillInstallationSummary {
         /// Catalogue identity retained at install time.
@@ -927,42 +776,7 @@ experimental_wire! { wire_struct;
         /// User-facing installation location without an absolute host path.
         "target" => pub target: SkillInstallationLocation,
     }
-}
 
-wire_struct! {
-    /// Review for uninstalling an owned verified Skill.
-    pub struct SkillInstallationReviewUninstall {
-        /// Exact reviewed Skill installation action.
-        "action" => pub action: SkillInstallationReviewUninstallAction,
-        /// Catalogue identity retained at install time.
-        "catalogue" => pub catalogue: InstallationCatalogueIdentity,
-        /// Files recorded by the installation receipt.
-        "files" => pub files: Vec<SkillInstallationFileReview>,
-        /// Whether current files differ from the receipt. Apply refuses drift.
-        "filesModified" => pub files_modified: bool,
-        /// Owned installation being removed.
-        "installation" => pub installation: SkillInstallationSummary,
-        /// Total receipt-owned payload size in bytes.
-        "totalBytes" => pub total_bytes: i64,
-    }
-}
-
-/// A computed Skill install plan. Nothing has been applied.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkillInstallPlan {
-    /// Original wall-clock expiry as an ISO 8601 timestamp.
-    pub expires_at: String,
-    /// Original operation identifier returned before confirmation.
-    pub operation_id: String,
-    /// One-use plan handle, bound to the original candidate authority.
-    pub plan_handle: String,
-    /// Safe review to present before applying the plan.
-    pub review: SkillInstallationReview,
-}
-
-experimental_wire! { wire_struct;
     /// One reviewed plugin file.
     pub struct PluginInstallationFileReview {
         /// SHA-256 digest of the exact file bytes.
@@ -1014,43 +828,7 @@ experimental_wire! { wire_struct;
         /// Path relative to the Copilot home, under installed-plugins/_direct like any direct plugin install.
         "relativePath" => pub relative_path: String,
     }
-}
 
-wire_struct! {
-    /// Review for installing a verified Agent Plugin.
-    pub struct PluginInstallPlanReview {
-        /// Exact reviewed Agent Plugin installation action.
-        "action" => pub action: PluginInstallPlanReviewAction,
-        /// Catalogue identity retained from the bound candidate, or verified data for a reference.
-        "catalogue" => pub catalogue: InstallationCatalogueIdentity,
-        /// Manifest description when present.
-        "description" if is_none => pub description: Option<String>,
-        /// Reviewed files and digests.
-        "files" => pub files: Vec<PluginInstallationFileReview>,
-        /// Installing never grants immediate use; the plugin is registered disabled.
-        "installsDisabled" => pub installs_disabled: bool,
-        /// Complete verified manifest content. Planning refuses with review-too-large
-        /// when this exceeds 262144 UTF-8 bytes; it is never truncated.
-        "manifestContent" => pub manifest_content: String,
-        /// Relative path of the verified plugin manifest.
-        "manifestPath" => pub manifest_path: String,
-        /// MCP servers the verified files declare, exactly as an install of these files loads
-        /// them. Omitted when the plugin declares none.
-        "mcpServers" if is_none => pub mcp_servers: Option<Vec<PluginInstallationMcpServerReview>>,
-        /// Installed plugin name, derived from the verified manifest exactly as a direct install derives it.
-        "name" => pub name: String,
-        /// Exact verified source identity.
-        "source" => pub source: PluginInstallationSource,
-        /// Exact install location without an absolute host path.
-        "target" => pub target: PluginInstallationLocation,
-        /// Total reviewed payload size in bytes.
-        "totalBytes" => pub total_bytes: i64,
-        /// Manifest version when present.
-        "version" if is_none => pub version: Option<String>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// A computed Agent Plugin install plan. Nothing has been applied.
     pub struct PluginInstallPlan {
         /// Original wall-clock expiry as an ISO 8601 timestamp.
@@ -1118,113 +896,7 @@ experimental_wire! { wire_struct;
         /// Configuration scope the plan targets.
         "scope" => pub scope: McpPlanScope,
     }
-}
 
-/// One non-secret scalar value a transport choice needs before it can be applied.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpPlanRequiredValueScalar {
-    /// Where the value is applied when the server is launched.
-    pub category: McpPlanValueCategory,
-    /// Default supplied by the card, when the value can be resolved without input. Presence is the authoritative indication that a default exists. Inert untrusted data.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub default_value: Option<String>,
-    /// Human-readable explanation from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// Whether the value may be supplied more than once.
-    pub is_repeated: bool,
-    /// Key the value is supplied under. Inert untrusted data.
-    pub key: String,
-    /// Discriminator: this required value uses a scalar type.
-    #[serde(deserialize_with = "McpPlanRequiredValueScalar::deserialize_kind")]
-    pub kind: McpPlanRequiredValueScalarKind,
-    /// Whether the value must be present for the plan to be applicable.
-    pub required: bool,
-    /// Human-readable label from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    /// Scalar type the value must conform to.
-    pub value_type: McpPlanScalarValueType,
-}
-
-impl McpPlanRequiredValueScalar {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpPlanRequiredValueScalarKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "scalar" {
-            return Err(serde::de::Error::unknown_variant(&value, &["scalar"]));
-        }
-        <McpPlanRequiredValueScalarKind>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
-}
-
-/// One enumerated non-secret value a transport choice needs before it can be applied. The permitted values are structurally required.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpPlanRequiredValueEnum {
-    /// Where the value is applied when the server is launched.
-    pub category: McpPlanValueCategory,
-    /// Default supplied by the card, when the value can be resolved without input. Presence is the authoritative indication that a default exists. Inert untrusted data.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub default_value: Option<String>,
-    /// Human-readable explanation from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// Non-empty permitted value set. Inert untrusted data.
-    pub enum_values: Vec<String>,
-    /// Whether the value may be supplied more than once.
-    pub is_repeated: bool,
-    /// Key the value is supplied under. Inert untrusted data.
-    pub key: String,
-    /// Discriminator: this required value uses a fixed enumeration.
-    #[serde(deserialize_with = "McpPlanRequiredValueEnum::deserialize_kind")]
-    pub kind: McpPlanRequiredValueEnumKind,
-    /// Whether the value must be present for the plan to be applicable.
-    pub required: bool,
-    /// Human-readable label from the card. Inert untrusted text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    /// Discriminator: the value must be one of `enumValues`.
-    #[serde(deserialize_with = "McpPlanRequiredValueEnum::deserialize_value_type")]
-    pub value_type: McpPlanEnumValueType,
-}
-
-impl McpPlanRequiredValueEnum {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpPlanRequiredValueEnumKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "enum" {
-            return Err(serde::de::Error::unknown_variant(&value, &["enum"]));
-        }
-        <McpPlanRequiredValueEnumKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-
-    fn deserialize_value_type<'de, D>(deserializer: D) -> Result<McpPlanEnumValueType, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "enum" {
-            return Err(serde::de::Error::unknown_variant(&value, &["enum"]));
-        }
-        <McpPlanEnumValueType>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
-}
-
-experimental_wire! { wire_struct;
     /// A secret a transport choice needs, referenced by placeholder. No secret value ever appears in a plan, and the placeholder resolves against the keychain only when a plan is applied.
     pub struct McpPlanSecretPlaceholder {
         /// Key the secret is supplied under. Inert untrusted data.
@@ -1234,85 +906,7 @@ experimental_wire! { wire_struct;
         /// Human-readable label from the card. Inert untrusted text.
         "title" if is_none => pub title: Option<String>,
     }
-}
 
-/// An eligible local-package transport choice. Package identity is required and a remote endpoint cannot be represented.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpPlanTransportChoicePackage {
-    /// Stable identifier for this choice within the plan, used to select it when the plan is applied.
-    pub choice_id: String,
-    /// Discriminator: this choice runs a local package
-    #[serde(deserialize_with = "McpPlanTransportChoicePackage::deserialize_install_method")]
-    pub install_method: McpPlanPackageInstallMethod,
-    /// Package identifier. Inert untrusted data.
-    pub package_identifier: String,
-    /// Packaging ecosystem, for example `oci` or `npm`.
-    pub package_type: String,
-    /// Typed values this choice requires, excluding secrets.
-    pub required_values: Vec<McpPlanRequiredValue>,
-    /// Secrets this choice requires, referenced by placeholder only.
-    pub secret_placeholders: Vec<McpPlanSecretPlaceholder>,
-    /// Local process transport this package choice would use.
-    pub transport: McpPlanPackageTransport,
-}
-
-impl McpPlanTransportChoicePackage {
-    fn deserialize_install_method<'de, D>(
-        deserializer: D,
-    ) -> Result<McpPlanPackageInstallMethod, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "package" {
-            return Err(serde::de::Error::unknown_variant(&value, &["package"]));
-        }
-        <McpPlanPackageInstallMethod>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-/// An eligible remote-endpoint transport choice. The endpoint is required and package identity cannot be represented.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpPlanTransportChoiceRemote {
-    /// Stable identifier for this choice within the plan, used to select it when the plan is applied.
-    pub choice_id: String,
-    /// Endpoint URL. Inert untrusted data.
-    pub endpoint: String,
-    /// Discriminator: this choice connects to a remote endpoint
-    #[serde(deserialize_with = "McpPlanTransportChoiceRemote::deserialize_install_method")]
-    pub install_method: McpPlanRemoteInstallMethod,
-    /// Typed values this choice requires, excluding secrets.
-    pub required_values: Vec<McpPlanRequiredValue>,
-    /// Secrets this choice requires, referenced by placeholder only.
-    pub secret_placeholders: Vec<McpPlanSecretPlaceholder>,
-    /// Endpoint transport this remote choice would use.
-    pub transport: McpPlanRemoteTransport,
-}
-
-impl McpPlanTransportChoiceRemote {
-    fn deserialize_install_method<'de, D>(
-        deserializer: D,
-    ) -> Result<McpPlanRemoteInstallMethod, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "remote" {
-            return Err(serde::de::Error::unknown_variant(&value, &["remote"]));
-        }
-        <McpPlanRemoteInstallMethod>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-experimental_wire! { wire_struct;
     /// A normalised, inert description of what installing an MCP server would involve. Carries no raw card, no install specification, and no secret value.
     pub struct McpInstallPlan {
         /// Alternative configuration changes, with exactly one entry for each transportChoices entry in the same order. Only the entry for the subsequently selected transport applies; these are not cumulative writes. Payloads remain behind the runtime boundary.
@@ -1338,67 +932,7 @@ experimental_wire! { wire_struct;
         /// Every eligible transport, so a host can present an explicit choice. A completed plan always has at least one; when none is eligible, planning returns `CatalogUnavailableTransportError` instead.
         "transportChoices" => pub transport_choices: Vec<McpPlanTransportChoice>,
     }
-}
 
-/// An MCP server card to be retrieved from a URL through the runtime's hardened fetch boundary.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpServerCardUrl {
-    /// Discriminator: the card is URL-backed, and carries no embedded data
-    #[serde(deserialize_with = "McpServerCardUrl::deserialize_kind")]
-    pub kind: McpServerCardUrlKind,
-    /// Media type the card is expected to conform to.
-    pub media_type: McpServerCardMediaType,
-    /// Card URL. Retrieved only through the runtime's hardened boundary, with scheme, credential, address-range, redirect, timeout, and response-size controls applied. Never logged.
-    pub url: String,
-}
-
-impl McpServerCardUrl {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpServerCardUrlKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "url" {
-            return Err(serde::de::Error::unknown_variant(&value, &["url"]));
-        }
-        <McpServerCardUrlKind>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
-}
-
-/// An MCP server card supplied inline as an inert document.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpServerCardEmbedded {
-    /// The card document verbatim, treated as inert untrusted bytes. The runtime parses and validates it; the host is not expected to interpret it. Never logged.
-    pub data: String,
-    /// Discriminator: the card is embedded, and carries no URL
-    #[serde(deserialize_with = "McpServerCardEmbedded::deserialize_kind")]
-    pub kind: McpServerCardEmbeddedKind,
-    /// Media type the card is expected to conform to.
-    pub media_type: McpServerCardMediaType,
-}
-
-impl McpServerCardEmbedded {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpServerCardEmbeddedKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "embedded" {
-            return Err(serde::de::Error::unknown_variant(&value, &["embedded"]));
-        }
-        <McpServerCardEmbeddedKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Retrieval was refused by the runtime's hardened fetch boundary before any request left the process, or before a redirect was followed.
     pub struct CatalogUnsafeRetrievalError {
         /// Discriminator: retrieval was refused as unsafe
@@ -1608,25 +1142,7 @@ experimental_wire! { wire_struct;
         /// Stable OAuth scope the selected account must grant.
         "scope" => pub scope: ConnectorAuthorizationScope,
     }
-}
 
-wire_struct! {
-    pub struct ConnectorEndpointsSingle {
-        /// Whether the catalog declares one upstream URL or a region/provider site map.
-        "kind" => pub kind: ConnectorEndpointsSingleKind,
-        /// Canonical upstream MCP HTTPS URL without userinfo, query, or fragment.
-        "url" => pub url: String,
-    }
-
-    pub struct ConnectorEndpointsRegional {
-        /// Whether the catalog declares one upstream URL or a region/provider site map.
-        "kind" => pub kind: ConnectorEndpointsRegionalKind,
-        /// Canonical upstream MCP HTTPS URLs without userinfo, query, or fragment, keyed by region/provider site code.
-        "regions" => pub regions: HashMap<String, String>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Credential-free Connector catalog entry.
     pub struct ConnectorCatalogEntry {
         /// Untrusted service description, when present.
@@ -2096,57 +1612,7 @@ experimental_wire! { wire_struct;
         /// Decimal instance identity, without integer precision loss.
         "serviceId" => pub service_id: String,
     }
-}
 
-/// Existing persisted restoration metadata for one proposal file.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ForgeProposalManifestEntry {
-    /// Expected content hash after generation; null means deletion.
-    #[serde(rename = "after_hash", skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "ForgeProposalManifestEntry::deserialize_present_nullable"
-    )]
-    pub after_hash: Option<Option<String>>,
-    /// Captured content before generation. Absence remains distinct from explicit null.
-    #[serde(rename = "before_content", skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "ForgeProposalManifestEntry::deserialize_present_nullable"
-    )]
-    pub before_content: Option<Option<String>>,
-    /// Content hash before generation; null means that no file existed.
-    #[serde(rename = "before_hash", skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "ForgeProposalManifestEntry::deserialize_present_nullable"
-    )]
-    pub before_hash: Option<Option<String>>,
-    /// File-change classification.
-    #[serde(rename = "change_type")]
-    pub change_type: ForgeProposalChangeType,
-    /// Original path of a renamed file.
-    #[serde(rename = "old_path", skip_serializing_if = "Option::is_none")]
-    pub old_path: Option<String>,
-    /// Path in the proposal's working tree.
-    pub path: String,
-}
-
-impl ForgeProposalManifestEntry {
-    fn deserialize_present_nullable<'de, D, T>(
-        deserializer: D,
-    ) -> Result<Option<Option<T>>, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-        T: Deserialize<'de>,
-    {
-        Option::<T>::deserialize(deserializer).map(Some)
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Existing persisted counts for a proposal.
     pub struct ForgeProposalSummary {
         /// Added files.
@@ -2254,39 +1720,7 @@ experimental_wire! { wire_struct;
         /// Token count from tool definitions
         "toolDefinitionsTokens" if is_none => pub tool_definitions_tokens: Option<i64>,
     }
-}
 
-/// A tool request from an external conversation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HistoryImportToolRequest {
-    /// Original tool arguments.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "HistoryImportToolRequest::deserialize_present_nullable"
-    )]
-    pub arguments: Option<Option<serde_json::Value>>,
-    /// Original tool name.
-    pub name: String,
-    /// Identifier shared with the invocation and result.
-    pub tool_call_id: String,
-}
-
-impl HistoryImportToolRequest {
-    fn deserialize_present_nullable<'de, D, T>(
-        deserializer: D,
-    ) -> Result<Option<Option<T>>, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-        T: Deserialize<'de>,
-    {
-        Option::<T>::deserialize(deserializer).map(Some)
-    }
-}
-
-experimental_wire! { wire_struct;
     /// An assistant message from an external conversation.
     pub struct HistoryImportAssistantMessage {
         /// Original assistant message text.
@@ -2320,70 +1754,7 @@ experimental_wire! { wire_struct;
         /// Original user message text.
         "content" => pub content: String,
     }
-}
 
-wire_struct! {
-    /// An imported user message and its attachments.
-    pub struct HistoryImportConversationEventUserMessage {
-        /// Original conversation record payload.
-        "data" => pub data: HistoryImportUserMessage,
-        /// Original conversation record type.
-        "type" => pub r#type: HistoryImportConversationEventUserMessageType,
-    }
-
-    /// An imported assistant message and its tool requests.
-    pub struct HistoryImportConversationEventAssistantMessage {
-        /// Original conversation record payload.
-        "data" => pub data: HistoryImportAssistantMessage,
-        /// Original conversation record type.
-        "type" => pub r#type: HistoryImportConversationEventAssistantMessageType,
-    }
-}
-
-/// A tool invocation from an external conversation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HistoryImportToolInvocation {
-    /// Original tool arguments.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "HistoryImportToolInvocation::deserialize_present_nullable"
-    )]
-    pub arguments: Option<Option<serde_json::Value>>,
-    /// Identifier shared with the tool request and result.
-    pub tool_call_id: String,
-    /// Original tool name.
-    pub tool_name: String,
-    /// Identifier shared with records from the original turn.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub turn_id: Option<String>,
-}
-
-impl HistoryImportToolInvocation {
-    fn deserialize_present_nullable<'de, D, T>(
-        deserializer: D,
-    ) -> Result<Option<Option<T>>, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-        T: Deserialize<'de>,
-    {
-        Option::<T>::deserialize(deserializer).map(Some)
-    }
-}
-
-wire_struct! {
-    /// An imported tool invocation, which the runtime does not execute.
-    pub struct HistoryImportConversationEventToolExecutionStart {
-        /// Original conversation record payload.
-        "data" => pub data: HistoryImportToolInvocation,
-        /// Original conversation record type.
-        "type" => pub r#type: HistoryImportConversationEventToolExecutionStartType,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Failure from an imported tool invocation.
     pub struct HistoryImportToolError {
         /// Original error code, when present.
@@ -2411,19 +1782,7 @@ experimental_wire! { wire_struct;
         /// Identifier shared with other records from the original turn.
         "turnId" if is_none => pub turn_id: Option<String>,
     }
-}
 
-wire_struct! {
-    /// An imported tool result.
-    pub struct HistoryImportConversationEventToolExecutionComplete {
-        /// Original conversation record payload.
-        "data" => pub data: HistoryImportToolCompletion,
-        /// Original conversation record type.
-        "type" => pub r#type: HistoryImportConversationEventToolExecutionCompleteType,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// A root user turn that the session can rewind to.
     pub struct HistoryRewindPoint {
         /// Whether at least one file in this turn or a later turn can be restored.
@@ -3005,81 +2364,7 @@ experimental_wire! { wire_struct;
         /// Complete MCP tool descriptors as JSON.
         "toolsJson" => pub tools_json: String,
     }
-}
 
-wire_struct! {
-    /// Installs a callback identity before the graph starts the server.
-    pub struct McpIdeClientOperationRegister {
-        /// Operation on the original host's IDE client.
-        "action" => pub action: McpIdeClientOperationRegisterAction,
-        /// Unique callback identity retained by the original SDK host.
-        "callbackId" => pub callback_id: String,
-        /// The current backing-client snapshot.
-        "snapshot" => pub snapshot: McpIdeClientSnapshot,
-    }
-
-    /// Replaces descriptors only while the registration token matches.
-    pub struct McpIdeClientOperationRefresh {
-        /// Operation on the original host's IDE client.
-        "action" => pub action: McpIdeClientOperationRefreshAction,
-        /// Unique callback identity of the installed registration.
-        "callbackId" => pub callback_id: String,
-        /// The current backing-client snapshot.
-        "snapshot" => pub snapshot: McpIdeClientSnapshot,
-        /// Opaque graph ownership token.
-        "token" => pub token: String,
-    }
-
-    /// Stops the graph before the host drops its callback identity.
-    pub struct McpIdeClientOperationRemove {
-        /// Operation on the original host's IDE client.
-        "action" => pub action: McpIdeClientOperationRemoveAction,
-        /// Logical server name.
-        "serverName" => pub server_name: String,
-        /// Opaque graph ownership token.
-        "token" => pub token: String,
-    }
-
-    /// Invalidates the matching registration's resource or prompt projection.
-    pub struct McpIdeClientOperationListChanged {
-        /// Operation on the original host's IDE client.
-        "action" => pub action: McpIdeClientOperationListChangedAction,
-        /// Resources or prompts.
-        "kind" => pub kind: String,
-        /// Logical server name.
-        "serverName" => pub server_name: String,
-        /// Opaque graph ownership token.
-        "token" => pub token: String,
-    }
-
-    /// Routes a backing client's notification under its registration token.
-    pub struct McpIdeClientOperationNotification {
-        /// Operation on the original host's IDE client.
-        "action" => pub action: McpIdeClientOperationNotificationAction,
-        /// Notification method.
-        "method" => pub method: String,
-        /// Notification parameters as JSON.
-        "paramsJson" => pub params_json: String,
-        /// Logical server name.
-        "serverName" => pub server_name: String,
-        /// Opaque graph ownership token.
-        "token" => pub token: String,
-    }
-
-    /// Sends progress only for this callback identity's active call.
-    pub struct McpIdeClientOperationProgress {
-        /// Operation on the original host's IDE client.
-        "action" => pub action: McpIdeClientOperationProgressAction,
-        /// Callback identity that owns the active call.
-        "callbackId" => pub callback_id: String,
-        /// Complete MCP progress notification as JSON.
-        "notificationJson" => pub notification_json: String,
-        /// Active tool-call correlation token.
-        "token" => pub token: i64,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Standard MCP tool annotations (spec `ToolAnnotations`). These are untrusted hints from the server.
     pub struct McpToolAnnotations {
         /// If true, the tool may perform destructive updates; if false, only additive updates. Meaningful only when `readOnlyHint` is false. Defaults to true when absent.
@@ -3151,41 +2436,7 @@ experimental_wire! { wire_struct;
         /// Scope used when the server omits its challenge scope.
         "scope" if is_none => pub scope: Option<String>,
     }
-}
 
-wire_struct! {
-    /// Use the current session authorizer's store.
-    pub struct McpOauthFlowStoreSession {
-        "kind" => pub kind: McpOauthFlowStoreSessionKind,
-    }
-
-    /// Retain an isolated in-memory store until disposal or requester detachment.
-    pub struct McpOauthFlowStoreMemory {
-        "kind" => pub kind: McpOauthFlowStoreMemoryKind,
-        /// Identity chosen by the host, scoped to this session requester.
-        "storeId" => pub store_id: String,
-    }
-
-    /// Use the host's configured profile directory.
-    pub struct McpOauthFlowStorePersistent {
-        /// Profile directory containing the OAuth credential store.
-        "configDir" => pub config_dir: String,
-        "kind" => pub kind: McpOauthFlowStorePersistentKind,
-        /// Identity chosen by the host, scoped to this session requester.
-        "storeId" => pub store_id: String,
-        /// Original store's effective token session. An empty value selects unscoped storage.
-        "tokenSessionId" => pub token_session_id: String,
-    }
-
-    /// Call the original requester's OAuth store host effects.
-    pub struct McpOauthFlowStoreCallback {
-        "kind" => pub kind: McpOauthFlowStoreCallbackKind,
-        /// Host-owned callback store identity.
-        "storeId" => pub store_id: String,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// An argument accepted by an MCP prompt.
     pub struct McpPromptArgument {
         /// Argument-level metadata
@@ -3568,15 +2819,7 @@ experimental_wire! { wire_struct;
         /// Cost multiplier used by the default ordering.
         "multiplier" if is_none => pub multiplier: Option<f64>,
     }
-}
 
-/// A custom-model presence marker; descriptor values do not affect resolution.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelDefaultResolutionCustomModel {}
-
-experimental_wire! { wire_struct;
     /// A captured catalog advisory. Unknown fields do not affect model resolution.
     pub struct ModelDefaultResolutionIssue {
         /// Advisory code. Missing or non-string input reads as an empty string.
@@ -3590,45 +2833,7 @@ experimental_wire! { wire_struct;
         /// Model policy state, when supplied.
         "state" if is_none => pub state: Option<String>,
     }
-}
 
-/// Catalog facts used by default resolution, with the original catalog field names.
-/// Other catalog fields do not affect resolution and are ignored on input.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelDefaultResolutionCatalogEntry {
-    /// Billing facts used to select an eligible default.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub billing: Option<ModelDefaultResolutionBilling>,
-    /// Presence allows warn-only issues on a custom model.
-    #[serde(rename = "custom_model", skip_serializing_if = "Option::is_none")]
-    pub custom_model: Option<ModelDefaultResolutionCustomModel>,
-    /// Model identifier.
-    pub id: String,
-    /// Issues used for availability, family aliases, and limitation warnings.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub issues: Option<Vec<ModelDefaultResolutionIssue>>,
-    /// False excludes a provider model from default fallback.
-    #[serde(
-        rename = "model_picker_enabled",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub model_picker_enabled: Option<bool>,
-    /// Provider identity used to validate saved provider/model pairs.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model_provider_id: Option<String>,
-    /// Display name used in limitation warnings.
-    pub name: String,
-    /// Catalog policy state.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub policy: Option<ModelDefaultResolutionPolicy>,
-    /// Preview models cannot satisfy a saved family alias.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub preview: Option<bool>,
-}
-
-experimental_wire! { wire_struct;
     /// Directory supplied by a host for a repository policy read.
     pub(crate) struct ModelGetRepositoryPolicyRequest {
         /// Host directory to inspect. Missing or empty means deny all, not the session directory.
@@ -3822,48 +3027,7 @@ experimental_wire! { wire_struct;
         /// Self-contained reference for subsequent provider operations.
         "reference" => pub reference: ModelProviderInstanceReference,
     }
-}
 
-/// Catalog facts used to resolve the selected model.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelResolveSelectionCatalogEntry {
-    /// Billing facts used for default selection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub billing: Option<ModelDefaultResolutionBilling>,
-    /// Presence identifies a custom model.
-    #[serde(rename = "custom_model", skip_serializing_if = "Option::is_none")]
-    pub custom_model: Option<ModelDefaultResolutionCustomModel>,
-    /// Model identifier.
-    pub id: String,
-    /// Availability and limitation advisories.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub issues: Option<Vec<ModelDefaultResolutionIssue>>,
-    /// Whether this model is eligible for picker fallback.
-    #[serde(
-        rename = "model_picker_enabled",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub model_picker_enabled: Option<bool>,
-    /// Provider identity attached to this model.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub model_provider_id: Option<String>,
-    /// Display name for diagnostic messages.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// Catalog policy state.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub policy: Option<ModelDefaultResolutionPolicy>,
-    /// Preview state used for family aliases.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub preview: Option<bool>,
-    /// Provider metadata, including a fallback provider identity.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub provider: Option<serde_json::Value>,
-}
-
-experimental_wire! { wire_struct;
     /// Selected model facts captured before resolution.
     pub struct ModelResolveSelectionCurrent {
         /// Selected model ID.
@@ -3996,34 +3160,7 @@ experimental_wire! { wire_struct;
         /// Name of the external tool to invoke
         "toolName" => pub tool_name: String,
     }
-}
 
-/// Pending permission prompt reconstructed from event history, with request ID and user-facing prompt details.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PendingPermissionRequest {
-    /// Runtime-computed approval policy captured on the originating permission request. Absent for older runtimes and historical events.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub approval_policy: Option<PermissionApprovalPolicy>,
-    /// Canonical runtime-owned Assisted Permissions assessment captured on the originating permission request. Absent for historical events.
-    #[doc = experimental_type_docs!()]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub assisted_approval_assessment: Option<AssistedApprovalAssessment>,
-    /// Runtime-generated plain-language summary of detected shell command effects captured on the originating permission request. Display-only and heuristic; absent when not applicable or for historical events.
-    #[doc = experimental_type_docs!()]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub command_summary: Option<String>,
-    /// Permission-recovery episode that authorized this request to surface for interactive attention
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub recovery_episode_id: Option<String>,
-    /// The user-facing permission prompt details (commands, write, read, mcp, url, memory, custom-tool, path, hook)
-    pub request: PermissionPromptRequest,
-    /// Unique identifier for the pending permission request
-    pub request_id: RequestId,
-}
-
-experimental_wire! { wire_struct;
     /// Who answered a prompt and how. A label saying a person answered (`source` `human_response`) gives the answer human authority for Assisted Permissions: for permission prompts it becomes `permission.completed.decisionSource`, and with `responseCapability` `interactive` it also covers `ask_user`, user-input and plan-review answers. The runtime accepts that claim only from the session's authenticated owning, non-extension connection, the in-process host, or a Mission Control answer the session owner wrote; any other answer settles without it. Other fields attribute the decision in telemetry.
     pub struct PermissionDecisionContext {
         /// Disposition of the permission request as observed by the responding client.
@@ -4103,38 +3240,7 @@ experimental_wire! { wire_struct;
         /// The configured directory marketplace that supplies this plugin.
         "installedFrom" => pub installed_from: String,
     }
-}
 
-/// A marketplace plugin with its installation state in the session's profile.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PluginMarketplaceSearchEntry {
-    /// Description declared by the marketplace entry.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// Whether this profile has an installation of this plugin from this marketplace.
-    pub installed: bool,
-    /// Plugin source accepted by session.plugins.install.
-    pub install_spec: String,
-    /// Runtime activation state for a plugin read directly from its marketplace directory.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub live: Option<PluginMarketplaceLiveState>,
-    /// Configured marketplace name.
-    pub marketplace: String,
-    /// Plugin-supplied catalog metadata. These fields grant no session or managed-policy authority.
-    pub metadata: serde_json::Value,
-    /// Name declared by the marketplace entry.
-    pub name: String,
-    /// Marketplace source shown for this catalog entry, when available.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub source_url: Option<String>,
-    /// Version declared by the marketplace entry, when present.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub version: Option<String>,
-}
-
-experimental_wire! { wire_struct;
     /// A partial catalog failure. Other marketplace results remain available.
     pub struct PluginMarketplaceSearchError {
         /// Explanation of the failure.
@@ -4246,39 +3352,7 @@ experimental_wire! { wire_struct;
         /// Current wake transport mode.
         "transportMode" if is_none => pub transport_mode: Option<PrAutoTransportMode>,
     }
-}
 
-wire_struct! {
-    /// Opt into native CAPI image generation.
-    pub struct ProtocolImageGenerationOptions {
-        /// Disabled by default for SDK sessions. CAPI model access and permissions still apply.
-        "enabled" if is_none => pub enabled: Option<bool>,
-        /// Save each generated or edited image under the session-state
-        /// directory's `images` folder and add a `saved_to: <path>` line per image to
-        /// the tool result the model sees. Defaults to true; set false to opt out.
-        /// Subagents follow their
-        /// parent's value unless they set their own. A failed save still returns the
-        /// image, without `saved_to`. Sessions without a local session-state
-        /// directory, such as those using a session filesystem provider, never save.
-        /// Re-supply after a cold resume. Does not enable image generation.
-        "saveToDisk" if is_none => pub save_to_disk: Option<bool>,
-        /// Request a visible "Made with AI" label on generated and edited images.
-        /// Overrides the user's imageGenerationWatermark preference for this session;
-        /// otherwise that preference applies, defaulting to false. Re-supply after a
-        /// cold resume. Does not enable image generation or enforce enterprise policy.
-        "watermark" if is_none => pub watermark: Option<bool>,
-    }
-
-    /// Opt into programmatic tool calling.
-    pub struct ProtocolProgrammaticToolCallingOptions {
-        /// Opt in to programmatic tool calling, which exposes the `run_program` tool so the model
-        /// can call tools from a short program. Disabled by default for SDK sessions. Re-supply
-        /// after a cold resume.
-        "enabled" if is_none => pub enabled: Option<bool>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Short-lived, rotating credential the caller must send on every request, in addition to `apiKey` if one is present. Omitted when the endpoint does not require one.
     pub struct ProviderSessionToken {
         /// When the token expires, if known. Callers should refresh by calling `getEndpoint` again before this time, or reactively on any 401/403 response from `baseUrl`.
@@ -4587,85 +3661,7 @@ experimental_wire! { wire_struct;
         /// Opaque credential-source identity, independent of Copilot user metadata.
         "selectionId" => pub selection_id: String,
     }
-}
 
-wire_struct! {
-    /// Public-facing projection of workspace metadata for SDK / TUI consumers
-    pub struct SessionMetadataSnapshotDetailsWorkspace {
-        /// Branch checked out at session start, if any
-        "branch" if is_none => pub branch: Option<String>,
-        /// ISO 8601 timestamp when the workspace was created
-        "created_at" if is_none => pub created_at: Option<String>,
-        /// Current working directory at session start
-        "cwd" if is_none => pub cwd: Option<String>,
-        /// Resolved git root for cwd, if any
-        "git_root" if is_none => pub git_root: Option<String>,
-        /// Repository host type, if known
-        "host_type" if is_none => pub host_type: Option<WorkspaceSummaryHostType>,
-        /// Workspace identifier (1:1 with sessionId)
-        "id" => pub id: String,
-        /// Display name for the session, if set
-        "name" if is_none => pub name: Option<String>,
-        /// Repository identifier in 'owner/repo' or 'org/project/repo' format, if any
-        "repository" if is_none => pub repository: Option<String>,
-        /// ISO 8601 timestamp when the workspace was last updated
-        "updated_at" if is_none => pub updated_at: Option<String>,
-        /// Whether the display name was explicitly set by the user
-        "user_named" if is_none => pub user_named: Option<bool>,
-    }
-
-    /// Point-in-time snapshot of slow-changing session identifier and state fields
-    ///
-    /// Expanded projection for the existing `Client::call` API. It includes fields added after `SessionMetadataSnapshot` was published.
-    #[doc = experimental_type_docs!()]
-    #[non_exhaustive]
-    pub struct SessionMetadataSnapshotDetails {
-        /// True when the session was detected to be in use by another process at construction time. Local consumers may surface a confirmation prompt before fully attaching. Always false for new sessions.
-        "alreadyInUse" => pub already_in_use: bool,
-        /// True while the host that created this session authoritatively trusts its workspace root (for example, `--trust-folder` or SDK `trustWorkingDirectory`), independent of the persisted trusted-folder list. Working-directory changes outside that root revoke it. Omitted by runtimes that do not report it.
-        "authoritativeWorkspaceTrust" if is_none => pub authoritative_workspace_trust: Option<bool>,
-        /// Runtime client name associated with the session (telemetry identifier).
-        "clientName" if is_none => pub client_name: Option<String>,
-        /// The current agent mode for this session (e.g., 'interactive', 'plan', 'autopilot')
-        "currentMode" => pub current_mode: MetadataSnapshotCurrentMode,
-        /// Whether this session discovers repository and workspace configuration (instructions, agents, skills, hooks, MCP servers) from its working directory. Omitted by runtimes that do not report it.
-        "enableConfigDiscovery" if is_none => pub enable_config_discovery: Option<bool>,
-        /// Directory used by tool execution. May differ from workingDirectory after an execution-only move, without changing project configuration discovery. Omitted by older runtimes.
-        "executionWorkingDirectory" if is_none => pub execution_working_directory: Option<String>,
-        /// Live indexed-search state for this session activation. Omitted by runtimes that do not expose indexed-search status; absence does not indicate enablement.
-        "indexedSearch" if is_none => pub indexed_search: Option<IndexedSearchState>,
-        /// User-provided name supplied at session construction (via `--name`), if any. Immutable after construction.
-        "initialName" if is_none => pub initial_name: Option<String>,
-        /// Whether this is a remote session (i.e., one whose runtime executes elsewhere and is steered through this process)
-        "isRemote" => pub is_remote: bool,
-        /// Whether policy allows third-party MCP servers for this session. Omitted when the session has no MCP host, or by runtimes that do not report it.
-        "mcp3pEnabled" if is_none => pub mcp3p_enabled: Option<bool>,
-        /// ISO 8601 timestamp of when the session's persisted state was last modified on disk. For new sessions, equals startTime. For resumed sessions, reflects the previous modification time at construction.
-        "modifiedTime" => pub modified_time: String,
-        /// Remote-session-specific metadata. Populated only when `isRemote` is true. Fields are immutable for the lifetime of the session.
-        "remoteMetadata" if is_none => pub remote_metadata: Option<MetadataSnapshotRemoteMetadata>,
-        /// Opaque ID for the live runtime generation. Attachments to the same generation share this ID. Replacement changes it. Older runtimes can omit it.
-        "runtimeInstanceId" if is_none => pub runtime_instance_id: Option<String>,
-        /// Currently selected model identifier, if any
-        "selectedModel" if is_none => pub selected_model: Option<String>,
-        /// The unique identifier of the session
-        "sessionId" => pub session_id: SessionId,
-        /// Current session limits, or null when no limits are active
-        "sessionLimits" => pub session_limits: Option<SessionLimitsConfig>,
-        /// ISO 8601 timestamp of when the session started
-        "startTime" => pub start_time: String,
-        /// Short human-readable summary of the session, if known. Omitted when no summary has been generated.
-        "summary" if is_none => pub summary: Option<String>,
-        /// Absolute path to the session's current working directory
-        "workingDirectory" => pub working_directory: String,
-        /// Public-facing workspace metadata for this session, or null if the session has no associated workspace. Excludes runtime-internal fields (GitHub IDs, summary count, internal flags).
-        "workspace" => pub workspace: Option<SessionMetadataSnapshotDetailsWorkspace>,
-        /// Absolute path to the session's workspace directory on disk, or null if the session has no associated workspace
-        "workspacePath" => pub workspace_path: Option<String>,
-    }
-}
-
-experimental_wire! { wire_struct;
     /// Command-scoped GitHub credential injection for the shell commands an agent runs.
     ///
     /// Each channel is opt-in and independent, and injection is scoped to the individual command
@@ -4865,72 +3861,7 @@ experimental_wire! { wire_struct;
         /// Schema type indicator, always object.
         "type" => pub r#type: UIElicitationSnapshotSchemaType,
     }
-}
 
-/// An MCP form elicitation prompt with its default mode made explicit.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UIFormElicitationPrompt {
-    /// MCP request metadata.
-    #[serde(rename = "_meta", skip_serializing_if = "Option::is_none")]
-    pub meta: Option<HashMap<String, serde_json::Value>>,
-    /// Message that explains the requested information.
-    pub message: String,
-    /// Elicitation mode, always form.
-    pub mode: UIFormElicitationPromptMode,
-    /// Schema of the form fields.
-    pub requested_schema: UIElicitationSnapshotSchema,
-    /// MCP task metadata.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub task: Option<McpTaskMetadata>,
-    /// MCP extension properties not declared by this SDK.
-    #[serde(flatten)]
-    pub additional_properties: HashMap<String, serde_json::Value>,
-}
-
-/// An MCP URL elicitation prompt.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UIUrlElicitationPrompt {
-    /// MCP request metadata.
-    #[serde(rename = "_meta", skip_serializing_if = "Option::is_none")]
-    pub meta: Option<HashMap<String, serde_json::Value>>,
-    /// MCP identity of the browser request.
-    pub elicitation_id: String,
-    /// Message that explains the browser action.
-    pub message: String,
-    /// Elicitation mode, always URL.
-    pub mode: UIUrlElicitationPromptMode,
-    /// MCP task metadata.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub task: Option<McpTaskMetadata>,
-    /// Browser destination supplied by the MCP server.
-    pub url: String,
-    /// MCP extension properties not declared by this SDK.
-    #[serde(flatten)]
-    pub additional_properties: HashMap<String, serde_json::Value>,
-}
-
-/// An unanswered elicitation request.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UIPendingElicitation {
-    /// MCP source of the request, when present.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub elicitation_source: Option<String>,
-    /// Runtime-verified display name of the source.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub elicitation_source_display_name: Option<String>,
-    /// Original form or URL prompt.
-    pub request: UIElicitationPrompt,
-    /// Runtime identity accepted by the elicitation response method.
-    pub request_id: RequestId,
-}
-
-experimental_wire! { wire_struct;
     /// A plan that awaits approval.
     pub struct UIPlanApprovalPrompt {
         /// Available actions.
@@ -5310,6 +4241,1005 @@ experimental_wire! { wire_struct;
     }
 }
 
+wire_struct! {
+    pub struct CopilotUserResponseEnterpriseListItem {
+        /// JavaScript-safe numeric database ID of the enterprise.
+        "id" if is_none => pub id: Option<i64>,
+    }
+
+    /// Review for installing a verified Skill.
+    pub struct SkillInstallationReviewInstall {
+        /// Exact reviewed Skill installation action.
+        "action" => pub action: SkillInstallationReviewInstallAction,
+        /// Catalogue identity retained from the bound candidate before consent.
+        "catalogue" => pub catalogue: InstallationCatalogueIdentity,
+        /// Skill description from SKILL.md when present.
+        "description" if is_none => pub description: Option<String>,
+        /// Complete verified SKILL.md content. Planning refuses with review-too-large
+        /// when this exceeds 262144 UTF-8 bytes; it is never truncated.
+        "entrypointContent" => pub entrypoint_content: String,
+        /// Relative path of the verified Skill entrypoint.
+        "entrypointPath" => pub entrypoint_path: String,
+        /// Reviewed files and digests.
+        "files" => pub files: Vec<SkillInstallationFileReview>,
+        /// Installing never grants immediate use; the Skill is written disabled.
+        "installsDisabled" => pub installs_disabled: bool,
+        /// Skill invocation name from SKILL.md.
+        "name" => pub name: String,
+        /// Exact verified source identity.
+        "source" => pub source: SkillInstallationSource,
+        /// Exact user-scope target location without an absolute host path.
+        "target" => pub target: SkillInstallationLocation,
+        /// Total reviewed payload size in bytes.
+        "totalBytes" => pub total_bytes: i64,
+    }
+
+    /// Review for uninstalling an owned verified Skill.
+    pub struct SkillInstallationReviewUninstall {
+        /// Exact reviewed Skill installation action.
+        "action" => pub action: SkillInstallationReviewUninstallAction,
+        /// Catalogue identity retained at install time.
+        "catalogue" => pub catalogue: InstallationCatalogueIdentity,
+        /// Files recorded by the installation receipt.
+        "files" => pub files: Vec<SkillInstallationFileReview>,
+        /// Whether current files differ from the receipt. Apply refuses drift.
+        "filesModified" => pub files_modified: bool,
+        /// Owned installation being removed.
+        "installation" => pub installation: SkillInstallationSummary,
+        /// Total receipt-owned payload size in bytes.
+        "totalBytes" => pub total_bytes: i64,
+    }
+
+    /// Review for installing a verified Agent Plugin.
+    pub struct PluginInstallPlanReview {
+        /// Exact reviewed Agent Plugin installation action.
+        "action" => pub action: PluginInstallPlanReviewAction,
+        /// Catalogue identity retained from the bound candidate, or verified data for a reference.
+        "catalogue" => pub catalogue: InstallationCatalogueIdentity,
+        /// Manifest description when present.
+        "description" if is_none => pub description: Option<String>,
+        /// Reviewed files and digests.
+        "files" => pub files: Vec<PluginInstallationFileReview>,
+        /// Installing never grants immediate use; the plugin is registered disabled.
+        "installsDisabled" => pub installs_disabled: bool,
+        /// Complete verified manifest content. Planning refuses with review-too-large
+        /// when this exceeds 262144 UTF-8 bytes; it is never truncated.
+        "manifestContent" => pub manifest_content: String,
+        /// Relative path of the verified plugin manifest.
+        "manifestPath" => pub manifest_path: String,
+        /// MCP servers the verified files declare, exactly as an install of these files loads
+        /// them. Omitted when the plugin declares none.
+        "mcpServers" if is_none => pub mcp_servers: Option<Vec<PluginInstallationMcpServerReview>>,
+        /// Installed plugin name, derived from the verified manifest exactly as a direct install derives it.
+        "name" => pub name: String,
+        /// Exact verified source identity.
+        "source" => pub source: PluginInstallationSource,
+        /// Exact install location without an absolute host path.
+        "target" => pub target: PluginInstallationLocation,
+        /// Total reviewed payload size in bytes.
+        "totalBytes" => pub total_bytes: i64,
+        /// Manifest version when present.
+        "version" if is_none => pub version: Option<String>,
+    }
+
+    pub struct ConnectorEndpointsSingle {
+        /// Whether the catalog declares one upstream URL or a region/provider site map.
+        "kind" => pub kind: ConnectorEndpointsSingleKind,
+        /// Canonical upstream MCP HTTPS URL without userinfo, query, or fragment.
+        "url" => pub url: String,
+    }
+
+    pub struct ConnectorEndpointsRegional {
+        /// Whether the catalog declares one upstream URL or a region/provider site map.
+        "kind" => pub kind: ConnectorEndpointsRegionalKind,
+        /// Canonical upstream MCP HTTPS URLs without userinfo, query, or fragment, keyed by region/provider site code.
+        "regions" => pub regions: HashMap<String, String>,
+    }
+
+    /// An imported user message and its attachments.
+    pub struct HistoryImportConversationEventUserMessage {
+        /// Original conversation record payload.
+        "data" => pub data: HistoryImportUserMessage,
+        /// Original conversation record type.
+        "type" => pub r#type: HistoryImportConversationEventUserMessageType,
+    }
+
+    /// An imported assistant message and its tool requests.
+    pub struct HistoryImportConversationEventAssistantMessage {
+        /// Original conversation record payload.
+        "data" => pub data: HistoryImportAssistantMessage,
+        /// Original conversation record type.
+        "type" => pub r#type: HistoryImportConversationEventAssistantMessageType,
+    }
+
+    /// An imported tool invocation, which the runtime does not execute.
+    pub struct HistoryImportConversationEventToolExecutionStart {
+        /// Original conversation record payload.
+        "data" => pub data: HistoryImportToolInvocation,
+        /// Original conversation record type.
+        "type" => pub r#type: HistoryImportConversationEventToolExecutionStartType,
+    }
+
+    /// An imported tool result.
+    pub struct HistoryImportConversationEventToolExecutionComplete {
+        /// Original conversation record payload.
+        "data" => pub data: HistoryImportToolCompletion,
+        /// Original conversation record type.
+        "type" => pub r#type: HistoryImportConversationEventToolExecutionCompleteType,
+    }
+
+    /// Installs a callback identity before the graph starts the server.
+    pub struct McpIdeClientOperationRegister {
+        /// Operation on the original host's IDE client.
+        "action" => pub action: McpIdeClientOperationRegisterAction,
+        /// Unique callback identity retained by the original SDK host.
+        "callbackId" => pub callback_id: String,
+        /// The current backing-client snapshot.
+        "snapshot" => pub snapshot: McpIdeClientSnapshot,
+    }
+
+    /// Replaces descriptors only while the registration token matches.
+    pub struct McpIdeClientOperationRefresh {
+        /// Operation on the original host's IDE client.
+        "action" => pub action: McpIdeClientOperationRefreshAction,
+        /// Unique callback identity of the installed registration.
+        "callbackId" => pub callback_id: String,
+        /// The current backing-client snapshot.
+        "snapshot" => pub snapshot: McpIdeClientSnapshot,
+        /// Opaque graph ownership token.
+        "token" => pub token: String,
+    }
+
+    /// Stops the graph before the host drops its callback identity.
+    pub struct McpIdeClientOperationRemove {
+        /// Operation on the original host's IDE client.
+        "action" => pub action: McpIdeClientOperationRemoveAction,
+        /// Logical server name.
+        "serverName" => pub server_name: String,
+        /// Opaque graph ownership token.
+        "token" => pub token: String,
+    }
+
+    /// Invalidates the matching registration's resource or prompt projection.
+    pub struct McpIdeClientOperationListChanged {
+        /// Operation on the original host's IDE client.
+        "action" => pub action: McpIdeClientOperationListChangedAction,
+        /// Resources or prompts.
+        "kind" => pub kind: String,
+        /// Logical server name.
+        "serverName" => pub server_name: String,
+        /// Opaque graph ownership token.
+        "token" => pub token: String,
+    }
+
+    /// Routes a backing client's notification under its registration token.
+    pub struct McpIdeClientOperationNotification {
+        /// Operation on the original host's IDE client.
+        "action" => pub action: McpIdeClientOperationNotificationAction,
+        /// Notification method.
+        "method" => pub method: String,
+        /// Notification parameters as JSON.
+        "paramsJson" => pub params_json: String,
+        /// Logical server name.
+        "serverName" => pub server_name: String,
+        /// Opaque graph ownership token.
+        "token" => pub token: String,
+    }
+
+    /// Sends progress only for this callback identity's active call.
+    pub struct McpIdeClientOperationProgress {
+        /// Operation on the original host's IDE client.
+        "action" => pub action: McpIdeClientOperationProgressAction,
+        /// Callback identity that owns the active call.
+        "callbackId" => pub callback_id: String,
+        /// Complete MCP progress notification as JSON.
+        "notificationJson" => pub notification_json: String,
+        /// Active tool-call correlation token.
+        "token" => pub token: i64,
+    }
+
+    /// Use the current session authorizer's store.
+    pub struct McpOauthFlowStoreSession {
+        "kind" => pub kind: McpOauthFlowStoreSessionKind,
+    }
+
+    /// Retain an isolated in-memory store until disposal or requester detachment.
+    pub struct McpOauthFlowStoreMemory {
+        "kind" => pub kind: McpOauthFlowStoreMemoryKind,
+        /// Identity chosen by the host, scoped to this session requester.
+        "storeId" => pub store_id: String,
+    }
+
+    /// Use the host's configured profile directory.
+    pub struct McpOauthFlowStorePersistent {
+        /// Profile directory containing the OAuth credential store.
+        "configDir" => pub config_dir: String,
+        "kind" => pub kind: McpOauthFlowStorePersistentKind,
+        /// Identity chosen by the host, scoped to this session requester.
+        "storeId" => pub store_id: String,
+        /// Original store's effective token session. An empty value selects unscoped storage.
+        "tokenSessionId" => pub token_session_id: String,
+    }
+
+    /// Call the original requester's OAuth store host effects.
+    pub struct McpOauthFlowStoreCallback {
+        "kind" => pub kind: McpOauthFlowStoreCallbackKind,
+        /// Host-owned callback store identity.
+        "storeId" => pub store_id: String,
+    }
+
+    /// Opt into native CAPI image generation.
+    pub struct ProtocolImageGenerationOptions {
+        /// Disabled by default for SDK sessions. CAPI model access and permissions still apply.
+        "enabled" if is_none => pub enabled: Option<bool>,
+        /// Save each generated or edited image under the session-state
+        /// directory's `images` folder and add a `saved_to: <path>` line per image to
+        /// the tool result the model sees. Defaults to true; set false to opt out.
+        /// Subagents follow their
+        /// parent's value unless they set their own. A failed save still returns the
+        /// image, without `saved_to`. Sessions without a local session-state
+        /// directory, such as those using a session filesystem provider, never save.
+        /// Re-supply after a cold resume. Does not enable image generation.
+        "saveToDisk" if is_none => pub save_to_disk: Option<bool>,
+        /// Request a visible "Made with AI" label on generated and edited images.
+        /// Overrides the user's imageGenerationWatermark preference for this session;
+        /// otherwise that preference applies, defaulting to false. Re-supply after a
+        /// cold resume. Does not enable image generation or enforce enterprise policy.
+        "watermark" if is_none => pub watermark: Option<bool>,
+    }
+
+    /// Opt into programmatic tool calling.
+    pub struct ProtocolProgrammaticToolCallingOptions {
+        /// Opt in to programmatic tool calling, which exposes the `run_program` tool so the model
+        /// can call tools from a short program. Disabled by default for SDK sessions. Re-supply
+        /// after a cold resume.
+        "enabled" if is_none => pub enabled: Option<bool>,
+    }
+
+    /// Public-facing projection of workspace metadata for SDK / TUI consumers
+    pub struct SessionMetadataSnapshotDetailsWorkspace {
+        /// Branch checked out at session start, if any
+        "branch" if is_none => pub branch: Option<String>,
+        /// ISO 8601 timestamp when the workspace was created
+        "created_at" if is_none => pub created_at: Option<String>,
+        /// Current working directory at session start
+        "cwd" if is_none => pub cwd: Option<String>,
+        /// Resolved git root for cwd, if any
+        "git_root" if is_none => pub git_root: Option<String>,
+        /// Repository host type, if known
+        "host_type" if is_none => pub host_type: Option<WorkspaceSummaryHostType>,
+        /// Workspace identifier (1:1 with sessionId)
+        "id" => pub id: String,
+        /// Display name for the session, if set
+        "name" if is_none => pub name: Option<String>,
+        /// Repository identifier in 'owner/repo' or 'org/project/repo' format, if any
+        "repository" if is_none => pub repository: Option<String>,
+        /// ISO 8601 timestamp when the workspace was last updated
+        "updated_at" if is_none => pub updated_at: Option<String>,
+        /// Whether the display name was explicitly set by the user
+        "user_named" if is_none => pub user_named: Option<bool>,
+    }
+
+    /// Point-in-time snapshot of slow-changing session identifier and state fields
+    ///
+    /// Expanded projection for the existing `Client::call` API. It includes fields added after `SessionMetadataSnapshot` was published.
+    #[doc = experimental_type_docs!()]
+    #[non_exhaustive]
+    pub struct SessionMetadataSnapshotDetails {
+        /// True when the session was detected to be in use by another process at construction time. Local consumers may surface a confirmation prompt before fully attaching. Always false for new sessions.
+        "alreadyInUse" => pub already_in_use: bool,
+        /// True while the host that created this session authoritatively trusts its workspace root (for example, `--trust-folder` or SDK `trustWorkingDirectory`), independent of the persisted trusted-folder list. Working-directory changes outside that root revoke it. Omitted by runtimes that do not report it.
+        "authoritativeWorkspaceTrust" if is_none => pub authoritative_workspace_trust: Option<bool>,
+        /// Runtime client name associated with the session (telemetry identifier).
+        "clientName" if is_none => pub client_name: Option<String>,
+        /// The current agent mode for this session (e.g., 'interactive', 'plan', 'autopilot')
+        "currentMode" => pub current_mode: MetadataSnapshotCurrentMode,
+        /// Whether this session discovers repository and workspace configuration (instructions, agents, skills, hooks, MCP servers) from its working directory. Omitted by runtimes that do not report it.
+        "enableConfigDiscovery" if is_none => pub enable_config_discovery: Option<bool>,
+        /// Directory used by tool execution. May differ from workingDirectory after an execution-only move, without changing project configuration discovery. Omitted by older runtimes.
+        "executionWorkingDirectory" if is_none => pub execution_working_directory: Option<String>,
+        /// Live indexed-search state for this session activation. Omitted by runtimes that do not expose indexed-search status; absence does not indicate enablement.
+        "indexedSearch" if is_none => pub indexed_search: Option<IndexedSearchState>,
+        /// User-provided name supplied at session construction (via `--name`), if any. Immutable after construction.
+        "initialName" if is_none => pub initial_name: Option<String>,
+        /// Whether this is a remote session (i.e., one whose runtime executes elsewhere and is steered through this process)
+        "isRemote" => pub is_remote: bool,
+        /// Whether policy allows third-party MCP servers for this session. Omitted when the session has no MCP host, or by runtimes that do not report it.
+        "mcp3pEnabled" if is_none => pub mcp3p_enabled: Option<bool>,
+        /// ISO 8601 timestamp of when the session's persisted state was last modified on disk. For new sessions, equals startTime. For resumed sessions, reflects the previous modification time at construction.
+        "modifiedTime" => pub modified_time: String,
+        /// Remote-session-specific metadata. Populated only when `isRemote` is true. Fields are immutable for the lifetime of the session.
+        "remoteMetadata" if is_none => pub remote_metadata: Option<MetadataSnapshotRemoteMetadata>,
+        /// Opaque ID for the live runtime generation. Attachments to the same generation share this ID. Replacement changes it. Older runtimes can omit it.
+        "runtimeInstanceId" if is_none => pub runtime_instance_id: Option<String>,
+        /// Currently selected model identifier, if any
+        "selectedModel" if is_none => pub selected_model: Option<String>,
+        /// The unique identifier of the session
+        "sessionId" => pub session_id: SessionId,
+        /// Current session limits, or null when no limits are active
+        "sessionLimits" => pub session_limits: Option<SessionLimitsConfig>,
+        /// ISO 8601 timestamp of when the session started
+        "startTime" => pub start_time: String,
+        /// Short human-readable summary of the session, if known. Omitted when no summary has been generated.
+        "summary" if is_none => pub summary: Option<String>,
+        /// Absolute path to the session's current working directory
+        "workingDirectory" => pub working_directory: String,
+        /// Public-facing workspace metadata for this session, or null if the session has no associated workspace. Excludes runtime-internal fields (GitHub IDs, summary count, internal flags).
+        "workspace" => pub workspace: Option<SessionMetadataSnapshotDetailsWorkspace>,
+        /// Absolute path to the session's workspace directory on disk, or null if the session has no associated workspace
+        "workspacePath" => pub workspace_path: Option<String>,
+    }
+}
+
+/// A BYOK model definition referencing a named provider.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderModelConfig {
+    /// Forward-compatible persisted on-device Auto annotation. The live counterpart is metadata.autoLocal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_local: Option<serde_json::Value>,
+    /// Optional capability overrides (vision, tool_calls, reasoning, etc.).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub capabilities: Option<ModelCapabilitiesOverride>,
+    /// Provider-local model id, unique within its provider. The session-wide selection id (shown in the model list and passed to switchTo) is the provider-qualified `provider/id`.
+    pub id: String,
+    /// Maximum context window tokens for the model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "ProviderModelConfig::deserialize_token_limit"
+    )]
+    pub max_context_window_tokens: Option<i64>,
+    /// Maximum output tokens for the model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "ProviderModelConfig::deserialize_token_limit"
+    )]
+    pub max_output_tokens: Option<i64>,
+    /// Maximum prompt/input tokens for the model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "ProviderModelConfig::deserialize_token_limit"
+    )]
+    pub max_prompt_tokens: Option<i64>,
+    /// Provider-published model metadata, preserved verbatim as the public Model.metadata object.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<HashMap<String, serde_json::Value>>,
+    /// Well-known base model id used for behavior/capability/config lookup. Defaults to `id`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+    /// Display name for model pickers. Defaults to the provider-qualified selection id (`provider/id`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Name of the configured provider that serves this model.
+    pub provider: String,
+    /// System-message configuration used when the runtime builds the standard prompt for this provider-qualified model, including general-purpose subagents. It uses the same object hierarchy as session-level systemMessage configuration, except transform actions are rejected because the current callback protocol is not model-scoped. When present, it overrides the session-wide configuration on those prompt paths. Selected custom-agent and specialized-subagent prompts remain authoritative.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub system_message: Option<serde_json::Value>,
+    /// The model name sent to the provider API for inference. Defaults to `id`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wire_model: Option<String>,
+}
+
+impl ProviderModelConfig {
+    fn deserialize_token_limit<'de, D>(deserializer: D) -> Result<Option<i64>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let Some(number) = Option::<serde_json::Number>::deserialize(deserializer)? else {
+            return Ok(None);
+        };
+        if let Some(value) = number.as_i64() {
+            return Ok(Some(value));
+        }
+        if let Some(value) = number.as_f64()
+            && value.fract() == 0.0
+            // i64::MAX rounds up to 2^63 as f64, so the upper bound is exclusive.
+            && ((i64::MIN as f64)..-(i64::MIN as f64)).contains(&value)
+        {
+            return Ok(Some(value as i64));
+        }
+        Err(serde::de::Error::custom(
+            "expected an integer token limit in the i64 range",
+        ))
+    }
+}
+
+/// Semantic digest of a strictly parsed and schema-validated JSON MCP card. Both URL-backed and embedded cards are canonicalised with RFC 8785 JSON Canonicalization Scheme, encoded as UTF-8, and hashed with SHA-256.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CardDigest {
+    /// Digest algorithm and canonical representation
+    #[serde(deserialize_with = "CardDigest::deserialize_algorithm")]
+    pub algorithm: CardDigestAlgorithm,
+    /// SHA-256 digest of the RFC 8785 canonical UTF-8 bytes, encoded as exactly 64 lowercase hexadecimal characters.
+    pub value: String,
+}
+
+impl CardDigest {
+    fn deserialize_algorithm<'de, D>(deserializer: D) -> Result<CardDigestAlgorithm, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "sha256-rfc8785" {
+            return Err(serde::de::Error::unknown_variant(
+                &value,
+                &["sha256-rfc8785"],
+            ));
+        }
+        <CardDigestAlgorithm>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
+            value,
+        ))
+    }
+}
+
+/// A computed Skill install plan. Nothing has been applied.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillInstallPlan {
+    /// Original wall-clock expiry as an ISO 8601 timestamp.
+    pub expires_at: String,
+    /// Original operation identifier returned before confirmation.
+    pub operation_id: String,
+    /// One-use plan handle, bound to the original candidate authority.
+    pub plan_handle: String,
+    /// Safe review to present before applying the plan.
+    pub review: SkillInstallationReview,
+}
+
+/// One non-secret scalar value a transport choice needs before it can be applied.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpPlanRequiredValueScalar {
+    /// Where the value is applied when the server is launched.
+    pub category: McpPlanValueCategory,
+    /// Default supplied by the card, when the value can be resolved without input. Presence is the authoritative indication that a default exists. Inert untrusted data.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<String>,
+    /// Human-readable explanation from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Whether the value may be supplied more than once.
+    pub is_repeated: bool,
+    /// Key the value is supplied under. Inert untrusted data.
+    pub key: String,
+    /// Discriminator: this required value uses a scalar type.
+    #[serde(deserialize_with = "McpPlanRequiredValueScalar::deserialize_kind")]
+    pub kind: McpPlanRequiredValueScalarKind,
+    /// Whether the value must be present for the plan to be applicable.
+    pub required: bool,
+    /// Human-readable label from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Scalar type the value must conform to.
+    pub value_type: McpPlanScalarValueType,
+}
+
+impl McpPlanRequiredValueScalar {
+    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpPlanRequiredValueScalarKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "scalar" {
+            return Err(serde::de::Error::unknown_variant(&value, &["scalar"]));
+        }
+        <McpPlanRequiredValueScalarKind>::deserialize(serde::de::value::StringDeserializer::<
+            D::Error,
+        >::new(value))
+    }
+}
+
+/// One enumerated non-secret value a transport choice needs before it can be applied. The permitted values are structurally required.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpPlanRequiredValueEnum {
+    /// Where the value is applied when the server is launched.
+    pub category: McpPlanValueCategory,
+    /// Default supplied by the card, when the value can be resolved without input. Presence is the authoritative indication that a default exists. Inert untrusted data.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<String>,
+    /// Human-readable explanation from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Non-empty permitted value set. Inert untrusted data.
+    pub enum_values: Vec<String>,
+    /// Whether the value may be supplied more than once.
+    pub is_repeated: bool,
+    /// Key the value is supplied under. Inert untrusted data.
+    pub key: String,
+    /// Discriminator: this required value uses a fixed enumeration.
+    #[serde(deserialize_with = "McpPlanRequiredValueEnum::deserialize_kind")]
+    pub kind: McpPlanRequiredValueEnumKind,
+    /// Whether the value must be present for the plan to be applicable.
+    pub required: bool,
+    /// Human-readable label from the card. Inert untrusted text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Discriminator: the value must be one of `enumValues`.
+    #[serde(deserialize_with = "McpPlanRequiredValueEnum::deserialize_value_type")]
+    pub value_type: McpPlanEnumValueType,
+}
+
+impl McpPlanRequiredValueEnum {
+    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpPlanRequiredValueEnumKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "enum" {
+            return Err(serde::de::Error::unknown_variant(&value, &["enum"]));
+        }
+        <McpPlanRequiredValueEnumKind>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+
+    fn deserialize_value_type<'de, D>(deserializer: D) -> Result<McpPlanEnumValueType, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "enum" {
+            return Err(serde::de::Error::unknown_variant(&value, &["enum"]));
+        }
+        <McpPlanEnumValueType>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
+            value,
+        ))
+    }
+}
+
+/// An eligible local-package transport choice. Package identity is required and a remote endpoint cannot be represented.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpPlanTransportChoicePackage {
+    /// Stable identifier for this choice within the plan, used to select it when the plan is applied.
+    pub choice_id: String,
+    /// Discriminator: this choice runs a local package
+    #[serde(deserialize_with = "McpPlanTransportChoicePackage::deserialize_install_method")]
+    pub install_method: McpPlanPackageInstallMethod,
+    /// Package identifier. Inert untrusted data.
+    pub package_identifier: String,
+    /// Packaging ecosystem, for example `oci` or `npm`.
+    pub package_type: String,
+    /// Typed values this choice requires, excluding secrets.
+    pub required_values: Vec<McpPlanRequiredValue>,
+    /// Secrets this choice requires, referenced by placeholder only.
+    pub secret_placeholders: Vec<McpPlanSecretPlaceholder>,
+    /// Local process transport this package choice would use.
+    pub transport: McpPlanPackageTransport,
+}
+
+impl McpPlanTransportChoicePackage {
+    fn deserialize_install_method<'de, D>(
+        deserializer: D,
+    ) -> Result<McpPlanPackageInstallMethod, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "package" {
+            return Err(serde::de::Error::unknown_variant(&value, &["package"]));
+        }
+        <McpPlanPackageInstallMethod>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An eligible remote-endpoint transport choice. The endpoint is required and package identity cannot be represented.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpPlanTransportChoiceRemote {
+    /// Stable identifier for this choice within the plan, used to select it when the plan is applied.
+    pub choice_id: String,
+    /// Endpoint URL. Inert untrusted data.
+    pub endpoint: String,
+    /// Discriminator: this choice connects to a remote endpoint
+    #[serde(deserialize_with = "McpPlanTransportChoiceRemote::deserialize_install_method")]
+    pub install_method: McpPlanRemoteInstallMethod,
+    /// Typed values this choice requires, excluding secrets.
+    pub required_values: Vec<McpPlanRequiredValue>,
+    /// Secrets this choice requires, referenced by placeholder only.
+    pub secret_placeholders: Vec<McpPlanSecretPlaceholder>,
+    /// Endpoint transport this remote choice would use.
+    pub transport: McpPlanRemoteTransport,
+}
+
+impl McpPlanTransportChoiceRemote {
+    fn deserialize_install_method<'de, D>(
+        deserializer: D,
+    ) -> Result<McpPlanRemoteInstallMethod, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "remote" {
+            return Err(serde::de::Error::unknown_variant(&value, &["remote"]));
+        }
+        <McpPlanRemoteInstallMethod>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// An MCP server card to be retrieved from a URL through the runtime's hardened fetch boundary.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpServerCardUrl {
+    /// Discriminator: the card is URL-backed, and carries no embedded data
+    #[serde(deserialize_with = "McpServerCardUrl::deserialize_kind")]
+    pub kind: McpServerCardUrlKind,
+    /// Media type the card is expected to conform to.
+    pub media_type: McpServerCardMediaType,
+    /// Card URL. Retrieved only through the runtime's hardened boundary, with scheme, credential, address-range, redirect, timeout, and response-size controls applied. Never logged.
+    pub url: String,
+}
+
+impl McpServerCardUrl {
+    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpServerCardUrlKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "url" {
+            return Err(serde::de::Error::unknown_variant(&value, &["url"]));
+        }
+        <McpServerCardUrlKind>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
+            value,
+        ))
+    }
+}
+
+/// An MCP server card supplied inline as an inert document.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpServerCardEmbedded {
+    /// The card document verbatim, treated as inert untrusted bytes. The runtime parses and validates it; the host is not expected to interpret it. Never logged.
+    pub data: String,
+    /// Discriminator: the card is embedded, and carries no URL
+    #[serde(deserialize_with = "McpServerCardEmbedded::deserialize_kind")]
+    pub kind: McpServerCardEmbeddedKind,
+    /// Media type the card is expected to conform to.
+    pub media_type: McpServerCardMediaType,
+}
+
+impl McpServerCardEmbedded {
+    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpServerCardEmbeddedKind, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        if value != "embedded" {
+            return Err(serde::de::Error::unknown_variant(&value, &["embedded"]));
+        }
+        <McpServerCardEmbeddedKind>::deserialize(
+            serde::de::value::StringDeserializer::<D::Error>::new(value),
+        )
+    }
+}
+
+/// Existing persisted restoration metadata for one proposal file.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForgeProposalManifestEntry {
+    /// Expected content hash after generation; null means deletion.
+    #[serde(rename = "after_hash", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "ForgeProposalManifestEntry::deserialize_present_nullable"
+    )]
+    pub after_hash: Option<Option<String>>,
+    /// Captured content before generation. Absence remains distinct from explicit null.
+    #[serde(rename = "before_content", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "ForgeProposalManifestEntry::deserialize_present_nullable"
+    )]
+    pub before_content: Option<Option<String>>,
+    /// Content hash before generation; null means that no file existed.
+    #[serde(rename = "before_hash", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "ForgeProposalManifestEntry::deserialize_present_nullable"
+    )]
+    pub before_hash: Option<Option<String>>,
+    /// File-change classification.
+    #[serde(rename = "change_type")]
+    pub change_type: ForgeProposalChangeType,
+    /// Original path of a renamed file.
+    #[serde(rename = "old_path", skip_serializing_if = "Option::is_none")]
+    pub old_path: Option<String>,
+    /// Path in the proposal's working tree.
+    pub path: String,
+}
+
+impl ForgeProposalManifestEntry {
+    fn deserialize_present_nullable<'de, D, T>(
+        deserializer: D,
+    ) -> Result<Option<Option<T>>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+        T: Deserialize<'de>,
+    {
+        Option::<T>::deserialize(deserializer).map(Some)
+    }
+}
+
+/// A tool request from an external conversation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryImportToolRequest {
+    /// Original tool arguments.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "HistoryImportToolRequest::deserialize_present_nullable"
+    )]
+    pub arguments: Option<Option<serde_json::Value>>,
+    /// Original tool name.
+    pub name: String,
+    /// Identifier shared with the invocation and result.
+    pub tool_call_id: String,
+}
+
+impl HistoryImportToolRequest {
+    fn deserialize_present_nullable<'de, D, T>(
+        deserializer: D,
+    ) -> Result<Option<Option<T>>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+        T: Deserialize<'de>,
+    {
+        Option::<T>::deserialize(deserializer).map(Some)
+    }
+}
+
+/// A tool invocation from an external conversation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryImportToolInvocation {
+    /// Original tool arguments.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "HistoryImportToolInvocation::deserialize_present_nullable"
+    )]
+    pub arguments: Option<Option<serde_json::Value>>,
+    /// Identifier shared with the tool request and result.
+    pub tool_call_id: String,
+    /// Original tool name.
+    pub tool_name: String,
+    /// Identifier shared with records from the original turn.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turn_id: Option<String>,
+}
+
+impl HistoryImportToolInvocation {
+    fn deserialize_present_nullable<'de, D, T>(
+        deserializer: D,
+    ) -> Result<Option<Option<T>>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+        T: Deserialize<'de>,
+    {
+        Option::<T>::deserialize(deserializer).map(Some)
+    }
+}
+
+/// A custom-model presence marker; descriptor values do not affect resolution.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelDefaultResolutionCustomModel {}
+
+/// Catalog facts used by default resolution, with the original catalog field names.
+/// Other catalog fields do not affect resolution and are ignored on input.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelDefaultResolutionCatalogEntry {
+    /// Billing facts used to select an eligible default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub billing: Option<ModelDefaultResolutionBilling>,
+    /// Presence allows warn-only issues on a custom model.
+    #[serde(rename = "custom_model", skip_serializing_if = "Option::is_none")]
+    pub custom_model: Option<ModelDefaultResolutionCustomModel>,
+    /// Model identifier.
+    pub id: String,
+    /// Issues used for availability, family aliases, and limitation warnings.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub issues: Option<Vec<ModelDefaultResolutionIssue>>,
+    /// False excludes a provider model from default fallback.
+    #[serde(
+        rename = "model_picker_enabled",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub model_picker_enabled: Option<bool>,
+    /// Provider identity used to validate saved provider/model pairs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_provider_id: Option<String>,
+    /// Display name used in limitation warnings.
+    pub name: String,
+    /// Catalog policy state.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub policy: Option<ModelDefaultResolutionPolicy>,
+    /// Preview models cannot satisfy a saved family alias.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview: Option<bool>,
+}
+
+/// Catalog facts used to resolve the selected model.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelResolveSelectionCatalogEntry {
+    /// Billing facts used for default selection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub billing: Option<ModelDefaultResolutionBilling>,
+    /// Presence identifies a custom model.
+    #[serde(rename = "custom_model", skip_serializing_if = "Option::is_none")]
+    pub custom_model: Option<ModelDefaultResolutionCustomModel>,
+    /// Model identifier.
+    pub id: String,
+    /// Availability and limitation advisories.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub issues: Option<Vec<ModelDefaultResolutionIssue>>,
+    /// Whether this model is eligible for picker fallback.
+    #[serde(
+        rename = "model_picker_enabled",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub model_picker_enabled: Option<bool>,
+    /// Provider identity attached to this model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_provider_id: Option<String>,
+    /// Display name for diagnostic messages.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Catalog policy state.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub policy: Option<ModelDefaultResolutionPolicy>,
+    /// Preview state used for family aliases.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview: Option<bool>,
+    /// Provider metadata, including a fallback provider identity.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider: Option<serde_json::Value>,
+}
+
+/// Pending permission prompt reconstructed from event history, with request ID and user-facing prompt details.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingPermissionRequest {
+    /// Runtime-computed approval policy captured on the originating permission request. Absent for older runtimes and historical events.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub approval_policy: Option<PermissionApprovalPolicy>,
+    /// Canonical runtime-owned Assisted Permissions assessment captured on the originating permission request. Absent for historical events.
+    #[doc = experimental_type_docs!()]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assisted_approval_assessment: Option<AssistedApprovalAssessment>,
+    /// Runtime-generated plain-language summary of detected shell command effects captured on the originating permission request. Display-only and heuristic; absent when not applicable or for historical events.
+    #[doc = experimental_type_docs!()]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command_summary: Option<String>,
+    /// Permission-recovery episode that authorized this request to surface for interactive attention
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery_episode_id: Option<String>,
+    /// The user-facing permission prompt details (commands, write, read, mcp, url, memory, custom-tool, path, hook)
+    pub request: PermissionPromptRequest,
+    /// Unique identifier for the pending permission request
+    pub request_id: RequestId,
+}
+
+/// A marketplace plugin with its installation state in the session's profile.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginMarketplaceSearchEntry {
+    /// Description declared by the marketplace entry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Whether this profile has an installation of this plugin from this marketplace.
+    pub installed: bool,
+    /// Plugin source accepted by session.plugins.install.
+    pub install_spec: String,
+    /// Runtime activation state for a plugin read directly from its marketplace directory.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub live: Option<PluginMarketplaceLiveState>,
+    /// Configured marketplace name.
+    pub marketplace: String,
+    /// Plugin-supplied catalog metadata. These fields grant no session or managed-policy authority.
+    pub metadata: serde_json::Value,
+    /// Name declared by the marketplace entry.
+    pub name: String,
+    /// Marketplace source shown for this catalog entry, when available.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
+    /// Version declared by the marketplace entry, when present.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+/// An MCP form elicitation prompt with its default mode made explicit.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UIFormElicitationPrompt {
+    /// MCP request metadata.
+    #[serde(rename = "_meta", skip_serializing_if = "Option::is_none")]
+    pub meta: Option<HashMap<String, serde_json::Value>>,
+    /// Message that explains the requested information.
+    pub message: String,
+    /// Elicitation mode, always form.
+    pub mode: UIFormElicitationPromptMode,
+    /// Schema of the form fields.
+    pub requested_schema: UIElicitationSnapshotSchema,
+    /// MCP task metadata.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task: Option<McpTaskMetadata>,
+    /// MCP extension properties not declared by this SDK.
+    #[serde(flatten)]
+    pub additional_properties: HashMap<String, serde_json::Value>,
+}
+
+/// An MCP URL elicitation prompt.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UIUrlElicitationPrompt {
+    /// MCP request metadata.
+    #[serde(rename = "_meta", skip_serializing_if = "Option::is_none")]
+    pub meta: Option<HashMap<String, serde_json::Value>>,
+    /// MCP identity of the browser request.
+    pub elicitation_id: String,
+    /// Message that explains the browser action.
+    pub message: String,
+    /// Elicitation mode, always URL.
+    pub mode: UIUrlElicitationPromptMode,
+    /// MCP task metadata.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task: Option<McpTaskMetadata>,
+    /// Browser destination supplied by the MCP server.
+    pub url: String,
+    /// MCP extension properties not declared by this SDK.
+    #[serde(flatten)]
+    pub additional_properties: HashMap<String, serde_json::Value>,
+}
+
+/// An unanswered elicitation request.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UIPendingElicitation {
+    /// MCP source of the request, when present.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub elicitation_source: Option<String>,
+    /// Runtime-verified display name of the source.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub elicitation_source_display_name: Option<String>,
+    /// Original form or URL prompt.
+    pub request: UIElicitationPrompt,
+    /// Runtime identity accepted by the elicitation response method.
+    pub request_id: RequestId,
+}
+
 /// MCP CreateMessageResult payload (with optional 'tools' extension), present when action='success'. Treated as opaque at the schema layer; consumers should construct/consume it per the MCP CreateMessageResult shape.
 #[doc = experimental_type_docs!()]
 pub type McpExecuteSamplingResult = HashMap<String, serde_json::Value>;
@@ -5496,14 +5426,7 @@ experimental_wire! { closed_enum;
         /// SHA-256 over RFC 8785 canonical JSON encoded as UTF-8.
         Sha256Rfc8785 => "sha256-rfc8785",
     }
-}
 
-constant_enum! {
-    /// Discriminator: the caller is not authenticated
-    pub enum CatalogAuthenticationRequiredErrorKind { AuthenticationRequired => "authentication-required" }
-}
-
-experimental_wire! { closed_enum;
     /// Why the catalog authority did not accept the caller's identity
     pub enum CatalogAuthenticationRequiredReason {
         /// No credential was presented, so there is nothing to refresh and the caller must sign in.
@@ -5567,14 +5490,7 @@ experimental_wire! { closed_enum;
         /// Understands the optional `categories` filter on catalog.search, which the runtime forwards to the catalog authority. Required to send the filter, so an older runtime refuses the request instead of silently returning unfiltered results.
         CatalogSearchCategories => "catalog-search-categories",
     }
-}
 
-constant_enum! {
-    /// Discriminator: the upstream response broke the contract
-    pub enum CatalogContractViolationErrorKind { ContractViolation => "contract-violation" }
-}
-
-experimental_wire! { closed_enum;
     /// Which wire-contract rule an upstream response broke
     pub enum CatalogContractViolationReason {
         /// A result carried both a URL and embedded data, when exactly one is permitted.
@@ -5622,17 +5538,7 @@ experimental_wire! { closed_enum;
         /// The category filter was empty, too long, repeated a category or contained a value that is not a lowercase slug.
         Categories => "categories",
     }
-}
 
-constant_enum! {
-    /// Discriminator: the request itself was invalid
-    pub enum CatalogInvalidRequestErrorKind { InvalidRequest => "invalid-request" }
-
-    /// Discriminator: the card was malformed
-    pub enum CatalogMalformedCardErrorKind { MalformedCard => "malformed-card" }
-}
-
-experimental_wire! { closed_enum;
     /// Media type a catalog card is interpreted as
     pub enum CatalogMediaType {
         /// The current MCP server card media type.
@@ -5662,14 +5568,7 @@ experimental_wire! { closed_enum;
         /// The document exceeded the permitted size.
         SizeLimitExceeded => "size-limit-exceeded",
     }
-}
 
-constant_enum! {
-    /// Discriminator: capability or protocol-version negotiation failed
-    pub enum CatalogNegotiationRefusedErrorKind { NegotiationRefused => "negotiation-refused" }
-}
-
-experimental_wire! { closed_enum;
     /// Why capability and protocol-version negotiation refused a caller
     pub enum CatalogNegotiationRefusedReason {
         /// The caller's protocol version is below the lowest this runtime serves.
@@ -5677,14 +5576,7 @@ experimental_wire! { closed_enum;
         /// The caller requires at least one capability this runtime cannot honour.
         UnsupportedCapability => "unsupported-capability",
     }
-}
 
-constant_enum! {
-    /// Discriminator: the network operation failed
-    pub enum CatalogNetworkFailureErrorKind { NetworkFailure => "network-failure" }
-}
-
-experimental_wire! { closed_enum;
     /// Categorised network failure, low cardinality so it can be aggregated without carrying a URL
     pub enum CatalogNetworkFailureReason {
         /// No network is available, so nothing was attempted.
@@ -5710,14 +5602,7 @@ experimental_wire! { closed_enum;
         /// A redirect was refused by the runtime's redirect policy.
         RedirectRejected => "redirect-rejected",
     }
-}
 
-constant_enum! {
-    /// Discriminator: policy refused the operation
-    pub enum CatalogPolicyRejectedErrorKind { PolicyRejected => "policy-rejected" }
-}
-
-experimental_wire! { closed_enum;
     /// Which authority produced a policy decision
     pub enum McpPlanPolicySource {
         /// No policy applied, so the server is permitted by default.
@@ -5729,26 +5614,12 @@ experimental_wire! { closed_enum;
         /// Local trust settings evaluated the server.
         LocalTrust => "local-trust",
     }
-}
 
-constant_enum! {
-    /// Exact reviewed Skill installation action.
-    pub enum SkillInstallationReviewInstallAction { Install => "install" }
-}
-
-experimental_wire! { closed_enum;
     pub enum SkillInstallationScope {
         /// The user's personal Copilot home.
         Personal => "personal",
     }
-}
 
-constant_enum! {
-    /// Exact reviewed Skill installation action.
-    pub enum SkillInstallationReviewUninstallAction { Uninstall => "uninstall" }
-}
-
-experimental_wire! { closed_enum;
     /// Owned Skill state observed from files and receipts.
     pub enum SkillInstallationOwnershipState {
         /// Owned files and receipt evidence match.
@@ -5770,23 +5641,7 @@ experimental_wire! { closed_enum;
         /// The selected session could not be inspected.
         UnknownValue => "unknown",
     }
-}
 
-/// Safe verified Skill review fields. No raw credential, candidate handle or plan handle.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SkillInstallationReview {
-    Install(SkillInstallationReviewInstall),
-    Uninstall(SkillInstallationReviewUninstall),
-}
-
-constant_enum! {
-    /// Exact reviewed Agent Plugin installation action.
-    pub enum PluginInstallPlanReviewAction { Install => "install" }
-}
-
-experimental_wire! { closed_enum;
     /// How a reviewed plugin's MCP server is reached.
     pub enum PluginInstallationMcpTransport {
         /// An HTTP or SSE server reached over the network, which may ask the user to sign in.
@@ -5868,18 +5723,7 @@ experimental_wire! { closed_enum;
         /// One of a fixed, non-empty set of permitted values.
         Enum => "enum",
     }
-}
 
-/// One non-secret value a transport choice needs, represented as a scalar or enumerated variant so enum values cannot be missing or attached to another type.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpPlanRequiredValue {
-    Scalar(McpPlanRequiredValueScalar),
-    Enum(McpPlanRequiredValueEnum),
-}
-
-experimental_wire! { closed_enum;
     /// Transport exposed by a locally launched package
     pub enum McpPlanPackageTransport {
         /// A locally launched process spoken to over standard input and output.
@@ -5901,18 +5745,7 @@ experimental_wire! { closed_enum;
         /// A server-sent events endpoint.
         Sse => "sse",
     }
-}
 
-/// One eligible way to run the server, represented as a tagged package or remote variant so package identity and endpoint states cannot contradict the install method.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpPlanTransportChoice {
-    Package(McpPlanTransportChoicePackage),
-    Remote(McpPlanTransportChoiceRemote),
-}
-
-experimental_wire! { closed_enum;
     /// Discriminator for a URL-backed MCP server card
     pub enum McpServerCardUrlKind {
         /// Retrieve the card from its URL.
@@ -5924,23 +5757,7 @@ experimental_wire! { closed_enum;
         /// Use the embedded card document.
         Embedded => "embedded",
     }
-}
 
-/// A card supplied directly by the caller. Exactly one of a URL or embedded data, encoded structurally so neither both nor neither can be expressed.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpServerCardReference {
-    Url(McpServerCardUrl),
-    Embedded(McpServerCardEmbedded),
-}
-
-constant_enum! {
-    /// Discriminator: retrieval was refused as unsafe
-    pub enum CatalogUnsafeRetrievalErrorKind { UnsafeRetrieval => "unsafe-retrieval" }
-}
-
-experimental_wire! { closed_enum;
     /// Which hardened-fetch control refused a retrieval
     pub enum CatalogUnsafeRetrievalReason {
         /// The URL used a scheme the runtime refuses to fetch.
@@ -5956,14 +5773,7 @@ experimental_wire! { closed_enum;
         /// The authority is not permitted for card retrieval.
         HostNotPermitted => "host-not-permitted",
     }
-}
 
-constant_enum! {
-    /// Discriminator: the operation is not available
-    pub enum CatalogUnavailableErrorKind { Unavailable => "unavailable" }
-}
-
-experimental_wire! { closed_enum;
     /// Why a catalog operation is not available on this runtime
     pub enum CatalogUnavailableReason {
         /// Bounded search is not wired up on this runtime build.
@@ -6055,26 +5865,7 @@ experimental_wire! { closed_enum;
         /// The session has no eligible host-owned GitHub account or does not support local Connector projection.
         Unavailable => "unavailable",
     }
-}
 
-constant_enum! {
-    /// Whether the catalog declares one upstream URL or a region/provider site map.
-    pub enum ConnectorEndpointsSingleKind { Single => "single" }
-
-    /// Whether the catalog declares one upstream URL or a region/provider site map.
-    pub enum ConnectorEndpointsRegionalKind { Regional => "regional" }
-}
-
-/// Canonical upstream MCP HTTPS endpoints without userinfo, query, or fragment, normalized from catalog metadata. A one-entry region map remains regional. Informational only, never a connection routing setting.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum ConnectorEndpoints {
-    Single(ConnectorEndpointsSingle),
-    Regional(ConnectorEndpointsRegional),
-}
-
-experimental_wire! { closed_enum;
     /// Authoritative service connection state for one Connector.
     pub enum ConnectorCatalogStatus {
         /// The Connector is available but not connected.
@@ -6409,34 +6200,7 @@ experimental_wire! { closed_enum;
     pub enum HistoryImportAttachmentType {
         Blob => "blob",
     }
-}
 
-constant_enum! {
-    /// Original conversation record type.
-    pub enum HistoryImportConversationEventUserMessageType { UserMessage => "user.message" }
-
-    /// Original conversation record type.
-    pub enum HistoryImportConversationEventAssistantMessageType { AssistantMessage => "assistant.message" }
-
-    /// Original conversation record type.
-    pub enum HistoryImportConversationEventToolExecutionStartType { ToolExecutionStart => "tool.execution_start" }
-
-    /// Original conversation record type.
-    pub enum HistoryImportConversationEventToolExecutionCompleteType { ToolExecutionComplete => "tool.execution_complete" }
-}
-
-/// Conversation records that can enter a session without model or tool execution.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum HistoryImportConversationEvent {
-    UserMessage(HistoryImportConversationEventUserMessage),
-    AssistantMessage(HistoryImportConversationEventAssistantMessage),
-    ToolExecutionStart(HistoryImportConversationEventToolExecutionStart),
-    ToolExecutionComplete(HistoryImportConversationEventToolExecutionComplete),
-}
-
-experimental_wire! { closed_enum;
     /// Reason a rewind read (rewind points, file-restore preview, or session diff) could not be answered from the session's file-change captures.
     pub enum HistoryRewindUnavailableReason {
         /// The session did not opt into file-change tracking before its first turn.
@@ -6712,42 +6476,7 @@ experimental_wire! { closed_enum;
         /// A tool is enabled if and only if it matches the allowlist (or the allowlist is unset) AND it does not match the denylist. Default for new sessions.
         Excluded => "excluded",
     }
-}
 
-constant_enum! {
-    /// Operation on the original host's IDE client.
-    pub enum McpIdeClientOperationRegisterAction { Register => "register" }
-
-    /// Operation on the original host's IDE client.
-    pub enum McpIdeClientOperationRefreshAction { Refresh => "refresh" }
-
-    /// Operation on the original host's IDE client.
-    pub enum McpIdeClientOperationRemoveAction { Remove => "remove" }
-
-    /// Operation on the original host's IDE client.
-    pub enum McpIdeClientOperationListChangedAction { ListChanged => "listChanged" }
-
-    /// Operation on the original host's IDE client.
-    pub enum McpIdeClientOperationNotificationAction { Notification => "notification" }
-
-    /// Operation on the original host's IDE client.
-    pub enum McpIdeClientOperationProgressAction { Progress => "progress" }
-}
-
-/// Original-host operations for a session-owned IDE bridge.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpIdeClientOperation {
-    Register(McpIdeClientOperationRegister),
-    Refresh(McpIdeClientOperationRefresh),
-    Remove(McpIdeClientOperationRemove),
-    ListChanged(McpIdeClientOperationListChanged),
-    Notification(McpIdeClientOperationNotification),
-    Progress(McpIdeClientOperationProgress),
-}
-
-experimental_wire! { closed_enum;
     /// Theme an MCP icon is designed for.
     pub enum McpToolIconTheme {
         /// The icon is designed for a light background.
@@ -6771,30 +6500,7 @@ experimental_wire! { closed_enum;
         /// Headless OAuth flow where a confidential client authenticates directly with a client secret.
         ClientCredentials => "client_credentials",
     }
-}
 
-constant_enum! {
-    pub enum McpOauthFlowStoreSessionKind { Session => "session" }
-
-    pub enum McpOauthFlowStoreMemoryKind { Memory => "memory" }
-
-    pub enum McpOauthFlowStorePersistentKind { Persistent => "persistent" }
-
-    pub enum McpOauthFlowStoreCallbackKind { Callback => "callback" }
-}
-
-/// Credential owner for a host-driven OAuth flow.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum McpOauthFlowStore {
-    Session(McpOauthFlowStoreSession),
-    Memory(McpOauthFlowStoreMemory),
-    Persistent(McpOauthFlowStorePersistent),
-    Callback(McpOauthFlowStoreCallback),
-}
-
-experimental_wire! { closed_enum;
     /// Outcome of starting the original prepared owned login.
     pub enum McpOwnedOauthLoginStatus {
         /// The original requester may open the returned authorisation URL.
@@ -7172,26 +6878,7 @@ experimental_wire! { closed_enum;
         /// A repository policy selected the sandbox state.
         RepositoryPolicy => "repository_policy",
     }
-}
 
-constant_enum! {
-    /// Original sandbox transport owner discriminator.
-    pub(crate) enum SandboxTransportOwnerLocalRpcKind { LocalRpc => "localRpc" }
-
-    /// Original sandbox transport owner discriminator.
-    pub(crate) enum SandboxTransportOwnerAhpKind { Ahp => "ahp" }
-}
-
-/// Original authenticated transport for an owner-side sandbox operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum SandboxTransportOwner {
-    LocalRpc(SandboxTransportOwnerLocalRpc),
-    Ahp(SandboxTransportOwnerAhp),
-}
-
-experimental_wire! { closed_enum;
     /// Credential availability, not provider authentication or health.
     pub enum SavedProviderCredentialStatus {
         /// A secure or legacy credential source is configured.
@@ -7295,32 +6982,7 @@ experimental_wire! { closed_enum;
         /// Pin the subagent to the long-context tier when supported.
         LongContext => "long_context",
     }
-}
 
-constant_enum! {
-    /// Task kind, always agent.
-    pub enum UIBackgroundAgentTaskType { Agent => "agent" }
-
-    /// Elicitation mode, always form.
-    pub enum UIFormElicitationPromptMode { Form => "form" }
-
-    /// Schema type indicator, always object.
-    pub enum UIElicitationSnapshotSchemaType { Object => "object" }
-
-    /// Elicitation mode, always URL.
-    pub enum UIUrlElicitationPromptMode { Url => "url" }
-}
-
-/// A form or URL elicitation prompt.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum UIElicitationPrompt {
-    Form(UIFormElicitationPrompt),
-    Url(UIUrlElicitationPrompt),
-}
-
-experimental_wire! { closed_enum;
     /// The user's response: accept (submitted), decline (rejected), or cancel (dismissed)
     pub enum UIElicitationResponseAction {
         /// The user submitted the requested form values.
@@ -7342,14 +7004,7 @@ experimental_wire! { closed_enum;
         /// Exit plan mode and continue in autopilot mode with parallel subagent execution.
         AutopilotFleet => "autopilot_fleet",
     }
-}
 
-constant_enum! {
-    /// Task kind, always service.
-    pub enum UIServiceTaskType { Service => "service" }
-}
-
-experimental_wire! { closed_enum;
     /// Availability of the utility-model result.
     pub(crate) enum UtilityPromptResultKind {
         /// Generation produced a value.
@@ -7433,4 +7088,205 @@ experimental_wire! { closed_enum;
         /// Workspace repository is hosted on Azure DevOps.
         Ado => "ado",
     }
+}
+
+constant_enum! {
+    /// Discriminator: the caller is not authenticated
+    pub enum CatalogAuthenticationRequiredErrorKind { AuthenticationRequired => "authentication-required" }
+
+    /// Discriminator: the upstream response broke the contract
+    pub enum CatalogContractViolationErrorKind { ContractViolation => "contract-violation" }
+
+    /// Discriminator: the request itself was invalid
+    pub enum CatalogInvalidRequestErrorKind { InvalidRequest => "invalid-request" }
+
+    /// Discriminator: the card was malformed
+    pub enum CatalogMalformedCardErrorKind { MalformedCard => "malformed-card" }
+
+    /// Discriminator: capability or protocol-version negotiation failed
+    pub enum CatalogNegotiationRefusedErrorKind { NegotiationRefused => "negotiation-refused" }
+
+    /// Discriminator: the network operation failed
+    pub enum CatalogNetworkFailureErrorKind { NetworkFailure => "network-failure" }
+
+    /// Discriminator: policy refused the operation
+    pub enum CatalogPolicyRejectedErrorKind { PolicyRejected => "policy-rejected" }
+
+    /// Exact reviewed Skill installation action.
+    pub enum SkillInstallationReviewInstallAction { Install => "install" }
+
+    /// Exact reviewed Skill installation action.
+    pub enum SkillInstallationReviewUninstallAction { Uninstall => "uninstall" }
+
+    /// Exact reviewed Agent Plugin installation action.
+    pub enum PluginInstallPlanReviewAction { Install => "install" }
+
+    /// Discriminator: retrieval was refused as unsafe
+    pub enum CatalogUnsafeRetrievalErrorKind { UnsafeRetrieval => "unsafe-retrieval" }
+
+    /// Discriminator: the operation is not available
+    pub enum CatalogUnavailableErrorKind { Unavailable => "unavailable" }
+
+    /// Whether the catalog declares one upstream URL or a region/provider site map.
+    pub enum ConnectorEndpointsSingleKind { Single => "single" }
+
+    /// Whether the catalog declares one upstream URL or a region/provider site map.
+    pub enum ConnectorEndpointsRegionalKind { Regional => "regional" }
+
+    /// Original conversation record type.
+    pub enum HistoryImportConversationEventUserMessageType { UserMessage => "user.message" }
+
+    /// Original conversation record type.
+    pub enum HistoryImportConversationEventAssistantMessageType { AssistantMessage => "assistant.message" }
+
+    /// Original conversation record type.
+    pub enum HistoryImportConversationEventToolExecutionStartType { ToolExecutionStart => "tool.execution_start" }
+
+    /// Original conversation record type.
+    pub enum HistoryImportConversationEventToolExecutionCompleteType { ToolExecutionComplete => "tool.execution_complete" }
+
+    /// Operation on the original host's IDE client.
+    pub enum McpIdeClientOperationRegisterAction { Register => "register" }
+
+    /// Operation on the original host's IDE client.
+    pub enum McpIdeClientOperationRefreshAction { Refresh => "refresh" }
+
+    /// Operation on the original host's IDE client.
+    pub enum McpIdeClientOperationRemoveAction { Remove => "remove" }
+
+    /// Operation on the original host's IDE client.
+    pub enum McpIdeClientOperationListChangedAction { ListChanged => "listChanged" }
+
+    /// Operation on the original host's IDE client.
+    pub enum McpIdeClientOperationNotificationAction { Notification => "notification" }
+
+    /// Operation on the original host's IDE client.
+    pub enum McpIdeClientOperationProgressAction { Progress => "progress" }
+
+    pub enum McpOauthFlowStoreSessionKind { Session => "session" }
+
+    pub enum McpOauthFlowStoreMemoryKind { Memory => "memory" }
+
+    pub enum McpOauthFlowStorePersistentKind { Persistent => "persistent" }
+
+    pub enum McpOauthFlowStoreCallbackKind { Callback => "callback" }
+
+    /// Original sandbox transport owner discriminator.
+    pub(crate) enum SandboxTransportOwnerLocalRpcKind { LocalRpc => "localRpc" }
+
+    /// Original sandbox transport owner discriminator.
+    pub(crate) enum SandboxTransportOwnerAhpKind { Ahp => "ahp" }
+
+    /// Task kind, always agent.
+    pub enum UIBackgroundAgentTaskType { Agent => "agent" }
+
+    /// Elicitation mode, always form.
+    pub enum UIFormElicitationPromptMode { Form => "form" }
+
+    /// Schema type indicator, always object.
+    pub enum UIElicitationSnapshotSchemaType { Object => "object" }
+
+    /// Elicitation mode, always URL.
+    pub enum UIUrlElicitationPromptMode { Url => "url" }
+
+    /// Task kind, always service.
+    pub enum UIServiceTaskType { Service => "service" }
+}
+
+/// Safe verified Skill review fields. No raw credential, candidate handle or plan handle.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SkillInstallationReview {
+    Install(SkillInstallationReviewInstall),
+    Uninstall(SkillInstallationReviewUninstall),
+}
+
+/// One non-secret value a transport choice needs, represented as a scalar or enumerated variant so enum values cannot be missing or attached to another type.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum McpPlanRequiredValue {
+    Scalar(McpPlanRequiredValueScalar),
+    Enum(McpPlanRequiredValueEnum),
+}
+
+/// One eligible way to run the server, represented as a tagged package or remote variant so package identity and endpoint states cannot contradict the install method.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum McpPlanTransportChoice {
+    Package(McpPlanTransportChoicePackage),
+    Remote(McpPlanTransportChoiceRemote),
+}
+
+/// A card supplied directly by the caller. Exactly one of a URL or embedded data, encoded structurally so neither both nor neither can be expressed.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum McpServerCardReference {
+    Url(McpServerCardUrl),
+    Embedded(McpServerCardEmbedded),
+}
+
+/// Canonical upstream MCP HTTPS endpoints without userinfo, query, or fragment, normalized from catalog metadata. A one-entry region map remains regional. Informational only, never a connection routing setting.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ConnectorEndpoints {
+    Single(ConnectorEndpointsSingle),
+    Regional(ConnectorEndpointsRegional),
+}
+
+/// Conversation records that can enter a session without model or tool execution.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum HistoryImportConversationEvent {
+    UserMessage(HistoryImportConversationEventUserMessage),
+    AssistantMessage(HistoryImportConversationEventAssistantMessage),
+    ToolExecutionStart(HistoryImportConversationEventToolExecutionStart),
+    ToolExecutionComplete(HistoryImportConversationEventToolExecutionComplete),
+}
+
+/// Original-host operations for a session-owned IDE bridge.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum McpIdeClientOperation {
+    Register(McpIdeClientOperationRegister),
+    Refresh(McpIdeClientOperationRefresh),
+    Remove(McpIdeClientOperationRemove),
+    ListChanged(McpIdeClientOperationListChanged),
+    Notification(McpIdeClientOperationNotification),
+    Progress(McpIdeClientOperationProgress),
+}
+
+/// Credential owner for a host-driven OAuth flow.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum McpOauthFlowStore {
+    Session(McpOauthFlowStoreSession),
+    Memory(McpOauthFlowStoreMemory),
+    Persistent(McpOauthFlowStorePersistent),
+    Callback(McpOauthFlowStoreCallback),
+}
+
+/// Original authenticated transport for an owner-side sandbox operation.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum SandboxTransportOwner {
+    LocalRpc(SandboxTransportOwnerLocalRpc),
+    Ahp(SandboxTransportOwnerAhp),
+}
+
+/// A form or URL elicitation prompt.
+#[doc = experimental_type_docs!()]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum UIElicitationPrompt {
+    Form(UIFormElicitationPrompt),
+    Url(UIUrlElicitationPrompt),
 }

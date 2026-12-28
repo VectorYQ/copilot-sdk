@@ -6798,15 +6798,18 @@ pub struct MessageOptions {
     /// value stamped on MCP calls is held in memory only and is not restored
     /// on resume.
     pub client_turn_id: Option<String>,
-    /// Marks a message an agent wrote that the host delivers in the user role.
+    /// Marks a message that an agent, not the user, wrote. `None` omits the
+    /// field.
     ///
-    /// Only automatic permission decisions read the mark: they treat the text
-    /// as another agent's message, never as the user's own words. It can only
-    /// withhold human authority, never add it. `None` omits the field.
+    /// Automatic permission decisions treat it as another agent's message, never
+    /// as the user's own words or authorization.
     ///
-    /// Remote sessions, hosted by Mission Control or over AHP, do not carry
-    /// it: their transports deliver only the prompt, so there the message is
-    /// judged as it would be without the mark.
+    /// Compaction repeats a limited number of the original messages word for
+    /// word next to its summary. The user's own messages and the conversation's
+    /// first message take priority there, so any other marked message can be cut
+    /// short or survive only in the summary.
+    ///
+    /// Remote sessions, hosted by Mission Control or over AHP, drop the mark.
     pub agent_authored: Option<bool>,
     /// Overrides the session's logical model-turn limit for this request. Not supported for immediate steering.
     pub max_tool_turns: Option<u32>,

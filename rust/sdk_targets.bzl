@@ -477,7 +477,7 @@ def sdk_targets(name = "platform_dirs_srcs"):
             "//src/runtime:pipeline_nonincremental_archive_first_on_linux": True,
             "//conditions:default": False,
         }),
-        proc_macro_deps = ["@vendor__async-trait-0.1.92//:async_trait"],
+        proc_macro_deps = ["@vendor__async-trait-0.1.95//:async_trait"],
         rustc_cpu = 2,
         rustc_flags = [
             "--cfg=copilot_cli_host",
