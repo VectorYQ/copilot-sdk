@@ -3744,6 +3744,18 @@ public sealed partial class SessionAutopilotObjectiveChangedData
 /// <summary>Informational message for timeline display with categorization.</summary>
 public sealed partial class SessionInfoData
 {
+    /// <summary>Effective helper follow-up after validation, either `continue` or `revise`.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonInclude]
+    [JsonPropertyName("fusionNextDecision")]
+    internal string? FusionNextDecision { get; set; }
+
+    /// <summary>Root tool call admitted to the FusionNext helper, not a parallel request that was refused.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonInclude]
+    [JsonPropertyName("fusionNextToolCallId")]
+    internal string? FusionNextToolCallId { get; set; }
+
     /// <summary>Category of informational message (e.g., "notification", "timing", "context_window", "mcp", "snapshot", "configuration", "authentication", "model").</summary>
     [JsonPropertyName("infoType")]
     public required string InfoType { get; set; }

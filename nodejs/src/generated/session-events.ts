@@ -3138,6 +3138,18 @@ export interface InfoEvent extends SessionEventMetadata {
  */
 export interface InfoData {
   /**
+   * Effective helper follow-up after validation, either `continue` or `revise`.
+   *
+   * @internal
+   */
+  fusionNextDecision?: string;
+  /**
+   * Root tool call admitted to the FusionNext helper, not a parallel request that was refused.
+   *
+   * @internal
+   */
+  fusionNextToolCallId?: string;
+  /**
    * Category of informational message (e.g., "notification", "timing", "context_window", "mcp", "snapshot", "configuration", "authentication", "model")
    */
   infoType: string;

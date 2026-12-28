@@ -1277,6 +1277,12 @@ wire_struct! {
 
     /// Session event "session.info". Informational message for timeline display with categorization
     pub struct SessionInfoData {
+        /// Effective helper follow-up after validation, either `continue` or `revise`.
+        #[doc(hidden)]
+        "fusionNextDecision" if is_none => pub(crate) fusion_next_decision: Option<String>,
+        /// Root tool call admitted to the FusionNext helper, not a parallel request that was refused.
+        #[doc(hidden)]
+        "fusionNextToolCallId" if is_none => pub(crate) fusion_next_tool_call_id: Option<String>,
         /// Category of informational message (e.g., "notification", "timing", "context_window", "mcp", "snapshot", "configuration", "authentication", "model")
         "infoType" => pub info_type: String,
         /// Human-readable informational message for display in the timeline

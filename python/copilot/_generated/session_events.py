@@ -4294,6 +4294,10 @@ class SessionInfoData(_Record["SessionInfoData"]):
     info_type: str
     message: str
     # Internal: this field is an internal SDK API and is not part of the public surface.
+    _fusion_next_decision: str | None = field(default=None, kw_only=True)
+    # Internal: this field is an internal SDK API and is not part of the public surface.
+    _fusion_next_tool_call_id: str | None = field(default=None, kw_only=True)
+    # Internal: this field is an internal SDK API and is not part of the public surface.
     _provider_routing: Any = None
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _reasoning_replay_removals: list[str] | None = field(default=None, kw_only=True)
@@ -7959,6 +7963,8 @@ def _record_fields() -> dict[type, tuple[_Field, ...]]:
     override(SessionResumeData, _required("resumeTime", "resume_time", from_datetime, to_datetime))
     override(SessionResumeData, _omittable("providerRouting", "provider_routing", lambda x: x))
     override(SessionScheduleCreatedData, _optional("intervalMs", "interval", from_timedelta, to_timedelta_int))
+    override(SessionInfoData, _optional("fusionNextDecision", "_fusion_next_decision", from_str))
+    override(SessionInfoData, _optional("fusionNextToolCallId", "_fusion_next_tool_call_id", from_str))
     override(SessionInfoData, _omittable("providerRouting", "_provider_routing", lambda x: x))
     override(SessionInfoData, _optional("reasoningReplayRemovals", "_reasoning_replay_removals", lambda x: from_list(from_str, x)))
     override(SessionInfoData, _optional("responsesReasoning", "_responses_reasoning", ResponsesReasoning.from_dict, lambda x: to_class(ResponsesReasoning, x)))
