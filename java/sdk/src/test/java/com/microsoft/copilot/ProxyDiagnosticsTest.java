@@ -75,6 +75,35 @@ class ProxyDiagnosticsTest {
         verify(launcher, never()).destroyForcibly();
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void exitedLauncherSparesUnrelatedProcesses(boolean exitsDuringSnapshot) throws Exception {
+        // On Windows an exited launcher's descendants() also returns strangers whose
+        // recorded parent once had the launcher's reused PID.
+        var stranger = mock(ProcessHandle.class);
+        when(stranger.isAlive()).thenReturn(true);
+        when(stranger.parent()).thenReturn(java.util.Optional.empty());
+        when(stranger.onExit()).thenReturn(java.util.concurrent.CompletableFuture.completedFuture(stranger));
+        var alive = new java.util.concurrent.atomic.AtomicBoolean(exitsDuringSnapshot);
+        var launcher = mock(Process.class);
+        when(launcher.isAlive()).thenAnswer(ignored -> alive.get());
+        when(launcher.descendants()).thenAnswer(ignored -> {
+            alive.set(false);
+            return java.util.stream.Stream.of(stranger);
+        });
+        when(launcher.getInputStream()).thenReturn(java.io.InputStream.nullInputStream());
+        when(launcher.getErrorStream()).thenReturn(java.io.InputStream.nullInputStream());
+        try (var builders = mockConstruction(ProcessBuilder.class, (builder, context) -> {
+            when(builder.start()).thenReturn(launcher);
+            when(builder.environment()).thenReturn(new HashMap<>());
+        }); var proxy = new CapiProxy()) {
+            assertThrows(java.io.IOException.class, proxy::start);
+            assertFalse(proxy.isAlive());
+        }
+        verify(launcher).waitFor();
+        verify(stranger, never()).destroyForcibly();
+    }
+
     @Test
     void interruptedStopDrainsUnreadStderr(@TempDir Path directory) throws Exception {
         var diagnostic = "owned proxy diagnostic\n".getBytes(StandardCharsets.UTF_8);

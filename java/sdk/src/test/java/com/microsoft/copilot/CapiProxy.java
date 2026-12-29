@@ -194,7 +194,7 @@ public class CapiProxy implements AutoCloseable {
                 }
             }
 
-            descendants = process.descendants().toList();
+            descendants = ownedDescendants();
             // Only set proxyUrl after all parsing succeeds to avoid inconsistent state
             proxyUrl = url;
             return proxyUrl;
@@ -524,7 +524,7 @@ public class CapiProxy implements AutoCloseable {
         try {
             if (process != null) {
                 var ownedChildren = new java.util.LinkedHashSet<>(descendants);
-                ownedChildren.addAll(process.descendants().toList());
+                ownedChildren.addAll(ownedDescendants());
                 var deepestFirst = ownedChildren.stream()
                         .sorted(java.util.Comparator.comparingInt(CapiProxy::processDepth).reversed()).toList();
                 for (var child : deepestFirst) {
@@ -584,6 +584,18 @@ public class CapiProxy implements AutoCloseable {
             }
         }
         return failure;
+    }
+
+    /**
+     * Lists the launcher's descendants, or nothing once it has exited. An exited
+     * process has no start time to compare with, so on Windows
+     * {@link Process#descendants()} then also returns unrelated processes whose
+     * recorded parent had the same PID before it was reused.
+     */
+    private List<ProcessHandle> ownedDescendants() {
+        var snapshot = process.descendants().toList();
+        // Alive after the snapshot means alive while it was taken.
+        return process.isAlive() ? snapshot : List.of();
     }
 
     private static int processDepth(ProcessHandle process) {
