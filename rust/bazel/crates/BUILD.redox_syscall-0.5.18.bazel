@@ -16,6 +16,6 @@ vendored_crate(
     edition = "2021",
     version = "0.5.18",
     deps = [
-        "@sdk_vendor__bitflags-2.13.2//:bitflags",
+        "@sdk_vendor__bitflags-2.13.3//:bitflags",
     ],
 )

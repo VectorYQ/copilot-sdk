@@ -36,6 +36,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -222,6 +223,11 @@ class RpcHandlerDispatcherTest {
         return session;
     }
 
+    /** Create request params carrying the given session id. */
+    private static ObjectNode sessionParams(String sessionId) {
+        return MAPPER.createObjectNode().put("sessionId", sessionId);
+    }
+
     @Test
     void gitHubTokenCallbackMapsRequestAndTokenResult() throws Exception {
         AtomicReference<GitHubTokenProviderArgs> received = new AtomicReference<>();
@@ -306,8 +312,7 @@ class RpcHandlerDispatcherTest {
                 ? CompletableFuture.completedFuture("tok-ok")
                 : failedTokenProvider(outcome, providerFailure);
         createSession("s1").registerBearerTokenProviders(Map.of("mi", provider));
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("providerName", "mi");
 
         invokeHandler("providerToken.getToken", "85", params);
@@ -379,8 +384,7 @@ class RpcHandlerDispatcherTest {
         var firstDelivered = new CompletableFuture<String>();
         session.on(event -> firstDelivered.complete(event == null ? null : String.valueOf(event.getId())));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         // "event" field is absent → eventNode is null
 
         invokeHandler("session.event", null, params);
@@ -488,8 +492,7 @@ class RpcHandlerDispatcherTest {
                 secondDelivered.complete(null);
             }
         });
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         ObjectNode event = params.putObject("event");
         event.put("type", "session.idle");
         event.put("id", UUID.randomUUID().toString());
@@ -605,20 +608,32 @@ class RpcHandlerDispatcherTest {
 
     // ===== tool.call tests =====
 
-    @Test
-    void toolCallWithUnknownSession() throws Exception {
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "nonexistent");
-        params.put("toolCallId", "tc1");
-        params.put("toolName", "my_tool");
-        params.putObject("arguments");
+    @ParameterizedTest
+    @ValueSource(strings = {"tool.call", "userInput.request", "hooks.invoke", "systemMessage.transform"})
+    void requestForUnknownSessionIsAnInvalidParamsError(String method) throws Exception {
+        ObjectNode params = sessionParams("nonexistent");
+        switch (method) {
+            case "tool.call" -> {
+                params.put("toolCallId", "tc1");
+                params.put("toolName", "my_tool");
+                params.putObject("arguments");
+            }
+            case "userInput.request" -> params.put("question", "What?");
+            case "hooks.invoke" -> {
+                params.put("hookType", "preToolUse");
+                params.putObject("input");
+            }
+            default -> params.putObject("sections");
+        }
 
-        invokeHandler("tool.call", "1", params);
+        invokeHandler(method, "1", params);
 
         JsonNode response = readResponse();
-        assertNotNull(response.get("error"));
-        assertEquals(-32602, response.get("error").get("code").asInt());
-        assertTrue(response.get("error").get("message").asText().contains("nonexistent"));
+        assertNotNull(response.get("error"), method);
+        assertEquals(-32602, response.get("error").get("code").asInt(), method);
+        if (method.equals("tool.call")) {
+            assertTrue(response.get("error").get("message").asText().contains("nonexistent"));
+        }
     }
 
     @Test
@@ -626,8 +641,7 @@ class RpcHandlerDispatcherTest {
         createSession("s1");
         // Don't register any tools
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("toolCallId", "tc1");
         params.put("toolName", "nonexistent_tool");
         params.putObject("arguments");
@@ -647,8 +661,7 @@ class RpcHandlerDispatcherTest {
                 invocation -> CompletableFuture.completedFuture(ToolResultObject.success("direct result")));
         session.registerTools(List.of(tool));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("toolCallId", "tc1");
         params.put("toolName", "my_tool");
         params.putObject("arguments");
@@ -672,8 +685,7 @@ class RpcHandlerDispatcherTest {
                 invocation -> CompletableFuture.completedFuture(new TaggedResult("a", java.util.Optional.of("b"))));
         session.registerTools(List.of(tool));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("toolCallId", "tc1");
         params.put("toolName", "optional_tool");
         params.putObject("arguments");
@@ -693,8 +705,7 @@ class RpcHandlerDispatcherTest {
                 invocation -> CompletableFuture.failedFuture(handlerFailure));
         session.registerTools(List.of(tool));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("toolCallId", "tc1");
         params.put("toolName", "fail_tool");
         params.putObject("arguments");
@@ -710,8 +721,7 @@ class RpcHandlerDispatcherTest {
 
     @Test
     void permissionRequestWithUnknownSession() throws Exception {
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "nonexistent");
+        ObjectNode params = sessionParams("nonexistent");
         params.putObject("permissionRequest");
 
         invokeHandler("permission.request", "10", params);
@@ -727,8 +737,7 @@ class RpcHandlerDispatcherTest {
         session.registerPermissionHandler((request, invocation) -> CompletableFuture
                 .completedFuture(new PermissionRequestResult().setKind("allow")));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.putObject("permissionRequest");
 
         invokeHandler("permission.request", "11", params);
@@ -744,8 +753,7 @@ class RpcHandlerDispatcherTest {
         var handlerFailure = new RuntimeException("permission error");
         session.registerPermissionHandler((request, invocation) -> CompletableFuture.failedFuture(handlerFailure));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.putObject("permissionRequest");
 
         invokeHandler("permission.request", "12", params);
@@ -763,8 +771,7 @@ class RpcHandlerDispatcherTest {
         session.registerPermissionHandler((request, invocation) -> CompletableFuture
                 .completedFuture(new PermissionRequestResult().setKind(PermissionRequestResultKind.NO_RESULT)));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.putObject("permissionRequest");
 
         invokeHandler("permission.request", "13", params);
@@ -779,26 +786,12 @@ class RpcHandlerDispatcherTest {
     // ===== userInput.request tests =====
 
     @Test
-    void userInputRequestWithUnknownSession() throws Exception {
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "nonexistent");
-        params.put("question", "What?");
-
-        invokeHandler("userInput.request", "20", params);
-
-        JsonNode response = readResponse();
-        assertNotNull(response.get("error"));
-        assertEquals(-32602, response.get("error").get("code").asInt());
-    }
-
-    @Test
     void userInputRequestWithNullAnswer() throws Exception {
         CopilotSession session = createSession("s1");
         session.registerUserInputHandler((request, invocation) -> CompletableFuture
                 .completedFuture(new UserInputResponse().setAnswer(null).setWasFreeform(false)));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("question", "Choose something");
 
         invokeHandler("userInput.request", "22", params);
@@ -815,8 +808,7 @@ class RpcHandlerDispatcherTest {
         // Session exists but no user input handler registered
         createSession("s1");
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("question", "What?");
 
         new RpcHandlerDispatcher(sessions, lifecycleEvents::add, Runnable::run, gitHubTokenProviders, sessions.values())
@@ -838,8 +830,7 @@ class RpcHandlerDispatcherTest {
         var handlerFailure = new RuntimeException("handler failed");
         session.registerUserInputHandler((request, invocation) -> CompletableFuture.failedFuture(handlerFailure));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("question", "What?");
 
         invokeHandler("userInput.request", "24", params);
@@ -851,24 +842,39 @@ class RpcHandlerDispatcherTest {
         });
     }
 
-    @Test
-    void userInputRequestHandlerThatThrowsAnErrorIsAnswered() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"userInput.request", "exitPlanMode.request", "autoModeSwitch.request"})
+    void requestHandlerThatThrowsAnErrorIsAnswered(String method) throws Exception {
         CopilotSession session = createSession("s1");
         var handlerFailure = new AssertionError("boom");
-        session.registerUserInputHandler((request, invocation) -> {
-            throw handlerFailure;
-        });
+        ObjectNode params = sessionParams("s1");
+        switch (method) {
+            case "userInput.request" -> {
+                session.registerUserInputHandler((request, invocation) -> {
+                    throw handlerFailure;
+                });
+                params.put("question", "What?");
+            }
+            case "exitPlanMode.request" -> {
+                session.registerExitPlanModeHandler((request, invocation) -> {
+                    throw handlerFailure;
+                });
+                params.put("summary", "Implement the plan");
+            }
+            default -> {
+                session.registerAutoModeSwitchHandler((request, invocation) -> {
+                    throw handlerFailure;
+                });
+                params.put("errorCode", "user_weekly_rate_limited");
+            }
+        }
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
-        params.put("question", "What?");
-
-        invokeHandler("userInput.request", "29", params);
+        invokeHandler(method, "29", params);
 
         JsonNode response = readResponse();
         ExpectedExceptionLogs.verify(handlerFailure, () -> {
-            assertEquals(29, response.path("id").asInt());
-            assertEquals(-32603, response.at("/error/code").asInt());
+            assertEquals(29, response.path("id").asInt(), method);
+            assertEquals(-32603, response.at("/error/code").asInt(), method);
         });
     }
 
@@ -883,8 +889,7 @@ class RpcHandlerDispatcherTest {
             return CompletableFuture.completedFuture(null);
         });
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("subject", "package manager");
         params.put("fact", "Use pnpm.");
         params.put("citations", "package.json");
@@ -901,14 +906,12 @@ class RpcHandlerDispatcherTest {
 
     @Test
     void memoryStoreErrorsUseGenericMessages() throws Exception {
-        ObjectNode unknownParams = MAPPER.createObjectNode();
-        unknownParams.put("sessionId", "missing-session");
+        ObjectNode unknownParams = sessionParams("missing-session");
         invokeHandler("memoryStore.store", "91", unknownParams);
         assertEquals("Memory store owner is unavailable", readResponse().at("/error/message").asText());
 
         CopilotSession session = createSession("s1");
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         invokeHandler("memoryStore.store", "92", params);
         assertEquals("No memory store is registered", readResponse().at("/error/message").asText());
 
@@ -931,8 +934,7 @@ class RpcHandlerDispatcherTest {
             throw callbackFailure;
         });
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         invokeHandler("memoryStore.store", "95", params);
 
         JsonNode response = readResponse();
@@ -954,8 +956,7 @@ class RpcHandlerDispatcherTest {
             return pending;
         });
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         invokeHandler("memoryStore.store", "94", params);
         assertTrue(entered.await(5, TimeUnit.SECONDS));
         dispatcher.handleCancelRequest(MAPPER.createObjectNode().put("id", 94));
@@ -975,8 +976,7 @@ class RpcHandlerDispatcherTest {
             return CompletableFuture.completedFuture(new UserInputResponse().setAnswer("yes").setWasFreeform(false));
         });
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("question", "Proceed?");
         params.put("requestId", "pending-user-input-1");
 
@@ -996,8 +996,7 @@ class RpcHandlerDispatcherTest {
                 (request, invocation) -> CompletableFuture.completedFuture(new UserInputResponse()
                         .setAnswer("Only src/app.ts").setWasFreeform(true).setDecisionContext(personAnswered())));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("question", "Which files?");
 
         invokeHandler("userInput.request", "36", params);
@@ -1017,8 +1016,7 @@ class RpcHandlerDispatcherTest {
                     .completedFuture(new UserInputResponse().setAnswer("Only src/app.ts").setWasFreeform(true));
         });
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("question", "Which files?");
 
         invokeHandler("userInput.request", "37", params);
@@ -1041,8 +1039,7 @@ class RpcHandlerDispatcherTest {
             return CompletableFuture.completedFuture(new ExitPlanModeResult().setApproved(true));
         });
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("summary", "Implement the plan");
         params.putArray("actions").add("interactive").add("autopilot");
         params.put("recommendedAction", "interactive");
@@ -1056,27 +1053,6 @@ class RpcHandlerDispatcherTest {
         assertEquals("pending-exit-plan-mode-1", request.getRequestId());
         assertEquals("Implement the plan", request.getSummary());
         assertEquals("interactive", request.getRecommendedAction());
-    }
-
-    @Test
-    void exitPlanModeRequestHandlerThatThrowsAnErrorIsAnswered() throws Exception {
-        CopilotSession session = createSession("s1");
-        var handlerFailure = new AssertionError("boom");
-        session.registerExitPlanModeHandler((request, invocation) -> {
-            throw handlerFailure;
-        });
-
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
-        params.put("summary", "Implement the plan");
-
-        invokeHandler("exitPlanMode.request", "35", params);
-
-        JsonNode response = readResponse();
-        ExpectedExceptionLogs.verify(handlerFailure, () -> {
-            assertEquals(35, response.path("id").asInt());
-            assertEquals(-32603, response.at("/error/code").asInt());
-        });
     }
 
     @Test
@@ -1114,8 +1090,7 @@ class RpcHandlerDispatcherTest {
     }
 
     private static ObjectNode exitPlanModeParams() {
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("summary", "Implement the plan");
         params.putArray("actions").add("interactive").add("autopilot");
         params.put("recommendedAction", "interactive");
@@ -1126,29 +1101,6 @@ class RpcHandlerDispatcherTest {
         return PermissionDecisionContext.builder().source(PermissionDecisionSource.HUMAN_RESPONSE)
                 .responseCapability(PermissionResponseCapability.INTERACTIVE).surface(PermissionDecisionSurface.SDK)
                 .outcome(PermissionDecisionOutcome.PROMPTED_USER).build();
-    }
-
-    // ===== autoModeSwitch.request tests =====
-
-    @Test
-    void autoModeSwitchRequestHandlerThatThrowsAnErrorIsAnswered() throws Exception {
-        CopilotSession session = createSession("s1");
-        var handlerFailure = new AssertionError("boom");
-        session.registerAutoModeSwitchHandler((request, invocation) -> {
-            throw handlerFailure;
-        });
-
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
-        params.put("errorCode", "user_weekly_rate_limited");
-
-        invokeHandler("autoModeSwitch.request", "36", params);
-
-        JsonNode response = readResponse();
-        ExpectedExceptionLogs.verify(handlerFailure, () -> {
-            assertEquals(36, response.path("id").asInt());
-            assertEquals(-32603, response.at("/error/code").asInt());
-        });
     }
 
     // ===== skillProvider.* tests =====
@@ -1164,8 +1116,7 @@ class RpcHandlerDispatcherTest {
                                                 null, "/skills/scripted"))),
                         name -> CompletableFuture.completedFuture("# " + name)));
 
-        ObjectNode listParams = MAPPER.createObjectNode();
-        listParams.put("sessionId", "s1");
+        ObjectNode listParams = sessionParams("s1");
         invokeHandler("skillProvider.list", "60", listParams);
 
         JsonNode listResponse = readResponse();
@@ -1178,8 +1129,7 @@ class RpcHandlerDispatcherTest {
         assertFalse(descriptor.has("directory"));
         assertEquals("/skills/scripted", listResponse.at("/result/skills/1/directory").asText());
 
-        ObjectNode readParams = MAPPER.createObjectNode();
-        readParams.put("sessionId", "s1");
+        ObjectNode readParams = sessionParams("s1");
         readParams.put("name", "docs");
         invokeHandler("skillProvider.read", "61", readParams);
 
@@ -1193,8 +1143,7 @@ class RpcHandlerDispatcherTest {
         session.registerSkillProvider(skillProvider(() -> CompletableFuture.completedFuture(null),
                 name -> CompletableFuture.completedFuture("# " + name)));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         invokeHandler("skillProvider.list", "62", params);
 
         JsonNode response = readResponse();
@@ -1208,8 +1157,7 @@ class RpcHandlerDispatcherTest {
         session.registerSkillProvider(skillProvider(() -> CompletableFuture.completedFuture(List.of()),
                 name -> CompletableFuture.completedFuture(null)));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("name", "missing");
         invokeHandler("skillProvider.read", "63", params);
 
@@ -1228,8 +1176,7 @@ class RpcHandlerDispatcherTest {
             throw readFailure;
         }));
 
-        ObjectNode listParams = MAPPER.createObjectNode();
-        listParams.put("sessionId", "s1");
+        ObjectNode listParams = sessionParams("s1");
         invokeHandler("skillProvider.list", "64", listParams);
         JsonNode listResponse = readResponse();
         ExpectedExceptionLogs.verify(listFailure, () -> {
@@ -1238,8 +1185,7 @@ class RpcHandlerDispatcherTest {
             assertFalse(listResponse.path("error").has("data"));
         });
 
-        ObjectNode readParams = MAPPER.createObjectNode();
-        readParams.put("sessionId", "s1");
+        ObjectNode readParams = sessionParams("s1");
         readParams.put("name", "docs");
         invokeHandler("skillProvider.read", "65", readParams);
         JsonNode readResponse = readResponse();
@@ -1261,8 +1207,7 @@ class RpcHandlerDispatcherTest {
             throw readFailure;
         }));
 
-        ObjectNode listParams = MAPPER.createObjectNode();
-        listParams.put("sessionId", "s1");
+        ObjectNode listParams = sessionParams("s1");
         invokeHandler("skillProvider.list", "69", listParams);
         JsonNode listResponse = readResponse();
         ExpectedExceptionLogs.verify(listFailure, () -> {
@@ -1270,8 +1215,7 @@ class RpcHandlerDispatcherTest {
             assertEquals("Skill provider listSkills failed", listResponse.at("/error/message").asText());
         });
 
-        ObjectNode readParams = MAPPER.createObjectNode();
-        readParams.put("sessionId", "s1");
+        ObjectNode readParams = sessionParams("s1");
         readParams.put("name", "docs");
         invokeHandler("skillProvider.read", "70", readParams);
         JsonNode readResponse = readResponse();
@@ -1283,8 +1227,7 @@ class RpcHandlerDispatcherTest {
 
     @Test
     void skillProviderErrorsForUnknownMissingOrClearedProviderHaveNoData() throws Exception {
-        ObjectNode unknownParams = MAPPER.createObjectNode();
-        unknownParams.put("sessionId", "missing-session");
+        ObjectNode unknownParams = sessionParams("missing-session");
         invokeHandler("skillProvider.list", "66", unknownParams);
         JsonNode unknownResponse = readResponse();
         assertEquals(-32603, unknownResponse.at("/error/code").asInt());
@@ -1292,8 +1235,7 @@ class RpcHandlerDispatcherTest {
         assertFalse(unknownResponse.path("error").has("data"));
 
         createSession("s1");
-        ObjectNode noProviderParams = MAPPER.createObjectNode();
-        noProviderParams.put("sessionId", "s1");
+        ObjectNode noProviderParams = sessionParams("s1");
         noProviderParams.put("name", "docs");
         invokeHandler("skillProvider.read", "67", noProviderParams);
         JsonNode noProviderResponse = readResponse();
@@ -1322,8 +1264,7 @@ class RpcHandlerDispatcherTest {
             return pending;
         }, name -> CompletableFuture.completedFuture(null)));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         invokeHandler("skillProvider.list", "69", params);
         assertTrue(entered.await(5, TimeUnit.SECONDS));
         dispatcher.handleCancelRequest(MAPPER.createObjectNode().put("id", 69));
@@ -1347,8 +1288,7 @@ class RpcHandlerDispatcherTest {
                 task -> blockedExecutor.thenRun(task), gitHubTokenProviders, sessions.values());
         cancellingDispatcher.registerHandlers(rpc);
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         invokeHandler("skillProvider.list", "70", params);
         cancellingDispatcher.handleCancelRequest(MAPPER.createObjectNode().put("id", 70));
         blockedExecutor.complete(null);
@@ -1367,8 +1307,7 @@ class RpcHandlerDispatcherTest {
             return pending;
         }));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("name", "docs");
         invokeHandler("skillProvider.read", "71", params);
         assertTrue(entered.await(5, TimeUnit.SECONDS));
@@ -1388,8 +1327,7 @@ class RpcHandlerDispatcherTest {
             return pending;
         }));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("name", "docs");
         invokeHandler("skillProvider.read", "72", params);
         assertTrue(entered.await(5, TimeUnit.SECONDS));
@@ -1401,28 +1339,16 @@ class RpcHandlerDispatcherTest {
 
     // ===== hooks.invoke tests =====
 
-    @Test
-    void hooksInvokeWithUnknownSession() throws Exception {
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "nonexistent");
-        params.put("hookType", "preToolUse");
-        params.putObject("input");
-
-        invokeHandler("hooks.invoke", "30", params);
-
-        JsonNode response = readResponse();
-        assertNotNull(response.get("error"));
-        assertEquals(-32602, response.get("error").get("code").asInt());
-    }
-
-    @Test
-    void hooksInvokeWithNullOutput() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void hooksInvokeWithoutAHandlerHasNullOutput(boolean registerEmptyHooks) throws Exception {
         CopilotSession session = createSession("s1");
-        // Register empty hooks — no specific handler for preToolUse → returns null
-        session.registerHooks(new SessionHooks());
+        if (registerEmptyHooks) {
+            // No specific handler for preToolUse → returns null
+            session.registerHooks(new SessionHooks());
+        }
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("hookType", "preToolUse");
         params.putObject("input");
 
@@ -1430,7 +1356,8 @@ class RpcHandlerDispatcherTest {
 
         JsonNode response = readResponse();
         JsonNode output = response.get("result").get("output");
-        assertTrue(output == null || output.isNull(), "Output should be null when no hook handler is set");
+        assertTrue(output == null || output.isNull(),
+                "Output should be null with no hook handler (empty hooks registered: " + registerEmptyHooks + ")");
     }
 
     @Test
@@ -1439,8 +1366,7 @@ class RpcHandlerDispatcherTest {
         session.registerHooks(new SessionHooks().setOnPreToolUse(
                 (input, invocation) -> CompletableFuture.completedFuture(PreToolUseHookOutput.allow())));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("hookType", "preToolUse");
         ObjectNode input = params.putObject("input");
         input.put("toolName", "some_tool");
@@ -1461,8 +1387,7 @@ class RpcHandlerDispatcherTest {
         session.registerHooks(new SessionHooks()
                 .setOnPreToolUse((input, invocation) -> CompletableFuture.failedFuture(handlerFailure)));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.put("hookType", "preToolUse");
         ObjectNode input = params.putObject("input");
         input.put("toolName", "some_tool");
@@ -1479,14 +1404,17 @@ class RpcHandlerDispatcherTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"preToolUse", "userPromptSubmitted"})
-    void hooksInvokeHandlerThatThrowsAnErrorIsAnswered(String hookType) throws Exception {
+    @CsvSource({"preToolUse,error", "userPromptSubmitted,error", "preToolUse,exception",
+            "userPromptSubmitted,exception"})
+    void hooksInvokeHandlerThatThrowsIsAnswered(String hookType, String failureKind) throws Exception {
         CopilotSession session = createSession("s1");
-        var handlerFailure = new AssertionError("policy invariant broken");
+        boolean isError = failureKind.equals("error");
+        String detail = isError ? "policy invariant broken" : "policy service failed";
+        Throwable handlerFailure = isError ? new AssertionError(detail) : new IllegalStateException(detail);
         session.registerHooks(new SessionHooks().setOnPreToolUse((input, invocation) -> {
-            throw handlerFailure;
+            throw rethrow(handlerFailure);
         }).setOnUserPromptSubmitted((input, invocation) -> {
-            throw handlerFailure;
+            throw rethrow(handlerFailure);
         }));
 
         invokeHandler("hooks.invoke", "35", hookParams("s1", hookType));
@@ -1497,31 +1425,16 @@ class RpcHandlerDispatcherTest {
             assertEquals(-32603, response.at("/error/code").asInt());
             String message = response.at("/error/message").asText();
             assertTrue(message.startsWith("Hooks handler error: "), message);
-            assertTrue(message.contains("policy invariant broken"), message);
+            assertTrue(message.contains(detail), message);
         });
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"preToolUse", "userPromptSubmitted"})
-    void hooksInvokeHandlerThatThrowsAnExceptionIsAnswered(String hookType) throws Exception {
-        CopilotSession session = createSession("s1");
-        var handlerFailure = new IllegalStateException("policy service failed");
-        session.registerHooks(new SessionHooks().setOnPreToolUse((input, invocation) -> {
-            throw handlerFailure;
-        }).setOnUserPromptSubmitted((input, invocation) -> {
-            throw handlerFailure;
-        }));
-
-        invokeHandler("hooks.invoke", "36", hookParams("s1", hookType));
-
-        JsonNode response = readResponse();
-        ExpectedExceptionLogs.verify(handlerFailure, () -> {
-            assertEquals(36, response.path("id").asInt());
-            assertEquals(-32603, response.at("/error/code").asInt());
-            String message = response.at("/error/message").asText();
-            assertTrue(message.startsWith("Hooks handler error: "), message);
-            assertTrue(message.contains("policy service failed"), message);
-        });
+    /** Throw a test failure that is an unchecked exception or an error. */
+    private static RuntimeException rethrow(Throwable failure) {
+        if (failure instanceof Error error) {
+            throw error;
+        }
+        throw (RuntimeException) failure;
     }
 
     @Test
@@ -1538,8 +1451,7 @@ class RpcHandlerDispatcherTest {
     }
 
     private static ObjectNode hookParams(String sessionId, String hookType) {
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", sessionId);
+        ObjectNode params = sessionParams(sessionId);
         params.put("hookType", hookType);
         ObjectNode input = params.putObject("input");
         if (hookType.equals("preToolUse")) {
@@ -1551,37 +1463,7 @@ class RpcHandlerDispatcherTest {
         return params;
     }
 
-    @Test
-    void hooksInvokeWithNoHooksRegistered() throws Exception {
-        // Session exists but no hooks registered at all → returns null output
-        createSession("s1");
-
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
-        params.put("hookType", "preToolUse");
-        params.putObject("input");
-
-        invokeHandler("hooks.invoke", "34", params);
-
-        JsonNode response = readResponse();
-        JsonNode output = response.get("result").get("output");
-        assertTrue(output == null || output.isNull(), "Output should be null when no hooks registered");
-    }
-
     // ===== systemMessage.transform tests =====
-
-    @Test
-    void systemMessageTransformWithUnknownSession() throws Exception {
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "nonexistent");
-        params.putObject("sections");
-
-        invokeHandler("systemMessage.transform", "40", params);
-
-        JsonNode response = readResponse();
-        assertNotNull(response.get("error"));
-        assertEquals(-32602, response.get("error").get("code").asInt());
-    }
 
     @Test
     void systemMessageTransformKeepsSectionWhenCallbackThrowsAnError() throws Exception {
@@ -1599,8 +1481,7 @@ class RpcHandlerDispatcherTest {
                 content -> CompletableFuture.completedFuture(content + " (transformed)"));
         session.registerTransformCallbacks(callbacks);
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         ObjectNode sections = params.putObject("sections");
         sections.putObject("identity").put("content", "Original identity");
         sections.putObject("tone").put("content", "Original tone");
@@ -1631,8 +1512,7 @@ class RpcHandlerDispatcherTest {
             throw callbackFailure;
         }));
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         params.putObject("sections").putObject("identity").put("content", "Original identity");
 
         runHandlersInline();
@@ -1649,8 +1529,7 @@ class RpcHandlerDispatcherTest {
         // Session without transform callbacks returns the sections unchanged
         createSession("s1");
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         ObjectNode sections = params.putObject("sections");
         ObjectNode sectionData = sections.putObject("identity");
         sectionData.put("content", "Original content");
@@ -1673,8 +1552,7 @@ class RpcHandlerDispatcherTest {
                 content -> CompletableFuture.completedFuture(""));
         session.registerTransformCallbacks(callbacks);
 
-        ObjectNode params = MAPPER.createObjectNode();
-        params.put("sessionId", "s1");
+        ObjectNode params = sessionParams("s1");
         ObjectNode sections = params.putObject("sections");
         sections.putObject("identity").put("content", "Original identity");
         sections.putObject("tone").put("content", "Original tone");

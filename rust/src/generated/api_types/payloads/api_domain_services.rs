@@ -94,14 +94,6 @@ experimental_wire! { wire_struct;
         "reason" if is_none => pub reason: Option<AbortReason>,
     }
 
-    /// Result of aborting the current turn
-    pub struct AbortResult {
-        /// Error message if the abort failed
-        "error" if is_none => pub error: Option<String>,
-        /// Whether the abort completed successfully
-        "success" => pub success: bool,
-    }
-
     /// ACP transport configuration for an existing in-process SDK engine.
     pub struct AcpServeRequest {
         /// The host application version.
@@ -126,14 +118,6 @@ experimental_wire! { wire_struct;
         "tempDir" if is_none => pub temp_dir: Option<String>,
     }
 
-    /// Already loaded and selected custom-agent definitions without discovery, plugin admission, or events.
-    pub(crate) struct AgentAvailableSnapshotResult {
-        /// Available custom-agent definitions in session order, after the agents lockdown filter. Each record keeps the runtime-owned definition fields, including `hasPromptCallback` and `hasBuildSystemPrompt` markers for host-registered callbacks.
-        "agents" => pub agents: Vec<serde_json::Value>,
-        /// Selected custom-agent definition record as the session stores it, with the same callback markers. Omitted when no custom agent is selected, or when the agents lockdown blocks the selected agent.
-        "selectedAgent" if is_none => pub selected_agent: Option<serde_json::Value>,
-    }
-
     /// Canonical directory where custom agents can be discovered or created, with scope, preference, and optional project path.
     pub struct AgentDiscoveryPath {
         /// Absolute path of the search/create directory (may not exist on disk yet)
@@ -156,12 +140,6 @@ experimental_wire! { wire_struct;
         "repoOwner" => pub repo_owner: String,
     }
 
-    /// The authored prompt of a remote custom agent.
-    pub struct AgentFetchRemotePromptResult {
-        /// Authored prompt text. Omitted when the service does not find the agent.
-        "prompt" if is_none => pub prompt: Option<String>,
-    }
-
     /// Validated metadata for a custom agent.
     pub(crate) struct AgentGeneratedMetadata {
         /// The nonempty agent description.
@@ -172,30 +150,12 @@ experimental_wire! { wire_struct;
         "name" => pub name: String,
     }
 
-    /// The currently selected custom agent, or null when using the default agent.
-    pub struct AgentGetCurrentResult {
-        /// Currently selected custom agent, or null if using the default agent
-        "agent" => pub agent: Option<AgentInfo>,
-    }
-
-    /// Agents available to the session.
-    pub struct AgentList {
-        /// Available agents
-        "agents" => pub agents: Vec<AgentInfo>,
-    }
-
     /// Controls whether built-in agents and authored prompt text are included.
     pub struct AgentListRequest {
         /// When true, request the session's configured built-in agents alongside custom agents. Listing applies feature, context, inclusion, exclusion, and user-disabled-agent policy, but does not evaluate transient invocation requirements such as model availability. Built-in metadata may be omitted when the session cannot project it, such as a relay session.
         "includeBuiltInAgents" if is_none => pub include_built_in_agents: Option<bool>,
         /// When true, request authored base prompt text on each AgentInfo. Prompt text may be omitted when unavailable, such as for agents projected through a relay session.
         "includePrompt" if is_none => pub include_prompt: Option<bool>,
-    }
-
-    /// A metadata attempt owned by the accepting connection and session incarnation.
-    pub(crate) struct AgentMetadataGeneration {
-        /// The runtime-generated attempt identifier.
-        "generationId" => pub generation_id: String,
     }
 
     /// Identifies an accepted metadata attempt for result consumption or cancellation.
@@ -422,12 +382,6 @@ experimental_wire! { wire_struct;
         "reason" => pub reason: AgentRegistrySpawnValidationErrorReason,
     }
 
-    /// Custom agents available to the session after reloading definitions from disk.
-    pub struct AgentReloadResult {
-        /// Reloaded custom agents
-        "agents" => pub agents: Vec<AgentInfo>,
-    }
-
     /// An agent file to create without replacing an existing file.
     pub struct AgentsCreateFileRequest {
         /// The agent description.
@@ -478,12 +432,6 @@ experimental_wire! { wire_struct;
     pub struct AgentSelectRequest {
         /// Name of the custom agent to select
         "name" => pub name: String,
-    }
-
-    /// The newly selected custom agent.
-    pub struct AgentSelectResult {
-        /// The newly selected custom agent
-        "agent" => pub agent: AgentInfo,
     }
 
     /// An in-memory authored prompt override for an available agent.
@@ -830,12 +778,6 @@ experimental_wire! { wire_struct;
         "phase" => pub(crate) phase: AhpSessionAdmissionPhase,
     }
 
-    /// A decision for one callback, with JavaScript errors retained by its originating client.
-    pub(crate) struct AhpSessionAdmissionCallbackResult {
-        /// Whether this invocation may cross the requested admission boundary.
-        "allowed" => pub allowed: bool,
-    }
-
     /// Attaches a runtime session facade to an existing AHP session.
     pub struct AhpSessionAttachRequest {
         /// Connection returned by ahp.connections.create, owned by this caller.
@@ -868,51 +810,6 @@ experimental_wire! { wire_struct;
         "attachmentId" => pub attachment_id: String,
         /// Runtime session identity returned by ahp.connections.attachSession.
         "sessionId" => pub session_id: SessionId,
-    }
-
-    /// Request for one phase of replacing an attached session's transport subscription.
-    pub struct AhpSessionLeaseRequest {
-        /// Release or restore operation for the caller's attachment lease.
-        "phase" => pub phase: serde_json::Value,
-    }
-
-    /// Runtime generation that fences the two subscription replacement phases.
-    pub struct AhpSessionLeaseResult {
-        /// Generation released or restored by this operation.
-        "generation" => pub generation: i64,
-    }
-
-    /// Reads the host-owned collaboration and pending-request projection.
-    pub struct AhpSessionProjectionRequest {
-        /// Last observed revision. An unchanged projection waits for an update.
-        "afterRevision" if is_none => pub after_revision: Option<i64>,
-    }
-
-    /// A read-only host projection for clients with synchronous render paths.
-    pub struct AhpSessionProjectionResult {
-        /// Whether this attachment has closed.
-        "closed" => pub closed: bool,
-        /// Monotonic revision within this attachment.
-        "revision" => pub revision: i64,
-        /// Serialized collaboration, approval, and pending-request snapshot.
-        "snapshotJson" => pub snapshot_json: String,
-    }
-
-    /// Publishes this client's collaboration state through the AHP host.
-    pub struct AhpSessionPublishRequest {
-        /// Latest composer text, when the composer changes.
-        "draftText" if is_none => pub draft_text: Option<String>,
-        /// Serialized peer view, when the visible surfaces change.
-        "viewJson" if is_none => pub view_json: Option<String>,
-    }
-
-    /// One trusted CLI host's message and its invocation-local admission identity.
-    pub(crate) struct AhpSessionSendAdmissionRequest {
-        /// Opaque identity registered by the originating client before this request.
-        "admissionId" => pub admission_id: String,
-        /// Serialized canonical SendRequest, including clientTurnId and all supplied message options.
-        /// The runtime validates these options and owns their preparation and routing.
-        "requestJson" => pub request_json: String,
     }
 
     /// Blob attachment with inline base64-encoded data
@@ -1178,18 +1075,6 @@ experimental_wire! { wire_struct;
         "type" => pub r#type: AttachmentSessionReferenceType,
     }
 
-    /// Result of applying the ordinary session-idle Autopilot continuation decision.
-    pub struct AutopilotEvaluateIdleContinuationResult {
-        /// Applied continuation outcome.
-        "outcome" => pub outcome: AutopilotEvaluateIdleContinuationOutcome,
-    }
-
-    /// Canonical runtime state for the session's current autopilot objective.
-    pub struct AutopilotObjectiveGetStateResult {
-        /// Current objective state, or `null` when the session has no objective.
-        "state" => pub state: Option<AutopilotObjectiveState>,
-    }
-
     /// Client-resolved preference for retaining autopilot mode after objective completion or pause.
     pub struct AutopilotObjectiveSetStayInAutopilotRequest {
         /// Whether an objective's requested return to interactive mode is suppressed.
@@ -1422,12 +1307,6 @@ experimental_wire! { wire_struct;
         "totalBytes" => pub total_bytes: i64,
     }
 
-    /// The running runtime's complete catalog of well-known built-in model IDs, including supported models and additional IDs with built-in metadata.
-    pub struct BuiltInModelCatalog {
-        /// Built-in model entries.
-        "models" => pub models: Vec<BuiltInModelCatalogEntry>,
-    }
-
     /// Per-field telemetry-safety policy for a built-in tool.
     pub struct BuiltinToolSafeTelemetryFields {
         /// Whether tool input names may be included in telemetry without obfuscation.
@@ -1496,12 +1375,6 @@ experimental_wire! { wire_struct;
         "reason" if is_none => pub(crate) reason: Option<CafeMetricsStartRefusal>,
         /// Whether this call started CAFE.
         "started" => pub started: bool,
-    }
-
-    /// Cancellation result for a user-requested shell command.
-    pub struct CancelUserRequestedShellCommandResult {
-        /// Whether an in-flight execution was found and signalled to cancel
-        "cancelled" => pub cancelled: bool,
     }
 
     /// What installing an Agent Plugin would do, for the user to review and confirm. Provisional: the catalogue install data it is built from is not final.
@@ -2404,26 +2277,12 @@ experimental_wire! { wire_struct;
         "outcome" => pub outcome: CommandsInvocationEffectOutcome,
     }
 
-    /// Whether finalizing the invocation effect succeeded, and the failure reason when it did not.
-    pub struct CommandsFinalizeInvocationEffectResult {
-        /// Failure reason when the invocation effect could not be finalized.
-        "error" if is_none => pub error: Option<String>,
-        /// Whether the pending invocation effect was finalized successfully.
-        "success" => pub success: bool,
-    }
-
     /// Pending command request ID and an optional error if the client handler failed.
     pub struct CommandsHandlePendingCommandRequest {
         /// Error message if the command handler failed
         "error" if is_none => pub error: Option<String>,
         /// Request ID from the command invocation event
         "requestId" => pub request_id: RequestId,
-    }
-
-    /// Indicates whether the pending client-handled command was completed successfully.
-    pub struct CommandsHandlePendingCommandResult {
-        /// Whether the command was handled successfully
-        "success" => pub success: bool,
     }
 
     /// Slash command name and optional raw input string to invoke.
@@ -2458,12 +2317,6 @@ experimental_wire! { wire_struct;
         "waiting" => pub waiting: bool,
     }
 
-    /// Whether the runtime recorded the queued-command wait.
-    pub struct CommandsReportQueuedCommandWaitResult {
-        /// False when the queued command is no longer pending or the awaited state is not observed.
-        "recorded" => pub recorded: bool,
-    }
-
     /// Queued-command request ID and the result indicating whether the host executed it (and whether to stop processing further queued commands).
     pub struct CommandsRespondToQueuedCommandRequest {
         /// Request ID from the `command.queued` event the host is responding to.
@@ -2472,30 +2325,12 @@ experimental_wire! { wire_struct;
         "result" => pub result: serde_json::Value,
     }
 
-    /// Indicates whether the queued-command response was matched to a pending request.
-    pub struct CommandsRespondToQueuedCommandResult {
-        /// Whether a pending queued command with the given request ID was found and resolved. False when the request was already resolved, cancelled, or unknown.
-        "success" => pub success: bool,
-    }
-
-    /// Characters that, when typed in the composer, should trigger a `completions.request`. Empty when the session has no host-driven completions (e.g. local sessions, or a relay host that does not advertise `completionTriggerCharacters`).
-    pub struct CompletionsGetTriggerCharactersResult {
-        /// Trigger characters advertised by the host (e.g. `["@", "#"]`). Empty disables host-driven completions for the session.
-        "triggerCharacters" => pub trigger_characters: Vec<String>,
-    }
-
     /// Request host-driven completions for the current composer input.
     pub struct CompletionsRequestRequest {
         /// Cursor offset within `text`, in UTF-16 code units.
         "offset" => pub offset: i64,
         /// The full composed composer input.
         "text" => pub text: String,
-    }
-
-    /// Host-driven completion items for the current composer input. Empty when the host returns no items or does not support completions.
-    pub struct CompletionsRequestResult {
-        /// Completion items in host-ranked order.
-        "items" => pub items: Vec<SessionCompletionItem>,
     }
 
     /// Identity of the integrating host, declared once on the `server.connect` handshake so telemetry from this connection is attributed to a single, consistent surface. All fields are optional; omit them to keep the default attribution.
@@ -2514,28 +2349,6 @@ experimental_wire! { wire_struct;
     pub struct ConnectorAccountRequest {
         /// Opaque account selection ID previously returned by an account discovery API.
         "accountId" => pub account_id: String,
-    }
-
-    /// Feature detection and hard polling limits for the EXPERIMENTAL session connector API.
-    pub struct ConnectorCapabilities {
-        /// Connector API contract version.
-        "apiVersion" => pub api_version: i64,
-        /// Current session availability. Disabled availability is reported without making a Connector request.
-        "availability" => pub availability: ConnectorAvailability,
-        /// Whether connect and reconnect can return an opaque continuation for bounded consent polling.
-        "consentContinuation" => pub consent_continuation: bool,
-        /// Maximum accepted wall-clock deadline in milliseconds for one continuation call.
-        "maxDeadlineMs" => pub max_deadline_ms: i64,
-        /// Maximum accepted polling attempts for one continuation call.
-        "maxPollAttempts" => pub max_poll_attempts: i64,
-        /// Maximum accepted delay in milliseconds between polling attempts.
-        "maxPollIntervalMs" => pub max_poll_interval_ms: i64,
-        /// Whether callers select a host-owned GitHub account through an opaque selection ID rather than supplying a provider token.
-        "opaqueAccountSelection" => pub opaque_account_selection: bool,
-        /// Whether getAccount is supported. Absence means false.
-        "sessionAccountSelection" if is_none => pub session_account_selection: Option<bool>,
-        /// Whether reconcile accepts forceConnectorName. Absence means false.
-        "targetedReconcile" if is_none => pub targeted_reconcile: Option<bool>,
     }
 
     /// Selects one Connector and the pinned host-owned account used for its service and MCP authorization.
@@ -2582,14 +2395,6 @@ experimental_wire! { wire_struct;
         "maxAttempts" => pub max_attempts: i32,
         /// Delay in milliseconds between attempts. Must not exceed the capability limit.
         "pollIntervalMs" => pub poll_interval_ms: i32,
-    }
-
-    /// Authoritative result after disconnect and MCP reconciliation.
-    pub struct ConnectorDisconnectResult {
-        /// Whether the service accepted the idempotent disconnect.
-        "disconnected" => pub disconnected: bool,
-        /// Fresh authoritative session state after removing Connector-owned MCP servers.
-        "status" => pub status: ConnectorStatus,
     }
 
     /// Account metadata.
@@ -2642,18 +2447,6 @@ experimental_wire! { wire_struct;
     pub struct ConnectorGitHubCliAuthorizationBeginRequest {
         /// Opaque selection ID of the session's current credential. The flow fails when the session uses another credential.
         "selectionId" => pub selection_id: String,
-    }
-
-    /// A started GitHub CLI scope expansion.
-    pub struct ConnectorGitHubCliAuthorizationBegun {
-        /// Opaque flow ID, owned by the session and the connection that started it.
-        "flowId" => pub flow_id: String,
-    }
-
-    /// Transient GitHub CLI instructions.
-    pub struct ConnectorGitHubCliAuthorizationOutput {
-        /// Output gh has written so far. It can contain a one-time code; do not persist or log it.
-        "output" => pub output: String,
     }
 
     /// Identifies one GitHub CLI scope expansion.
@@ -2715,14 +2508,6 @@ experimental_wire! { wire_struct;
         "paths" => pub paths: Vec<String>,
     }
 
-    /// Batch content-exclusion result. Callers must fail closed when policy evaluation is unavailable.
-    pub struct ContentExclusionCheckPathsResult {
-        /// Whether the session's policy service was available for the complete batch. When false, checks is empty and callers must treat every requested path as excluded.
-        "available" => pub available: bool,
-        /// Per-path decisions in request order. Empty when available is false.
-        "checks" => pub checks: Vec<ContentExclusionPathCheck>,
-    }
-
     /// Candidate content-exclusion policies to validate, as the raw JSON text a host received. The text is supplied unparsed so that a syntax error and a schema violation are both reported by the runtime's own validator rather than by the caller's JSON parser.
     pub struct ContentExclusionValidatePoliciesRequest {
         /// Unparsed JSON text expected to hold an array of content-exclusion policies.
@@ -2739,22 +2524,6 @@ experimental_wire! { wire_struct;
     pub struct CredentialContextErrorData {
         /// Stable discriminator. Consumers use this value instead of the error message.
         "code" => pub code: CredentialContextErrorCode,
-    }
-
-    /// Current enterprise restrictions on session customizations. Malformed managed policy fails closed. MCP also remains restricted while its policy is pending; other surfaces reflect resolved policy.
-    pub(crate) struct CustomizationPolicy {
-        /// Whether only managed and managed-plugin hooks are eligible.
-        #[doc(hidden)]
-        "allowManagedHooksOnly" => pub(crate) allow_managed_hooks_only: bool,
-        /// Whether only managed MCP servers are eligible.
-        #[doc(hidden)]
-        "allowManagedMcpServersOnly" => pub(crate) allow_managed_mcp_servers_only: bool,
-        /// Surfaces whose user and workspace customizations are blocked: skills, agents, hooks, mcp, or extensions.
-        #[doc(hidden)]
-        "lockedSurfaces" => pub(crate) locked_surfaces: Vec<String>,
-        /// Plugin keys forced on by managed policy. Only a full plugin-name@marketplace-name identity authorizes a plugin under managed-only restrictions; bare names do not.
-        #[doc(hidden)]
-        "managedForceEnabledPluginKeys" => pub(crate) managed_force_enabled_plugin_keys: Vec<String>,
     }
 
     /// Result of one customization reload component.
@@ -2807,18 +2576,6 @@ experimental_wire! { wire_struct;
         "processLogs" if is_none => pub process_logs: Option<bool>,
         /// Include interactive shell logs written under the session's `shell-logs` directory. Defaults to true.
         "shellLogs" if is_none => pub shell_logs: Option<bool>,
-    }
-
-    /// Result of collecting a session debug bundle.
-    pub struct DebugCollectLogsResult {
-        /// Files included in the bundle.
-        "entries" => pub entries: Vec<DebugCollectLogsCollectedEntry>,
-        /// Destination kind that was written.
-        "kind" => pub kind: DebugCollectLogsResultKind,
-        /// Actual archive path or staging directory path written. This may differ from the requested path when no-overwrite suffixing or fallback-to-temp-directory was needed.
-        "path" => pub path: String,
-        /// Optional files or directories that could not be included.
-        "skippedEntries" if is_none => pub skipped_entries: Option<Vec<DebugCollectLogsSkippedEntry>>,
     }
 
     /// Probability of one choice option.
@@ -2905,14 +2662,6 @@ experimental_wire! { wire_struct;
         "usage" if is_none => pub usage: Option<DecisionUsage>,
     }
 
-    /// Extensions discovered from persisted Copilot home state and their effective loading mode. Launch-scoped additional plugins are not included.
-    pub struct DiscoveredExtensions {
-        /// Discovered user and enabled installed-plugin extensions from persisted Copilot home state
-        "extensions" => pub extensions: Vec<DiscoveredExtension>,
-        /// Effective extension loading mode. Defaults to load_and_augment when unset.
-        "mode" => pub mode: DiscoveredExtensionMode,
-    }
-
     /// Source-qualified extension identifiers to persistently disable for future sessions.
     pub struct DiscoveredExtensionsDisableRequest {
         /// Source-qualified user or plugin extension IDs to disable
@@ -2947,14 +2696,6 @@ experimental_wire! { wire_struct;
         "projectPath" if is_none => pub project_path: Option<String>,
         /// Human-readable source label, such as a hook file path, settings source, or plugin name.
         "source" if is_none => pub source: Option<String>,
-    }
-
-    /// Models offered for agent conversations by one provider instance. Adapters exclude known-incompatible models, but retain candidates with unknown capabilities. Listing does not guarantee compatibility.
-    pub struct DiscoveredModelList {
-        /// Provider-native models in provider order.
-        "models" => pub models: Vec<DiscoveredModel>,
-        /// Typed operation outcome.
-        "outcome" => pub outcome: ModelProviderOperationOutcome,
     }
 
     /// Terminal foreground change that the runtime already admits.
@@ -3119,16 +2860,6 @@ experimental_wire! { wire_struct;
         "userMessage" if is_none => pub user_message: Option<String>,
     }
 
-    /// Result of escalating a session turn to a stronger model or Fusion plan (Escalate & Fix).
-    pub struct EscalateResult {
-        /// Model ID that was active before escalation.
-        "fromModel" => pub from_model: String,
-        /// Message ID of the newly dispatched escalated turn.
-        "messageId" if is_none => pub message_id: Option<String>,
-        /// Validated model or Fusion workflow plan that escalation switched to.
-        "target" => pub target: EscalationTarget,
-    }
-
     /// Cursor, batch size, and optional long-poll/filter parameters for reading session events.
     pub struct EventLogReadRequest {
         /// Optional non-empty list of subagent identifiers. When provided, only events owned by one of these agents are returned; ownership recognizes the event envelope's agentId plus legacy data.agentId and data.parentToolCallId markers. This filter takes precedence over agentScope.
@@ -3151,42 +2882,12 @@ experimental_wire! { wire_struct;
         "waitMs" if is_none => pub wait_ms: Option<i32>,
     }
 
-    /// Indicates whether the operation succeeded.
-    pub struct EventLogReleaseInterestResult {
-        /// Whether the operation succeeded
-        "success" => pub success: bool,
-    }
-
-    /// Snapshot of the current tail cursor without returning any events. Use this when a consumer wants to subscribe to live events going forward without first paginating through the entire persisted history (which would happen if `read` were called without a cursor on a long-lived session).
-    pub struct EventLogTailResult {
-        /// Opaque cursor pointing at the current tail of the session's persisted-events history. Pass back to `read` to receive only events that arrive AFTER this snapshot. When the session has no events, this returns the same sentinel as an unset cursor (i.e. equivalent to omitting the cursor on a first read).
-        "cursor" => pub cursor: String,
-    }
-
-    /// Batch of session events returned by a read, with cursor and continuation metadata.
-    pub struct EventsReadResult {
-        /// Opaque cursor for the next read. Pass back unchanged in the next read.cursor to continue from where this read left off. Always present, even when no events were returned. For a backward read this cursor pages toward OLDER events; keep passing `direction: backward` with it (the cursor is also self-describing, so backward paging continues correctly).
-        "cursor" => pub cursor: String,
-        /// Cursor status: 'ok' means the cursor was applied successfully. For session.eventLog.read, 'expired' means the cursor referred to an event that no longer exists in active history and the read fell back to a boundary of the remaining history: the beginning for a forward read or the newest window for a backward read. That fallback may overlap already rendered events, so active-session consumers should reset, rebase, or deduplicate before continuing. sessions.readPersistedEvents has stricter snapshot semantics: 'expired' returns an empty terminal page and never switches to a replacement journal generation. Other persisted-read I/O failures are RPC errors with diagnostics, not cursor expiry.
-        "cursorStatus" => pub cursor_status: EventsCursorStatus,
-        /// Session events for this batch, merged into a single stream in creation order: durable (persisted) events and ephemeral events interleave exactly as they were emitted. Set `includeEphemeral: false` to receive only durable events. Ephemeral events are never replayable once pruned from the in-memory ring, so a consumer that needs them should keep reading with a non-zero `waitMs`. For a backward (tail-first) read, the returned window contains persisted events only, still in chronological (oldest-to-newest) append order.
-        "events" => pub events: Vec<SessionEvent>,
-        /// True when more events are available in the read's direction. For a backward read, true means older persisted events remain before the returned window. A persisted-event page may contain fewer than `max` events because of its byte budget while still reporting hasMore true; continue according to this flag rather than the event count.
-        "hasMore" => pub has_more: bool,
-    }
-
     /// Slash command name and argument string to execute synchronously.
     pub struct ExecuteCommandParams {
         /// Argument string to pass to the command (empty string if none).
         "args" => pub args: String,
         /// Name of the slash command to invoke (without the leading '/').
         "commandName" => pub command_name: String,
-    }
-
-    /// Error message produced while executing the command, if any.
-    pub struct ExecuteCommandResult {
-        /// Error message produced while executing the command, if any. Omitted when the handler succeeded.
-        "error" if is_none => pub error: Option<String>,
     }
 
     /// Expanded external tool result payload
@@ -3525,12 +3226,6 @@ experimental_wire! { wire_struct;
         "path" => pub path: String,
     }
 
-    /// Folder trust check result.
-    pub struct FolderTrustCheckResult {
-        /// Whether the folder is trusted
-        "trusted" => pub trusted: bool,
-    }
-
     /// A folder to check against a persisted trusted-folders list, and the configuration directory holding that list.
     pub(crate) struct FolderTrustIsTrustedParams {
         /// Configuration directory to read the trusted-folders list from. Omit it to read the default location; supply it when the host has redirected its configuration, or the check answers from a list the host is not using.
@@ -3563,23 +3258,10 @@ experimental_wire! { wire_struct;
         "workspaceBinaryBeforeByPath" if is_none => pub workspace_binary_before_by_path: Option<HashMap<String, String>>,
     }
 
-    /// Generating proposal created by the runtime.
-    pub(crate) struct ForgeProposalBeginResult {
-        /// New proposal in the generating state, with its runtime-assigned identifier.
-        "proposal" => pub proposal: ForgeProposalRecord,
-    }
-
     /// Proposal identifier whose exact binary before-generation capture is requested.
     pub(crate) struct ForgeProposalBinaryBeforeRequest {
         /// Canonical proposal identifier.
         "id" => pub id: String,
-    }
-
-    /// Exact binary before-generation capture of one proposal.
-    pub(crate) struct ForgeProposalBinaryBeforeResult {
-        /// Path-to-base64 capture. Absent when the proposal has no exact capture; an empty map still
-        /// marks an exact capture.
-        "contents" if is_none => pub contents: Option<HashMap<String, String>>,
     }
 
     /// Fails stale generations in one canonical proposal scope.
@@ -3590,24 +3272,12 @@ experimental_wire! { wire_struct;
         "timeoutMs" if is_none => pub timeout_ms: Option<f64>,
     }
 
-    /// Number of generations that the canonical store marked failed.
-    pub struct ForgeProposalFailStaleResult {
-        /// Number of changed proposal rows.
-        "count" => pub count: i64,
-    }
-
     /// Lists canonical Forge proposals in one scope.
     pub(crate) struct ForgeProposalListRequest {
         /// Repository and branch to list.
         "scope" => pub scope: ForgeProposalScope,
         /// Statuses to include. Absent or empty includes every status.
         "statuses" if is_none => pub statuses: Option<Vec<ForgeProposalStatus>>,
-    }
-
-    /// Canonical Forge proposals in one scope.
-    pub(crate) struct ForgeProposalListResult {
-        /// Matching proposals, most recently updated first.
-        "proposals" => pub proposals: Vec<ForgeProposalRecord>,
     }
 
     /// Reconciles a generated artifact with the configured canonical store.
@@ -3628,12 +3298,6 @@ experimental_wire! { wire_struct;
         "workspaceBeforeByPath" if is_none => pub workspace_before_by_path: Option<HashMap<String, String>>,
     }
 
-    /// Existing ready proposal or completed generation; null for an ineligible automatic generation.
-    pub struct ForgeProposalReconcileResult {
-        /// Canonical proposal selected or completed by reconciliation.
-        "proposal" => pub proposal: Option<ForgeProposalRecord>,
-    }
-
     /// Moves one canonical Forge proposal to another status.
     pub(crate) struct ForgeProposalTransitionRequest {
         /// Current statuses that permit the transition. Absent or empty permits any status.
@@ -3646,22 +3310,10 @@ experimental_wire! { wire_struct;
         "status" => pub status: ForgeProposalStatus,
     }
 
-    /// Whether the canonical store changed the proposal.
-    pub(crate) struct ForgeProposalTransitionResult {
-        /// False when the proposal does not exist or its status was not expected.
-        "transitioned" => pub transitioned: bool,
-    }
-
     /// Proposal identifier whose before-generation capture is requested.
     pub struct ForgeProposalWorkspaceBeforeRequest {
         /// Canonical proposal identifier.
         "id" => pub id: String,
-    }
-
-    /// Stored before-generation capture, or null when no capture exists.
-    pub struct ForgeProposalWorkspaceBeforeResult {
-        /// Original path-to-content mapping; an empty map remains distinct from no capture.
-        "contents" => pub contents: Option<HashMap<String, String>>,
     }
 
     /// Selects the configuration directory whose machine-wide state to read.
@@ -3702,34 +3354,10 @@ experimental_wire! { wire_struct;
         "result" if is_none => pub result: Option<serde_json::Value>,
     }
 
-    /// Indicates whether the external tool call result was handled successfully.
-    pub struct HandlePendingToolCallResult {
-        /// Whether the tool call result was handled successfully
-        "success" => pub success: bool,
-    }
-
-    /// Indicates whether an in-progress manual compaction was aborted.
-    pub struct HistoryAbortManualCompactionResult {
-        /// Whether an in-progress manual compaction was aborted. False when no manual compaction was running, when its abort controller was already aborted, or when the session is remote.
-        "aborted" => pub aborted: bool,
-    }
-
-    /// Indicates whether an in-progress background compaction was cancelled.
-    pub struct HistoryCancelBackgroundCompactionResult {
-        /// Whether an in-progress background compaction was cancelled. False when no compaction was running, when the session is remote, or when the underlying processor was unavailable.
-        "cancelled" => pub cancelled: bool,
-    }
-
     /// Parameters for clearing the conversation and seeding the window that replaces it.
     pub struct HistoryClearContextRequest {
         /// First user message of the fresh context window. Required: a cleared window holding only system and developer messages is not a conversation a model can answer, so every clear seeds the window it creates. Delivered by the enclosing turn driver once the agentic loop exits, which is why the call must be made from inside a tool handler.
         "prompt" => pub prompt: String,
-    }
-
-    /// What a successful clear removed. A clear that could not be applied rejects instead of reporting a count.
-    pub struct HistoryClearContextResult {
-        /// Number of non-system, non-developer messages that were removed from the conversation. Zero only when the window already held no conversation.
-        "messagesCleared" => pub messages_cleared: i64,
     }
 
     /// Optional compaction parameters.
@@ -3742,20 +3370,6 @@ experimental_wire! { wire_struct;
         "trigger" if is_none => pub trigger: Option<HistoryCompactRequestTrigger>,
     }
 
-    /// Compaction outcome with the number of tokens and messages removed, summary text, and the resulting context window breakdown.
-    pub struct HistoryCompactResult {
-        /// Post-compaction context window usage breakdown
-        "contextWindow" if is_none => pub context_window: Option<HistoryCompactContextWindow>,
-        /// Number of messages removed during compaction
-        "messagesRemoved" => pub messages_removed: i64,
-        /// Whether compaction completed successfully
-        "success" => pub success: bool,
-        /// Summary text produced by compaction. Omitted when compaction did not produce a summary (e.g. failure path).
-        "summaryContent" if is_none => pub summary_content: Option<String>,
-        /// Number of tokens freed by compaction
-        "tokensRemoved" => pub tokens_removed: i64,
-    }
-
     /// Where deferred shell output is written while the chat history is hydrated.
     pub(crate) struct HistoryGetChatMessagesRequest {
         /// Session filesystem directory that receives deferred shell output that is too large to return inline.
@@ -3766,45 +3380,10 @@ experimental_wire! { wire_struct;
         "pathSeparator" => pub(crate) path_separator: String,
     }
 
-    /// The session's chat history with deferred shell output hydrated.
-    pub(crate) struct HistoryGetChatMessagesResult {
-        /// Chat completion messages in conversation order, without runtime-private fields.
-        #[doc(hidden)]
-        "messages" => pub(crate) messages: Vec<serde_json::Value>,
-    }
-
-    /// Conversation history to append through the session's canonical event writer.
-    pub struct HistoryImportConversationRequest {
-        /// Conversation records in their original order. The runtime generates event IDs and timestamps.
-        "events" => pub events: Vec<HistoryImportConversationEvent>,
-    }
-
-    /// Rewind points and file-change-tracking availability for the session.
-    pub struct HistoryListRewindPointsResult {
-        /// Whether this session captured file changes from its first turn.
-        "fileChangeTrackingEnabled" => pub file_change_tracking_enabled: bool,
-        /// Root user turns in chronological order. Empty when `unavailableReason` is set.
-        "points" => pub points: Vec<HistoryRewindPoint>,
-        /// Why the listed points could not be produced, when applicable; the points list is empty whenever it is set. `unsupported-remote-session` is permanent for the session and comes with `fileChangeTrackingEnabled: false`. `session-busy` is transient and only ever reported by a session that *is* tracking (`fileChangeTrackingEnabled: true`), because the file-change captures cannot be read while work that may still mutate them is in flight; the same request succeeds once the session settles, so a client that wants points should retry rather than treat it as a failure. It is never `file-change-tracking-disabled`: an untracked local session still lists conversation-only points and reports that through `fileChangeTrackingEnabled: false`.
-        "unavailableReason" if is_none => pub unavailable_reason: Option<HistoryRewindUnavailableReason>,
-    }
-
     /// Event boundary to preview for conversation-and-files rewind.
     pub struct HistoryPreviewRewindRequest {
         /// ID of the user.message event that begins the discarded suffix.
         "eventId" => pub event_id: String,
-    }
-
-    /// Files and aggregate changes for a prospective rewind.
-    pub struct HistoryPreviewRewindResult {
-        /// Whether file restore is available for this session. This is authoritative: switch on it and read `reason` only when it is false.
-        "available" => pub available: bool,
-        /// Number of unique files in the preview.
-        "fileCount" => pub file_count: i64,
-        /// Files ordered by path.
-        "files" => pub files: Vec<HistoryRewindFilePreview>,
-        /// Why file restore is unavailable, when applicable. Populated only when `available` is false and never set when `available` is true.
-        "reason" if is_none => pub reason: Option<HistoryRewindUnavailableReason>,
     }
 
     /// Boundary and mode for rewinding session history.
@@ -3813,20 +3392,6 @@ experimental_wire! { wire_struct;
         "eventId" => pub event_id: String,
         /// Whether to rewind only conversation history or also restore captured files.
         "mode" => pub mode: HistoryRewindMode,
-    }
-
-    /// Structured outcome of a rewind request.
-    pub struct HistoryRewindResult {
-        /// Failure detail. Set only for the failure and partial-failure outcomes (`files-rolled-back`, `rollback-incomplete`, `truncation-failed`, `checkpoint-cleanup-failed`, `snapshot-prune-failed`); omitted for `success` and for the unavailable outcomes (`session-busy`, `file-change-tracking-disabled`, `unsupported-remote-session`).
-        "error" if is_none => pub error: Option<String>,
-        /// Number of persisted events removed by conversation truncation. Present only when truncation succeeded (outcomes `success`, `checkpoint-cleanup-failed`, and `snapshot-prune-failed`); omitted for every unavailable outcome (`session-busy`, `file-change-tracking-disabled`, `unsupported-remote-session`) and for `truncation-failed`, `files-rolled-back`, and `rollback-incomplete`.
-        "eventsRemoved" if is_none => pub events_removed: Option<i64>,
-        /// Overall rewind outcome. This discriminates the result: it governs which of the remaining fields are populated, so consumers must switch on it before reading `eventsRemoved`, `restoredFiles`, `skippedFiles`, or `error`. See each field for the outcomes that populate it.
-        "outcome" => pub outcome: HistoryRewindOutcome,
-        /// Absolute paths restored to their captured preimages. Always empty for conversation-only rewinds and for the unavailable outcomes (`session-busy`, `file-change-tracking-disabled`, `unsupported-remote-session`); only conversation-and-files outcomes that reached the file-restore stage populate it.
-        "restoredFiles" => pub restored_files: Vec<String>,
-        /// Captured files intentionally left unchanged. Always empty for conversation-only rewinds and for the unavailable outcomes (`session-busy`, `file-change-tracking-disabled`, `unsupported-remote-session`); only conversation-and-files outcomes that reached the file-restore stage populate it.
-        "skippedFiles" => pub skipped_files: Vec<HistorySkippedFileRestore>,
     }
 
     /// Compaction settings for this session. Each call replaces the previous settings: an omitted field returns to its default. Settings live in memory until the session ends; re-apply them after resuming a session in a new process.
@@ -3856,33 +3421,10 @@ experimental_wire! { wire_struct;
         "reasoningEffort" if is_none => pub reasoning_effort: Option<String>,
     }
 
-    /// Markdown summary of the conversation context (empty when not available).
-    pub struct HistorySummarizeForHandoffResult {
-        /// Markdown summary of the conversation context produced by an LLM. Empty string when there are no messages or when the session does not support local summarization.
-        "summary" => pub summary: String,
-    }
-
     /// Identifier of the event to truncate to; this event and all later events are removed.
     pub struct HistoryTruncateRequest {
         /// Event ID to truncate to. This event and all events after it are removed from the session.
         "eventId" => pub event_id: String,
-    }
-
-    /// Number of events that were removed by the truncation.
-    pub struct HistoryTruncateResult {
-        /// Failure detail when checkpointCleanupFailed is true.
-        "checkpointCleanupError" if is_none => pub checkpoint_cleanup_error: Option<String>,
-        /// True when conversation truncation succeeded but post-truncation workspace checkpoint cleanup failed. History is already truncated; callers may still prune snapshots but should report a checkpoint-cleanup rather than a truncation failure.
-        "checkpointCleanupFailed" if is_none => pub checkpoint_cleanup_failed: Option<bool>,
-        /// Number of events that were removed
-        "eventsRemoved" => pub events_removed: i64,
-    }
-
-    /// Whether the session's local state directory holds durable evidence of earlier file-change tracking.
-    pub(crate) struct HistoryWasFileChangeTrackingActiveResult {
-        /// True when file-change tracking was active in an earlier run of this session, so a resume can continue tracking without a capture gap.
-        #[doc(hidden)]
-        "active" => pub(crate) active: bool,
     }
 
     /// One user or managed-policy hook action with its persisted enabled state.
@@ -4024,14 +3566,6 @@ experimental_wire! { wire_struct;
         "identity" => pub identity: String,
     }
 
-    /// Callback file sinks currently stored for the session.
-    pub(crate) struct HostCallbackFileSinksResult {
-        /// Session events log directory override, when one is set.
-        "eventsLogDirectory" if is_none => pub events_log_directory: Option<String>,
-        /// Trajectory output file, when one is set.
-        "trajectoryFile" if is_none => pub trajectory_file: Option<String>,
-    }
-
     /// Callbacks supplied by the original SDK-owned runtime controller.
     pub struct HostCallbacksRegisterRequest {
         /// Enable controller-local preparation and launch callbacks. The host's SESSIONS_SIDEBAR_TAB flag must also be enabled.
@@ -4070,7 +3604,7 @@ experimental_wire! { wire_struct;
         "token" if is_none => pub token: Option<String>,
     }
 
-    /// Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol.
+    /// Private host protocol for one runtime-owned credential transaction. Only an in-process SDK embedder connection can use this protocol.
     pub struct HostCredentialLifecycleRequest {
         /// Credential lifecycle transition or host-owned credential observation.
         "action" => pub action: HostCredentialLifecycleAction,
@@ -4649,12 +4183,6 @@ experimental_wire! { wire_struct;
         "shellAuthenticationPromptsShown" if is_none => pub shell_authentication_prompts_shown: Option<bool>,
     }
 
-    /// Queue scheduling work released by a host control update.
-    pub struct HostUpdateControlsResult {
-        /// Whether the update released queued work for processing.
-        "scheduleProcessQueue" => pub schedule_process_queue: bool,
-    }
-
     /// Application-owned token validation callback.
     pub struct HostValidateAuthenticationRequest {
         /// Owning listener UUID.
@@ -4663,31 +4191,6 @@ experimental_wire! { wire_struct;
         "requestId" => pub request_id: RequestId,
         /// Decrypted admission token.
         "token" => pub token: String,
-    }
-
-    /// Live IDE state. This state never restores a connection from session history.
-    pub struct IdeConnectionState {
-        /// Currently available IDE, absent during an outage.
-        "connectedIde" if is_none => pub connected_ide: Option<IdeConnectedInfo>,
-        /// IDE whose tool definitions remain registered, including during an outage.
-        "retainedIde" if is_none => pub retained_ide: Option<IdeConnectedInfo>,
-        /// Latest observed selection, absent after disconnect.
-        "selection" if is_none => pub selection: Option<IdeSelection>,
-    }
-
-    /// Which of the session's repository indexes to request.
-    pub struct IndexRequestParams {
-        /// The index to request.
-        "index" => pub index: IndexKind,
-    }
-
-    /// Result of asking for the session's repository to be indexed. Describes the
-    /// repository as a whole.
-    pub struct IndexRequestResult {
-        /// What came of the request.
-        "outcome" => pub outcome: IndexRequestOutcome,
-        /// The repository as `owner/name`, absent when the session has none the index covers.
-        "repository" if is_none => pub repository: Option<String>,
     }
 
     /// Source descriptor for a direct GitHub plugin install, with `owner/repo`, optional ref or full commit SHA, and optional subpath.
@@ -4778,22 +4281,10 @@ experimental_wire! { wire_struct;
         "projectPaths" if is_none => pub project_paths: Option<Vec<String>>,
     }
 
-    /// Instruction sources loaded for the session, in merge order.
-    pub struct InstructionsGetSourcesResult {
-        /// Instruction sources for the session
-        "sources" => pub sources: Vec<InstructionSource>,
-    }
-
     /// Parameters for interrupting the main agent turn.
     pub struct InterruptMainTurnRequest {
         /// When true, the user's queued prompts are preserved and run as the next turn once the interrupted turn unwinds; when false (the default), the queue is cleared like a plain abort.
         "flushQueued" if is_none => pub flush_queued: Option<bool>,
-    }
-
-    /// Result of interrupting the main agent turn.
-    pub struct InterruptMainTurnResult {
-        /// Whether an in-flight main agent turn was interrupted. False when the main loop was not processing.
-        "interrupted" => pub interrupted: bool,
     }
 
     /// A JSON Schema output contract. OpenAI receives the name, description, schema and strict setting; Anthropic receives the schema in output_config.format and always uses its native strict enforcement.
@@ -4816,20 +4307,6 @@ experimental_wire! { wire_struct;
         "max" if is_none => pub max: Option<i64>,
         /// Maximum time in milliseconds to wait for a new event, from 0 through 30000.
         "waitMs" if is_none => pub wait_ms: Option<i32>,
-    }
-
-    /// One cursor-addressed page of retained experimental runtime lifecycle diagnostic events.
-    pub(crate) struct LifecycleDiagnosticsReadResult {
-        /// Opaque cursor for the next independent lifecycle diagnostics read.
-        "cursor" => pub cursor: String,
-        /// Whether the requested cursor remained within the retained activation window.
-        "cursorStatus" => pub cursor_status: DiagnosticCursorStatus,
-        /// Number of events lost before this page when known. Omitted when an activation change makes the count unknowable.
-        "droppedCount" if is_none => pub dropped_count: Option<i64>,
-        /// Retained lifecycle diagnostic events beginning at the requested cursor.
-        "events" => pub events: Vec<LifecycleDiagnosticEvent>,
-        /// Whether additional retained lifecycle diagnostic events follow this page.
-        "hasMore" => pub has_more: bool,
     }
 
     /// Set to terminate the response with a transport-level failure. Implies end-of-stream; any further chunks for this requestId are ignored.
@@ -5046,38 +4523,6 @@ experimental_wire! { wire_struct;
         "afterRevision" => pub after_revision: i64,
     }
 
-    /// This runtime's current session capabilities, in the `SessionCapabilities` shape.
-    pub(crate) struct LocalSessionCapabilities {
-        /// Billing and feature entitlements for the active session.
-        "entitlements" => pub entitlements: SessionEntitlements,
-        /// Original provider readings for the active account, including observation times.
-        #[doc(hidden)]
-        "providerQuotas" if is_none => pub(crate) provider_quotas: Option<Vec<ProviderQuotaState>>,
-        /// Cached budgets for the same account as the entitlements, keyed by quota identifier.
-        "snapshots" => pub snapshots: HashMap<String, CopilotQuotaSnapshot>,
-        /// UI capabilities of this runtime's session representation.
-        #[doc(hidden)]
-        "ui" => pub(crate) ui: LocalSessionUICapabilities,
-    }
-
-    /// Local definitions and diagnostics from an admitted runtime session.
-    pub struct LocalSkillDefinitionList {
-        /// Working directory used for relative diagnostic paths.
-        "displayCwd" => pub display_cwd: String,
-        /// Diagnostics for definitions that could not load.
-        "errors" => pub errors: Vec<String>,
-        /// Definitions in canonical precedence order, including disabled local skills.
-        "skills" => pub skills: Vec<LocalSkillDefinition>,
-        /// Nonfatal diagnostics for loaded definitions.
-        "warnings" => pub warnings: Vec<String>,
-    }
-
-    /// Which stored location permissions were dropped because their directory is gone.
-    pub(crate) struct LocationPermissionsCleanupResult {
-        /// Location keys whose grants were removed. Empty when every stored location still exists.
-        "removedLocationKeys" => pub removed_location_keys: Vec<String>,
-    }
-
     /// Message text, optional severity level, persistence flag, optional follow-up URL, and optional tip.
     pub struct LogRequest {
         /// When true, the message is transient and not persisted to the session event log on disk
@@ -5092,12 +4537,6 @@ experimental_wire! { wire_struct;
         "type" if is_none => pub r#type: Option<String>,
         /// Optional URL the user can open in their browser for more details
         "url" if is_none => pub url: Option<String>,
-    }
-
-    /// Identifier of the session event that was emitted for the log message.
-    pub struct LogResult {
-        /// The unique identifier of the emitted session event
-        "eventId" => pub event_id: String,
     }
 
     /// Parameters for a process-wide, read-only language-server inventory.
@@ -5116,82 +4555,12 @@ experimental_wire! { wire_struct;
         "workingDirectory" if is_none => pub working_directory: Option<String>,
     }
 
-    /// A server selected for a startup probe.
-    pub struct LspProbeRequest {
-        /// Configured server identifier.
-        "serverId" => pub server_id: String,
-    }
-
-    /// Result of a language-server startup probe.
-    pub struct LspProbeResult {
-        /// Effective server identifiers, used when the requested server is absent.
-        "availableServers" => pub available_servers: Vec<String>,
-        /// Child exit observed during the startup window.
-        "immediateExit" if is_none => pub immediate_exit: Option<LspProbeExitStatus>,
-        /// Child process identifier, or null when no process identifier exists.
-        "pid" => pub pid: Option<i64>,
-        /// Whether the runtime confined the probe in the session sandbox.
-        "sandboxed" => pub sandboxed: bool,
-        /// Time spent on process startup, in milliseconds.
-        "spawnTimeMs" => pub spawn_time_ms: i64,
-        /// Runtime selection outcome: started, disabled, missing, or unavailable.
-        "status" => pub status: String,
-    }
-
     /// A persistent user-level server toggle.
     pub struct LspSetEnabledRequest {
         /// True to remove the user-level disable override.
         "enabled" => pub enabled: bool,
         /// Configured server identifier.
         "serverId" => pub server_id: String,
-    }
-
-    /// The servers retained by the session after warmup.
-    pub struct LspWarmupResult {
-        /// Individual server startup failures.
-        "errors" => pub errors: Vec<LspWarmupError>,
-        /// Successfully acquired server identifiers.
-        "servers" => pub servers: Vec<String>,
-    }
-
-    /// Result of registering a new marketplace.
-    pub struct MarketplaceAddResult {
-        /// Final name of the marketplace as resolved from its manifest
-        "name" => pub name: String,
-    }
-
-    /// Plugins advertised by the marketplace.
-    pub struct MarketplaceBrowseResult {
-        /// Plugins advertised by the marketplace
-        "plugins" => pub plugins: Vec<MarketplacePluginInfo>,
-    }
-
-    /// All registered marketplaces, including built-in defaults.
-    pub struct MarketplaceListResult {
-        /// Registered marketplaces
-        "marketplaces" => pub marketplaces: Vec<MarketplaceInfo>,
-    }
-
-    /// The retired marketplace migration result for the runtime's configured profile.
-    pub struct MarketplaceMigrationResult {
-        /// The marketplace registered by this call. Present only when status is migrated.
-        "marketplace" if is_none => pub marketplace: Option<String>,
-        /// Whether the migration changed the profile or why it left the profile unchanged.
-        "status" => pub status: MarketplaceMigrationStatus,
-    }
-
-    /// Result of refreshing one or more marketplace catalogs.
-    pub struct MarketplaceRefreshResult {
-        /// Per-marketplace refresh results in deterministic order.
-        "results" => pub results: Vec<MarketplaceRefreshEntry>,
-    }
-
-    /// Outcome of the remove attempt, including dependent-plugin info when applicable.
-    pub struct MarketplaceRemoveResult {
-        /// Names of installed plugins that prevented removal. Populated only when `removed=false`.
-        "dependentPlugins" if is_none => pub dependent_plugins: Option<Vec<String>>,
-        /// True when the marketplace was actually removed. False when removal was skipped because the marketplace has dependent plugins and `force` was not set.
-        "removed" => pub removed: bool,
     }
 
     /// Memory import input. Authentication remains bound to the calling runtime owner.
@@ -5292,18 +4661,6 @@ experimental_wire! { wire_struct;
         "subject" => pub subject: String,
     }
 
-    /// Result from the session's cloud memory service, without a local fallback.
-    pub struct MemoryImportRecordResult {
-        /// Machine-readable result code.
-        "code" => pub code: String,
-        /// Result description from the service or runtime.
-        "message" => pub message: String,
-        /// Whether the service stored the memory.
-        "ok" => pub ok: bool,
-        /// Import outcome, including conflicts and policy refusals.
-        "status" => pub status: MemoryImportStatus,
-    }
-
     /// Input for a semantic memory import.
     pub struct MemoryImportRequest {
         /// Validate without submitting records.
@@ -5342,14 +4699,6 @@ experimental_wire! { wire_struct;
         "limit" if is_none => pub limit: Option<i64>,
     }
 
-    /// The heaviest individual messages in the session's context window, most-expensive first.
-    pub struct MetadataContextHeaviestMessagesResult {
-        /// Heaviest messages, most-expensive first.
-        "messages" => pub messages: Vec<ContextHeaviestMessage>,
-        /// Total token count of the current context window, so callers can compute each message's share without a second call.
-        "totalTokens" => pub total_tokens: i64,
-    }
-
     /// Model identifier and token limits used to compute the context-info breakdown.
     pub struct MetadataContextInfoRequest {
         /// Requested output allowance to reserve against the combined context ceiling. Pass 0 to resolve the session's request cap, falling back to the model's advertised output limit.
@@ -5370,81 +4719,10 @@ experimental_wire! { wire_struct;
         "contextInfo" => pub context_info: Option<MetadataContextInfoResultContextInfo>,
     }
 
-    /// Identifying metadata held by the live session, read without workspace I/O or execution-directory restoration.
-    pub(crate) struct MetadataGetLiveMetadataResult {
-        /// Whether the host granted authoritative trust to the session's workspace. False when trust comes only from persisted folder-trust state.
-        #[doc(hidden)]
-        "authoritativeWorkspaceTrust" if is_none => pub(crate) authoritative_workspace_trust: Option<bool>,
-        /// SDK client name that identifies the session's consumer, when one is set.
-        #[doc(hidden)]
-        "clientName" if is_none => pub(crate) client_name: Option<String>,
-        /// ID of the parent session that spawned this detached session, when the session is detached.
-        #[doc(hidden)]
-        "detachedFromSpawningParentSessionId" if is_none => pub(crate) detached_from_spawning_parent_session_id: Option<String>,
-        /// Whether runtime discovery of supported configuration is enabled for the session.
-        #[doc(hidden)]
-        "enableConfigDiscovery" if is_none => pub(crate) enable_config_discovery: Option<bool>,
-        /// Repository name in the session's current options, when one is set.
-        #[doc(hidden)]
-        "repositoryName" if is_none => pub(crate) repository_name: Option<String>,
-        /// ISO 8601 time when the session started.
-        #[doc(hidden)]
-        "startTime" => pub(crate) start_time: String,
-        /// Current session summary, when one is set.
-        #[doc(hidden)]
-        "summary" if is_none => pub(crate) summary: Option<String>,
-    }
-
-    /// Working directory context options. Git access follows the original session host's authority.
-    pub struct MetadataGetWorkingDirectoryContextRequest {
-        /// Requested working directory, echoed without normalization.
-        "cwd" => pub cwd: String,
-        /// Resolve the default branch when true; defaults to false.
-        "includeDefaultBranch" if is_none => pub include_default_branch: Option<bool>,
-    }
-
-    /// Session host's working directory and optional repository context.
-    pub struct MetadataGetWorkingDirectoryContextResult {
-        /// Merge-base commit, when available.
-        "baseCommit" if is_none => pub base_commit: Option<String>,
-        /// Current branch, when available.
-        "branch" if is_none => pub branch: Option<String>,
-        /// Requested working directory.
-        "cwd" => pub cwd: String,
-        /// Default branch, only when requested and available.
-        "defaultBranch" if is_none => pub default_branch: Option<String>,
-        /// Repository working tree root.
-        "gitRoot" if is_none => pub git_root: Option<String>,
-        /// Current HEAD commit, when available.
-        "headCommit" if is_none => pub head_commit: Option<String>,
-        /// Recognized repository host platform.
-        "hostType" if is_none => pub host_type: Option<SessionWorkingDirectoryContextHostType>,
-        /// Repository identifier from the existing Git owner.
-        "repository" if is_none => pub repository: Option<String>,
-        /// Repository remote host.
-        "repositoryHost" if is_none => pub repository_host: Option<String>,
-    }
-
-    /// Indicates whether the local session is currently processing a turn or background continuation.
-    pub struct MetadataIsProcessingResult {
-        /// Whether the session is currently processing user/agent messages. False for non-local sessions (which don't run a local agentic loop). Reflects an in-flight turn or background continuation.
-        "processing" => pub processing: bool,
-    }
-
     /// Model identifier to use when re-tokenizing the session's existing messages.
     pub struct MetadataRecomputeContextTokensRequest {
         /// Model identifier used for tokenization. The runtime token-counts both chat-context and system-context messages against this model.
         "modelId" => pub model_id: String,
-    }
-
-    /// Re-tokenize the session's existing messages against `modelId` and return the token totals. Useful for hosts that want an initial estimate of context usage on session resume, before the next agent turn fires `session.usage_info` events. Returns zeros for an empty session.
-    pub struct MetadataRecomputeContextTokensResult {
-        /// Tokens contributed by user/assistant/tool messages (excludes system/developer prompts).
-        "messagesTokenCount" => pub messages_token_count: i64,
-        /// Tokens contributed by system/developer prompt snapshots.
-        "systemTokenCount" => pub system_token_count: i64,
-        /// Sum of tokens across chat-context and system-context messages currently held by the session.
-        "totalTokens" => pub total_tokens: i64,
     }
 
     /// Updated working directory and git context. Emitted as the new payload of `session.context_changed`.
@@ -5476,12 +4754,6 @@ experimental_wire! { wire_struct;
     /// Absolute path to set as the session's new working directory. For local sessions the path must be absolute and exist on disk: it is validated before any session state changes, and a failing validation rejects the call with nothing mutated, persisted, or emitted. Remote sessions record the path as-is.
     pub struct MetadataSetWorkingDirectoryRequest {
         /// Absolute path to set as the session's working directory. The runtime updates the session's recorded cwd so subsequent operations (shell tools, file lookups, telemetry) anchor to it.
-        "workingDirectory" => pub working_directory: String,
-    }
-
-    /// Update the session's working directory. Used by the host when the user explicitly changes cwd (e.g., the `/cd` slash command). The host is responsible for any related side-effects (file index, etc.); it does NOT change the process working directory (a session's cwd is per-session, not process-global). For local sessions the runtime validates the target first (an absolute path that exists on disk) and re-bases the permission primary directory; a rejected validation fails the call before anything is mutated, persisted, or emitted. Location-scoped permission rules are then re-keyed to the new directory (best-effort). Remote sessions only record the path.
-    pub struct MetadataSetWorkingDirectoryResult {
-        /// Working directory after the update
         "workingDirectory" => pub working_directory: String,
     }
 
@@ -5525,34 +4797,6 @@ experimental_wire! { wire_struct;
         "restorePlanModel" if is_none => pub restore_plan_model: Option<bool>,
     }
 
-    /// Outcome of a session mode change, including any model switch it triggered and follow-up the host must perform.
-    pub struct ModeSetResult {
-        /// Whether the host should arm an interactive continuation after the mode change.
-        "armInteractiveContinuation" if is_none => pub arm_interactive_continuation: Option<bool>,
-        /// Compaction confirmation required before the mode change can complete.
-        "confirmation" if is_none => pub confirmation: Option<ModelSwitchConfirmation>,
-        /// Whether the host must defer implementing the requested mode change.
-        "deferImplementation" if is_none => pub defer_implementation: Option<bool>,
-        /// Deprecation warnings associated with the model selected by the mode change.
-        "deprecationWarnings" if is_none => pub deprecation_warnings: Option<Vec<String>>,
-        /// User-facing outcome message for the model switch triggered by the mode change.
-        "message" if is_none => pub message: Option<String>,
-        /// Whether the requested mode was applied to the session. False only when an 'expectedMode' precondition did not hold, in which case any model change reported alongside it was still applied.
-        "modeApplied" if is_none => pub mode_applied: Option<bool>,
-        /// Whether applying the mode changed the active model.
-        "modelChanged" => pub model_changed: bool,
-        /// Lifecycle status of the requested mode change.
-        "status" => pub status: String,
-        /// User-facing warning produced while applying the mode change.
-        "warning" if is_none => pub warning: Option<String>,
-    }
-
-    /// Result of moving in-flight MCP loading to the background.
-    pub struct MoveMcpLoadingToBackgroundResult {
-        /// Whether an in-flight MCP load was moved to the background, releasing turns that were waiting on it. False when no MCP load was in flight or the waiting turns had already been released.
-        "movedToBackground" => pub moved_to_background: bool,
-    }
-
     /// Input for utility-model session name generation.
     pub(crate) struct NameGenerateRequest {
         /// Whether a user explicitly requested the name. Defaults to false.
@@ -5561,22 +4805,10 @@ experimental_wire! { wire_struct;
         "userMessage" => pub user_message: String,
     }
 
-    /// The session's friendly name, or null when not yet set.
-    pub struct NameGetResult {
-        /// The session name (user-set or auto-generated), or null if not yet set
-        "name" => pub name: Option<String>,
-    }
-
     /// Auto-generated session summary to apply as the session's name when no user-set name exists.
     pub struct NameSetAutoRequest {
         /// Auto-generated session summary. Empty/whitespace-only values are ignored; values are trimmed before persisting.
         "summary" => pub summary: String,
-    }
-
-    /// Indicates whether the auto-generated summary was applied as the session's name.
-    pub struct NameSetAutoResult {
-        /// Whether the auto-generated summary was persisted. False if the session already has a user-set name, the summary normalized to empty, the normalized summary already is the session's name, or the session does not have a workspace.
-        "applied" => pub applied: bool,
     }
 
     /// New friendly name to apply to the session.
@@ -5645,14 +4877,6 @@ experimental_wire! { wire_struct;
         "sessions" => pub sessions: Vec<NextActionReportedSession>,
     }
 
-    /// What came of a `suggest` request: a suggestion's `id`, or why there is none. The suggestion is also in `next_action_prediction.changed`.
-    pub struct NextActionPredictionSuggestResult {
-        /// Why there is no suggestion, set exactly when `suggestionId` is absent: `disabled` (suggestions are off), `ineligible` (none can be made now), `declined` (the prediction offered nothing that still fits), `failed` or `cancelled` (newer context replaced it).
-        "reason" if is_none => pub reason: Option<String>,
-        /// The suggestion's `id`: the open suggestion that already fits, or the one a prediction made. Absent exactly when `reason` is set.
-        "suggestionId" if is_none => pub suggestion_id: Option<String>,
-    }
-
     /// The state of one of the client's inputs, keyed by connection and `inputId`; debounce updates to about 0.4 s.
     pub struct NextActionPredictionUpdateInputRequest {
         /// Whether the input has focus.
@@ -5669,18 +4893,6 @@ experimental_wire! { wire_struct;
         "text" if is_none => pub text: Option<String>,
         /// Bumped on every change; an older version never overwrites a newer one.
         "version" => pub version: i64,
-    }
-
-    /// External tool calls still waiting for a result.
-    pub struct PendingExternalToolRequestList {
-        /// External tool calls of the session and its sub-agents that session.tools.handlePendingToolCall would still accept, in the order they were requested. Includes calls that were pending when the session was last suspended and resumed with pending work continued, so a host that did not observe the original external_tool.requested event can answer them.
-        "items" => pub items: Vec<PendingExternalToolRequest>,
-    }
-
-    /// List of pending permission requests reconstructed from event history.
-    pub struct PendingPermissionRequestList {
-        /// Pending permission prompts reconstructed from the session's event history. Equivalent to the set of `permission.requested` events that have not yet been followed by a matching `permission.completed` event. Used by clients (e.g. the CLI) to hydrate UI for prompts that were emitted before the client attached to the session.
-        "items" => pub items: Vec<PendingPermissionRequest>,
     }
 
     /// A complete JSON snapshot to write under the runtime's per-path file lock.
@@ -5717,30 +4929,6 @@ experimental_wire! { wire_struct;
         "timestamp" => pub timestamp: String,
     }
 
-    /// Existence, contents, and resolved path of the session plan file.
-    pub struct PlanReadResult {
-        /// The content of the plan file, or null if it does not exist
-        "content" => pub content: Option<String>,
-        /// Whether the plan file exists in the workspace
-        "exists" => pub exists: bool,
-        /// Absolute file path of the plan file, or null if workspace is not enabled
-        "path" => pub path: Option<String>,
-    }
-
-    /// Todo rows read from the session SQL database. Empty when no session database is available.
-    pub struct PlanReadSqlTodosResult {
-        /// Rows from the session SQL todos table, ordered by creation time with insertion order used to break ties when available and id used for WITHOUT ROWID tables.
-        "rows" => pub rows: Vec<PlanSqlTodosRow>,
-    }
-
-    /// Todo rows + dependency edges read from the session SQL database.
-    pub struct PlanReadSqlTodosWithDependenciesResult {
-        /// Edges from the session SQL todo_deps table. Empty when no database, no todo_deps table, or the SELECT failed. Read independently from `rows`, so a broken todo_deps table does not affect the rows result and vice versa.
-        "dependencies" => pub dependencies: Vec<PlanSqlTodoDependency>,
-        /// Rows from the session SQL todos table, ordered by creation time with insertion order used to break ties when available and id used for WITHOUT ROWID tables. Empty when no database, no todos table, or the SELECT failed.
-        "rows" => pub rows: Vec<PlanSqlTodosRow>,
-    }
-
     /// Replacement contents to write to the session plan file.
     pub struct PlanUpdateRequest {
         /// The new content for the plan file
@@ -5767,14 +4955,6 @@ experimental_wire! { wire_struct;
     pub struct PrAutoStopRequest {
         /// Optional target goal that must match the active controller for stop to detach it.
         "expectedGoal" if is_none => pub expected_goal: Option<PrAutoGoal>,
-    }
-
-    /// Result of stopping the session's runtime-owned pull request automation controller.
-    pub struct PrAutoStopResult {
-        /// Controller status after stop.
-        "status" => pub status: PrAutoStatusResult,
-        /// Whether an active controller was running and stopped by this call.
-        "stopped" => pub stopped: bool,
     }
 
     pub struct ProtocolStaticSectionOverride {
@@ -5860,16 +5040,6 @@ experimental_wire! { wire_struct;
         "path" => pub path: String,
         /// Attachment type discriminator
         "type" => pub r#type: PushAttachmentFileType,
-    }
-
-    /// Pointer to a GitHub repository.
-    pub struct PushGitHubRepoRef {
-        /// Numeric GitHub repository id
-        "id" if is_none => pub id: Option<i64>,
-        /// Repository name (without owner)
-        "name" => pub name: String,
-        /// Repository owner login (user or organization)
-        "owner" => pub owner: String,
     }
 
     /// Pointer to a GitHub Actions job.
@@ -6072,12 +5242,6 @@ experimental_wire! { wire_struct;
         "activeBackgroundWork" => pub active_background_work: bool,
     }
 
-    /// Whether a deferred-idle drain should run.
-    pub struct QueueBeginDeferredIdleDrainResult {
-        /// True when the host should run finishDeferredIdleDrain asynchronously.
-        "shouldDrain" => pub should_drain: bool,
-    }
-
     /// Internal filter for consuming queued system notifications.
     pub struct QueueConsumeSystemNotificationsRequest {
         /// Opaque runtime-owned filter object.
@@ -6112,37 +5276,11 @@ experimental_wire! { wire_struct;
         "id" => pub id: String,
     }
 
-    /// Result of duplicating a queued item.
-    pub struct QueueDuplicateAtResult {
-        /// Fresh stable opaque id assigned to the duplicate.
-        "id" => pub id: String,
-    }
-
-    /// Result of enqueueing the resume-pending wake item.
-    pub struct QueueEnqueueResumePendingResult {
-        /// True when a wake item was newly queued.
-        "queued" => pub queued: bool,
-    }
-
     /// Inputs for completing a deferred-idle drain.
     pub struct QueueFinishDeferredIdleDrainRequest {
         /// Whether the host still has active background work.
         "activeBackgroundWork" => pub active_background_work: bool,
         /// Whether native queued work remains.
-        "hasPending" => pub has_pending: bool,
-    }
-
-    /// Action selected by the native deferred-idle drain.
-    pub struct QueueFinishDeferredIdleDrainResult {
-        /// Whether the deferred idle was caused by an aborted foreground turn.
-        "aborted" => pub aborted: bool,
-        /// One of none, processQueue, or emitSessionIdle.
-        "action" => pub action: String,
-    }
-
-    /// Whether the native queue has pending work.
-    pub struct QueueHasPendingResult {
-        /// True when queued or immediate native work is pending.
         "hasPending" => pub has_pending: bool,
     }
 
@@ -6182,12 +5320,6 @@ experimental_wire! { wire_struct;
         "position" => pub position: i64,
     }
 
-    /// Result of inserting a queued message.
-    pub struct QueueInsertAtResult {
-        /// Fresh stable opaque id assigned to the inserted item.
-        "id" => pub id: String,
-    }
-
     /// Parameters for moving a queued item by stable id.
     pub struct QueueMoveItemRequest {
         /// Stable opaque queued-item id.
@@ -6196,40 +5328,10 @@ experimental_wire! { wire_struct;
         "toPosition" => pub to_position: i64,
     }
 
-    /// Result of moving a queued item.
-    pub struct QueueMoveItemResult {
-        /// True when the item changed position; false when it was already at the requested position.
-        "changed" => pub changed: bool,
-    }
-
-    /// Snapshot of the session's pending queued items and immediate-steering messages.
-    pub struct QueuePendingItemsResult {
-        /// How many leading entries of `steeringMessages` have already been folded into the running turn (and so have an emitted `user.message`), as opposed to still waiting for one. Absent for hosts that do not distinguish the two.
-        "inFlightSteeringCount" if is_none => pub in_flight_steering_count: Option<i64>,
-        /// Pending queued items in submission order. Includes user messages, queued slash commands, and queued model changes; omits internal system items.
-        "items" => pub items: Vec<QueuePendingItems>,
-        /// Display text for messages currently in the immediate steering queue (interjections sent during a running turn).
-        "steeringMessages" => pub steering_messages: Vec<String>,
-        /// ID of the running turn's user message while the model has not answered it, so `withdrawMessage` can still take it back once nothing sent after it is pending. A message leaves `items` when its turn starts, before its `user.message` is recorded; this tells that message apart from one that was removed. Absent when no turn prompt can be taken back.
-        "withdrawableTurnMessageId" if is_none => pub withdrawable_turn_message_id: Option<String>,
-    }
-
     /// Parameters for removing a queued item by stable id.
     pub struct QueueRemoveAtRequest {
         /// Stable opaque ID of the queued item to remove.
         "id" => pub id: String,
-    }
-
-    /// Result of removing a queued item.
-    pub struct QueueRemoveAtResult {
-        /// True when the addressed item was removed.
-        "removed" => pub removed: bool,
-    }
-
-    /// Indicates whether a user-facing pending item was removed.
-    pub struct QueueRemoveMostRecentResult {
-        /// True if a user-facing pending item was removed (LIFO across both queues); false when no removable items remained.
-        "removed" => pub removed: bool,
     }
 
     /// Parameters for steering a queued message into a live turn.
@@ -6238,30 +5340,10 @@ experimental_wire! { wire_struct;
         "id" => pub id: String,
     }
 
-    /// Result of trying to steer a queued message into a live turn.
-    pub struct QueueSendNowResult {
-        /// True when the item was accepted into the steering lane; false when no main turn was live.
-        "steered" => pub steered: bool,
-    }
-
     /// Parameters for acquiring or releasing the queued-lane drain pause. Acquisition is exclusive and non-idempotent: `paused: true` against an already-paused session fails with `queue_already_paused`. The pause is never released automatically — it is not tied to the caller's lifetime, so a client that exits without sending `paused: false` leaves the lane frozen. Release is unowned: `paused: false` clears the pause for any caller, including one that never acquired it.
     pub struct QueueSetDrainPausedRequest {
         /// Whether queued-lane draining should be paused.
         "paused" => pub paused: bool,
-    }
-
-    /// Internal snapshot of native queue state for local session orchestration.
-    pub struct QueueSnapshotResult {
-        /// Queue item identifier of a model switch that has been dequeued but not yet applied.
-        "inFlightModelChangeId" if is_none => pub in_flight_model_change_id: Option<String>,
-        /// Insertion orders for queued items, aligned with `items`.
-        "itemOrders" if is_none => pub item_orders: Option<Vec<i64>>,
-        /// User-facing pending items in FIFO order.
-        "items" => pub items: Vec<QueuePendingItems>,
-        /// Insertion orders for immediate steering messages, aligned with `steeringMessages`.
-        "steeringMessageOrders" if is_none => pub steering_message_orders: Option<Vec<i64>>,
-        /// Immediate steering messages waiting for an active turn.
-        "steeringMessages" => pub steering_messages: Vec<String>,
     }
 
     /// Parameters for editing a single queued message.
@@ -6274,12 +5356,6 @@ experimental_wire! { wire_struct;
         "prompt" => pub prompt: String,
     }
 
-    /// Result of editing a queued message.
-    pub struct QueueUpdateTextResult {
-        /// True when the stored text changed.
-        "updated" => pub updated: bool,
-    }
-
     /// Conditional withdrawal of a single user message, from its queue or from the running turn it started.
     pub struct QueueWithdrawMessageRequest {
         /// The prompt originally sent. A message edited since submission is not withdrawn, so an obsolete draft cannot replace the edit.
@@ -6288,24 +5364,10 @@ experimental_wire! { wire_struct;
         "messageId" => pub message_id: String,
     }
 
-    /// Result of withdrawing a user message.
-    pub struct QueueWithdrawMessageResult {
-        /// True when the running turn was interrupted to withdraw the message. With removed false, the turn was interrupted but its events could not be removed, for example because the model answered first, so the message stays in the interrupted turn.
-        "interrupted" => pub interrupted: bool,
-        /// True when the message left the queue or, for a running turn, history.
-        "removed" => pub removed: bool,
-    }
-
     /// Event type to register consumer interest for, used by runtime gating logic.
     pub struct RegisterEventInterestParams {
         /// The event type the consumer wants the runtime to treat as 'observed' for behavior-switching gating. Some runtime code paths inspect whether any consumer is interested in a specific event type and choose a different implementation accordingly (e.g. `mcp.oauth_required`: when interest is registered the runtime delegates interactive OAuth token acquisition to the consumer via `mcp.oauth_required` events; when no interest is registered the runtime still attempts non-interactive reconnect from cached or refreshable tokens, and only marks the server `needs-auth` if usable credentials are unavailable — it does not open a browser or start interactive OAuth without a consumer). SDK clients that long-poll events do NOT automatically appear as listeners to these gating checks — they must explicitly call `registerInterest` for each event type they want the runtime to count as having a consumer. Multiple registrations for the same event type from the same or different consumers are tracked independently and must each be released. See: `mcp.oauth_required`, `sampling.requested`, `auto_mode_switch.requested`, `session_limits_exhausted.requested`, `user_input.requested`, `elicitation.requested`, `command.queued`, `exit_plan_mode.requested`.
         "eventType" => pub event_type: String,
-    }
-
-    /// Opaque handle representing an event-type interest registration.
-    pub struct RegisterEventInterestResult {
-        /// Opaque handle for this registration. Pass to releaseInterest to release. Each call to registerInterest produces a fresh handle, even when the same eventType is registered multiple times.
-        "handle" => pub handle: String,
     }
 
     /// Opaque handle previously returned by `registerInterest` to release.
@@ -6378,20 +5440,6 @@ experimental_wire! { wire_struct;
         "key" => pub key: RepositoryDisabledKey,
         /// Directory whose repository and persisted trust determine the overlay.
         "workingDirectory" => pub working_directory: String,
-    }
-
-    /// The advisory repository disable list. A read failure returns no names and a diagnostic, rather than blocking a listing or mutation.
-    pub struct RepositoryDisabledNamesResult {
-        /// Repository-owned names, excluding the user contribution.
-        "names" => pub names: Vec<String>,
-        /// Debug diagnostic for a repository that could not be inspected.
-        "warning" if is_none => pub warning: Option<String>,
-    }
-
-    /// Stored Markdown reports, newest first, from the selected session.
-    pub struct ResearchListReportsResult {
-        /// Reports sorted by descending modification time with stable ties.
-        "reports" => pub reports: Vec<ResearchStoredReport>,
     }
 
     /// Provider-native structured output format. JSON Schema is forwarded without rewriting or validating the schema or the generated output.
@@ -6506,20 +5554,6 @@ experimental_wire! { wire_struct;
         "provider" => pub provider: SavedProviderConfigurationProviderInput,
     }
 
-    /// Result of adding a model to the saved provider configuration.
-    pub struct SavedProviderConfigurationAddModelResult {
-        /// True when this operation created the provider row.
-        "providerAdded" => pub provider_added: bool,
-    }
-
-    /// Saved configuration. Reading does not activate, select, or load a model.
-    pub struct SavedProviderConfigurationReadResult {
-        /// Saved model definitions in file order.
-        "models" => pub models: Vec<ProviderModelConfig>,
-        /// Providers in saved order.
-        "providers" => pub providers: Vec<SavedProviderConfigurationProvider>,
-    }
-
     /// Request to remove one saved provider-local model definition.
     pub struct SavedProviderConfigurationRemoveModelRequest {
         /// Provider-local model id to remove.
@@ -6528,24 +5562,10 @@ experimental_wire! { wire_struct;
         "providerName" => pub provider_name: String,
     }
 
-    /// Result of removing one saved provider model.
-    pub struct SavedProviderConfigurationRemoveModelResult {
-        /// True when removing the final model also removed its provider and managed credential.
-        "providerRemoved" => pub provider_removed: bool,
-    }
-
     /// Request to replace one saved provider-local model definition.
     pub struct SavedProviderConfigurationUpdateModelRequest {
         /// Replacement model definition. Its provider and id identify the saved row to replace.
         "model" => pub model: ProviderModelConfig,
-    }
-
-    /// Result of updating one saved provider model.
-    pub struct SavedProviderConfigurationUpdateModelResult {
-        /// Provider-local id of the updated model.
-        "modelId" => pub model_id: String,
-        /// Name of the provider that owns the updated model.
-        "providerName" => pub provider_name: String,
     }
 
     /// Request to replace shared settings for one saved provider.
@@ -6554,12 +5574,6 @@ experimental_wire! { wire_struct;
         "credential" if is_none => pub credential: Option<String>,
         /// Replacement provider settings. Existing credentials and custom headers are retained; omitted local-model settings are retained.
         "provider" => pub provider: SavedProviderConfigurationProviderInput,
-    }
-
-    /// Result of updating shared saved provider settings.
-    pub struct SavedProviderConfigurationUpdateProviderResult {
-        /// Name of the provider whose settings were updated.
-        "providerName" => pub provider_name: String,
     }
 
     /// Register an absolute-time scheduled prompt.
@@ -6600,32 +5614,12 @@ experimental_wire! { wire_struct;
         "recurring" if is_none => pub recurring: Option<bool>,
     }
 
-    /// Result of registering or re-arming a scheduled prompt.
-    pub struct ScheduleAddResult {
-        /// The registered or updated schedule entry.
-        "entry" if is_none => pub entry: Option<ScheduleEntry>,
-        /// User-facing validation error, when registration failed.
-        "error" if is_none => pub error: Option<String>,
-    }
-
     /// Register a self-paced scheduled prompt.
     pub struct ScheduleAddSelfPacedRequest {
         /// Optional display-only prompt label.
         "displayPrompt" if is_none => pub display_prompt: Option<String>,
         /// Prompt text to enqueue when the schedule fires.
         "prompt" => pub prompt: String,
-    }
-
-    /// Whether the session currently has an active self-paced schedule.
-    pub struct ScheduleHasSelfPacedResult {
-        /// True when at least one active schedule is self-paced.
-        "hasSelfPaced" => pub has_self_paced: bool,
-    }
-
-    /// Snapshot of the currently active recurring prompts for this session.
-    pub struct ScheduleList {
-        /// Active scheduled prompts, ordered by id.
-        "entries" => pub entries: Vec<ScheduleEntry>,
     }
 
     /// Re-arm a self-paced scheduled prompt.
@@ -6640,12 +5634,6 @@ experimental_wire! { wire_struct;
     pub struct ScheduleStopRequest {
         /// Id of the scheduled prompt to remove.
         "id" => pub id: i64,
-    }
-
-    /// Remove a scheduled prompt by id. The result entry is omitted if the id was unknown.
-    pub struct ScheduleStopResult {
-        /// The removed entry, or omitted if no entry matched.
-        "entry" if is_none => pub entry: Option<ScheduleEntry>,
     }
 
     /// Secret values to add to the redaction filter.
@@ -6678,18 +5666,6 @@ experimental_wire! { wire_struct;
     pub struct SecretsRemoveFilterValuesResult {
         /// Whether removal completed successfully.
         "ok" => pub ok: bool,
-    }
-
-    /// Internal request-correlated completion of one submitted message.
-    pub struct SendAndWaitResult {
-        /// Whether the request was aborted or removed before completing normally.
-        "aborted" => pub aborted: bool,
-        /// Existing event at the completion boundary. SDK helpers drain its synchronous subscriber delivery before returning. Absent for quiet queue removal.
-        "completionEventId" if is_none => pub completion_event_id: Option<String>,
-        /// Identifier assigned to the submitted user message.
-        "messageId" => pub message_id: String,
-        /// The exact existing root assistant event owned by this request. Absent when the request completed without an assistant response.
-        "response" if is_none => pub response: Option<SessionEvent>,
     }
 
     /// Parameters for session.extensions.sendAttachmentsToMessage.
@@ -6770,12 +5746,6 @@ experimental_wire! { wire_struct;
         "wait" if is_none => pub wait: Option<bool>,
     }
 
-    /// Result of sending an ordered batch of messages
-    pub struct SendMessagesResult {
-        /// Unique identifiers assigned to the messages, one per provided message in order. For a batch that starts a run, assistant messages use the last user message's ID as originatingMessageId throughout that run, including tool iterations and stop-hook corrections. Immediate steering does not replace the active run's origin. Empty when no messages were provided; that run has no originatingMessageId.
-        "messageIds" => pub message_ids: Vec<String>,
-    }
-
     /// Parameters for sending a user message to the session
     pub struct SendRequest {
         /// Set to true when an agent, not the user, wrote this message, such as the kickoff of a session another agent created. Automatic permission decisions then treat it as another agent's message, never as the user's own words or authorization. Compaction repeats a limited number of the original messages word for word next to its summary. The user's own messages and the conversation's first message take priority there, so any other marked message can be cut short or survive only in the summary. Otherwise, delivery and what the model sees do not change. Copied to the resulting user.message event. Remote sessions, hosted by Mission Control or over AHP, drop the mark.
@@ -6814,12 +5784,6 @@ experimental_wire! { wire_struct;
         "tracestate" if is_none => pub tracestate: Option<String>,
         /// If true, await completion of the agentic loop for this message before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageId`; the caller can rely on the agent having processed the message before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
         "wait" if is_none => pub wait: Option<bool>,
-    }
-
-    /// Result of sending a user message
-    pub struct SendResult {
-        /// Unique identifier assigned to the message
-        "messageId" => pub message_id: String,
     }
 
     /// Internal request for sending a system notification.
@@ -6876,12 +5840,6 @@ experimental_wire! { wire_struct;
         "timeout" if is_none => pub timeout: Option<i64>,
     }
 
-    /// Identifier of the spawned shell process, usable with shell.kill while the process is running.
-    pub struct ShellExecResult {
-        /// Identifier usable with shell.kill while the process is running
-        "processId" => pub process_id: String,
-    }
-
     /// User-requested shell command and cancellation handle.
     pub struct ShellExecuteUserRequestedRequest {
         /// Shell command to execute
@@ -6896,12 +5854,6 @@ experimental_wire! { wire_struct;
         "processId" => pub process_id: String,
         /// Signal to send (default: SIGTERM)
         "signal" if is_none => pub signal: Option<ShellKillSignal>,
-    }
-
-    /// Indicates whether the signal was delivered; false if the process was unknown or already exited.
-    pub struct ShellKillResult {
-        /// Whether the signal was sent successfully
-        "killed" => pub killed: bool,
     }
 
     /// Parameters for shutting down the session
@@ -7148,22 +6100,6 @@ experimental_wire! { wire_struct;
         "task" if is_none => pub task: Option<McpTaskMetadata>,
     }
 
-    /// The elicitation response (accept with form values, decline, or cancel)
-    pub struct UIElicitationResponse {
-        /// MCP response metadata.
-        "_meta" if is_none => pub meta: Option<HashMap<String, serde_json::Value>>,
-        /// The user's response: accept (submitted), decline (rejected), or cancel (dismissed)
-        "action" => pub action: UIElicitationResponseAction,
-        /// The form values submitted by the user (present when action is 'accept')
-        "content" if is_none => pub content: Option<HashMap<String, serde_json::Value>>,
-    }
-
-    /// Indicates whether the elicitation response was accepted; false if it was already resolved by another client.
-    pub struct UIElicitationResult {
-        /// Whether the response was accepted. False if the request was already resolved by another client.
-        "success" => pub success: bool,
-    }
-
     /// Boolean field rendered as a yes/no toggle.
     pub struct UIElicitationSchemaPropertyBoolean {
         /// Default value selected when the form is first shown.
@@ -7260,12 +6196,6 @@ experimental_wire! { wire_struct;
         "question" => pub question: String,
     }
 
-    /// Completed transient query. Ordered chunks and the terminal outcome are also delivered through `ui.ephemeral_query` session events while it runs.
-    pub struct UIEphemeralQueryResult {
-        /// Answer returned by the model
-        "answer" => pub answer: String,
-    }
-
     /// User response for a pending exit-plan-mode request, with approval state, selected action, auto-approve flag, and feedback.
     pub struct UIExitPlanModeResponse {
         /// Whether the plan was approved.
@@ -7318,12 +6248,6 @@ experimental_wire! { wire_struct;
         "response" => pub response: UIExitPlanModeResponse,
     }
 
-    /// Indicates whether the pending UI request was resolved by this call.
-    pub struct UIHandlePendingResult {
-        /// True if the request was still pending and was resolved by this call. False if the request ID was unknown, already resolved by another client (e.g. GitHub), expired, or otherwise no longer pending.
-        "success" => pub success: bool,
-    }
-
     /// Request ID of a pending `sampling.requested` event and an optional sampling result payload (omit to reject).
     pub struct UIHandlePendingSamplingRequest {
         /// The unique request ID from the sampling.requested event
@@ -7374,56 +6298,6 @@ experimental_wire! { wire_struct;
         "autoModeRecovery" if is_none => pub auto_mode_recovery: Option<bool>,
     }
 
-    /// Registers an in-process Auto-switch responder and suppresses server-bridge dispatch to avoid competing responders for the same requestId. When requested, also enrolls the responder for active-request Auto recovery and acknowledges support. Attach the actual listener separately through standard event subscriptions before starting a turn, and release the handle when the responder is removed.
-    pub struct UIRegisterDirectAutoModeSwitchHandlerResult {
-        /// Positive acknowledgment of recovery-aware enrollment. Absence on an older runtime means recovery is unsupported.
-        "autoModeRecovery" if is_none => pub auto_mode_recovery: Option<bool>,
-        /// Opaque handle representing the registration. Pass this same handle to `unregisterDirectAutoModeSwitchHandler` when the in-process handler is no longer active. Multiple registrations are reference-counted; the server bridge will only dispatch auto-mode-switch requests when no handles are active.
-        "handle" => pub handle: String,
-    }
-
-    /// Current transient prompts and native service state for an attached conversation view.
-    pub struct UISnapshot {
-        /// Whether the main agent turn is active.
-        "agentTurnActive" => pub agent_turn_active: bool,
-        /// Whether a turn, queue reservation, resume continuation, or native send is active.
-        "hasActiveResumeWork" if is_none => pub has_active_resume_work: Option<bool>,
-        /// Whether the current hook generation has repository hooks left to load.
-        "hasPendingRepoHooks" if is_none => pub has_pending_repo_hooks: Option<bool>,
-        /// Number of services that have not completed initialization.
-        "initializingServiceCount" => pub initializing_service_count: i64,
-        /// Whether this session enables experimental CLI behavior.
-        "isExperimentalMode" if is_none => pub is_experimental_mode: Option<bool>,
-        /// Whether the session's current telemetry pipeline accepts events.
-        "isSessionTelemetryEnabled" if is_none => pub is_session_telemetry_enabled: Option<bool>,
-        /// Canonical identifying state and retained workspace metadata without a disk read. Older runtimes can omit it.
-        "metadata" if is_none => pub metadata: Option<SessionMetadataSnapshotDetails>,
-        /// Unanswered elicitation requests, including their source and runtime request IDs.
-        "pendingElicitationRequests" => pub pending_elicitation_requests: Vec<UIPendingElicitation>,
-        /// Unanswered plan-approval requests, including their runtime request IDs.
-        "pendingExitPlanModeRequests" => pub pending_exit_plan_mode_requests: Vec<UIPendingPlanApproval>,
-        /// Unanswered user-input requests, including their runtime request IDs.
-        "pendingUserInputRequests" => pub pending_user_input_requests: Vec<UIPendingUserInput>,
-        /// Runtime-owned plugin discovery and trust policy, or null when absent.
-        "pluginActivationPolicy" if is_none => pub plugin_activation_policy: Option<UIPluginActivationPolicy>,
-        /// Current effective plugin activation, or null before activation resolves.
-        "pluginActivationSnapshot" if is_none => pub plugin_activation_snapshot: Option<UIPluginActivationSnapshot>,
-        /// Durable event counts by type for the primary agent, excluding subagent events.
-        "primaryEventCounts" if is_none => pub primary_event_counts: Option<HashMap<String, i64>>,
-        /// Whether the session currently processes queued or active messages.
-        "processing" => pub processing: bool,
-        /// Long-lived services and their current status, progress, and display logs.
-        "serviceTasks" => pub service_tasks: Vec<UIServiceTask>,
-        /// Background agents managed by the session's sidekick registry.
-        "sidekickBackgroundTasks" => pub sidekick_background_tasks: Vec<UIBackgroundAgentTask>,
-        /// Startup prompts from the runtime-owned hook configuration.
-        "startupPrompts" => pub startup_prompts: Vec<String>,
-        /// Whether the session supports interactive MCP Apps.
-        "supportsMcpApps" => pub supports_mcp_apps: bool,
-        /// Canonical working-directory revision for this live session.
-        "workingDirectoryRevision" if is_none => pub working_directory_revision: Option<i64>,
-    }
-
     /// Add written detail once to an already accepted negative Fusion rating.
     pub struct UISubmitFusionFeedbackDetailRequest {
         /// Nonempty user-authored detail, accepted only once.
@@ -7444,12 +6318,6 @@ experimental_wire! { wire_struct;
         "handle" => pub handle: String,
     }
 
-    /// Indicates whether the handle was active and the registration count was decremented.
-    pub struct UIUnregisterDirectAutoModeSwitchHandlerResult {
-        /// True if the handle was active and decremented the counter; false if the handle was unknown.
-        "unregistered" => pub unregistered: bool,
-    }
-
     /// Subagent settings to apply to the current session
     pub struct UpdateSubagentSettingsRequest {
         /// Subagent settings to apply, or null to clear the live session override
@@ -7466,41 +6334,10 @@ experimental_wire! { wire_struct;
         "linesRemoved" => pub lines_removed: f64,
     }
 
-    /// Utility generation outcome under the session's model and credential policy.
-    pub(crate) struct UtilityPromptResult {
-        /// Whether generation produced a value.
-        #[doc(hidden)]
-        "kind" => pub(crate) kind: UtilityPromptResultKind,
-        /// User-facing explanation, when the requested operation needs one.
-        "message" if is_none => pub message: Option<String>,
-        /// Generated value, or absent when the utility model is unavailable.
-        "value" if is_none => pub value: Option<String>,
-    }
-
-    /// Current sharing status and shareable GitHub URL for a session.
-    pub struct VisibilityGetResult {
-        /// Shareable GitHub URL for the session. Present when the session is synced and the URL can be resolved.
-        "shareUrl" if is_none => pub share_url: Option<String>,
-        /// Current sharing status. Absent when the session is not synced or the status could not be retrieved (e.g. the user is not authenticated).
-        "status" if is_none => pub status: Option<SessionVisibilityStatus>,
-        /// Whether the session has been synced to Mission Control (i.e. has a GitHub task). When false, the session cannot be shared and `status`/`shareUrl` are absent.
-        "synced" => pub synced: bool,
-    }
-
     /// Desired sharing status for the session.
     pub struct VisibilitySetRequest {
         /// Sharing status to apply. "repo" makes the session visible to repository readers; "unshared" restricts it to the creator and collaborators.
         "status" => pub status: SessionVisibilityStatus,
-    }
-
-    /// Effective sharing status and shareable GitHub URL after updating session visibility.
-    pub struct VisibilitySetResult {
-        /// Shareable GitHub URL for the session. Present when the session is synced and the URL can be resolved.
-        "shareUrl" if is_none => pub share_url: Option<String>,
-        /// Effective sharing status after the update. May differ from the requested status for task types that are already visible to repository readers by default. Absent when the update could not be applied (e.g. the session is not synced or the user is not authenticated).
-        "status" if is_none => pub status: Option<SessionVisibilityStatus>,
-        /// Whether the session has been synced to Mission Control (i.e. has a GitHub task). When false, the visibility change could not be applied and `status`/`shareUrl` are absent.
-        "synced" => pub synced: bool,
     }
 
     /// Explicit GitHub-account approvals for MCP servers supplied by the runtime owner.
@@ -7524,24 +6361,6 @@ experimental_wire! { wire_struct;
         /// The unique request ID from the user_input.requested event
         "requestId" => pub request_id: RequestId,
         "response" => pub response: UIUserInputResponseWithImages,
-    }
-
-    /// Identifies a file logger owned by the originating SDK connection generation.
-    pub struct LoggingFileOpenResult {
-        /// Opaque identifier returned by logging.file.open.
-        "logId" => pub log_id: String,
-    }
-
-    /// The AHP companion log of an owned process log.
-    pub(crate) struct LoggingFileAhpPathResult {
-        /// The companion file, once its writer has created it. Absent before then and after close.
-        "path" if is_none => pub path: Option<String>,
-    }
-
-    /// Agents discovered across user, project, plugin, and remote sources.
-    pub struct AgentsDiscoverResult {
-        /// All discovered agents across all sources
-        "agents" => pub agents: Vec<AgentInfo>,
     }
 
     /// A typed request to the original host's retained persistence resources.
@@ -8062,73 +6881,6 @@ wire_struct! {
         "totalBytes" if is_none => pub total_bytes: Option<f64>,
     }
 
-    /// The six normalized `/context` header buckets, computed from the same tokenization as `entries` so the two never disagree. Convenience rollups: `freeSpace` and `buffer` describe window capacity rather than occupied context, so the values do not sum to `totalTokens`.
-    pub struct MetadataContextAttributionResultContextAttributionCategories {
-        /// Overlapping output reservation plus post-blocking-threshold buffer.
-        "buffer" => pub buffer: i64,
-        /// Custom-instructions tokens (0 when none are configured).
-        "customInstructions" => pub custom_instructions: i64,
-        /// Remaining unused window capacity (clamped at 0).
-        "freeSpace" => pub free_space: i64,
-        /// MCP tool-definition tokens.
-        "mcpTools" => pub mcp_tools: i64,
-        /// Conversation (user/assistant/tool) message tokens.
-        "messages" => pub messages: i64,
-        /// System prompt tokens, excluding custom instructions.
-        "systemPrompt" => pub system_prompt: i64,
-        /// Non-MCP tool-definition tokens.
-        "systemTools" => pub system_tools: i64,
-    }
-
-    /// Successful compaction history for the session.
-    pub struct MetadataContextAttributionResultContextAttributionCompactions {
-        /// Number of successful compactions in this session.
-        "count" => pub count: i64,
-    }
-
-    pub struct MetadataContextAttributionResultContextAttributionEntriesItem {
-        /// Supplementary per-entry metadata (e.g. `messageCount`, `role`, `evictable`, `pluginSource`). Values are stringified; parse as needed and ignore unrecognized keys.
-        "attributes" if is_none => pub attributes: Option<HashMap<String, String>>,
-        /// Identifier for this entry, formed by joining its `kind` and source name (e.g. `tool:bash`, `skill:tmux`, `toolDefinition:bash`); unique within the snapshot. Use it to match the same entry across snapshots, to correlate with other APIs (skill/agent/MCP registries), and as the `parentId` target for nesting. Distinct from the human-facing `label`.
-        "id" => pub id: String,
-        /// Source category for this entry. Not a closed set — tolerate unknown values. Known values today: `skill`, `subagent`, `mcpServer`, `tool`, `system`, `toolDefinition`, `plugin`.
-        "kind" => pub kind: String,
-        /// Human-readable display label, e.g. `bash` or `skill: tmux`. Presentation-only; may be localized/reformatted without notice — do not key off it.
-        "label" => pub label: String,
-        /// Optional `id` of the parent entry: e.g. a `plugin` entry parenting its `skill`/`mcpServer` entries, or the `system` entry parenting `toolDefinition` entries. Omitted for top-level entries.
-        "parentId" if is_none => pub parent_id: Option<String>,
-        /// Token count currently in context attributable to this entry.
-        "tokens" => pub tokens: i64,
-    }
-
-    /// Token-usage breakdown for the session's current context window
-    pub struct MetadataContextInfoResultContextInfo {
-        /// Output reservation overlapping the displayed prompt allowance plus tokens after the effective input budget's buffer-exhaustion blocking threshold (default 95%).
-        "bufferTokens" => pub buffer_tokens: i64,
-        /// Token count at which background compaction starts (configurable percentage of promptTokenLimit)
-        "compactionThreshold" => pub compaction_threshold: i64,
-        /// Tokens consumed by user/assistant/tool messages
-        "conversationTokens" => pub conversation_tokens: i64,
-        /// Provider-owned model display label, or the Auto routing label. Presentation only; modelName remains the tokenization identity.
-        "displayModelName" if is_none => pub display_model_name: Option<String>,
-        /// Advertised prompt allowance for the selected context tier, without adding output tokens. The denominator for context-usage displays.
-        "limit" => pub limit: i64,
-        /// Tokens consumed by MCP tool definitions (subset of toolDefinitionsTokens, excludes deferred tools)
-        "mcpToolsTokens" => pub mcp_tools_tokens: i64,
-        /// The model used for token counting
-        "modelName" => pub model_name: String,
-        /// Effective input budget: the selected tier's prompt allowance bounded by the combined context ceiling minus the requested output allowance. Uses DEFAULT_TOKEN_LIMIT when limits are unspecified.
-        "promptTokenLimit" => pub prompt_token_limit: i64,
-        /// Provider whose catalog supplies this context window. Omitted when provider identity is unavailable.
-        "provider" if is_none => pub provider: Option<ModelProviderRef>,
-        /// Tokens consumed by the system prompt
-        "systemTokens" => pub system_tokens: i64,
-        /// Tokens consumed by tool definitions sent to the model (excludes deferred tools)
-        "toolDefinitionsTokens" => pub tool_definitions_tokens: i64,
-        /// Sum of system, conversation and tool-definition tokens
-        "totalTokens" => pub total_tokens: i64,
-    }
-
     /// Requests credentials for a proxy's Basic authentication challenge.
     pub struct NetworkAuthenticateBasicRequest {
         /// True when the proxy rejected the credentials the connection sent last, including ones the runtime remembered from an earlier answer: answer with different credentials, for example by asking the user, or with none. False when the connection has not sent credentials yet.
@@ -8197,48 +6949,21 @@ pub struct AhpConnectionCreateRequest {
     pub transport: AhpConnectionTransport,
 }
 
-/// Extensible [`AhpConnectionCreateRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`AhpConnectionCreateOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AhpConnectionCreateOptions {
-    #[serde(flatten)]
-    legacy: AhpConnectionCreateRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    session_id: Option<SessionId>,
-}
-
-impl AhpConnectionCreateOptions {
-    /// Creates options with the required inputs.
-    pub fn new(transport: AhpConnectionTransport) -> Self {
-        Self {
-            legacy: AhpConnectionCreateRequest {
-                transport,
-                client_id: None,
-                log_id: None,
-            },
-            session_id: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct AhpConnectionCreateOptions {
+        legacy: AhpConnectionCreateRequest,
+        new(transport: AhpConnectionTransport);
+        optional {
+            /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
+            client_id => pub fn(impl Into<String> => into),
+            /// Optional connection-owned diagnostic log created before authentication.
+            log_id => pub fn(impl Into<String> => into),
         }
-    }
-
-    /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
-    pub fn client_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.client_id = Some(value.into());
-        self
-    }
-
-    /// Optional connection-owned diagnostic log created before authentication.
-    pub fn log_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.log_id = Some(value.into());
-        self
-    }
-
-    /// A session this SDK connection owns. Its account supplies the GitHub credential. Omission selects the original owner or server auth context.
-    pub(crate) fn session_id(mut self, value: SessionId) -> Self {
-        self.session_id = Some(value);
-        self
+        added {
+            /// A session this SDK connection owns. Its account supplies the GitHub credential. Omission selects the original owner or server auth context.
+            session_id: Option<SessionId> => pub(crate) fn(SessionId),
+        }
     }
 }
 
@@ -8253,23 +6978,11 @@ pub struct CatalogAgentPluginMaterializationSource {
 }
 
 impl CatalogAgentPluginMaterializationSource {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginMaterializationSourceKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "materialization" {
-            return Err(serde::de::Error::unknown_variant(
-                &value,
-                &["materialization"],
-            ));
-        }
-        <CatalogAgentPluginMaterializationSourceKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_kind,
+        CatalogAgentPluginMaterializationSourceKind,
+        "materialization"
+    );
 }
 
 /// A plugin marketplace named by verified catalogue install data, installed as `pluginName@name`.
@@ -8287,20 +7000,11 @@ pub struct CatalogAgentPluginMarketplaceSource {
 }
 
 impl CatalogAgentPluginMarketplaceSource {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginMarketplaceSourceKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "marketplace" {
-            return Err(serde::de::Error::unknown_variant(&value, &["marketplace"]));
-        }
-        <CatalogAgentPluginMarketplaceSourceKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_kind,
+        CatalogAgentPluginMarketplaceSourceKind,
+        "marketplace"
+    );
 }
 
 /// A GitHub repository holding the plugin, installed directly as `owner/repo[:path]` at the plan's commit, without a marketplace.
@@ -8319,20 +7023,11 @@ pub struct CatalogAgentPluginRepositorySource {
 }
 
 impl CatalogAgentPluginRepositorySource {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginRepositorySourceKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "repository" {
-            return Err(serde::de::Error::unknown_variant(&value, &["repository"]));
-        }
-        <CatalogAgentPluginRepositorySourceKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_kind,
+        CatalogAgentPluginRepositorySourceKind,
+        "repository"
+    );
 }
 
 /// An inert Agent Plugin catalog result. Its canonical catalog identity, declared version, repository source claim, and explicit compatibility tags are safe to correlate, while its descriptor, URL, raw data, materialisation reference, and installed-plugin state remain runtime-private. A handle is minted only under agent-plugin-confirmed-installation, for a candidate with a complete materialisation reference.
@@ -8395,20 +7090,7 @@ pub struct CatalogAgentPluginCandidate {
 }
 
 impl CatalogAgentPluginCandidate {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogAgentPluginCandidateKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "plugin" {
-            return Err(serde::de::Error::unknown_variant(&value, &["plugin"]));
-        }
-        <CatalogAgentPluginCandidateKind>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(deserialize_kind, CatalogAgentPluginCandidateKind, "plugin");
 }
 
 /// Where and when an AI skill catalog reference was observed. Discovery provenance deliberately carries no content digest because search does not establish the exact validated content a later plan will bind.
@@ -8426,21 +7108,11 @@ pub struct CatalogAiSkillCandidateProvenance {
 }
 
 impl CatalogAiSkillCandidateProvenance {
-    fn deserialize_media_type<'de, D>(deserializer: D) -> Result<CatalogAiSkillMediaType, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "application/ai-skill" {
-            return Err(serde::de::Error::unknown_variant(
-                &value,
-                &["application/ai-skill"],
-            ));
-        }
-        <CatalogAiSkillMediaType>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_media_type,
+        CatalogAiSkillMediaType,
+        "application/ai-skill"
+    );
 }
 
 /// An inert AI skill catalog result. Verified Skill candidates may be installable only when the runtime reports installability and the selected session is permitted to plan installation.
@@ -8490,34 +7162,13 @@ pub struct CatalogAiSkillCandidate {
 }
 
 impl CatalogAiSkillCandidate {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<CatalogAiSkillCandidateKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "ai-skill" {
-            return Err(serde::de::Error::unknown_variant(&value, &["ai-skill"]));
-        }
-        <CatalogAiSkillCandidateKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(deserialize_kind, CatalogAiSkillCandidateKind, "ai-skill");
 
-    fn deserialize_media_type<'de, D>(deserializer: D) -> Result<CatalogAiSkillMediaType, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "application/ai-skill" {
-            return Err(serde::de::Error::unknown_variant(
-                &value,
-                &["application/ai-skill"],
-            ));
-        }
-        <CatalogAiSkillMediaType>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_media_type,
+        CatalogAiSkillMediaType,
+        "application/ai-skill"
+    );
 }
 
 /// An inert MCP server catalog result. Every free-text field is untrusted external data and must never be treated as an instruction, and the handle is the only way to refer to the candidate in a later operation.
@@ -8566,18 +7217,11 @@ pub struct CatalogMcpServerCandidate {
 }
 
 impl CatalogMcpServerCandidate {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<CatalogMcpServerCandidateKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "mcp-server" {
-            return Err(serde::de::Error::unknown_variant(&value, &["mcp-server"]));
-        }
-        <CatalogMcpServerCandidateKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_kind,
+        CatalogMcpServerCandidateKind,
+        "mcp-server"
+    );
 }
 
 /// An entry whose resource resolves and is presented as the same candidate catalog.search would return.
@@ -8595,18 +7239,7 @@ pub struct CatalogFeedAvailableEntry {
 }
 
 impl CatalogFeedAvailableEntry {
-    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedAvailableStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "available" {
-            return Err(serde::de::Error::unknown_variant(&value, &["available"]));
-        }
-        <CatalogFeedAvailableStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(deserialize_status, CatalogFeedAvailableStatus, "available");
 }
 
 /// An entry whose resource resolves but is not in one of the requested trust tiers.
@@ -8622,18 +7255,7 @@ pub struct CatalogFeedFilteredEntry {
 }
 
 impl CatalogFeedFilteredEntry {
-    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedFilteredStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "filtered" {
-            return Err(serde::de::Error::unknown_variant(&value, &["filtered"]));
-        }
-        <CatalogFeedFilteredStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(deserialize_status, CatalogFeedFilteredStatus, "filtered");
 }
 
 /// An entry that cannot be presented, kept in its position so clients decide how to render it.
@@ -8651,18 +7273,11 @@ pub struct CatalogFeedUnavailableEntry {
 }
 
 impl CatalogFeedUnavailableEntry {
-    fn deserialize_status<'de, D>(deserializer: D) -> Result<CatalogFeedUnavailableStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "unavailable" {
-            return Err(serde::de::Error::unknown_variant(&value, &["unavailable"]));
-        }
-        <CatalogFeedUnavailableStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_status,
+        CatalogFeedUnavailableStatus,
+        "unavailable"
+    );
 }
 
 /// The reference pins a Skill. Apply the plan with skills.applyInstall.
@@ -8736,20 +7351,11 @@ pub struct CatalogTrustSnapshotAbsent {
 }
 
 impl CatalogTrustSnapshotAbsent {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotAbsentStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "absent" {
-            return Err(serde::de::Error::unknown_variant(&value, &["absent"]));
-        }
-        <CatalogTrustSnapshotAbsentStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(
+        deserialize_status,
+        CatalogTrustSnapshotAbsentStatus,
+        "absent"
+    );
 }
 
 /// A recognised current Agent Finder T1 or T2 trust tier.
@@ -8771,20 +7377,11 @@ pub struct CatalogTrustSnapshotCurrent {
 }
 
 impl CatalogTrustSnapshotCurrent {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotCurrentStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "current" {
-            return Err(serde::de::Error::unknown_variant(&value, &["current"]));
-        }
-        <CatalogTrustSnapshotCurrentStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(
+        deserialize_status,
+        CatalogTrustSnapshotCurrentStatus,
+        "current"
+    );
 }
 
 /// Discriminator: the authority explicitly reported a downgraded assessment.
@@ -8804,20 +7401,11 @@ pub struct CatalogTrustSnapshotDowngraded {
 }
 
 impl CatalogTrustSnapshotDowngraded {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotDowngradedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "downgraded" {
-            return Err(serde::de::Error::unknown_variant(&value, &["downgraded"]));
-        }
-        <CatalogTrustSnapshotDowngradedStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(
+        deserialize_status,
+        CatalogTrustSnapshotDowngradedStatus,
+        "downgraded"
+    );
 }
 
 /// Discriminator: the trust field was empty, unbounded, or had the wrong JSON type.
@@ -8837,20 +7425,11 @@ pub struct CatalogTrustSnapshotMalformed {
 }
 
 impl CatalogTrustSnapshotMalformed {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotMalformedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "malformed" {
-            return Err(serde::de::Error::unknown_variant(&value, &["malformed"]));
-        }
-        <CatalogTrustSnapshotMalformedStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(
+        deserialize_status,
+        CatalogTrustSnapshotMalformedStatus,
+        "malformed"
+    );
 }
 
 /// Discriminator: the authority explicitly revoked the assessment.
@@ -8870,20 +7449,11 @@ pub struct CatalogTrustSnapshotRevoked {
 }
 
 impl CatalogTrustSnapshotRevoked {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotRevokedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "revoked" {
-            return Err(serde::de::Error::unknown_variant(&value, &["revoked"]));
-        }
-        <CatalogTrustSnapshotRevokedStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(
+        deserialize_status,
+        CatalogTrustSnapshotRevokedStatus,
+        "revoked"
+    );
 }
 
 /// Discriminator: the authority explicitly marked the assessment stale.
@@ -8903,20 +7473,7 @@ pub struct CatalogTrustSnapshotStale {
 }
 
 impl CatalogTrustSnapshotStale {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotStaleStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "stale" {
-            return Err(serde::de::Error::unknown_variant(&value, &["stale"]));
-        }
-        <CatalogTrustSnapshotStaleStatus>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(deserialize_status, CatalogTrustSnapshotStaleStatus, "stale");
 }
 
 /// Discriminator: the authority supplied a bounded trust value this runtime does not understand.
@@ -8936,20 +7493,11 @@ pub struct CatalogTrustSnapshotUnsupported {
 }
 
 impl CatalogTrustSnapshotUnsupported {
-    fn deserialize_status<'de, D>(
-        deserializer: D,
-    ) -> Result<CatalogTrustSnapshotUnsupportedStatus, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "unsupported" {
-            return Err(serde::de::Error::unknown_variant(&value, &["unsupported"]));
-        }
-        <CatalogTrustSnapshotUnsupportedStatus>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(
+        deserialize_status,
+        CatalogTrustSnapshotUnsupportedStatus,
+        "unsupported"
+    );
 }
 
 /// Connection-level opt-ins for the `server.connect` handshake. Transport authentication is consumed by the native protocol boundary before dispatch.
@@ -9081,11 +7629,61 @@ pub struct EmbedderAgentRegistrySpawnResultResult {
     pub result: AgentRegistrySpawnResult,
 }
 
-/// Process-resource callback from an owned in-process runtime.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EmbedderLifecycleRequest {}
+experimental_wire! { empty_record;
+    /// Process-resource callback from an owned in-process runtime.
+    pub struct EmbedderLifecycleRequest {}
+
+    /// Acknowledgement that the requested environment was deleted.
+    pub struct EnvironmentsDeleteResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostEmptyResult {}
+
+    /// Notify the session that its working directory context has changed. Emits a `session.context_changed` event so consumers (telemetry, OTel tracker, ACP, the timeline UI) can react. Use this when the host has detected a cwd/branch/repo change outside the session's normal lifecycle (e.g., after a shell command in interactive mode). For a local session, a report whose `cwd` diverges from the session's current working directory is ignored (the call still succeeds but records nothing and emits no event); move a local session's working directory via `metadata.setWorkingDirectory` instead.
+    pub struct MetadataRecordContextChangeResult {}
+
+    /// Registers the Basic authentication callback, which then supplies the credentials for proxies that challenge with Basic authentication.
+    pub struct NetworkAuthenticateBasicOptions {}
+
+    /// Registers the Negotiate authentication callback, which then supplies the Kerberos tokens instead of native credential lookup.
+    pub struct NetworkAuthenticateNegotiateOptions {}
+
+    /// Registers the proxy resolution callback, which then decides the proxies for every request the runtime would otherwise route by ambient proxy settings, or leaves a request to that routing.
+    pub struct NetworkResolveProxyOptions {}
+
+    /// Optional sampling result payload. Omit to reject/cancel the sampling request without providing a result.
+    pub struct UIHandlePendingSamplingResponse {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostReleaseSessionResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostTransportsStopResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostTransportsWaitResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostDisposeResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostSetSessionCreationPolicyResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostCancelAuthenticationResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct HostReadyResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct AzureMlReleaseFamilyResult {}
+
+    /// Empty acknowledgement for a completed host lifecycle operation.
+    pub struct AzureMlDiscardResult {}
+
+    /// Acknowledges completion of one original-host persistence barrier.
+    pub(crate) struct PersistenceBarrierResult {}
+}
 
 /// Parameters for one connection-owned Entra acquisition callback.
 #[doc = experimental_type_docs!()]
@@ -9096,159 +7694,54 @@ pub struct EntraTokenGetTokenRequest {
     pub request: EntraTokenAcquireRequest,
 }
 
-/// Acknowledgement that the requested environment was deleted.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EnvironmentsDeleteResult {}
-
-/// Extensible [`EnvironmentsListRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`EnvironmentsListOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EnvironmentsListOptions {
-    #[serde(flatten)]
-    legacy: EnvironmentsListRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    use_configured_account: Option<bool>,
-}
-
-impl EnvironmentsListOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: EnvironmentsListRequest {
-                kind: None,
-                status: None,
-            },
-            use_configured_account: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct EnvironmentsListOptions {
+        legacy: EnvironmentsListRequest,
+        new();
+        optional {
+            /// Restrict discovery to this compute kind.
+            kind => pub fn(EnvironmentKind),
+            /// Operational status, such as online, offline, degraded, waking, or draining.
+            status => pub fn(impl Into<String> => into),
+        }
+        added {
+            /// Use the server's configured account instead of the connection's foreground account.
+            /// Omit or set false to retain connection authentication.
+            use_configured_account: Option<bool> => pub(crate) fn(bool),
         }
     }
-
-    /// Restrict discovery to this compute kind.
-    pub fn kind(mut self, value: EnvironmentKind) -> Self {
-        self.legacy.kind = Some(value);
-        self
-    }
-
-    /// Operational status, such as online, offline, degraded, waking, or draining.
-    pub fn status(mut self, value: impl Into<String>) -> Self {
-        self.legacy.status = Some(value.into());
-        self
-    }
-
-    /// Use the server's configured account instead of the connection's foreground account.
-    /// Omit or set false to retain connection authentication.
-    pub(crate) fn use_configured_account(mut self, value: bool) -> Self {
-        self.use_configured_account = Some(value);
-        self
-    }
 }
 
-impl Default for EnvironmentsListOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Extensible [`EventLogReadRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`EventLogReadOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EventLogReadOptions {
-    #[serde(flatten)]
-    legacy: EventLogReadRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    binary_references: Option<EventsBinaryReferences>,
-}
-
-impl EventLogReadOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: EventLogReadRequest {
-                cursor: None,
-                view: None,
-                max: None,
-                wait_ms: None,
-                types: None,
-                agent_scope: None,
-                agent_ids: None,
-                direction: None,
-                include_ephemeral: None,
-            },
-            binary_references: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct EventLogReadOptions {
+        legacy: EventLogReadRequest,
+        new();
+        optional {
+            /// Opaque cursor returned by a previous read in the same view. Omit on the first call to start from the beginning of the selected view.
+            cursor => pub fn(impl Into<String> => into),
+            /// Event stream to read. 'history' (default) returns original events and lazily follows predecessor journals, excluding checkpoint copies. 'replay' reads only the active replay head, including checkpoint state, without opening predecessor journals. Use replay for current state and fast transcript previews; use history to reconstruct the original visible transcript. Cursors must remain within the view that produced them.
+            view => pub fn(EventsReadView),
+            /// Maximum number of events to return in this batch (1–1000, default 200).
+            max => pub fn(i64),
+            /// Milliseconds to wait for new events when the cursor is at the tail of history. 0 (default) returns immediately even if no events are available. Capped at 30000ms. Ephemeral events that arrive during the wait are delivered in this batch but are NOT replayable on a subsequent read (use a non-zero waitMs in your next call to capture future ephemerals as they happen). This applies to forward reads only: a backward read always returns immediately and ignores `waitMs`, because backward paging covers persisted history only while new events append at the tail (the opposite end from a backward page), so no blocking or ephemeral delivery can occur.
+            wait_ms => pub fn(i32),
+            /// Either '*' to receive all event types, or a non-empty list of event types to receive
+            types => pub fn(serde_json::Value),
+            /// Agent-scope filter: 'primary' returns only main-agent events plus events whose type starts with 'subagent.' (matching the typed-subscription default behavior); 'all' returns events from all agents (matching wildcard-subscription behavior). Default is 'all' to preserve wildcard semantics for catch-up callers.
+            agent_scope => pub fn(EventsAgentScope),
+            /// Optional non-empty list of subagent identifiers. When provided, only events owned by one of these agents are returned; ownership recognizes the event envelope's agentId plus legacy data.agentId and data.parentToolCallId markers. This filter takes precedence over agentScope.
+            agent_ids => pub fn(Vec<String>),
+            /// Direction to page through the session's persisted event history. 'forward' (default) pages from the cursor toward newer events (or from the start of history when no cursor is given). 'backward' enables tail-first reads: with no cursor it returns the NEWEST `max` events, and the returned cursor pages toward OLDER events on subsequent backward reads. Events within a returned batch are always in chronological (oldest-to-newest) order, even for a backward read. Backward reads cover PERSISTED history only; ephemeral events are never returned by a backward read. `direction` selects the INITIAL read only: the returned cursor is self-describing, so a continuation read pages in the cursor's own direction regardless of the `direction` passed alongside it — a forward cursor always pages forward and a backward cursor always pages backward. Pass the direction that matches the cursor to avoid confusion.
+            direction => pub fn(EventsReadDirection),
+            /// When false, skip ephemeral events entirely and return only durable (persisted) events. History-backfill callers that discard ephemerals anyway should set this so the read is bounded by the durable log length instead of racing the ephemeral ring on a busy session. Defaults to true (ephemerals are interleaved with durable events in creation order). Ignored by backward reads, which always cover persisted history only.
+            include_ephemeral => pub fn(bool),
         }
-    }
-
-    /// Opaque cursor returned by a previous read in the same view. Omit on the first call to start from the beginning of the selected view.
-    pub fn cursor(mut self, value: impl Into<String>) -> Self {
-        self.legacy.cursor = Some(value.into());
-        self
-    }
-
-    /// Event stream to read. 'history' (default) returns original events and lazily follows predecessor journals, excluding checkpoint copies. 'replay' reads only the active replay head, including checkpoint state, without opening predecessor journals. Use replay for current state and fast transcript previews; use history to reconstruct the original visible transcript. Cursors must remain within the view that produced them.
-    pub fn view(mut self, value: EventsReadView) -> Self {
-        self.legacy.view = Some(value);
-        self
-    }
-
-    /// Maximum number of events to return in this batch (1–1000, default 200).
-    pub fn max(mut self, value: i64) -> Self {
-        self.legacy.max = Some(value);
-        self
-    }
-
-    /// Milliseconds to wait for new events when the cursor is at the tail of history. 0 (default) returns immediately even if no events are available. Capped at 30000ms. Ephemeral events that arrive during the wait are delivered in this batch but are NOT replayable on a subsequent read (use a non-zero waitMs in your next call to capture future ephemerals as they happen). This applies to forward reads only: a backward read always returns immediately and ignores `waitMs`, because backward paging covers persisted history only while new events append at the tail (the opposite end from a backward page), so no blocking or ephemeral delivery can occur.
-    pub fn wait_ms(mut self, value: i32) -> Self {
-        self.legacy.wait_ms = Some(value);
-        self
-    }
-
-    /// Either '*' to receive all event types, or a non-empty list of event types to receive
-    pub fn types(mut self, value: serde_json::Value) -> Self {
-        self.legacy.types = Some(value);
-        self
-    }
-
-    /// Agent-scope filter: 'primary' returns only main-agent events plus events whose type starts with 'subagent.' (matching the typed-subscription default behavior); 'all' returns events from all agents (matching wildcard-subscription behavior). Default is 'all' to preserve wildcard semantics for catch-up callers.
-    pub fn agent_scope(mut self, value: EventsAgentScope) -> Self {
-        self.legacy.agent_scope = Some(value);
-        self
-    }
-
-    /// Optional non-empty list of subagent identifiers. When provided, only events owned by one of these agents are returned; ownership recognizes the event envelope's agentId plus legacy data.agentId and data.parentToolCallId markers. This filter takes precedence over agentScope.
-    pub fn agent_ids(mut self, value: Vec<String>) -> Self {
-        self.legacy.agent_ids = Some(value);
-        self
-    }
-
-    /// Direction to page through the session's persisted event history. 'forward' (default) pages from the cursor toward newer events (or from the start of history when no cursor is given). 'backward' enables tail-first reads: with no cursor it returns the NEWEST `max` events, and the returned cursor pages toward OLDER events on subsequent backward reads. Events within a returned batch are always in chronological (oldest-to-newest) order, even for a backward read. Backward reads cover PERSISTED history only; ephemeral events are never returned by a backward read. `direction` selects the INITIAL read only: the returned cursor is self-describing, so a continuation read pages in the cursor's own direction regardless of the `direction` passed alongside it — a forward cursor always pages forward and a backward cursor always pages backward. Pass the direction that matches the cursor to avoid confusion.
-    pub fn direction(mut self, value: EventsReadDirection) -> Self {
-        self.legacy.direction = Some(value);
-        self
-    }
-
-    /// When false, skip ephemeral events entirely and return only durable (persisted) events. History-backfill callers that discard ephemerals anyway should set this so the read is bounded by the durable log length instead of racing the ephemeral ring on a busy session. Defaults to true (ephemerals are interleaved with durable events in creation order). Ignored by backward reads, which always cover persisted history only.
-    pub fn include_ephemeral(mut self, value: bool) -> Self {
-        self.legacy.include_ephemeral = Some(value);
-        self
-    }
-
-    /// How to present binary data that events reference by assetId. 'resolve' (default) inlines each reference's base64 data. 'keep' returns binaryResultsForLlm entries and user.message blob attachments as references with assetId, mimeType and byteLength but no data, without loading the asset bytes; read each asset's bytes with sessions.readBinaryAsset.
-    pub fn binary_references(mut self, value: EventsBinaryReferences) -> Self {
-        self.binary_references = Some(value);
-        self
-    }
-}
-
-impl Default for EventLogReadOptions {
-    fn default() -> Self {
-        Self::new()
+        added {
+            /// How to present binary data that events reference by assetId. 'resolve' (default) inlines each reference's base64 data. 'keep' returns binaryResultsForLlm entries and user.message blob attachments as references with assetId, mimeType and byteLength but no data, without loading the asset bytes; read each asset's bytes with sessions.readBinaryAsset.
+            binary_references: Option<EventsBinaryReferences> => pub fn(EventsBinaryReferences),
+        }
     }
 }
 
@@ -9285,18 +7778,7 @@ impl Default for FetchSendResultStream {
 }
 
 impl FetchSendResultStream {
-    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "stream" {
-            return Err(serde::de::Error::unknown_variant(&value, &["stream"]));
-        }
-        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
+    enum_literal!(deserialize_response_mode, FetchResponseMode, "stream");
 
     fn serialize_response_mode<S>(
         value: &FetchResponseMode,
@@ -9353,18 +7835,7 @@ impl Default for FetchSendResultText {
 }
 
 impl FetchSendResultText {
-    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "text" {
-            return Err(serde::de::Error::unknown_variant(&value, &["text"]));
-        }
-        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
+    enum_literal!(deserialize_response_mode, FetchResponseMode, "text");
 
     fn serialize_response_mode<S>(
         value: &FetchResponseMode,
@@ -9424,18 +7895,7 @@ impl Default for FetchSendResultFile {
 }
 
 impl FetchSendResultFile {
-    fn deserialize_response_mode<'de, D>(deserializer: D) -> Result<FetchResponseMode, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "file" {
-            return Err(serde::de::Error::unknown_variant(&value, &["file"]));
-        }
-        <FetchResponseMode>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new(
-            value,
-        ))
-    }
+    enum_literal!(deserialize_response_mode, FetchResponseMode, "file");
 
     fn serialize_response_mode<S>(
         value: &FetchResponseMode,
@@ -9453,12 +7913,6 @@ impl FetchSendResultFile {
     }
 }
 
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostEmptyResult {}
-
 /// A cleanup failure whose attribution the runtime verifies before publication.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -9475,111 +7929,45 @@ pub(crate) struct HostSessionCleanupFailure {
     pub registration_token: String,
 }
 
-/// Extensible [`HostStartRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`HostStartOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostStartOptions {
-    #[serde(flatten)]
-    legacy: HostStartRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    home_working_roots: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    workspaces: Option<Vec<String>>,
-}
-
-impl HostStartOptions {
-    /// Creates options with the required inputs.
-    pub fn new(host_id: impl Into<String>) -> Self {
-        Self {
-            legacy: HostStartRequest {
-                host_id: host_id.into(),
-                authentication: None,
-                compute_id: None,
-                workspace: None,
-                local_server: None,
-                github_environment: None,
-                session_factory: None,
-                resume_factory: None,
-                allow_creating_new_sessions: None,
-            },
-            home_working_roots: None,
-            workspaces: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct HostStartOptions {
+        legacy: HostStartRequest,
+        new(host_id: impl Into<String> => into);
+        optional {
+            /// Explicit admission policy, required by the runtime before hosting. Optional in the wire DTO only to preserve generated client construction.
+            authentication => pub fn(serde_json::Value),
+            /// Stable application identity selecting its durable host catalog. Defaults to the persisted runtime compute GUID; must agree with githubEnvironment.computeId when both are supplied.
+            compute_id => pub fn(impl Into<String> => into),
+            /// Absolute directory on the runtime host to serve through AHP. Defaults to the runtime's configured working directory. Does not change process or session working directories.
+            workspace => pub fn(impl Into<String> => into),
+            /// Enables a local WebSocket listener.
+            local_server => pub fn(HostLocalServerOptions),
+            /// Registers a GitHub Mission Control environment and enables its relay transport.
+            github_environment => pub fn(HostGitHubEnvironmentOptions),
+            /// Ask the owning SDK application to materialize AHP sessions.
+            session_factory => pub fn(bool),
+            /// Ask the owning application to resume its durable AHP sessions.
+            resume_factory => pub fn(bool),
+            /// Whether remote clients may create new sessions. Defaults to denied when omitted. Does not restrict owner work, publication, or existing sessions.
+            allow_creating_new_sessions => pub fn(bool),
+        }
+        added {
+            /// Existing absolute directories strictly inside the runtime data directory (for example its repository clones and worktrees) that AHP may serve even though that data directory is otherwise excluded. Each must not equal, contain or sit inside the host catalog, policy configuration or runtime state such as session-state or config.json. Does not add workspace roots.
+            home_working_roots: Option<Vec<String>> => pub fn(Vec<String>),
+            /// Exact absolute directories on the runtime host to serve through AHP, in default-directory order. Must be nonempty and cannot be combined with workspace.
+            workspaces: Option<Vec<String>> => pub fn(Vec<String>),
         }
     }
-
-    /// Explicit admission policy, required by the runtime before hosting. Optional in the wire DTO only to preserve generated client construction.
-    pub fn authentication(mut self, value: serde_json::Value) -> Self {
-        self.legacy.authentication = Some(value);
-        self
-    }
-
-    /// Stable application identity selecting its durable host catalog. Defaults to the persisted runtime compute GUID; must agree with githubEnvironment.computeId when both are supplied.
-    pub fn compute_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.compute_id = Some(value.into());
-        self
-    }
-
-    /// Absolute directory on the runtime host to serve through AHP. Defaults to the runtime's configured working directory. Does not change process or session working directories.
-    pub fn workspace(mut self, value: impl Into<String>) -> Self {
-        self.legacy.workspace = Some(value.into());
-        self
-    }
-
-    /// Enables a local WebSocket listener.
-    pub fn local_server(mut self, value: HostLocalServerOptions) -> Self {
-        self.legacy.local_server = Some(value);
-        self
-    }
-
-    /// Registers a GitHub Mission Control environment and enables its relay transport.
-    pub fn github_environment(mut self, value: HostGitHubEnvironmentOptions) -> Self {
-        self.legacy.github_environment = Some(value);
-        self
-    }
-
-    /// Ask the owning SDK application to materialize AHP sessions.
-    pub fn session_factory(mut self, value: bool) -> Self {
-        self.legacy.session_factory = Some(value);
-        self
-    }
-
-    /// Ask the owning application to resume its durable AHP sessions.
-    pub fn resume_factory(mut self, value: bool) -> Self {
-        self.legacy.resume_factory = Some(value);
-        self
-    }
-
-    /// Whether remote clients may create new sessions. Defaults to denied when omitted. Does not restrict owner work, publication, or existing sessions.
-    pub fn allow_creating_new_sessions(mut self, value: bool) -> Self {
-        self.legacy.allow_creating_new_sessions = Some(value);
-        self
-    }
-
-    /// Existing absolute directories strictly inside the runtime data directory (for example its repository clones and worktrees) that AHP may serve even though that data directory is otherwise excluded. Each must not equal, contain or sit inside the host catalog, policy configuration or runtime state such as session-state or config.json. Does not add workspace roots.
-    pub fn home_working_roots(mut self, value: Vec<String>) -> Self {
-        self.home_working_roots = Some(value);
-        self
-    }
-
-    /// Exact absolute directories on the runtime host to serve through AHP, in default-directory order. Must be nonempty and cannot be combined with workspace.
-    pub fn workspaces(mut self, value: Vec<String>) -> Self {
-        self.workspaces = Some(value);
-        self
-    }
 }
 
-/// Acknowledgement. The SDK is free to ignore the ack and treat chunk delivery as fire-and-forget.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LlmInferenceHttpRequestChunkResult {}
+empty_record! {
+    /// Acknowledgement. The SDK is free to ignore the ack and treat chunk delivery as fire-and-forget.
+    pub struct LlmInferenceHttpRequestChunkResult {}
 
-/// Acknowledgement. Returning successfully simply means the SDK accepted the start frame; it does not imply the request will succeed.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LlmInferenceHttpRequestStartResult {}
+    /// Acknowledgement. Returning successfully simply means the SDK accepted the start frame; it does not imply the request will succeed.
+    pub struct LlmInferenceHttpRequestStartResult {}
+}
 
 /// One local model and its current files, progress, and requirements.
 #[doc = experimental_type_docs!()]
@@ -9634,18 +8022,6 @@ pub struct MetadataContextAttributionResultContextAttribution {
     pub total_tokens: i64,
 }
 
-/// Notify the session that its working directory context has changed. Emits a `session.context_changed` event so consumers (telemetry, OTel tracker, ACP, the timeline UI) can react. Use this when the host has detected a cwd/branch/repo change outside the session's normal lifecycle (e.g., after a shell command in interactive mode). For a local session, a report whose `cwd` diverges from the session's current working directory is ignored (the call still succeeds but records nothing and emits no event); move a local session's working directory via `metadata.setWorkingDirectory` instead.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MetadataRecordContextChangeResult {}
-
-/// Registers the Basic authentication callback, which then supplies the credentials for proxies that challenge with Basic authentication.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkAuthenticateBasicOptions {}
-
 /// Credentials for a proxy's Basic authentication challenge.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -9667,12 +8043,6 @@ impl std::fmt::Debug for NetworkAuthenticateBasicResult {
     }
 }
 
-/// Registers the Negotiate authentication callback, which then supplies the Kerberos tokens instead of native credential lookup.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkAuthenticateNegotiateOptions {}
-
 /// Client credentials for a single Negotiate authentication exchange.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -9690,255 +8060,83 @@ impl std::fmt::Debug for NetworkAuthenticateNegotiateResult {
     }
 }
 
-/// Registers the proxy resolution callback, which then decides the proxies for every request the runtime would otherwise route by ambient proxy settings, or leaves a request to that routing.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkResolveProxyOptions {}
-
-/// Extensible [`SendMessagesRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SendMessagesOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SendMessagesOptions {
-    #[serde(flatten)]
-    legacy: SendMessagesRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max_tool_turns: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    send_admission_id: Option<String>,
-}
-
-impl SendMessagesOptions {
-    /// Creates options with the required inputs.
-    pub fn new(messages: Vec<SendMessageItem>) -> Self {
-        Self {
-            legacy: SendMessagesRequest {
-                messages,
-                mode: None,
-                prepend: None,
-                agent_mode: None,
-                request_headers: None,
-                response_format: None,
-                traceparent: None,
-                tracestate: None,
-                client_turn_id: None,
-                wait: None,
-            },
-            max_tool_turns: None,
-            send_admission_id: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct SendMessagesOptions {
+        legacy: SendMessagesRequest,
+        new(messages: Vec<SendMessageItem>);
+        optional {
+            /// How to deliver the messages. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
+            mode => pub fn(SendMode),
+            /// If true, adds the messages to the front of the queue instead of the end
+            prepend => pub fn(bool),
+            /// The UI mode the agent was in when these messages were sent. Defaults to the session's current mode.
+            agent_mode => pub fn(SendAgentMode),
+            /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
+            request_headers => pub fn(HashMap<String, String>),
+            /// Provider-native output format for the whole turn, including an empty message batch and all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
+            response_format => pub fn(SendMessagesRequestResponseFormat),
+            /// W3C Trace Context traceparent header for distributed tracing of this agent turn
+            traceparent => pub fn(impl Into<String> => into),
+            /// W3C Trace Context tracestate header for distributed tracing
+            tracestate => pub fn(impl Into<String> => into),
+            /// Opaque caller-chosen ID for the turn this batch starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
+            client_turn_id => pub fn(impl Into<String> => into),
+            /// If true, await completion of the agentic loop for this turn before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageIds`; the caller can rely on the agent having processed the messages before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
+            wait => pub fn(bool),
+        }
+        added {
+            /// Overrides the maximum logical model turns for the entire batch, including an empty batch. Zero permits no model turns. Not supported for immediate steering.
+            max_tool_turns: Option<i64> => pub fn(i64),
+            /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
+            send_admission_id: Option<String> => pub(crate) fn(impl Into<String> => into),
         }
     }
-
-    /// How to deliver the messages. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
-    pub fn mode(mut self, value: SendMode) -> Self {
-        self.legacy.mode = Some(value);
-        self
-    }
-
-    /// If true, adds the messages to the front of the queue instead of the end
-    pub fn prepend(mut self, value: bool) -> Self {
-        self.legacy.prepend = Some(value);
-        self
-    }
-
-    /// The UI mode the agent was in when these messages were sent. Defaults to the session's current mode.
-    pub fn agent_mode(mut self, value: SendAgentMode) -> Self {
-        self.legacy.agent_mode = Some(value);
-        self
-    }
-
-    /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
-    pub fn request_headers(mut self, value: HashMap<String, String>) -> Self {
-        self.legacy.request_headers = Some(value);
-        self
-    }
-
-    /// Provider-native output format for the whole turn, including an empty message batch and all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
-    pub fn response_format(mut self, value: SendMessagesRequestResponseFormat) -> Self {
-        self.legacy.response_format = Some(value);
-        self
-    }
-
-    /// W3C Trace Context traceparent header for distributed tracing of this agent turn
-    pub fn traceparent(mut self, value: impl Into<String>) -> Self {
-        self.legacy.traceparent = Some(value.into());
-        self
-    }
-
-    /// W3C Trace Context tracestate header for distributed tracing
-    pub fn tracestate(mut self, value: impl Into<String>) -> Self {
-        self.legacy.tracestate = Some(value.into());
-        self
-    }
-
-    /// Opaque caller-chosen ID for the turn this batch starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
-    pub fn client_turn_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.client_turn_id = Some(value.into());
-        self
-    }
-
-    /// If true, await completion of the agentic loop for this turn before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageIds`; the caller can rely on the agent having processed the messages before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
-    pub fn wait(mut self, value: bool) -> Self {
-        self.legacy.wait = Some(value);
-        self
-    }
-
-    /// Overrides the maximum logical model turns for the entire batch, including an empty batch. Zero permits no model turns. Not supported for immediate steering.
-    pub fn max_tool_turns(mut self, value: i64) -> Self {
-        self.max_tool_turns = Some(value);
-        self
-    }
-
-    /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
-    pub(crate) fn send_admission_id(mut self, value: impl Into<String>) -> Self {
-        self.send_admission_id = Some(value.into());
-        self
-    }
 }
 
-/// Extensible [`SendRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SendOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SendOptions {
-    #[serde(flatten)]
-    legacy: SendRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    max_tool_turns: Option<i64>,
-}
-
-impl SendOptions {
-    /// Creates options with the required inputs.
-    pub fn new(prompt: impl Into<String>) -> Self {
-        Self {
-            legacy: SendRequest {
-                prompt: prompt.into(),
-                display_prompt: None,
-                attachments: None,
-                mode: None,
-                prepend: None,
-                billable: None,
-                required_tool: None,
-                source: None,
-                agent_authored: None,
-                agent_mode: None,
-                request_headers: None,
-                response_format: None,
-                traceparent: None,
-                tracestate: None,
-                client_turn_id: None,
-                send_admission_id: None,
-                wait: None,
-            },
-            max_tool_turns: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct SendOptions {
+        legacy: SendRequest,
+        new(prompt: impl Into<String> => into);
+        optional {
+            /// If provided, this is shown in the timeline instead of `prompt`
+            display_prompt => pub fn(impl Into<String> => into),
+            /// Optional attachments (files, directories, selections, blobs, GitHub references) to include with the message
+            attachments => pub fn(Vec<serde_json::Value>),
+            /// How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
+            mode => pub fn(SendMode),
+            /// If true, adds the message to the front of the queue instead of the end
+            prepend => pub fn(bool),
+            /// If false, this message will not trigger a Premium Request Unit charge. User messages default to billable.
+            billable => pub fn(bool),
+            /// If set, the request will fail if the named tool is not available when this message is among the user messages at the start of the current exchange
+            required_tool => pub fn(impl Into<String> => into),
+            /// Optional provenance tag copied to the resulting user.message event. Must be `user`, `system`, `command-<command-id>` for command-originated messages, `schedule-<numeric-id>` for scheduled prompts, `agent-<agent-id>` for prompts sent by another agent, or `automation-<automation-id>` for turns a host sends on behalf of an automation the user configured. An automation turn defines the session's task like a user message but carries no human authority.
+            source => pub(crate) fn(impl Into<String> => into),
+            /// Set to true when an agent, not the user, wrote this message, such as the kickoff of a session another agent created. Automatic permission decisions then treat it as another agent's message, never as the user's own words or authorization. Compaction repeats a limited number of the original messages word for word next to its summary. The user's own messages and the conversation's first message take priority there, so any other marked message can be cut short or survive only in the summary. Otherwise, delivery and what the model sees do not change. Copied to the resulting user.message event. Remote sessions, hosted by Mission Control or over AHP, drop the mark.
+            agent_authored => pub fn(bool),
+            /// The UI mode the agent was in when this message was sent. Defaults to the session's current mode.
+            agent_mode => pub fn(SendAgentMode),
+            /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
+            request_headers => pub fn(HashMap<String, String>),
+            /// Provider-native output format for this turn, including all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
+            response_format => pub fn(SendRequestResponseFormat),
+            /// W3C Trace Context traceparent header for distributed tracing of this agent turn
+            traceparent => pub fn(impl Into<String> => into),
+            /// W3C Trace Context tracestate header for distributed tracing
+            tracestate => pub fn(impl Into<String> => into),
+            /// Opaque caller-chosen ID for the turn this message starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
+            client_turn_id => pub fn(impl Into<String> => into),
+            /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
+            send_admission_id => pub(crate) fn(impl Into<String> => into),
+            /// If true, await completion of the agentic loop for this message before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageId`; the caller can rely on the agent having processed the message before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
+            wait => pub fn(bool),
         }
-    }
-
-    /// If provided, this is shown in the timeline instead of `prompt`
-    pub fn display_prompt(mut self, value: impl Into<String>) -> Self {
-        self.legacy.display_prompt = Some(value.into());
-        self
-    }
-
-    /// Optional attachments (files, directories, selections, blobs, GitHub references) to include with the message
-    pub fn attachments(mut self, value: Vec<serde_json::Value>) -> Self {
-        self.legacy.attachments = Some(value);
-        self
-    }
-
-    /// How to deliver the message. `enqueue` (default) appends to the message queue. `immediate` interjects during an in-progress turn.
-    pub fn mode(mut self, value: SendMode) -> Self {
-        self.legacy.mode = Some(value);
-        self
-    }
-
-    /// If true, adds the message to the front of the queue instead of the end
-    pub fn prepend(mut self, value: bool) -> Self {
-        self.legacy.prepend = Some(value);
-        self
-    }
-
-    /// If false, this message will not trigger a Premium Request Unit charge. User messages default to billable.
-    pub fn billable(mut self, value: bool) -> Self {
-        self.legacy.billable = Some(value);
-        self
-    }
-
-    /// If set, the request will fail if the named tool is not available when this message is among the user messages at the start of the current exchange
-    pub fn required_tool(mut self, value: impl Into<String>) -> Self {
-        self.legacy.required_tool = Some(value.into());
-        self
-    }
-
-    /// Optional provenance tag copied to the resulting user.message event. Must be `user`, `system`, `command-<command-id>` for command-originated messages, `schedule-<numeric-id>` for scheduled prompts, `agent-<agent-id>` for prompts sent by another agent, or `automation-<automation-id>` for turns a host sends on behalf of an automation the user configured. An automation turn defines the session's task like a user message but carries no human authority.
-    pub(crate) fn source(mut self, value: impl Into<String>) -> Self {
-        self.legacy.source = Some(value.into());
-        self
-    }
-
-    /// Set to true when an agent, not the user, wrote this message, such as the kickoff of a session another agent created. Automatic permission decisions then treat it as another agent's message, never as the user's own words or authorization. Compaction repeats a limited number of the original messages word for word next to its summary. The user's own messages and the conversation's first message take priority there, so any other marked message can be cut short or survive only in the summary. Otherwise, delivery and what the model sees do not change. Copied to the resulting user.message event. Remote sessions, hosted by Mission Control or over AHP, drop the mark.
-    pub fn agent_authored(mut self, value: bool) -> Self {
-        self.legacy.agent_authored = Some(value);
-        self
-    }
-
-    /// The UI mode the agent was in when this message was sent. Defaults to the session's current mode.
-    pub fn agent_mode(mut self, value: SendAgentMode) -> Self {
-        self.legacy.agent_mode = Some(value);
-        self
-    }
-
-    /// Custom HTTP headers to include in outbound model requests for this turn. Merged with session-level provider headers; per-turn headers augment and overwrite session-level headers with the same key.
-    pub fn request_headers(mut self, value: HashMap<String, String>) -> Self {
-        self.legacy.request_headers = Some(value);
-        self
-    }
-
-    /// Provider-native output format for this turn, including all tool-call iterations. Not inherited by later turns or subagents. Ordinary steering inherits the active format; specifying responseFormat with mode: immediate is an error, even while idle. Returned assistant content remains text; the runtime does not parse or validate it. Unsupported models or schemas produce provider errors.
-    pub fn response_format(mut self, value: SendRequestResponseFormat) -> Self {
-        self.legacy.response_format = Some(value);
-        self
-    }
-
-    /// W3C Trace Context traceparent header for distributed tracing of this agent turn
-    pub fn traceparent(mut self, value: impl Into<String>) -> Self {
-        self.legacy.traceparent = Some(value.into());
-        self
-    }
-
-    /// W3C Trace Context tracestate header for distributed tracing
-    pub fn tracestate(mut self, value: impl Into<String>) -> Self {
-        self.legacy.tracestate = Some(value.into());
-        self
-    }
-
-    /// Opaque caller-chosen ID for the turn this message starts. The runtime copies it unchanged into `params._meta["com.github.copilot/turnId"]` on every MCP `tools/call` the agent makes while serving that turn, including calls from sub-agents it spawns and from Autopilot continuations of it. Steering (`mode: "immediate"`) that a running turn consumes hands its value, whatever the steering's source, to a successor turn: the value replaces the running turn's from the next model call onward. Visible user steering without one clears it; other steering without one leaves it unchanged. A turn started without one, including one the runtime starts itself, carries no turn ID. The `user.message` event for each message the send delivers echoes it as `clientTurnId` when the message is consumed, and is persisted like other events; the value stamped on MCP calls is held in memory only and is not restored on resume.
-    pub fn client_turn_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.client_turn_id = Some(value.into());
-        self
-    }
-
-    /// SDK-owned invocation identifier for an embedder.sendAdmission callback after canonical queue admission. Only the original trusted in-process host may request it. Does not change wait or turn completion semantics.
-    pub(crate) fn send_admission_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.send_admission_id = Some(value.into());
-        self
-    }
-
-    /// If true, await completion of the agentic loop for this message before returning. Defaults to false (fire-and-forget). When true, the result still contains the same `messageId`; the caller can rely on the agent having processed the message before the call resolves. Transport-dependent tail semantics: on a LOCAL (in-process) session the wait additionally blocks until the completed turn's event tail has been dispatched to this session's in-process subscribers, so a subsequent read of subscriber state already reflects the turn; on a REMOTE session the wait resolves once the loop completes and mirrored delivery follows over the wire. Callers that need the stronger local guarantee on remote sessions should await the event stream explicitly.
-    pub fn wait(mut self, value: bool) -> Self {
-        self.legacy.wait = Some(value);
-        self
-    }
-
-    /// Overrides the maximum logical model turns for this request. Zero permits no model turns; needing another turn after the limit is an error. Not supported for immediate steering.
-    pub fn max_tool_turns(mut self, value: i64) -> Self {
-        self.max_tool_turns = Some(value);
-        self
+        added {
+            /// Overrides the maximum logical model turns for this request. Zero permits no model turns; needing another turn after the limit is an error. Not supported for immediate steering.
+            max_tool_turns: Option<i64> => pub fn(i64),
+        }
     }
 }
 
@@ -9982,72 +8180,6 @@ impl std::fmt::Debug for ShellBuildInteractiveEnvironmentResult {
             .finish()
     }
 }
-
-/// Optional sampling result payload. Omit to reject/cancel the sampling request without providing a result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UIHandlePendingSamplingResponse {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostReleaseSessionResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostTransportsStopResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostTransportsWaitResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostDisposeResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostSetSessionCreationPolicyResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostCancelAuthenticationResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HostReadyResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AzureMlReleaseFamilyResult {}
-
-/// Empty acknowledgement for a completed host lifecycle operation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AzureMlDiscardResult {}
-
-/// Acknowledges completion of one original-host persistence barrier.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct PersistenceBarrierResult {}
 
 /// Whether an active connection-owned transfer accepted cancellation.
 #[doc = experimental_type_docs!()]
@@ -10105,13 +8237,265 @@ pub type AhpConnectionsAuthenticateResult = Vec<AhpConnectionResourceAuthResult>
 #[doc = experimental_type_docs!()]
 pub(crate) type CatalogReleaseHandlesResult = Vec<bool>;
 
-/// Indicates whether the command was accepted into the local execution queue.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum EnqueueCommandResult {
-    AcceptedEnqueueCommandResult(AcceptedEnqueueCommandResult),
-    UnsupportedEnqueueCommandResult(UnsupportedEnqueueCommandResult),
+experimental_wire! { untagged_enum;
+    /// Indicates whether the command was accepted into the local execution queue.
+    pub enum EnqueueCommandResult {
+        AcceptedEnqueueCommandResult(AcceptedEnqueueCommandResult),
+        UnsupportedEnqueueCommandResult(UnsupportedEnqueueCommandResult),
+    }
+
+    /// The validated metadata or the existing model-generation error.
+    pub(crate) enum AgentMetadataGenerationResult {
+        Success(AgentMetadataGenerationResultSuccess),
+        Error(AgentMetadataGenerationResultError),
+    }
+
+    /// Outcome of an agentRegistry.spawn call.
+    pub enum AgentRegistrySpawnResult {
+        Spawned(AgentRegistrySpawnSpawned),
+        SpawnError(AgentRegistrySpawnError),
+        RegistryTimeout(AgentRegistrySpawnRegistryTimeout),
+        ValidationError(AgentRegistrySpawnValidationError),
+    }
+
+    /// The outcome of agent file creation.
+    pub enum AgentsCreateFileResult {
+        Success(AgentsCreateFileResultSuccess),
+        Error(AgentsCreateFileResultError),
+    }
+
+    /// The parser outcome, including warnings or an accumulated validation error.
+    pub(crate) enum AgentsParseMarkdownResult {
+        Success(AgentsParseMarkdownResultSuccess),
+        Error(AgentsParseMarkdownResultError),
+    }
+
+    /// Transport selected for an outgoing connection.
+    pub enum AhpConnectionTransport {
+        Direct(AhpConnectionTransportDirect),
+        MissionControl(AhpConnectionTransportMissionControl),
+    }
+
+    /// An event from the runtime-owned protocol engine.
+    pub enum AhpConnectionEvent {
+        State(AhpConnectionEventState),
+        Projected(AhpConnectionEventProjected),
+    }
+
+    /// Immutable release lookup result.
+    pub(crate) enum CafeMetricsResolveAdmissionRequest {
+        Success(CafeMetricsResolveAdmissionRequestSuccess),
+        Failed(CafeMetricsResolveAdmissionRequestFailed),
+    }
+
+    /// Admission result.
+    pub(crate) enum CafeMetricsResolveAdmissionResult {
+        Applied(CafeMetricsResolveAdmissionResultApplied),
+        NotStarted(CafeMetricsResolveAdmissionResultNotStarted),
+        AlreadyResolved(CafeMetricsResolveAdmissionResultAlreadyResolved),
+        Shutdown(CafeMetricsResolveAdmissionResultShutdown),
+    }
+
+    /// One place an Agent Plugin can install from: Agent Finder's materialisation, a marketplace, or a GitHub repository. Each variant carries only its own fields.
+    pub enum CatalogAgentPluginInstallSource {
+        Materialization(CatalogAgentPluginMaterializationSource),
+        Marketplace(CatalogAgentPluginMarketplaceSource),
+        Repository(CatalogAgentPluginRepositorySource),
+    }
+
+    /// Where a candidate's card came from. Exactly one of a URL or embedded data: the union has no variant carrying both, and no variant carrying neither, so the rule holds structurally rather than by validation.
+    pub enum CatalogCandidateSource {
+        Url(CatalogCandidateSourceUrl),
+        Embedded(CatalogCandidateSourceEmbedded),
+    }
+
+    /// One inert catalog result, represented as an MCP server, discovery-only AI skill, or opt-in Agent Plugin variant so kind, media type, provenance, and available operations cannot contradict each other.
+    pub enum CatalogCandidate {
+        McpServer(CatalogMcpServerCandidate),
+        AiSkill(CatalogAiSkillCandidate),
+        Plugin(CatalogAgentPluginCandidate),
+    }
+
+    /// One feed entry, in its feed position. Only available entries carry a candidate.
+    pub enum CatalogFeedEntry {
+        Available(CatalogFeedAvailableEntry),
+        Unavailable(CatalogFeedUnavailableEntry),
+        Filtered(CatalogFeedFilteredEntry),
+    }
+
+    /// Planning outcome for a materialisation reference. A plan names its kind, so the caller applies it with that kind's apply method.
+    pub enum CatalogReferenceInstallationOutcome {
+        SkillInstallPlanned(CatalogReferenceInstallationOutcomeSkillInstallPlanned),
+        PluginInstallPlanned(CatalogReferenceInstallationOutcomePluginInstallPlanned),
+        McpInstallPlanned(CatalogReferenceInstallationOutcomeMcpInstallPlanned),
+        Refused(CatalogReferenceInstallationOutcomeRefused),
+    }
+
+    /// Planning result for a materialisation reference with the honoured contract, or a typed refusal.
+    pub enum CatalogReferenceInstallationResult {
+        Outcome(CatalogReferenceInstallationResultOutcome),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        NetworkFailure(CatalogNetworkFailureError),
+    }
+
+    /// Outcome of catalog.getGeneratedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
+    pub enum CatalogResourceGeneratedFeedResult {
+        Succeeded(CatalogGetGeneratedFeedSucceeded),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        AuthenticationRequired(CatalogAuthenticationRequiredError),
+        PolicyRejected(CatalogPolicyRejectedError),
+        NetworkFailure(CatalogNetworkFailureError),
+        UnsafeRetrieval(CatalogUnsafeRetrievalError),
+        MalformedCard(CatalogMalformedCardError),
+        Unavailable(CatalogUnavailableError),
+    }
+
+    /// Outcome of catalog.getSavedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
+    pub enum CatalogResourceSavedFeedResult {
+        Succeeded(CatalogGetSavedFeedSucceeded),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        AuthenticationRequired(CatalogAuthenticationRequiredError),
+        PolicyRejected(CatalogPolicyRejectedError),
+        NetworkFailure(CatalogNetworkFailureError),
+        UnsafeRetrieval(CatalogUnsafeRetrievalError),
+        MalformedCard(CatalogMalformedCardError),
+        Unavailable(CatalogUnavailableError),
+    }
+
+    /// Outcome of catalog.search or catalog.recommend: either bounded inert candidates, or one typed refusal. Never a partial success.
+    pub enum CatalogSearchResult {
+        Succeeded(CatalogSearchSucceeded),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        UnsupportedKind(CatalogUnsupportedKindError),
+        InvalidRequest(CatalogInvalidRequestError),
+        AuthenticationRequired(CatalogAuthenticationRequiredError),
+        PolicyRejected(CatalogPolicyRejectedError),
+        NetworkFailure(CatalogNetworkFailureError),
+        UnsafeRetrieval(CatalogUnsafeRetrievalError),
+        MalformedCard(CatalogMalformedCardError),
+        ContractViolation(CatalogContractViolationError),
+        Unavailable(CatalogUnavailableError),
+    }
+
+    /// Typed outcome of catalog.select. Only the selected host result carries a fresh candidate handle; the model-facing projection removes both that handle and searchId.
+    pub enum CatalogSelectionResult {
+        Selected(CatalogSelectionSelected),
+        Declined(CatalogSelectionDeclined),
+        Cancelled(CatalogSelectionCancelled),
+        TimedOut(CatalogSelectionTimedOut),
+        Invalid(CatalogSelectionInvalid),
+        Stale(CatalogSelectionStale),
+        Replayed(CatalogSelectionReplayed),
+        Foreign(CatalogSelectionForeign),
+        WrongKind(CatalogSelectionWrongKind),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        Unavailable(CatalogUnavailableError),
+    }
+
+    /// Typed result of initiating or continuing a Connector connection.
+    pub enum ConnectorConnectResult {
+        Connected(ConnectorConnectResultConnected),
+        ConsentRequired(ConnectorConnectResultConsentRequired),
+        Pending(ConnectorConnectResultPending),
+    }
+
+    /// Destination for the session debug bundle.
+    pub enum DebugCollectLogsDestination {
+        Archive(DebugCollectLogsDestinationArchive),
+        Directory(DebugCollectLogsDestinationDirectory),
+    }
+
+    /// The answer to one question. Probabilities are normalized the same way for every backend.
+    pub enum DecisionAnswer {
+        Boolean(DecisionAnswerBoolean),
+        Choice(DecisionAnswerChoice),
+        Score(DecisionAnswerScore),
+        Refused(DecisionAnswerRefused),
+    }
+
+    /// Context shared by every question in a request.
+    pub enum DecisionContext {
+        Text(DecisionContextText),
+        Json(DecisionContextJson),
+    }
+
+    /// One question for the decision model to answer about the context.
+    pub enum DecisionQuestion {
+        Boolean(DecisionQuestionBoolean),
+        Choice(DecisionQuestionChoice),
+        Score(DecisionQuestionScore),
+    }
+
+    /// Requests a host-selected Entra identity or a resource token for that exact identity. Host account ids are opaque and distinct from runtime account-selection ids.
+    pub enum EntraTokenAcquireRequest {
+        Identity(EntraTokenAcquireRequestIdentity),
+        Token(EntraTokenAcquireRequestToken),
+    }
+
+    /// Host response to Entra acquisition. Unavailable, cancellation and errors are terminal: the runtime must not substitute another account or sign-in transport.
+    pub enum EntraTokenAcquireResult {
+        Identity(EntraTokenAcquireResultIdentity),
+        Token(EntraTokenAcquireResultToken),
+        Unavailable(EntraTokenAcquireResultUnavailable),
+        Cancelled(EntraTokenAcquireResultCancelled),
+    }
+
+    /// HTTP response metadata and the selected body representation. HTTP error statuses remain successful transport outcomes.
+    pub enum FetchSendResult {
+        Stream(FetchSendResultStream),
+        Text(FetchSendResultText),
+        File(FetchSendResultFile),
+    }
+
+    /// Pure preparation outcome before the runtime admits a launch commit.
+    pub enum HostAgentRegistryPrepareSpawnResult {
+        Prepared(HostAgentRegistrySpawnPrepared),
+        ValidationError(AgentRegistrySpawnValidationError),
+    }
+
+    /// A rendered application shutdown error.
+    pub(crate) enum HostSessionCleanupError {
+        Rendered(HostSessionCleanupErrorRendered),
+        RenderingFailure(HostSessionCleanupErrorRenderingFailure),
+    }
+
+    /// Local disk requirement evaluation.
+    pub enum LocalModelDiskRequirement {
+        Unknown(LocalModelDiskRequirementUnknown),
+        Ok(LocalModelDiskRequirementOk),
+        Insufficient(LocalModelDiskRequirementInsufficient),
+    }
+
+    /// Graphics memory requirement evaluation.
+    pub enum LocalModelGpuRequirement {
+        Unknown(LocalModelGpuRequirementUnknown),
+        Unspecified(LocalModelGpuRequirementUnspecified),
+        Ok(LocalModelGpuRequirementOk),
+        Insufficient(LocalModelGpuRequirementInsufficient),
+    }
+
+    /// Effective file or download state.
+    pub enum LocalModelStatus {
+        NotDownloaded(LocalModelStatusNotDownloaded),
+        Downloaded(LocalModelStatusDownloaded),
+        Downloading(LocalModelStatusDownloading),
+    }
+
+    /// Result of invoking the slash command (text output, prompt to send to the agent, completion, or subcommand selection).
+    pub enum SlashCommandInvocationResult {
+        Text(SlashCommandTextResult),
+        AgentPrompt(SlashCommandAgentPromptResult),
+        Completed(SlashCommandCompletedResult),
+        SelectSubcommand(SlashCommandSelectSubcommandResult),
+        AddTimelineEntry(SlashCommandAddTimelineEntryResult),
+        ShowDialog(SlashCommandShowDialogResult),
+        SetModel(SlashCommandSetModelResult),
+        SetPlanModel(SlashCommandSetPlanModelResult),
+    }
 }
 
 closed_enum! {
@@ -11318,9 +9702,7 @@ experimental_wire! { closed_enum;
 
 constant_enum! {
     /// Agent metadata generation outcome.
-    pub(crate) enum AgentMetadataGenerationResultSuccessKind { Success => "success" }
-
-    /// Agent metadata generation outcome.
+    pub(crate) enum AgentMetadataGenerationResultSuccessKind { Success => "success" },
     pub(crate) enum AgentMetadataGenerationResultErrorKind { Error => "error" }
 
     /// Discriminator: child_process.spawn itself failed
@@ -11336,84 +9718,58 @@ constant_enum! {
     pub enum AgentRegistrySpawnValidationErrorKind { ValidationError => "validation-error" }
 
     /// Agent file creation outcome.
-    pub enum AgentsCreateFileResultSuccessKind { Success => "success" }
-
-    /// Agent file creation outcome.
+    pub enum AgentsCreateFileResultSuccessKind { Success => "success" },
     pub enum AgentsCreateFileResultErrorKind { Error => "error" }
 
     /// Agent Markdown validation outcome.
-    pub(crate) enum AgentsParseMarkdownResultSuccessKind { Success => "success" }
-
-    /// Agent Markdown validation outcome.
+    pub(crate) enum AgentsParseMarkdownResultSuccessKind { Success => "success" },
     pub(crate) enum AgentsParseMarkdownResultErrorKind { Error => "error" }
 
     /// Outgoing AHP transport discriminator.
-    pub enum AhpConnectionTransportDirectKind { Direct => "direct" }
-
-    /// Outgoing AHP transport discriminator.
+    pub enum AhpConnectionTransportDirectKind { Direct => "direct" },
     pub enum AhpConnectionTransportMissionControlKind { MissionControl => "missionControl" }
 
     /// Outgoing AHP event discriminator.
-    pub enum AhpConnectionEventStateKind { State => "state" }
-
-    /// Outgoing AHP event discriminator.
+    pub enum AhpConnectionEventStateKind { State => "state" },
     pub enum AhpConnectionEventProjectedKind { Projected => "projected" }
 
     /// Attachment type discriminator
-    pub enum AttachmentBlobType { Blob => "blob" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentDirectoryType { Directory => "directory" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentExtensionContextType { ExtensionContext => "extension_context" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentFileType { File => "file" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubCommitType { GitHubCommit => "github_commit" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubFileType { GitHubFile => "github_file" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubReleaseType { GitHubRelease => "github_release" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubRepositoryType { GitHubRepository => "github_repository" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentGitHubUrlType { GitHubUrl => "github_url" }
-
-    /// Attachment type discriminator
-    pub enum AttachmentSelectionType { Selection => "selection" }
+    pub enum AttachmentBlobType { Blob => "blob" },
+    pub enum AttachmentDirectoryType { Directory => "directory" },
+    pub enum AttachmentExtensionContextType { ExtensionContext => "extension_context" },
+    pub enum AttachmentFileType { File => "file" },
+    pub enum AttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" },
+    pub enum AttachmentGitHubCommitType { GitHubCommit => "github_commit" },
+    pub enum AttachmentGitHubFileType { GitHubFile => "github_file" },
+    pub enum AttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" },
+    pub enum AttachmentGitHubReleaseType { GitHubRelease => "github_release" },
+    pub enum AttachmentGitHubRepositoryType { GitHubRepository => "github_repository" },
+    pub enum AttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" },
+    pub enum AttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" },
+    pub enum AttachmentGitHubUrlType { GitHubUrl => "github_url" },
+    pub enum AttachmentSelectionType { Selection => "selection" },
+    pub enum PushAttachmentBlobType { Blob => "blob" },
+    pub enum PushAttachmentDirectoryType { Directory => "directory" },
+    pub enum PushAttachmentFileType { File => "file" },
+    pub enum PushAttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" },
+    pub enum PushAttachmentGitHubCommitType { GitHubCommit => "github_commit" },
+    pub enum PushAttachmentGitHubFileType { GitHubFile => "github_file" },
+    pub enum PushAttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" },
+    pub enum PushAttachmentGitHubReleaseType { GitHubRelease => "github_release" },
+    pub enum PushAttachmentGitHubRepositoryType { GitHubRepository => "github_repository" },
+    pub enum PushAttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" },
+    pub enum PushAttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" },
+    pub enum PushAttachmentGitHubUrlType { GitHubUrl => "github_url" },
+    pub enum PushAttachmentSelectionType { Selection => "selection" }
 
     /// Attachment type discriminator.
     pub enum AttachmentSessionReferenceType { SessionReference => "session_reference" }
 
-    pub enum CafeMetricsResolveAdmissionRequestSuccessKind { Success => "success" }
-
-    pub enum CafeMetricsResolveAdmissionRequestFailedKind { Failed => "failed" }
-
-    pub enum CafeMetricsResolveAdmissionResultAppliedKind { Applied => "applied" }
-
-    pub enum CafeMetricsResolveAdmissionResultNotStartedKind { NotStarted => "not-started" }
-
-    pub enum CafeMetricsResolveAdmissionResultAlreadyResolvedKind { AlreadyResolved => "already-resolved" }
-
+    pub enum CafeMetricsResolveAdmissionRequestSuccessKind { Success => "success" },
+    pub enum CafeMetricsResolveAdmissionRequestFailedKind { Failed => "failed" },
+    pub enum CafeMetricsResolveAdmissionResultAppliedKind { Applied => "applied" },
+    pub enum CafeMetricsResolveAdmissionResultNotStartedKind { NotStarted => "not-started" },
+    pub enum CafeMetricsResolveAdmissionResultAlreadyResolvedKind { AlreadyResolved => "already-resolved" },
     pub enum CafeMetricsResolveAdmissionResultShutdownKind { Shutdown => "shutdown" }
 
     /// Discriminator: the card is URL-backed, and carries no embedded data
@@ -11423,21 +9779,13 @@ constant_enum! {
     pub enum CatalogCandidateSourceEmbeddedKind { Embedded => "embedded" }
 
     /// Discriminator: the feed was retrieved
-    pub enum CatalogGetGeneratedFeedSucceededKind { Succeeded => "succeeded" }
-
-    /// Discriminator: the feed was retrieved
+    pub enum CatalogGetGeneratedFeedSucceededKind { Succeeded => "succeeded" },
     pub enum CatalogGetSavedFeedSucceededKind { Succeeded => "succeeded" }
 
     /// Reference planning outcome discriminator naming the planned kind.
-    pub enum CatalogReferenceInstallationOutcomeSkillInstallPlannedKind { SkillInstallPlanned => "skill-install-planned" }
-
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub enum CatalogReferenceInstallationOutcomePluginInstallPlannedKind { PluginInstallPlanned => "plugin-install-planned" }
-
-    /// Reference planning outcome discriminator naming the planned kind.
-    pub enum CatalogReferenceInstallationOutcomeMcpInstallPlannedKind { McpInstallPlanned => "mcp-install-planned" }
-
-    /// Reference planning outcome discriminator naming the planned kind.
+    pub enum CatalogReferenceInstallationOutcomeSkillInstallPlannedKind { SkillInstallPlanned => "skill-install-planned" },
+    pub enum CatalogReferenceInstallationOutcomePluginInstallPlannedKind { PluginInstallPlanned => "plugin-install-planned" },
+    pub enum CatalogReferenceInstallationOutcomeMcpInstallPlannedKind { McpInstallPlanned => "mcp-install-planned" },
     pub enum CatalogReferenceInstallationOutcomeRefusedKind { Refused => "refused" }
 
     /// Discriminator: handled planning outcome.
@@ -11456,25 +9804,17 @@ constant_enum! {
     pub enum CatalogSelectionDeclinedKind { Declined => "declined" }
 
     /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionForeignKind { Foreign => "foreign" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionInvalidKind { Invalid => "invalid" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionReplayedKind { Replayed => "replayed" }
+    pub enum CatalogSelectionForeignKind { Foreign => "foreign" },
+    pub enum CatalogSelectionInvalidKind { Invalid => "invalid" },
+    pub enum CatalogSelectionReplayedKind { Replayed => "replayed" },
+    pub enum CatalogSelectionStaleKind { Stale => "stale" },
+    pub enum CatalogSelectionWrongKindKind { WrongKind => "wrong-kind" }
 
     /// Discriminator: one candidate was selected
     pub enum CatalogSelectionSelectedKind { Selected => "selected" }
 
     /// Discriminator: the host's live interaction timed out
     pub enum CatalogSelectionTimedOutKind { TimedOut => "timed-out" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionStaleKind { Stale => "stale" }
-
-    /// Discriminator for this typed selection rejection
-    pub enum CatalogSelectionWrongKindKind { WrongKind => "wrong-kind" }
 
     /// The service is connected and the session MCP graph was reconciled.
     pub enum ConnectorConnectResultConnectedKind { Connected => "connected" }
@@ -11486,96 +9826,54 @@ constant_enum! {
     pub enum ConnectorConnectResultPendingKind { Pending => "pending" }
 
     /// Destination variant discriminator.
-    pub enum DebugCollectLogsDestinationArchiveKind { Archive => "archive" }
-
-    /// Destination variant discriminator.
+    pub enum DebugCollectLogsDestinationArchiveKind { Archive => "archive" },
     pub enum DebugCollectLogsDestinationDirectoryKind { Directory => "directory" }
 
     /// Answered question kind discriminator.
-    pub enum DecisionAnswerBooleanKind { Boolean => "boolean" }
-
-    /// Answered question kind discriminator.
-    pub enum DecisionAnswerChoiceKind { Choice => "choice" }
-
-    /// Answered question kind discriminator.
-    pub enum DecisionAnswerScoreKind { Score => "score" }
-
-    /// Answered question kind discriminator.
+    pub enum DecisionAnswerBooleanKind { Boolean => "boolean" },
+    pub enum DecisionAnswerChoiceKind { Choice => "choice" },
+    pub enum DecisionAnswerScoreKind { Score => "score" },
     pub enum DecisionAnswerRefusedKind { Refused => "refused" }
 
     /// Context format discriminator.
-    pub enum DecisionContextTextKind { Text => "text" }
-
-    /// Context format discriminator.
+    pub enum DecisionContextTextKind { Text => "text" },
     pub enum DecisionContextJsonKind { Json => "json" }
 
     /// Question kind discriminator.
-    pub enum DecisionQuestionBooleanKind { Boolean => "boolean" }
-
-    /// Question kind discriminator.
-    pub enum DecisionQuestionChoiceKind { Choice => "choice" }
-
-    /// Question kind discriminator.
+    pub enum DecisionQuestionBooleanKind { Boolean => "boolean" },
+    pub enum DecisionQuestionChoiceKind { Choice => "choice" },
     pub enum DecisionQuestionScoreKind { Score => "score" }
 
     /// Controller delegate result or error classification.
-    pub enum EmbedderAgentRegistrySpawnResultResultKind { Result => "result" }
-
-    /// Controller delegate result or error classification.
-    pub enum EmbedderAgentRegistrySpawnResultResponseKind { Response => "response" }
-
-    /// Controller delegate result or error classification.
-    pub enum EmbedderAgentRegistrySpawnResultMessageKind { Message => "message" }
-
-    /// Controller delegate result or error classification.
+    pub enum EmbedderAgentRegistrySpawnResultResultKind { Result => "result" },
+    pub enum EmbedderAgentRegistrySpawnResultResponseKind { Response => "response" },
+    pub enum EmbedderAgentRegistrySpawnResultMessageKind { Message => "message" },
     pub enum EmbedderAgentRegistrySpawnResultUnexpectedKind { Unexpected => "unexpected" }
 
     /// Entra identity or resource-token acquisition discriminator.
-    pub enum EntraTokenAcquireRequestIdentityKind { Identity => "identity" }
-
-    /// Entra identity or resource-token acquisition discriminator.
+    pub enum EntraTokenAcquireRequestIdentityKind { Identity => "identity" },
     pub enum EntraTokenAcquireRequestTokenKind { Token => "token" }
 
     /// Entra acquisition response variant discriminator.
-    pub enum EntraTokenAcquireResultIdentityKind { Identity => "identity" }
-
-    /// Entra acquisition response variant discriminator.
-    pub enum EntraTokenAcquireResultTokenKind { Token => "token" }
-
-    /// Entra acquisition response variant discriminator.
-    pub enum EntraTokenAcquireResultUnavailableKind { Unavailable => "unavailable" }
-
-    /// Entra acquisition response variant discriminator.
+    pub enum EntraTokenAcquireResultIdentityKind { Identity => "identity" },
+    pub enum EntraTokenAcquireResultTokenKind { Token => "token" },
+    pub enum EntraTokenAcquireResultUnavailableKind { Unavailable => "unavailable" },
     pub enum EntraTokenAcquireResultCancelledKind { Cancelled => "cancelled" }
 
     /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentAudioType { Audio => "audio" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentImageType { Image => "image" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentResourceType { Resource => "resource" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentResourceLinkType { ResourceLink => "resource_link" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentShellExitType { ShellExit => "shell_exit" }
-
-    /// Content block type discriminator
-    pub enum ExternalToolTextResultForLlmContentTerminalType { Terminal => "terminal" }
-
-    /// Content block type discriminator
+    pub enum ExternalToolTextResultForLlmContentAudioType { Audio => "audio" },
+    pub enum ExternalToolTextResultForLlmContentImageType { Image => "image" },
+    pub enum ExternalToolTextResultForLlmContentResourceType { Resource => "resource" },
+    pub enum ExternalToolTextResultForLlmContentResourceLinkType { ResourceLink => "resource_link" },
+    pub enum ExternalToolTextResultForLlmContentShellExitType { ShellExit => "shell_exit" },
+    pub enum ExternalToolTextResultForLlmContentTerminalType { Terminal => "terminal" },
     pub enum ExternalToolTextResultForLlmContentTextType { Text => "text" }
 
     /// Discriminator for successful pure validation, not launch authorization.
     pub enum HostAgentRegistrySpawnPreparedKind { Prepared => "prepared" }
 
     /// Rendered cleanup error or a native error from failed rendering.
-    pub(crate) enum HostSessionCleanupErrorRenderedKind { Rendered => "rendered" }
-
-    /// Rendered cleanup error or a native error from failed rendering.
+    pub(crate) enum HostSessionCleanupErrorRenderedKind { Rendered => "rendered" },
     pub(crate) enum HostSessionCleanupErrorRenderingFailureKind { RenderingFailure => "renderingFailure" }
 
     /// A callback failed at the Node native boundary.
@@ -11591,81 +9889,24 @@ constant_enum! {
     pub enum InstalledPluginSourceUrlSource { Url => "url" }
 
     /// Local disk requirement evaluation.
-    pub enum LocalModelDiskRequirementUnknownKind { Unknown => "unknown" }
-
-    /// Local disk requirement evaluation.
-    pub enum LocalModelDiskRequirementOkKind { Ok => "ok" }
-
-    /// Local disk requirement evaluation.
+    pub enum LocalModelDiskRequirementUnknownKind { Unknown => "unknown" },
+    pub enum LocalModelDiskRequirementOkKind { Ok => "ok" },
     pub enum LocalModelDiskRequirementInsufficientKind { Insufficient => "insufficient" }
 
     /// Graphics memory requirement evaluation.
-    pub enum LocalModelGpuRequirementUnknownKind { Unknown => "unknown" }
-
-    /// Graphics memory requirement evaluation.
-    pub enum LocalModelGpuRequirementUnspecifiedKind { Unspecified => "unspecified" }
-
-    /// Graphics memory requirement evaluation.
-    pub enum LocalModelGpuRequirementOkKind { Ok => "ok" }
-
-    /// Graphics memory requirement evaluation.
+    pub enum LocalModelGpuRequirementUnknownKind { Unknown => "unknown" },
+    pub enum LocalModelGpuRequirementUnspecifiedKind { Unspecified => "unspecified" },
+    pub enum LocalModelGpuRequirementOkKind { Ok => "ok" },
     pub enum LocalModelGpuRequirementInsufficientKind { Insufficient => "insufficient" }
 
     /// Effective local installation or transfer state.
-    pub enum LocalModelStatusNotDownloadedKind { NotDownloaded => "not-downloaded" }
-
-    /// Effective local installation or transfer state.
-    pub enum LocalModelStatusDownloadedKind { Downloaded => "downloaded" }
-
-    /// Effective local installation or transfer state.
+    pub enum LocalModelStatusNotDownloadedKind { NotDownloaded => "not-downloaded" },
+    pub enum LocalModelStatusDownloadedKind { Downloaded => "downloaded" },
     pub enum LocalModelStatusDownloadingKind { Downloading => "downloading" }
 
-    /// Attachment type discriminator
-    pub enum PushAttachmentBlobType { Blob => "blob" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentDirectoryType { Directory => "directory" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentFileType { File => "file" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubActionsJobType { GitHubActionsJob => "github_actions_job" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubCommitType { GitHubCommit => "github_commit" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubFileType { GitHubFile => "github_file" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubFileDiffType { GitHubFileDiff => "github_file_diff" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubReleaseType { GitHubRelease => "github_release" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubRepositoryType { GitHubRepository => "github_repository" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubSnippetType { GitHubSnippet => "github_snippet" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubTreeComparisonType { GitHubTreeComparison => "github_tree_comparison" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentGitHubUrlType { GitHubUrl => "github_url" }
-
-    /// Attachment type discriminator
-    pub enum PushAttachmentSelectionType { Selection => "selection" }
-
     /// Output format discriminator. Currently only json_schema is supported.
-    pub enum ResponseFormatType { JsonSchema => "json_schema" }
-
-    /// Output format discriminator. Currently only json_schema is supported.
-    pub enum SendMessagesRequestResponseFormatType { JsonSchema => "json_schema" }
-
-    /// Output format discriminator. Currently only json_schema is supported.
+    pub enum ResponseFormatType { JsonSchema => "json_schema" },
+    pub enum SendMessagesRequestResponseFormatType { JsonSchema => "json_schema" },
     pub enum SendRequestResponseFormatType { JsonSchema => "json_schema" }
 
     /// Discriminator for an add-timeline-entry result.
@@ -11696,244 +9937,20 @@ constant_enum! {
     pub enum SlashCommandSetPlanModelResultKind { SetPlanModel => "set-plan-model" }
 
     /// Type discriminator. Always "array".
-    pub enum UIElicitationArrayAnyOfFieldType { Array => "array" }
+    pub enum UIElicitationArrayAnyOfFieldType { Array => "array" },
+    pub enum UIElicitationArrayEnumFieldType { Array => "array" }
 
     /// Type discriminator. Always "string".
-    pub enum UIElicitationArrayEnumFieldItemsType { String => "string" }
-
-    /// Type discriminator. Always "array".
-    pub enum UIElicitationArrayEnumFieldType { Array => "array" }
+    pub enum UIElicitationArrayEnumFieldItemsType { String => "string" },
+    pub enum UIElicitationSchemaPropertyStringType { String => "string" },
+    pub enum UIElicitationStringEnumFieldType { String => "string" },
+    pub enum UIElicitationStringOneOfFieldType { String => "string" }
 
     /// Schema type indicator (always 'object')
     pub enum UIElicitationSchemaType { Object => "object" }
 
     /// Type discriminator. Always "boolean".
     pub enum UIElicitationSchemaPropertyBooleanType { Boolean => "boolean" }
-
-    /// Type discriminator. Always "string".
-    pub enum UIElicitationSchemaPropertyStringType { String => "string" }
-
-    /// Type discriminator. Always "string".
-    pub enum UIElicitationStringEnumFieldType { String => "string" }
-
-    /// Type discriminator. Always "string".
-    pub enum UIElicitationStringOneOfFieldType { String => "string" }
-}
-
-/// The validated metadata or the existing model-generation error.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum AgentMetadataGenerationResult {
-    Success(AgentMetadataGenerationResultSuccess),
-    Error(AgentMetadataGenerationResultError),
-}
-
-/// Outcome of an agentRegistry.spawn call.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AgentRegistrySpawnResult {
-    Spawned(AgentRegistrySpawnSpawned),
-    SpawnError(AgentRegistrySpawnError),
-    RegistryTimeout(AgentRegistrySpawnRegistryTimeout),
-    ValidationError(AgentRegistrySpawnValidationError),
-}
-
-/// The outcome of agent file creation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AgentsCreateFileResult {
-    Success(AgentsCreateFileResultSuccess),
-    Error(AgentsCreateFileResultError),
-}
-
-/// The parser outcome, including warnings or an accumulated validation error.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum AgentsParseMarkdownResult {
-    Success(AgentsParseMarkdownResultSuccess),
-    Error(AgentsParseMarkdownResultError),
-}
-
-/// Transport selected for an outgoing connection.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AhpConnectionTransport {
-    Direct(AhpConnectionTransportDirect),
-    MissionControl(AhpConnectionTransportMissionControl),
-}
-
-/// An event from the runtime-owned protocol engine.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AhpConnectionEvent {
-    State(AhpConnectionEventState),
-    Projected(AhpConnectionEventProjected),
-}
-
-/// Immutable release lookup result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum CafeMetricsResolveAdmissionRequest {
-    Success(CafeMetricsResolveAdmissionRequestSuccess),
-    Failed(CafeMetricsResolveAdmissionRequestFailed),
-}
-
-/// Admission result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum CafeMetricsResolveAdmissionResult {
-    Applied(CafeMetricsResolveAdmissionResultApplied),
-    NotStarted(CafeMetricsResolveAdmissionResultNotStarted),
-    AlreadyResolved(CafeMetricsResolveAdmissionResultAlreadyResolved),
-    Shutdown(CafeMetricsResolveAdmissionResultShutdown),
-}
-
-/// One place an Agent Plugin can install from: Agent Finder's materialisation, a marketplace, or a GitHub repository. Each variant carries only its own fields.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogAgentPluginInstallSource {
-    Materialization(CatalogAgentPluginMaterializationSource),
-    Marketplace(CatalogAgentPluginMarketplaceSource),
-    Repository(CatalogAgentPluginRepositorySource),
-}
-
-/// Where a candidate's card came from. Exactly one of a URL or embedded data: the union has no variant carrying both, and no variant carrying neither, so the rule holds structurally rather than by validation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogCandidateSource {
-    Url(CatalogCandidateSourceUrl),
-    Embedded(CatalogCandidateSourceEmbedded),
-}
-
-/// One inert catalog result, represented as an MCP server, discovery-only AI skill, or opt-in Agent Plugin variant so kind, media type, provenance, and available operations cannot contradict each other.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogCandidate {
-    McpServer(CatalogMcpServerCandidate),
-    AiSkill(CatalogAiSkillCandidate),
-    Plugin(CatalogAgentPluginCandidate),
-}
-
-/// One feed entry, in its feed position. Only available entries carry a candidate.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogFeedEntry {
-    Available(CatalogFeedAvailableEntry),
-    Unavailable(CatalogFeedUnavailableEntry),
-    Filtered(CatalogFeedFilteredEntry),
-}
-
-/// Planning outcome for a materialisation reference. A plan names its kind, so the caller applies it with that kind's apply method.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogReferenceInstallationOutcome {
-    SkillInstallPlanned(CatalogReferenceInstallationOutcomeSkillInstallPlanned),
-    PluginInstallPlanned(CatalogReferenceInstallationOutcomePluginInstallPlanned),
-    McpInstallPlanned(CatalogReferenceInstallationOutcomeMcpInstallPlanned),
-    Refused(CatalogReferenceInstallationOutcomeRefused),
-}
-
-/// Planning result for a materialisation reference with the honoured contract, or a typed refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogReferenceInstallationResult {
-    Outcome(CatalogReferenceInstallationResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    NetworkFailure(CatalogNetworkFailureError),
-}
-
-/// Outcome of catalog.getGeneratedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogResourceGeneratedFeedResult {
-    Succeeded(CatalogGetGeneratedFeedSucceeded),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    AuthenticationRequired(CatalogAuthenticationRequiredError),
-    PolicyRejected(CatalogPolicyRejectedError),
-    NetworkFailure(CatalogNetworkFailureError),
-    UnsafeRetrieval(CatalogUnsafeRetrievalError),
-    MalformedCard(CatalogMalformedCardError),
-    Unavailable(CatalogUnavailableError),
-}
-
-/// Outcome of catalog.getSavedFeed: the feed with its entries, or one typed refusal. An entry that cannot be presented never fails the feed.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogResourceSavedFeedResult {
-    Succeeded(CatalogGetSavedFeedSucceeded),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    AuthenticationRequired(CatalogAuthenticationRequiredError),
-    PolicyRejected(CatalogPolicyRejectedError),
-    NetworkFailure(CatalogNetworkFailureError),
-    UnsafeRetrieval(CatalogUnsafeRetrievalError),
-    MalformedCard(CatalogMalformedCardError),
-    Unavailable(CatalogUnavailableError),
-}
-
-/// Outcome of catalog.search or catalog.recommend: either bounded inert candidates, or one typed refusal. Never a partial success.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogSearchResult {
-    Succeeded(CatalogSearchSucceeded),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    UnsupportedKind(CatalogUnsupportedKindError),
-    InvalidRequest(CatalogInvalidRequestError),
-    AuthenticationRequired(CatalogAuthenticationRequiredError),
-    PolicyRejected(CatalogPolicyRejectedError),
-    NetworkFailure(CatalogNetworkFailureError),
-    UnsafeRetrieval(CatalogUnsafeRetrievalError),
-    MalformedCard(CatalogMalformedCardError),
-    ContractViolation(CatalogContractViolationError),
-    Unavailable(CatalogUnavailableError),
-}
-
-/// Typed outcome of catalog.select. Only the selected host result carries a fresh candidate handle; the model-facing projection removes both that handle and searchId.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CatalogSelectionResult {
-    Selected(CatalogSelectionSelected),
-    Declined(CatalogSelectionDeclined),
-    Cancelled(CatalogSelectionCancelled),
-    TimedOut(CatalogSelectionTimedOut),
-    Invalid(CatalogSelectionInvalid),
-    Stale(CatalogSelectionStale),
-    Replayed(CatalogSelectionReplayed),
-    Foreign(CatalogSelectionForeign),
-    WrongKind(CatalogSelectionWrongKind),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    Unavailable(CatalogUnavailableError),
-}
-
-/// Typed result of initiating or continuing a Connector connection.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum ConnectorConnectResult {
-    Connected(ConnectorConnectResultConnected),
-    ConsentRequired(ConnectorConnectResultConsentRequired),
-    Pending(ConnectorConnectResultPending),
 }
 
 /// Result of reloading a customization component.
@@ -12042,35 +10059,6 @@ impl From<CustomizationReloadSubsystem> for String {
     }
 }
 
-/// Destination for the session debug bundle.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum DebugCollectLogsDestination {
-    Archive(DebugCollectLogsDestinationArchive),
-    Directory(DebugCollectLogsDestinationDirectory),
-}
-
-/// The answer to one question. Probabilities are normalized the same way for every backend.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum DecisionAnswer {
-    Boolean(DecisionAnswerBoolean),
-    Choice(DecisionAnswerChoice),
-    Score(DecisionAnswerScore),
-    Refused(DecisionAnswerRefused),
-}
-
-/// Context shared by every question in a request.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum DecisionContext {
-    Text(DecisionContextText),
-    Json(DecisionContextJson),
-}
-
 /// Why a decisions request failed.
 #[doc = experimental_type_docs!()]
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -12144,123 +10132,18 @@ impl<'de> Deserialize<'de> for DecisionErrorKind {
     }
 }
 
-/// One question for the decision model to answer about the context.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum DecisionQuestion {
-    Boolean(DecisionQuestionBoolean),
-    Choice(DecisionQuestionChoice),
-    Score(DecisionQuestionScore),
+untagged_enum! {
+    /// Reply from the original controller's process-launch delegate.
+    pub enum EmbedderAgentRegistrySpawnResult {
+        Result(EmbedderAgentRegistrySpawnResultResult),
+        Response(EmbedderAgentRegistrySpawnResultResponse),
+        Message(EmbedderAgentRegistrySpawnResultMessage),
+        Unexpected(EmbedderAgentRegistrySpawnResultUnexpected),
+    }
 }
 
-/// Reply from the original controller's process-launch delegate.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum EmbedderAgentRegistrySpawnResult {
-    Result(EmbedderAgentRegistrySpawnResultResult),
-    Response(EmbedderAgentRegistrySpawnResultResponse),
-    Message(EmbedderAgentRegistrySpawnResultMessage),
-    Unexpected(EmbedderAgentRegistrySpawnResultUnexpected),
-}
-
-/// Requests a host-selected Entra identity or a resource token for that exact identity. Host account ids are opaque and distinct from runtime account-selection ids.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum EntraTokenAcquireRequest {
-    Identity(EntraTokenAcquireRequestIdentity),
-    Token(EntraTokenAcquireRequestToken),
-}
-
-/// Host response to Entra acquisition. Unavailable, cancellation and errors are terminal: the runtime must not substitute another account or sign-in transport.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum EntraTokenAcquireResult {
-    Identity(EntraTokenAcquireResultIdentity),
-    Token(EntraTokenAcquireResultToken),
-    Unavailable(EntraTokenAcquireResultUnavailable),
-    Cancelled(EntraTokenAcquireResultCancelled),
-}
-
-/// HTTP response metadata and the selected body representation. HTTP error statuses remain successful transport outcomes.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum FetchSendResult {
-    Stream(FetchSendResultStream),
-    Text(FetchSendResultText),
-    File(FetchSendResultFile),
-}
-
-/// Pure preparation outcome before the runtime admits a launch commit.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum HostAgentRegistryPrepareSpawnResult {
-    Prepared(HostAgentRegistrySpawnPrepared),
-    ValidationError(AgentRegistrySpawnValidationError),
-}
-
-/// A rendered application shutdown error.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum HostSessionCleanupError {
-    Rendered(HostSessionCleanupErrorRendered),
-    RenderingFailure(HostSessionCleanupErrorRenderingFailure),
-}
-
-/// Local disk requirement evaluation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum LocalModelDiskRequirement {
-    Unknown(LocalModelDiskRequirementUnknown),
-    Ok(LocalModelDiskRequirementOk),
-    Insufficient(LocalModelDiskRequirementInsufficient),
-}
-
-/// Graphics memory requirement evaluation.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum LocalModelGpuRequirement {
-    Unknown(LocalModelGpuRequirementUnknown),
-    Unspecified(LocalModelGpuRequirementUnspecified),
-    Ok(LocalModelGpuRequirementOk),
-    Insufficient(LocalModelGpuRequirementInsufficient),
-}
-
-/// Effective file or download state.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum LocalModelStatus {
-    NotDownloaded(LocalModelStatusNotDownloaded),
-    Downloaded(LocalModelStatusDownloaded),
-    Downloading(LocalModelStatusDownloading),
-}
-
-/// Result of invoking the slash command (text output, prompt to send to the agent, completion, or subcommand selection).
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SlashCommandInvocationResult {
-    Text(SlashCommandTextResult),
-    AgentPrompt(SlashCommandAgentPromptResult),
-    Completed(SlashCommandCompletedResult),
-    SelectSubcommand(SlashCommandSelectSubcommandResult),
-    AddTimelineEntry(SlashCommandAddTimelineEntryResult),
-    ShowDialog(SlashCommandShowDialogResult),
-    SetModel(SlashCommandSetModelResult),
-    SetPlanModel(SlashCommandSetPlanModelResult),
-}
-
-shared_wire_struct! {
+experimental_wire! { shared_wire_struct;
     /// Canonical locations where custom agents can be created so the runtime will recognize them.
-    #[doc = experimental_type_docs!()]
     pub struct AgentDiscoveryPathList,
     pub struct AgentsGetDiscoveryPathsResult {
         /// Canonical agent create/discovery directories, in priority order
@@ -12268,7 +10151,6 @@ shared_wire_struct! {
     }
 
     /// A session created at the remote source and its refreshed connection snapshot.
-    #[doc = experimental_type_docs!()]
     pub struct AhpConnectionCreateSessionResult,
     pub struct AhpConnectionsCreateSessionResult {
         /// Connection state after the source refreshed its catalog.
@@ -12278,7 +10160,6 @@ shared_wire_struct! {
     }
 
     /// Identifies a diagnostic log owned by the originating SDK connection.
-    #[doc = experimental_type_docs!()]
     pub struct AhpConnectionLogRequest,
     pub struct AhpConnectionLogsOpenResult {
         /// Opaque identifier returned by ahp.connectionLogs.open.
@@ -12286,7 +10167,6 @@ shared_wire_struct! {
     }
 
     /// Events admitted for this connection, in protocol order.
-    #[doc = experimental_type_docs!()]
     pub struct AhpConnectionReadEventsResult,
     pub struct AhpConnectionsReadEventsResult {
         /// The next queued events. Empty only after disposal.
@@ -12294,7 +10174,6 @@ shared_wire_struct! {
     }
 
     /// The selected source catalog row.
-    #[doc = experimental_type_docs!()]
     pub struct AhpConnectionSelectSessionResult,
     pub struct AhpConnectionsSelectSessionResult {
         /// Serialized AHP session summary, or null when no row matches.
@@ -12302,7 +10181,6 @@ shared_wire_struct! {
     }
 
     /// The connection's current protocol snapshot and negotiated client identity.
-    #[doc = experimental_type_docs!()]
     pub struct AhpConnectionStateResult,
     pub struct AhpConnectionsCreateResult,
     pub struct AhpConnectionsConnectResult,
@@ -12320,7 +10198,6 @@ shared_wire_struct! {
     /// Read session.remote.readProjection before using host state.
     /// The first read waits for subscription readiness and reports initialization errors.
     /// Release the lease if initialization fails.
-    #[doc = experimental_type_docs!()]
     pub struct AhpSessionAttachResult,
     pub struct AhpConnectionsAttachSessionResult {
         /// Lease for independent facade teardown on this SDK connection.
@@ -12332,7 +10209,6 @@ shared_wire_struct! {
     }
 
     /// Optional line range to scope the attachment to a specific section of the file
-    #[doc = experimental_type_docs!()]
     pub struct AttachmentFileLineRange,
     pub struct PushAttachmentFileLineRange {
         /// End line number (1-based, inclusive)
@@ -12342,7 +10218,6 @@ shared_wire_struct! {
     }
 
     /// End position of the selection
-    #[doc = experimental_type_docs!()]
     pub struct AttachmentSelectionDetailsEnd,
     pub struct PushAttachmentSelectionDetailsEnd {
         /// End character offset within the line (0-based)
@@ -12352,7 +10227,6 @@ shared_wire_struct! {
     }
 
     /// Start position of the selection
-    #[doc = experimental_type_docs!()]
     pub struct AttachmentSelectionDetailsStart,
     pub struct PushAttachmentSelectionDetailsStart {
         /// Start character offset within the line (0-based)
@@ -12362,7 +10236,6 @@ shared_wire_struct! {
     }
 
     /// Eligible Azure ML model version and its provider metadata.
-    #[doc = experimental_type_docs!()]
     pub struct AzureMlModel,
     pub struct AzureMlLatestResult {
         /// Provider metadata retained for registration.
@@ -12378,7 +10251,6 @@ shared_wire_struct! {
     }
 
     /// Opaque handle to a connection-owned family mutation interval.
-    #[doc = experimental_type_docs!()]
     pub struct AzureMlFamilyLeaseResult,
     pub struct AzureMlAcquireFamilyResult {
         /// Server-generated handle, valid only on the originating SDK connection.
@@ -12386,7 +10258,6 @@ shared_wire_struct! {
     }
 
     /// The HTTP outcome of reading a cloud task, rather than the task alone. A 404 arrives here as a non-ok result with `statusCode` 404, not as an error, so a caller can tell an absent task apart from a failed call.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct CloudTasksGetResult,
     pub(crate) struct CloudTasksGetSessionResult {
         /// Categorised failure kind, when the call failed.
@@ -12404,7 +10275,6 @@ shared_wire_struct! {
     }
 
     /// The sharing status a cloud task carries after the call. Read `credentialResolved` first: when it is false no request was attempted at all, which is a different outcome from a request the service declined.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct CloudTasksSharingStatusResult,
     pub(crate) struct CloudTasksGetSharingStatusResult,
     pub(crate) struct CloudTasksSetSharingStatusResult {
@@ -12416,16 +10286,7 @@ shared_wire_struct! {
         "sharingStatus" if is_none => pub sharing_status: Option<String>,
     }
 
-    /// Slash commands available in the session, after applying any include/exclude filters.
-    #[doc = experimental_type_docs!()]
-    pub struct CommandList,
-    pub struct CommandsListResult {
-        /// Commands available in this session
-        "commands" => pub commands: Vec<SlashCommandInfo>,
-    }
-
     /// Eligible accounts.
-    #[doc = experimental_type_docs!()]
     pub struct ConnectorDiscoveryAccountList,
     pub struct ConnectorsGetAccountsResult {
         /// Eligible accounts.
@@ -12435,7 +10296,6 @@ shared_wire_struct! {
     }
 
     /// Feature availability.
-    #[doc = experimental_type_docs!()]
     pub struct ConnectorDiscoveryCapabilities,
     pub struct ConnectorsGetCapabilitiesResult {
         /// API version.
@@ -12449,7 +10309,6 @@ shared_wire_struct! {
     }
 
     /// Entries for the selected account.
-    #[doc = experimental_type_docs!()]
     pub struct ConnectorDiscoveryCatalogResult,
     pub struct ConnectorsListResult,
     pub struct ConnectorsRefreshResult {
@@ -12464,7 +10323,6 @@ shared_wire_struct! {
     }
 
     /// Feedback upload destination resolved from the connection's credential environment. Exactly one field is present.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct FeedbackUploadConfigurationResult,
     pub(crate) struct FeedbackUploadGetConfigurationResult {
         /// Validated feedback upload service origin.
@@ -12474,7 +10332,6 @@ shared_wire_struct! {
     }
 
     /// Connection-owned upload state. A launch-bound upload is retained until host shutdown; an account upload until its connection closes.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct FeedbackUploadSnapshot,
     pub(crate) struct FeedbackUploadStartResult,
     pub(crate) struct FeedbackUploadStartForAccountResult,
@@ -12492,7 +10349,6 @@ shared_wire_struct! {
     }
 
     /// Read-only state health for hosts that report recovery problems or first-launch status.
-    #[doc = experimental_type_docs!()]
     pub struct GlobalStateDiagnosticsResult,
     pub struct GlobalStateGetDiagnosticsResult {
         /// Whether the normalized state contains any keys, including keys excluded from SDK reads.
@@ -12502,7 +10358,6 @@ shared_wire_struct! {
     }
 
     /// The host's machine-wide state. Every field is optional because a fresh install has recorded nothing yet, so a reader must treat an absent field as `not yet`, never as a negative answer. Stored credentials are deliberately absent from this shape.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct GlobalStateLoadResult,
     pub(crate) struct GlobalStateLoadForConfigDirResult {
         /// Whether the app tip has been shown.
@@ -12550,7 +10405,6 @@ shared_wire_struct! {
     }
 
     /// Stable compute identity stored atomically in the canonical settings document.
-    #[doc = experimental_type_docs!()]
     pub struct HostComputeIdentityResult,
     pub struct HostGetOrCreateComputeIdResult {
         /// Existing or newly allocated UUID; malformed existing identities are never replaced.
@@ -12558,7 +10412,6 @@ shared_wire_struct! {
     }
 
     /// Normalized listener settings delivered only to the supervised hosting participant.
-    #[doc = experimental_type_docs!()]
     pub struct HostConfiguration,
     pub struct HostGetConfigurationResult {
         /// Initial remote creation policy, independent of application session factories. Defaults to denied when omitted.
@@ -12576,7 +10429,6 @@ shared_wire_struct! {
     }
 
     /// Projection of the authoritative runtime credential transaction.
-    #[doc = experimental_type_docs!()]
     pub struct HostCredentialLifecycleResult,
     pub struct HostCredentialsResult {
         /// Pinned identity resolved through the original credential owner.
@@ -12594,7 +10446,6 @@ shared_wire_struct! {
     }
 
     /// Private credentials delivered only to a runtime-owned Mission Control hosting participant.
-    #[doc = experimental_type_docs!()]
     pub struct HostEnvironmentCredentials,
     pub struct HostGetEnvironmentCredentialsResult,
     pub struct HostGetAuthenticationCredentialsResult {
@@ -12609,7 +10460,6 @@ shared_wire_struct! {
     }
 
     /// The resident session the application has materialized on its own connection.
-    #[doc = experimental_type_docs!()]
     pub struct HostSessionCreateResult,
     pub struct HostCreateSessionResult {
         /// Runtime session UUID materialized on the application's SDK connection.
@@ -12617,7 +10467,6 @@ shared_wire_struct! {
     }
 
     /// A transport that is ready to accept requests on the existing runtime engine.
-    #[doc = experimental_type_docs!()]
     pub struct HostTransportStartResult,
     pub struct HostTransportsStartResult {
         /// Actual TCP socket address. Absent for standard streams.
@@ -12627,7 +10476,6 @@ shared_wire_struct! {
     }
 
     /// Canonical files and directories where custom instructions can be created so the runtime will recognize them.
-    #[doc = experimental_type_docs!()]
     pub struct InstructionDiscoveryPathList,
     pub struct InstructionsGetDiscoveryPathsResult {
         /// Canonical instruction create/discovery files and directories, in priority order
@@ -12635,7 +10483,6 @@ shared_wire_struct! {
     }
 
     /// The prompt the init command runs.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct InstructionsInitPromptResult,
     pub(crate) struct InstructionsGetInitPromptResult {
         /// Prompt text authoring repository instructions.
@@ -12643,7 +10490,6 @@ shared_wire_struct! {
     }
 
     /// Runtime catalog entry, including installation and inference metadata.
-    #[doc = experimental_type_docs!()]
     pub struct LocalModelDescriptor,
     pub struct LocalModelsPrepareResult {
         /// Published download size, when known.
@@ -12691,7 +10537,6 @@ shared_wire_struct! {
     }
 
     /// Snapshot and transient notifications for one connection-owned manager.
-    #[doc = experimental_type_docs!()]
     pub struct LocalModelsSnapshot,
     pub struct LocalModelsConfigureResult,
     pub struct LocalModelsInspectResult,
@@ -12704,38 +10549,7 @@ shared_wire_struct! {
         "state" => pub state: LocalModelsView,
     }
 
-    /// Runtime-owned configuration inventory and configuration diagnostics.
-    #[doc = experimental_type_docs!()]
-    pub struct LspConfigurationSnapshot,
-    pub struct LspListResult {
-        /// Effective servers in merge order.
-        "configs" => pub configs: Vec<LspServerSummary>,
-        /// Effective plugin entries.
-        "pluginServers" => pub plugin_servers: Vec<LspServerSummary>,
-        /// Plugin configuration diagnostics.
-        "pluginWarnings" => pub plugin_warnings: Vec<String>,
-        /// Nearest project configuration file path.
-        "projectConfigPath" if is_none => pub project_config_path: Option<String>,
-        /// Failure to inspect project configuration.
-        "projectInspectionError" if is_none => pub project_inspection_error: Option<String>,
-        /// Project files rejected by the loader.
-        "projectProblems" => pub project_problems: Vec<LspConfigurationProblem>,
-        /// Project entries, including disabled entries absent from the effective set.
-        "projectServers" => pub project_servers: Vec<LspServerSummary>,
-        /// User configuration read or validation failure.
-        "userConfigError" if is_none => pub user_config_error: Option<String>,
-        /// User configuration file path.
-        "userConfigPath" => pub user_config_path: String,
-        /// Identifiers disabled through the user toggle list.
-        "userDisabledServers" => pub user_disabled_servers: Vec<String>,
-        /// User entries, including entries disabled by project configuration.
-        "userServers" => pub user_servers: Vec<LspServerSummary>,
-        /// Configuration loader diagnostics.
-        "warnings" => pub warnings: Vec<String>,
-    }
-
     /// Result of a semantic memory import.
-    #[doc = experimental_type_docs!()]
     pub struct MemoryImportResult,
     pub struct MemoriesImportResult {
         /// Stable batch result code.
@@ -12755,29 +10569,11 @@ shared_wire_struct! {
     }
 
     /// Content after runtime-owned redaction.
-    #[doc = experimental_type_docs!()]
     pub struct SecretsFilterResult,
     pub struct SecretsFilterForHostResult {
         /// Whether the returned content differs from the submitted text.
         "changed" => pub changed: bool,
         /// Redacted content. JSON mode preserves the runtime's JSON serialization behavior.
         "value" => pub value: String,
-    }
-
-    /// Outcome of an atomic user or repository settings edit.
-    #[doc = experimental_type_docs!()]
-    pub(crate) struct SettingsEditResult,
-    pub(crate) struct RepoSettingsEditResult {
-        /// Changed, unchanged or invalid existing file. Rejected input, validation failures and I/O errors remain RPC errors.
-        #[doc(hidden)]
-        "status" => pub(crate) status: SettingsEditStatus,
-    }
-
-    /// Instruction sources discovered across user, repository, and plugin sources.
-    #[doc = experimental_type_docs!()]
-    pub struct InstructionsDiscoverResult,
-    pub struct InstructionsDiscoverRepoSourcesResult {
-        /// All discovered instruction sources
-        "sources" => pub sources: Vec<InstructionSource>,
     }
 }

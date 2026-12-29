@@ -63,7 +63,7 @@ public final class ServerHostApi {
     }
 
     /**
-     * Runs the admitted CLI host's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.
+     * Runs an in-process SDK embedder's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.
      *
      * @apiNote This method is experimental and may change in a future version.
      * @since 1.0.0
@@ -1706,7 +1706,7 @@ record HostCredentialLifecycleResult(
 }
 
 /**
- * Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol.
+ * Private host protocol for one runtime-owned credential transaction. Only an in-process SDK embedder connection can use this protocol.
  *
  * @apiNote This method is experimental and may change in a future version.
  * @since 1.0.0

@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -249,12 +250,13 @@ class MessageSourceTest {
     }
 
     @ParameterizedTest
+    @Timeout(120)
     @MethodSource("sourcesAndWaitModes")
     void sourceCompletesOnIdleWithoutAssistantMessage(MessageSource source, String mode) throws Exception {
         var firstFallback = remoteFailure("session.sendAndWait", -32601);
         try (var server = new SendServer(Outcome.IDLE, List.of(firstFallback));
                 var client = server.createClient();
-                var session = client.createSession(sessionConfig()).get(5, TimeUnit.SECONDS)) {
+                var session = client.createSession(sessionConfig()).get()) {
             var options = new MessageOptions().setPrompt("context").setSource(source).setMode(mode);
             var expected = MAPPER.createObjectNode().put("sessionId", "source-session").put("prompt", "context")
                     .put("source", source.getValue());
@@ -262,24 +264,25 @@ class MessageSourceTest {
                 expected.put("mode", mode);
             }
             firstFallback.verify(() -> {
-                assertNull(session.sendAndWait(options).get(5, TimeUnit.SECONDS));
+                assertNull(session.sendAndWait(options).get());
                 assertEquals(expected, server.takeSendParams());
             });
-            assertNull(session.sendAndWait(options, 5_000).get(5, TimeUnit.SECONDS));
+            assertNull(session.sendAndWait(options, 0).get());
             assertEquals(expected, server.takeSendParams());
         }
     }
 
     @ParameterizedTest
+    @Timeout(120)
     @MethodSource("sourcesAndErrors")
     void sourceDoesNotSuppressErrors(MessageSource source, Outcome outcome, String mode) throws Exception {
         var fallback = remoteFailure("session.sendAndWait", -32601);
         try (var server = new SendServer(outcome, List.of(fallback));
                 var client = server.createClient();
-                var session = client.createSession(sessionConfig()).get(5, TimeUnit.SECONDS)) {
+                var session = client.createSession(sessionConfig()).get()) {
             var pending = session
                     .sendAndWait(new MessageOptions().setPrompt("context").setSource(source).setMode(mode));
-            var error = assertThrows(ExecutionException.class, () -> pending.get(5, TimeUnit.SECONDS));
+            var error = assertThrows(ExecutionException.class, pending::get);
             fallback.verify(() -> {
                 assertTrue(error.getCause().getMessage().contains("send failed"), error.toString());
                 var params = server.takeSendParams();
@@ -358,8 +361,9 @@ class MessageSourceTest {
                     RuntimeConnection.forTcp(listener.getInetAddress().getHostAddress(), listener.getLocalPort())));
         }
 
-        JsonNode takeSendParams() throws InterruptedException {
-            JsonNode params = sends.poll(5, TimeUnit.SECONDS);
+        JsonNode takeSendParams() {
+            // The server records the payload before replying, and callers await that reply.
+            JsonNode params = sends.poll();
             assertNotNull(params, "Expected session.send");
             return params;
         }

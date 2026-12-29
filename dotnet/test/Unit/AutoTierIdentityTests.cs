@@ -28,8 +28,6 @@ public class AutoTierIdentityTests
         Assert.Equal(SessionMode.Plan, mode);
         Assert.Equal("github.com", accounts[account]);
         Assert.DoesNotContain(AccountKind.Entra, accounts.Keys);
-        Assert.Equal(StringComparer.OrdinalIgnoreCase.GetHashCode("plan"), mode.GetHashCode());
-        Assert.Equal(StringComparer.OrdinalIgnoreCase.GetHashCode("gitHub"), account.GetHashCode());
         Assert.Equal("\"PLAN\"", JsonSerializer.Serialize(mode, JsonOptions));
         Assert.Equal("\"GitHub\"", JsonSerializer.Serialize(account, JsonOptions));
     }

@@ -358,7 +358,7 @@ internal sealed class HostCredentialLifecycleResult
     public string? TransactionId { get; set; }
 }
 
-/// <summary>Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol.</summary>
+/// <summary>Private host protocol for one runtime-owned credential transaction. Only an in-process SDK embedder connection can use this protocol.</summary>
 [Experimental(global::Microsoft.Copilot.Diagnostics.Experimental)]
 internal sealed class HostCredentialLifecycleRequest
 {
@@ -70932,7 +70932,7 @@ public sealed class ServerHostApi
         return await CopilotClient.InvokeRpcAsync<HostPublishSessionResult>(_rpc, "host.publishSession", [request], cancellationToken);
     }
 
-    /// <summary>Runs the admitted CLI host's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.</summary>
+    /// <summary>Runs an in-process SDK embedder's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.</summary>
     /// <param name="action">Credential lifecycle transition or host-owned credential observation.</param>
     /// <param name="transactionId">Opaque runtime transaction capability returned by begin.</param>
     /// <param name="connectionId">Original callback connection. The runtime verifies that it belongs to this host's engine.</param>
@@ -72442,7 +72442,7 @@ public sealed class ServerAccountApi
         return await CopilotClient.InvokeRpcAsync<AccountGetCurrentAuthResult>(_rpc, "account.getCurrentAuth", [], cancellationToken);
     }
 
-    /// <summary>Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only the CLI host connection may call it; it passes the selection identity to session creation and resume so the session uses the credential that it validated.</summary>
+    /// <summary>Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only an in-process SDK embedder connection may call it; the embedder passes the selection identity to session creation and resume so the session uses the credential that it validated.</summary>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to monitor for cancellation requests. The default is <see cref="CancellationToken.None"/>.</param>
     /// <returns>The resolved credential-owner state, or null when no account is available.</returns>
     internal async Task<SessionAuthState?> ResolveCurrentStateAsync(CancellationToken cancellationToken = default)

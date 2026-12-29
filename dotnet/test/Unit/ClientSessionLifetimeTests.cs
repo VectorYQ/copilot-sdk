@@ -421,10 +421,8 @@ public sealed partial class ClientSessionLifetimeTests
         Assert.Equal(42, value.GetInt32());
 
         Task<CopilotSession> OpenSessionAsync() => resume
-            ? client.ResumeSessionAsync(original.SessionId, new ResumeSessionOptions
-            { Experiments = new SessionExperimentOptions { Assignments = assignments }, Tools = new SessionToolOptions { Definitions = tools }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } })
-            : client.CreateSessionAsync(new CreateSessionOptions
-            { Experiments = new SessionExperimentOptions { Assignments = assignments }, Tools = new SessionToolOptions { Definitions = tools }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+            ? client.ResumeSessionAsync(original.SessionId, new ResumeSessionOptions { Experiments = new SessionExperimentOptions { Assignments = assignments }, Tools = new SessionToolOptions { Definitions = tools }, Permissions = LifetimeApproveAll() })
+            : client.CreateSessionAsync(new CreateSessionOptions { Experiments = new SessionExperimentOptions { Assignments = assignments }, Tools = new SessionToolOptions { Definitions = tools }, Permissions = LifetimeApproveAll() });
     }
 
     [Theory]
@@ -631,12 +629,7 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 var acquisition = lostServer.SendRequestAsync("entraToken.getToken", new()
                 {
-                    ["request"] = new Dictionary<string, object?>
-                    {
-                        ["kind"] = "identity",
-                        ["clientId"] = "host-client",
-                        ["reason"] = "signIn"
-                    }
+                    ["request"] = new Dictionary<string, object?> { ["kind"] = "identity", ["clientId"] = "host-client", ["reason"] = "signIn" }
                 });
                 _ = acquisition.ContinueWith(task => _ = task.Exception, TaskScheduler.Default);
             }
@@ -649,11 +642,7 @@ public sealed partial class ClientSessionLifetimeTests
                     ["url"] = "http://unused.test",
                     ["headers"] = new Dictionary<string, object?>()
                 }).WaitAsync(timeout);
-                await lostServer.SendRequestAsync("llmInference.httpRequestChunk", new()
-                {
-                    ["requestId"] = "restart",
-                    ["end"] = true
-                }).WaitAsync(timeout);
+                await lostServer.SendRequestAsync("llmInference.httpRequestChunk", new() { ["requestId"] = "restart", ["end"] = true }).WaitAsync(timeout);
             }
             await entered.Task.WaitAsync(timeout);
             await using var server = FakeCopilotServer.ServeNextConnection(listener);
@@ -764,11 +753,7 @@ public sealed partial class ClientSessionLifetimeTests
                 ["url"] = "http://unused.test",
                 ["headers"] = new Dictionary<string, object?>()
             }).WaitAsync(timeout);
-            await peer.SendRequestAsync("llmInference.httpRequestChunk", new()
-            {
-                ["requestId"] = "reused-id",
-                ["end"] = true
-            }).WaitAsync(timeout);
+            await peer.SendRequestAsync("llmInference.httpRequestChunk", new() { ["requestId"] = "reused-id", ["end"] = true }).WaitAsync(timeout);
         }
 
         static object ProviderResponse(RpcRequestRecord request) => request.Method switch
@@ -828,12 +813,7 @@ public sealed partial class ClientSessionLifetimeTests
         {
             foreach (var enriched in new[] { true, false })
             {
-                var input = new Dictionary<string, object?>
-                {
-                    ["sessionId"] = "reported-session",
-                    ["timestamp"] = 1L,
-                    ["cwd"] = "work"
-                };
+                var input = new Dictionary<string, object?> { ["sessionId"] = "reported-session", ["timestamp"] = 1L, ["cwd"] = "work" };
                 if (enriched)
                 {
                     input["agentId"] = "child-actor";
@@ -900,10 +880,8 @@ public sealed partial class ClientSessionLifetimeTests
             ? null
             : new ImageGenerationConfig { Enabled = enabled, Watermark = watermark, SaveToDisk = saveToDisk };
         await using var session = resume
-            ? await client.ResumeSessionAsync("image-test", new ResumeSessionOptions
-            { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { ImageGeneration = imageGeneration } }.Clone())
-            : await client.CreateSessionAsync(new CreateSessionOptions
-            { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { ImageGeneration = imageGeneration } }.Clone());
+            ? await client.ResumeSessionAsync("image-test", new ResumeSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { ImageGeneration = imageGeneration } }.Clone())
+            : await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { ImageGeneration = imageGeneration } }.Clone());
         var request = Assert.Single(server.Requests, r => r.Method == (resume ? "session.resume" : "session.create")).Params;
         if (enabled is null && watermark is null && saveToDisk is null)
         {
@@ -912,30 +890,27 @@ public sealed partial class ClientSessionLifetimeTests
         else
         {
             var options = request.GetProperty("tools").GetProperty("imageGeneration");
-            if (enabled is null)
-            {
-                Assert.False(options.TryGetProperty("enabled", out _));
-            }
-            else
-            {
-                Assert.Equal(enabled.Value, options.GetProperty("enabled").GetBoolean());
-            }
-            if (watermark is null)
-            {
-                Assert.False(options.TryGetProperty("watermark", out _));
-            }
-            else
-            {
-                Assert.Equal(watermark.Value, options.GetProperty("watermark").GetBoolean());
-            }
-            if (saveToDisk is null)
-            {
-                Assert.False(options.TryGetProperty("saveToDisk", out _));
-            }
-            else
-            {
-                Assert.Equal(saveToDisk.Value, options.GetProperty("saveToDisk").GetBoolean());
-            }
+            AssertLifetimeOptionalBool(options, "enabled", enabled);
+            AssertLifetimeOptionalBool(options, "watermark", watermark);
+            AssertLifetimeOptionalBool(options, "saveToDisk", saveToDisk);
+        }
+    }
+
+    private static void AssertLifetimeOptionalString(JsonElement json, string name, string? expected)
+    {
+        Assert.Equal(expected is not null, json.TryGetProperty(name, out var value));
+        if (expected is not null)
+        {
+            Assert.Equal(expected, value.GetString());
+        }
+    }
+
+    private static void AssertLifetimeOptionalBool(JsonElement json, string name, bool? expected)
+    {
+        Assert.Equal(expected.HasValue, json.TryGetProperty(name, out var value));
+        if (expected.HasValue)
+        {
+            Assert.Equal(expected.Value, value.GetBoolean());
         }
     }
 
@@ -951,17 +926,8 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         server.IncludeTranscriptRecovery = true;
         await using var client = new CopilotClient(new CopilotClientOptions { Runtime = RuntimeConnection.ForTcp(server.Host, server.Port), Mode = mode });
-        var session = await client.ResumeSessionAsync("transcript-test", new ResumeSessionOptions
-        { AllowTranscriptRecovery = setting, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { AvailableTools = [] } });
-        var request = Assert.Single(server.Requests, request => request.Method == "session.resume").Params;
-        if (expected is null)
-        {
-            Assert.False(request.TryGetProperty("allowTranscriptRecovery", out _), request.ToString());
-        }
-        else
-        {
-            Assert.Equal(expected.Value, request.GetProperty("allowTranscriptRecovery").GetBoolean());
-        }
+        var session = await client.ResumeSessionAsync("transcript-test", new ResumeSessionOptions { AllowTranscriptRecovery = setting, Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { AvailableTools = [] } });
+        AssertLifetimeOptionalBool(LifetimeRequestParams(server, "session.resume"), "allowTranscriptRecovery", expected);
         Assert.NotNull(session.TranscriptRecovery);
         Assert.Equal("backup.jsonl", session.TranscriptRecovery.PlannedBackupPath);
         Assert.Collection(session.TranscriptRecovery.InvalidLineNumbers,
@@ -970,8 +936,7 @@ public sealed partial class ClientSessionLifetimeTests
         Assert.True(session.TranscriptRecovery.SessionStartMoved);
         await session.DisposeAsync();
         server.IncludeTranscriptRecovery = false;
-        await using var unrepaired = await client.ResumeSessionAsync("transcript-unrepaired", new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { AvailableTools = [] } });
+        await using var unrepaired = await client.ResumeSessionAsync("transcript-unrepaired", new ResumeSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { AvailableTools = [] } });
         Assert.Null(unrepaired.TranscriptRecovery);
     }
 
@@ -1011,12 +976,7 @@ public sealed partial class ClientSessionLifetimeTests
             ["agentDisplayName"] = "Explorer",
             ["agentDescription"] = "Reads files"
         };
-        var request = new Dictionary<string, object?>
-        {
-            ["sessionId"] = session.SessionId,
-            ["hookType"] = "subagentStart",
-            ["input"] = input
-        };
+        var request = new Dictionary<string, object?> { ["sessionId"] = session.SessionId, ["hookType"] = "subagentStart", ["input"] = input };
         var result = await server.SendRequestAsync("hooks.invoke", request).WaitAsync(TimeSpan.FromSeconds(5));
         var output = result.GetProperty("output");
         var property = Assert.Single(output.EnumerateObject());
@@ -1081,12 +1041,7 @@ public sealed partial class ClientSessionLifetimeTests
             ["stopReason"] = "end_turn",
             ["response"] = "Hello from subagent test!"
         };
-        var request = new Dictionary<string, object?>
-        {
-            ["sessionId"] = session.SessionId,
-            ["hookType"] = "subagentStop",
-            ["input"] = input
-        };
+        var request = new Dictionary<string, object?> { ["sessionId"] = session.SessionId, ["hookType"] = "subagentStop", ["input"] = input };
         var blocked = await server.SendRequestAsync("hooks.invoke", request).WaitAsync(TimeSpan.FromSeconds(5));
         var blockOutput = blocked.GetProperty("output");
         Assert.Equal(2, blockOutput.EnumerateObject().Count());
@@ -1156,10 +1111,8 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
-        var registrationId = Assert.Single(server.Requests, request => request.Method == "session.create")
-            .Params.GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString();
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
+        var registrationId = LifetimeTokenRegistrationId(server, "session.create");
 
         await client.DeleteSessionAsync(session.SessionId);
 
@@ -1180,10 +1133,10 @@ public sealed partial class ClientSessionLifetimeTests
             GitHub = new SessionGitHubOptions
             {
                 TokenProvider = args =>
-        {
-            callbackArgs = args;
-            return Task.FromResult(GitHubTokenProviderResult.FromToken(new GitHubToken { AccessToken = "secret-token", TokenType = "bearer", ExpiresIn = 8 * 60 * 60 }));
-        }
+                {
+                    callbackArgs = args;
+                    return Task.FromResult(GitHubTokenProviderResult.FromToken(new GitHubToken { AccessToken = "secret-token", TokenType = "bearer", ExpiresIn = 8 * 60 * 60 }));
+                }
             }
         });
         var request = Assert.Single(server.Requests, request => request.Method == "session.create");
@@ -1207,25 +1160,16 @@ public sealed partial class ClientSessionLifetimeTests
         Assert.Equal("github.example.com", callbackArgs.Host);
         Assert.Equal(session.SessionId, callbackArgs.SessionId);
         Assert.Equal(GitHubTokenRequestReason.Refresh, callbackArgs.Reason);
-        Assert.DoesNotContain("secret-token", new GitHubToken
-        {
-            AccessToken = "secret-token",
-            ExpiresIn = 8 * 60 * 60
-        }.ToString());
+        Assert.DoesNotContain("secret-token", new GitHubToken { AccessToken = "secret-token", ExpiresIn = 8 * 60 * 60 }.ToString());
 
         await session.DisposeAsync();
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            server.SendRequestAsync("gitHubToken.getToken", new Dictionary<string, object?>
-            {
-                ["registrationId"] = registrationId,
-                ["host"] = "github.com",
-                ["reason"] = "initial"
-            }));
+            server.SendRequestAsync("gitHubToken.getToken", TokenRequest(registrationId)));
+
         Assert.Contains("Unknown GitHub token provider registration ID", error.Message);
 
         server.ClearRequests();
-        var resumed = await client.ResumeSessionAsync("resumed-session", new ResumeSessionOptions
-        { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
+        var resumed = await client.ResumeSessionAsync("resumed-session", new ResumeSessionOptions { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
         var resumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
         Assert.False(string.IsNullOrEmpty(
             resumeRequest.Params.GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString()));
@@ -1237,20 +1181,16 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        var cancelledSession = await client.CreateSessionAsync(new CreateSessionOptions
-        { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
-        var cancelledId = Assert.Single(server.Requests, request => request.Method == "session.create")
-            .Params.GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString();
+        var cancelledSession = await client.CreateSessionAsync(new CreateSessionOptions { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
+        var cancelledId = LifetimeTokenRegistrationId(server, "session.create");
         var cancelled = await server.SendRequestAsync("gitHubToken.getToken", TokenRequest(cancelledId));
         Assert.True(cancelled.TryGetProperty("kind", out var cancelledKind), cancelled.ToString());
         Assert.Equal("cancelled", cancelledKind.GetString());
         await cancelledSession.DisposeAsync();
 
         server.ClearRequests();
-        var providerSession = await client.CreateSessionAsync(new CreateSessionOptions
-        { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromException<GitHubTokenProviderResult>(new InvalidOperationException("provider failed")) } });
-        var providerId = Assert.Single(server.Requests, request => request.Method == "session.create")
-            .Params.GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString();
+        var providerSession = await client.CreateSessionAsync(new CreateSessionOptions { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromException<GitHubTokenProviderResult>(new InvalidOperationException("provider failed")) } });
+        var providerId = LifetimeTokenRegistrationId(server, "session.create");
         var callbackError = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             server.SendRequestAsync("gitHubToken.getToken", TokenRequest(providerId)));
         Assert.Contains("provider failed", callbackError.Message);
@@ -1258,10 +1198,8 @@ public sealed partial class ClientSessionLifetimeTests
 
         server.ClearRequests();
         server.FailSessionCreate();
-        await Assert.ThrowsAsync<RemoteRpcException>(() => client.CreateSessionAsync(new CreateSessionOptions
-        { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } }));
-        var rolledBackId = Assert.Single(server.Requests, request => request.Method == "session.create")
-            .Params.GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString();
+        await Assert.ThrowsAsync<RemoteRpcException>(() => client.CreateSessionAsync(new CreateSessionOptions { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } }));
+        var rolledBackId = LifetimeTokenRegistrationId(server, "session.create");
         var rollbackError = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             server.SendRequestAsync("gitHubToken.getToken", TokenRequest(rolledBackId)));
         Assert.Contains("Unknown GitHub token provider registration ID", rollbackError.Message);
@@ -1272,20 +1210,16 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        var first = await client.CreateSessionAsync(new CreateSessionOptions
-        { SessionId = "replacement-session", GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
-        var firstId = Assert.Single(server.Requests, request => request.Method == "session.create")
-            .Params.GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString();
+        var first = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = "replacement-session", GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
+        var firstId = LifetimeTokenRegistrationId(server, "session.create");
 
         await first.DisposeAsync();
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             server.SendRequestAsync("gitHubToken.getToken", TokenRequest(firstId)));
 
         server.ClearRequests();
-        var resumed = await client.ResumeSessionAsync("replacement-session", new ResumeSessionOptions
-        { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
-        var secondId = Assert.Single(server.Requests, request => request.Method == "session.resume")
-            .Params.GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString();
+        var resumed = await client.ResumeSessionAsync("replacement-session", new ResumeSessionOptions { GitHub = new SessionGitHubOptions { TokenProvider = _ => Task.FromResult(GitHubTokenProviderResult.Cancel()) } });
+        var secondId = LifetimeTokenRegistrationId(server, "session.resume");
 
         var result = await server.SendRequestAsync("gitHubToken.getToken", TokenRequest(secondId));
         Assert.Equal("cancelled", result.GetProperty("kind").GetString());
@@ -1295,6 +1229,9 @@ public sealed partial class ClientSessionLifetimeTests
             server.SendRequestAsync("gitHubToken.getToken", TokenRequest(secondId)));
     }
 
+    private static string? LifetimeTokenRegistrationId(FakeCopilotServer server, string method) =>
+        LifetimeRequestParams(server, method).GetProperty("github").GetProperty("tokenProviderRegistrationId").GetString();
+
     private static Dictionary<string, object?> TokenRequest(string? registrationId) => new()
     {
         ["registrationId"] = registrationId,
@@ -1302,45 +1239,23 @@ public sealed partial class ClientSessionLifetimeTests
         ["reason"] = "initial"
     };
 
-    [Fact]
-    public async Task StopAsync_Requests_Runtime_Shutdown_For_Owned_Process()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Stop_Requests_Runtime_Shutdown_For_Owned_Process(bool dispose, bool shutdownFails)
     {
         await using var server = await FakeCopilotServer.StartAsync();
+        if (shutdownFails)
+        {
+            server.FailRuntimeShutdown();
+        }
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         using var process = StartExitedProcess();
         await ReplaceConnectionResourcesAsync(client, process);
 
-        await client.StopAsync();
-
-        Assert.Equal(1, server.RuntimeShutdownCount);
-    }
-
-    [Fact]
-    public async Task DisposeAsync_Requests_Runtime_Shutdown_For_Owned_Process()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        var client = server.CreateCodingAgentClient();
-        await client.StartAsync();
-        using var process = StartExitedProcess();
-        await ReplaceConnectionResourcesAsync(client, process);
-
-        await client.DisposeAsync();
-
-        Assert.Equal(1, server.RuntimeShutdownCount);
-    }
-
-    [Fact]
-    public async Task StopAsync_Does_Not_Throw_When_Runtime_Shutdown_Fails()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        server.FailRuntimeShutdown();
-        await using var client = server.CreateCodingAgentClient();
-        await client.StartAsync();
-        using var process = StartExitedProcess();
-        await ReplaceConnectionResourcesAsync(client, process);
-
-        await client.StopAsync();
+        await (dispose ? client.DisposeAsync().AsTask() : client.StopAsync());
 
         Assert.Equal(1, server.RuntimeShutdownCount);
     }
@@ -1440,76 +1355,41 @@ public sealed partial class ClientSessionLifetimeTests
         GC.KeepAlive(client);
     }
 
-    [Fact]
-    public async Task Disposed_Session_Is_Removed_From_Client()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Session_Is_Unrooted_When_Disposed_Or_Client_Stops(bool stopClient)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
 
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
         AssertSessionCount(client, sessions: 1);
 
-        await session.DisposeAsync();
+        await (stopClient ? client.StopAsync() : session.DisposeAsync().AsTask());
 
         AssertSessionCount(client, sessions: 0);
     }
 
-    [Fact]
-    public async Task Disposing_Session_Remains_Rooted_Until_Destroy_Completes()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Session_Remains_Rooted_Until_Destroy_Completes(bool stopClient)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.DelayDestroy();
         await using var client = server.CreateCodingAgentClient();
 
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
         AssertSessionCount(client, sessions: 1);
 
-        var disposeTask = session.DisposeAsync().AsTask();
+        var closeTask = stopClient ? client.StopAsync() : session.DisposeAsync().AsTask();
         await server.DestroyStarted;
 
         AssertSessionCount(client, sessions: 1);
 
         server.CompleteDestroy();
-        await disposeTask;
-
-        AssertSessionCount(client, sessions: 0);
-    }
-
-    [Fact]
-    public async Task StopAsync_Removes_Rooted_Sessions()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-
-        _ = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        AssertSessionCount(client, sessions: 1);
-
-        await client.StopAsync();
-
-        AssertSessionCount(client, sessions: 0);
-    }
-
-    [Fact]
-    public async Task StopAsync_Keeps_Session_Rooted_Until_Destroy_Completes()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        server.DelayDestroy();
-        await using var client = server.CreateCodingAgentClient();
-
-        _ = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        AssertSessionCount(client, sessions: 1);
-
-        var stopTask = client.StopAsync();
-        await server.DestroyStarted;
-
-        AssertSessionCount(client, sessions: 1);
-
-        server.CompleteDestroy();
-        await stopTask;
+        await closeTask;
 
         AssertSessionCount(client, sessions: 0);
     }
@@ -1521,8 +1401,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.DelayDestroy();
         await using var client = server.CreateCodingAgentClient();
 
-        _ = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        _ = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
         var stopTask = client.StopAsync();
         await server.DestroyStarted;
@@ -1540,8 +1419,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         for (var i = 0; i < 2; i++)
         {
-            _ = await client.CreateSessionAsync(new CreateSessionOptions
-            { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+            _ = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
         }
 
         var bothDetaching = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1574,8 +1452,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.IgnoreDetach();
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
-        _ = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        _ = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
         using var process = StartExitedProcess();
         await ReplaceConnectionResourcesAsync(client, process);
 
@@ -1590,8 +1467,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
         var rpc = typeof(CopilotSession).GetProperty("JsonRpc", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
         var writeLock = (SemaphoreSlim)rpc.GetType().GetField("_writeLock", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rpc)!;
         // Model a stalled transport writer.
@@ -1610,12 +1486,10 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
 
         var sessionId = "same-session-id";
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { SessionId = sessionId, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = sessionId, Permissions = LifetimeApproveAll() });
         AssertSessionCount(client, sessions: 1);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ResumeSessionAsync(sessionId, new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } }));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ResumeSessionAsync(sessionId, new ResumeSessionOptions { Permissions = LifetimeApproveAll() }));
         Assert.Contains(sessionId, exception.Message);
         AssertSessionCount(client, sessions: 1);
     }
@@ -1627,8 +1501,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Agents = new SessionAgentOptions { Definitions = [new CustomAgentConfig { Name = "reasoning-agent", Prompt = "Think carefully.", ReasoningEffort = "high" }, new CustomAgentConfig { Name = "default-agent", Prompt = "Use runtime defaults." }] }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Agents = new SessionAgentOptions { Definitions = [new CustomAgentConfig { Name = "reasoning-agent", Prompt = "Think carefully.", ReasoningEffort = "high" }, new CustomAgentConfig { Name = "default-agent", Prompt = "Use runtime defaults." }] }, Permissions = LifetimeApproveAll() });
 
         var request = Assert.Single(server.Requests, request => request.Method == "session.create");
         var agents = request.Params.GetProperty("agents").GetProperty("definitions");
@@ -1647,26 +1520,12 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         var config = new CreateSessionOptions
         {
-            Filesystem = new CreateSessionFilesystemOptions
-            {
-                TrustWorkingDirectory = trust
-            },
+            Filesystem = new CreateSessionFilesystemOptions { TrustWorkingDirectory = trust },
             Agents = new SessionAgentOptions
             {
-                Definitions = [new CustomAgentConfig
-        {
-            Name = "policy-agent",
-            Prompt = "Use the authored model.",
-            Model = "claude-haiku-4.5",
-            ModelPolicy = modelPolicy is null ? null : new AgentModelPolicy(modelPolicy)
-        }
-
-        ]
+                Definitions = [new CustomAgentConfig { Name = "policy-agent", Prompt = "Use the authored model.", Model = "claude-haiku-4.5", ModelPolicy = modelPolicy is null ? null : new AgentModelPolicy(modelPolicy) }]
             },
-            Permissions = new SessionPermissionOptions
-            {
-                OnRequest = PermissionHandler.ApproveAll
-            }
+            Permissions = LifetimeApproveAll()
         };
         await using var session = await client.CreateSessionAsync(config.Clone());
         var request = Assert.Single(server.Requests, request => request.Method == "session.create");
@@ -1693,7 +1552,7 @@ public sealed partial class ClientSessionLifetimeTests
         var config = new ResumeSessionOptions
         {
             Filesystem = new ResumeSessionFilesystemOptions { TrustWorkingDirectory = trust },
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }
+            Permissions = LifetimeApproveAll()
         };
         await using var session = await client.ResumeSessionAsync("resume-trust", config.Clone());
         var request = Assert.Single(server.Requests, request => request.Method == "session.resume");
@@ -1724,73 +1583,64 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         var capi = new CapiSessionOptions { AutoTier = tier, EnableWebSocketResponses = enableWebSocketResponses };
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Model = "auto", GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        await using var resumed = await client.ResumeSessionAsync("resume-with-auto-tier", new ResumeSessionOptions
-        { Model = "auto", GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Model = "auto", GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = LifetimeApproveAll() });
+        await using var resumed = await client.ResumeSessionAsync("resume-with-auto-tier", new ResumeSessionOptions { Model = "auto", GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = LifetimeApproveAll() });
 
         foreach (var method in new[] { "session.create", "session.resume" })
         {
             var request = Assert.Single(server.Requests, request => request.Method == method);
             var serializedCapi = request.Params.GetProperty("github").GetProperty("capi");
             Assert.Equal(expectedTier, serializedCapi.GetProperty("autoTier").GetString());
-            if (enableWebSocketResponses.HasValue)
-            {
-                Assert.Equal(enableWebSocketResponses.Value, serializedCapi.GetProperty("enableWebSocketResponses").GetBoolean());
-            }
-            else
-            {
-                Assert.False(serializedCapi.TryGetProperty("enableWebSocketResponses", out _));
-            }
+            AssertLifetimeOptionalBool(serializedCapi, "enableWebSocketResponses", enableWebSocketResponses);
         }
     }
 
     [Theory]
-    [InlineData("balance")]
-    [InlineData("fast")]
-    public async Task SetModelAsync_Serializes_AutoTier(string expectedTier)
+    [InlineData("auto", "balance", "\"balance\"")]
+    [InlineData("auto", "fast", "\"fast\"")]
+    [InlineData("gpt-5.4", null, null)]
+    // An explicit null must survive to the wire. Omitting it would mean "leave the
+    // preference alone" rather than "use provider-default routing".
+    [InlineData("auto", "reset", "null")]
+    [InlineData(null, "fast", "\"fast\"")]
+    [InlineData(null, null, "null")]
+    public async Task SetModelAsync_And_SetAutoTierAsync_Serialize_AutoTier(string? model, string? tier, string? expectedAutoTier)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
-        await session.SetModelAsync("auto", new SetModelOptions { AutoTier = new AutoTier(expectedTier) });
+        JsonElement request;
+        if (model is null)
+        {
+            var result = await session.SetAutoTierAsync(tier is null ? null : new AutoTier(tier));
+            request = LifetimeRequestParams(server, "session.model.switchAutoTier");
+            if (tier is not null)
+            {
+                Assert.Equal(ModelSwitchAutoTierStatus.Pending, result.Status);
+                Assert.Equal(AutoTier.Balance, result.EffectiveAutoTier);
+            }
+        }
+        else
+        {
+            await (tier switch
+            {
+                null => session.SetModelAsync(model),
+                "reset" => session.SetModelAsync(model, new SetModelOptions { ResetAutoTier = true }),
+                _ => session.SetModelAsync(model, new SetModelOptions { AutoTier = new AutoTier(tier) }),
+            });
+            request = LifetimeRequestParams(server, "session.model.switchTo");
+            if (tier is not (null or "reset"))
+            {
+                Assert.Equal(model, request.GetProperty("modelId").GetString());
+            }
+        }
 
-        var request = Assert.Single(server.Requests, request => request.Method == "session.model.switchTo");
-        Assert.Equal("auto", request.Params.GetProperty("modelId").GetString());
-        Assert.Equal(expectedTier, request.Params.GetProperty("autoTier").GetString());
-    }
-
-    [Fact]
-    public async Task SetModelAsync_Omits_AutoTier_WhenUnset()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        await session.SetModelAsync("gpt-5.4");
-
-        var request = Assert.Single(server.Requests, request => request.Method == "session.model.switchTo");
-        Assert.False(request.Params.TryGetProperty("autoTier", out _));
-    }
-
-    [Fact]
-    public async Task SetModelAsync_Writes_Null_AutoTier_WhenCleared()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        await session.SetModelAsync("auto", new SetModelOptions { ResetAutoTier = true });
-
-        // An explicit null must survive to the wire. Omitting it would mean "leave the
-        // preference alone" rather than "use provider-default routing".
-        var request = Assert.Single(server.Requests, request => request.Method == "session.model.switchTo");
-        Assert.True(request.Params.TryGetProperty("autoTier", out var autoTier));
-        Assert.Equal(JsonValueKind.Null, autoTier.ValueKind);
+        Assert.Equal(expectedAutoTier is not null, request.TryGetProperty("autoTier", out var autoTier));
+        if (expectedAutoTier is not null)
+        {
+            Assert.Equal(expectedAutoTier, autoTier.GetRawText());
+        }
     }
 
     [Fact]
@@ -1798,43 +1648,11 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
         await Assert.ThrowsAsync<ArgumentException>(() => session.SetModelAsync(
             "auto",
             new SetModelOptions { AutoTier = AutoTier.Balance, ResetAutoTier = true }));
-    }
-
-    [Fact]
-    public async Task SetAutoTierAsync_Serializes_Tier_And_Returns_Snapshot()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        var result = await session.SetAutoTierAsync(AutoTier.Fast);
-
-        var request = Assert.Single(server.Requests, request => request.Method == "session.model.switchAutoTier");
-        Assert.Equal("fast", request.Params.GetProperty("autoTier").GetString());
-        Assert.Equal(ModelSwitchAutoTierStatus.Pending, result.Status);
-        Assert.Equal(AutoTier.Balance, result.EffectiveAutoTier);
-    }
-
-    [Fact]
-    public async Task SetAutoTierAsync_Writes_Null_Tier_ForDefaultRouting()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        await session.SetAutoTierAsync(null);
-
-        var request = Assert.Single(server.Requests, request => request.Method == "session.model.switchAutoTier");
-        Assert.True(request.Params.TryGetProperty("autoTier", out var autoTier));
-        Assert.Equal(JsonValueKind.Null, autoTier.ValueKind);
     }
 
     [Theory]
@@ -1847,10 +1665,8 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         var capi = includeCapi ? new CapiSessionOptions { EnableWebSocketResponses = enableWebSocketResponses } : null;
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Model = "auto", GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        await using var resumed = await client.ResumeSessionAsync("resume-without-auto-tier", new ResumeSessionOptions
-        { GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Model = "auto", GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = LifetimeApproveAll() });
+        await using var resumed = await client.ResumeSessionAsync("resume-without-auto-tier", new ResumeSessionOptions { GitHub = new SessionGitHubOptions { Capi = capi }, Permissions = LifetimeApproveAll() });
 
         foreach (var method in new[] { "session.create", "session.resume" })
         {
@@ -1871,42 +1687,25 @@ public sealed partial class ClientSessionLifetimeTests
         }
     }
 
-    [Fact]
-    public async Task CreateSessionAsync_Forwards_AskUserVariant()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SessionRequests_Forward_AskUserVariant(bool resume)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
+        var method = resume ? "session.resume" : "session.create";
+        var variant = resume ? AskUserVariant.Legacy : AskUserVariant.Elicitation;
+        Task<CopilotSession> Open(SessionInteractionOptions? interaction, string id) => resume
+            ? client.ResumeSessionAsync(id, new ResumeSessionOptions { Interaction = interaction ?? new(), Permissions = LifetimeApproveAll() })
+            : client.CreateSessionAsync(new CreateSessionOptions { Interaction = interaction ?? new(), Permissions = LifetimeApproveAll() });
 
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Interaction = new SessionInteractionOptions { AskUserVariant = AskUserVariant.Elicitation }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        var request = Assert.Single(server.Requests, request => request.Method == "session.create");
-        Assert.Equal("elicitation", request.Params.GetProperty("interaction").GetProperty("askUserVariant").GetString());
-
-        server.ClearRequests();
-        await using var defaultSession = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        var defaultRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
-        Assert.False(defaultRequest.Params.GetProperty("interaction").TryGetProperty("askUserVariant", out _));
-    }
-
-    [Fact]
-    public async Task ResumeSessionAsync_Forwards_AskUserVariant_On_Cold_Resume()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-
-        await using var session = await client.ResumeSessionAsync("ask-user-variant", new ResumeSessionOptions
-        { Interaction = new SessionInteractionOptions { AskUserVariant = AskUserVariant.Legacy }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        var request = Assert.Single(server.Requests, request => request.Method == "session.resume");
-        Assert.Equal("legacy", request.Params.GetProperty("interaction").GetProperty("askUserVariant").GetString());
+        await using var session = await Open(new SessionInteractionOptions { AskUserVariant = variant }, "ask-user-variant");
+        Assert.Equal(resume ? "legacy" : "elicitation", LifetimeRequestParams(server, method).GetProperty("interaction").GetProperty("askUserVariant").GetString());
 
         server.ClearRequests();
-        await using var defaultSession = await client.ResumeSessionAsync("ask-user-variant-default", new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        var defaultRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
-        Assert.False(defaultRequest.Params.GetProperty("interaction").TryGetProperty("askUserVariant", out _));
+        await using var defaultSession = await Open(null, "ask-user-variant-default");
+        Assert.False(LifetimeRequestParams(server, method).GetProperty("interaction").TryGetProperty("askUserVariant", out _));
     }
 
     [Fact]
@@ -1915,10 +1714,8 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Diagnostics = new DiagnosticsConfiguration { Sources = new DiagnosticSourcesConfiguration { Mcp = new McpDiagnosticSourceConfiguration { Level = DiagnosticLogLevel.Debug } } }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        await using var resumed = await client.ResumeSessionAsync("diagnostics-resume", new ResumeSessionOptions
-        { Diagnostics = new DiagnosticsConfiguration { Sources = new DiagnosticSourcesConfiguration { Mcp = new McpDiagnosticSourceConfiguration { Level = DiagnosticLogLevel.Trace } } }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Diagnostics = new DiagnosticsConfiguration { Sources = new DiagnosticSourcesConfiguration { Mcp = new McpDiagnosticSourceConfiguration { Level = DiagnosticLogLevel.Debug } } }, Permissions = LifetimeApproveAll() });
+        await using var resumed = await client.ResumeSessionAsync("diagnostics-resume", new ResumeSessionOptions { Diagnostics = new DiagnosticsConfiguration { Sources = new DiagnosticSourcesConfiguration { Mcp = new McpDiagnosticSourceConfiguration { Level = DiagnosticLogLevel.Trace } } }, Permissions = LifetimeApproveAll() });
 
         var createRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
         var resumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
@@ -1928,10 +1725,8 @@ public sealed partial class ClientSessionLifetimeTests
             .GetProperty("mcp").GetProperty("level").GetString());
 
         server.ClearRequests();
-        await using var defaultCreated = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-        await using var defaultResumed = await client.ResumeSessionAsync("diagnostics-default-resume", new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var defaultCreated = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
+        await using var defaultResumed = await client.ResumeSessionAsync("diagnostics-default-resume", new ResumeSessionOptions { Permissions = LifetimeApproveAll() });
 
         var defaultCreateRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
         var defaultResumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
@@ -1945,8 +1740,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Filesystem = new CreateSessionFilesystemOptions { AdditionalDirectories = ["/repo/shared", "/repo/generated"] }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Filesystem = new CreateSessionFilesystemOptions { AdditionalDirectories = ["/repo/shared", "/repo/generated"] }, Permissions = LifetimeApproveAll() });
 
         var createRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
         Assert.Collection(
@@ -1956,8 +1750,7 @@ public sealed partial class ClientSessionLifetimeTests
 
         server.ClearRequests();
 
-        await using var resumed = await client.ResumeSessionAsync("resume-with-additional-directories", new ResumeSessionOptions
-        { Filesystem = new ResumeSessionFilesystemOptions { AdditionalDirectories = ["/repo/resumed"] }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var resumed = await client.ResumeSessionAsync("resume-with-additional-directories", new ResumeSessionOptions { Filesystem = new ResumeSessionFilesystemOptions { AdditionalDirectories = ["/repo/resumed"] }, Permissions = LifetimeApproveAll() });
 
         var resumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
         Assert.Collection(
@@ -1975,8 +1768,7 @@ public sealed partial class ClientSessionLifetimeTests
             new CopilotToolOptions { IsTerminal = true, Idempotent = true });
         var plainTool = CopilotTool.DefineTool((Func<string>)(() => "continue"));
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [terminalTool, plainTool] } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [terminalTool, plainTool] } });
 
         var createRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
         var createTools = createRequest.Params.GetProperty("tools").GetProperty("definitions");
@@ -1987,8 +1779,7 @@ public sealed partial class ClientSessionLifetimeTests
 
         server.ClearRequests();
 
-        await using var resumed = await client.ResumeSessionAsync("resume-with-terminal-tool", new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [terminalTool] } });
+        await using var resumed = await client.ResumeSessionAsync("resume-with-terminal-tool", new ResumeSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [terminalTool] } });
 
         var resumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
         Assert.True(resumeRequest.Params.GetProperty("tools").GetProperty("definitions")[0].GetProperty("isTerminal").GetBoolean());
@@ -2008,8 +1799,7 @@ public sealed partial class ClientSessionLifetimeTests
             new AIFunctionFactoryOptions { Name = "word_create" });
         var plainTool = CopilotTool.DefineTool((Func<string>)(() => "plain"));
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [namespacedTool, plainTool] } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [namespacedTool, plainTool] } });
 
         var createRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
         var createTools = createRequest.Params.GetProperty("tools").GetProperty("definitions");
@@ -2017,8 +1807,7 @@ public sealed partial class ClientSessionLifetimeTests
 
         server.ClearRequests();
 
-        await using var resumed = await client.ResumeSessionAsync("resume-with-namespaced-tool", new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [namespacedTool] } });
+        await using var resumed = await client.ResumeSessionAsync("resume-with-namespaced-tool", new ResumeSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [namespacedTool] } });
 
         var resumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
         foreach (var tool in new[] { createTools[0], resumeRequest.Params.GetProperty("tools").GetProperty("definitions")[0] })
@@ -2047,27 +1836,10 @@ public sealed partial class ClientSessionLifetimeTests
             },
             new CopilotToolOptions { OverridesBuiltInTool = true },
             new AIFunctionFactoryOptions { Name = "apply_patch" });
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [tool] } });
-        server.ClearRequests();
-        using var arguments = JsonDocument.Parse("\"*** Begin Patch\\n*** End Patch\"");
-
-        DispatchEvent(session, new ExternalToolRequestedEvent
-        {
-            Data = new ExternalToolRequestedData
-            {
-                Arguments = arguments.RootElement.Clone(),
-                RequestId = "ambiguous-apply-patch-request",
-                SessionId = session.SessionId,
-                ToolCallId = "ambiguous-apply-patch-call",
-                ToolName = "apply_patch"
-            }
-        });
-
-        var request = await WaitForRequestAsync(server, "session.tools.handlePendingToolCall");
+        var request = await InvokeLifetimeExternalToolAsync(server, client, tool, "\"*** Begin Patch\\n*** End Patch\"", "ambiguous-apply-patch");
         Assert.False(invoked);
-        Assert.Contains("received non-object arguments", request.Params.GetProperty("error").GetString());
-        Assert.False(request.Params.TryGetProperty("result", out _));
+        Assert.Contains("received non-object arguments", request.GetProperty("error").GetString());
+        Assert.False(request.TryGetProperty("result", out _));
     }
 
     [Theory]
@@ -2077,8 +1849,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Tools = new SessionToolOptions { Definitions = [new ThrowingFunction(new InvalidOperationException(message))] } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Tools = new SessionToolOptions { Definitions = [new ThrowingFunction(new InvalidOperationException(message))] } });
 
         await server.SendSessionEventAsync(session.SessionId, "external_tool.requested", new()
         {
@@ -2116,26 +1887,9 @@ public sealed partial class ClientSessionLifetimeTests
                 return "selected";
             },
             factoryOptions: new AIFunctionFactoryOptions { Name = "select_line" });
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [tool] } });
-        server.ClearRequests();
-        using var arguments = JsonDocument.Parse("42");
-
-        DispatchEvent(session, new ExternalToolRequestedEvent
-        {
-            Data = new ExternalToolRequestedData
-            {
-                Arguments = arguments.RootElement.Clone(),
-                RequestId = "select-line-request",
-                SessionId = session.SessionId,
-                ToolCallId = "select-line-call",
-                ToolName = "select_line"
-            }
-        });
-
-        var request = await WaitForRequestAsync(server, "session.tools.handlePendingToolCall");
+        var request = await InvokeLifetimeExternalToolAsync(server, client, tool, "42", "select-line");
         Assert.Equal(42, receivedLine);
-        Assert.False(request.Params.TryGetProperty("error", out _));
+        Assert.False(request.TryGetProperty("error", out _));
     }
 
     [Fact]
@@ -2154,32 +1908,39 @@ public sealed partial class ClientSessionLifetimeTests
             },
             new CopilotToolOptions { OverridesBuiltInTool = true },
             new AIFunctionFactoryOptions { Name = "apply_patch" });
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [tool] } });
+        var request = await InvokeLifetimeExternalToolAsync(server, client, tool, "\"*** Begin Patch\\n*** End Patch\"", "optional-apply-patch");
+        Assert.Equal("*** Begin Patch\n*** End Patch", receivedPatch);
+        Assert.Null(receivedExplanation);
+        Assert.False(request.TryGetProperty("error", out _));
+        Assert.Equal("applied", request.GetProperty("result").GetProperty("textResultForLlm").GetString());
+    }
+
+    private static async Task<JsonElement> InvokeLifetimeExternalToolAsync(
+        FakeCopilotServer server, CopilotClient client, AIFunction tool, string argumentsJson, string id)
+    {
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [tool] } });
         server.ClearRequests();
-        using var arguments = JsonDocument.Parse("\"*** Begin Patch\\n*** End Patch\"");
+        using var arguments = JsonDocument.Parse(argumentsJson);
 
         DispatchEvent(session, new ExternalToolRequestedEvent
         {
             Data = new ExternalToolRequestedData
             {
                 Arguments = arguments.RootElement.Clone(),
-                RequestId = "optional-apply-patch-request",
+                RequestId = $"{id}-request",
                 SessionId = session.SessionId,
-                ToolCallId = "optional-apply-patch-call",
-                ToolName = "apply_patch"
+                ToolCallId = $"{id}-call",
+                ToolName = tool.Name
             }
         });
 
-        var request = await WaitForRequestAsync(server, "session.tools.handlePendingToolCall");
-        Assert.Equal("*** Begin Patch\n*** End Patch", receivedPatch);
-        Assert.Null(receivedExplanation);
-        Assert.False(request.Params.TryGetProperty("error", out _));
-        Assert.Equal("applied", request.Params.GetProperty("result").GetProperty("textResultForLlm").GetString());
+        return (await WaitForRequestAsync(server, "session.tools.handlePendingToolCall")).Params;
     }
 
-    [Fact]
-    public async Task EmptyMode_Create_Sends_Empty_IncludedBuiltinSkills()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EmptyMode_Sends_IncludedBuiltinSkills(bool resumeWithExplicitSkills)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = new CopilotClient(new CopilotClientOptions
@@ -2188,34 +1949,20 @@ public sealed partial class ClientSessionLifetimeTests
             Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
         });
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Tools = new SessionToolOptions { AvailableTools = [] }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = resumeWithExplicitSkills
+            ? await client.ResumeSessionAsync("resume-selected-skills", new ResumeSessionOptions { Tools = new SessionToolOptions { AvailableTools = [] }, Skills = new SessionSkillOptions { IncludedBuiltinSkills = ["code-review"] }, Permissions = LifetimeApproveAll() })
+            : await client.CreateSessionAsync(new CreateSessionOptions { Tools = new SessionToolOptions { AvailableTools = [] }, Permissions = LifetimeApproveAll() });
 
-        var update = Assert.Single(server.Requests, request => request.Method == "session.options.update");
-        Assert.True(update.Params.GetProperty("skills").TryGetProperty("includedBuiltinSkills", out var skills));
+        var update = LifetimeRequestParams(server, "session.options.update");
+        var skills = update.GetProperty("skills").GetProperty("includedBuiltinSkills");
         Assert.Equal(JsonValueKind.Array, skills.ValueKind);
-        Assert.Equal(0, skills.GetArrayLength());
-        // Adjacent unconditional plugin isolation is still present.
-        Assert.True(update.Params.GetProperty("plugins").TryGetProperty("installed", out var plugins));
-        Assert.Equal(0, plugins.GetArrayLength());
-    }
-
-    [Fact]
-    public async Task EmptyMode_Resume_Preserves_Explicit_IncludedBuiltinSkills()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = new CopilotClient(new CopilotClientOptions
+        string?[] expected = resumeWithExplicitSkills ? ["code-review"] : [];
+        Assert.Equal(expected, skills.EnumerateArray().Select(value => value.GetString()));
+        if (!resumeWithExplicitSkills)
         {
-            Mode = CopilotClientMode.Empty,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port)
-        });
-
-        await using var resumed = await client.ResumeSessionAsync("resume-selected-skills", new ResumeSessionOptions
-        { Tools = new SessionToolOptions { AvailableTools = [] }, Skills = new SessionSkillOptions { IncludedBuiltinSkills = ["code-review"] }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        var update = Assert.Single(server.Requests, request => request.Method == "session.options.update");
-        var skills = update.Params.GetProperty("skills").GetProperty("includedBuiltinSkills");
-        Assert.Equal(["code-review"], skills.EnumerateArray().Select(value => value.GetString()));
+            // Adjacent unconditional plugin isolation is still present.
+            Assert.Equal(0, update.GetProperty("plugins").GetProperty("installed").GetArrayLength());
+        }
     }
 
     [Fact]
@@ -2224,8 +1971,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
         // In coding-agent mode with no overridable options set, no
         // options patch is sent at all, so the field is never injected.
@@ -2235,82 +1981,49 @@ public sealed partial class ClientSessionLifetimeTests
             && skills.TryGetProperty("includedBuiltinSkills", out _));
     }
 
-    [Fact]
-    public async Task CreateSessionAsync_Registers_McpAuth_Interest_Only_When_Handler_Configured()
+    [Theory]
+    [InlineData("create")]
+    [InlineData("cloud")]
+    [InlineData("resume")]
+    public async Task SessionRequests_Register_McpAuth_Interest_Only_When_Handler_Configured(string kind)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
+        var openMethod = kind == "resume" ? "session.resume" : "session.create";
+        var cloud = kind == "cloud"
+            ? new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }
+            : null;
+        // An ordinary event handler alone must not register MCP auth interest.
+        var events = cloud is null ? new SessionEventOptions { OnEvent = _ => { } } : new SessionEventOptions();
+        Task<CopilotSession> Open(string id, SessionMcpOptions? mcp) => kind == "resume"
+            ? client.ResumeSessionAsync(id, new ResumeSessionOptions { Permissions = LifetimeApproveAll(), Mcp = mcp ?? new(), Events = mcp is null ? events : new() })
+            : client.CreateSessionAsync(new CreateSessionOptions { Cloud = cloud, Permissions = LifetimeApproveAll(), Mcp = mcp ?? new(), Events = mcp is null ? events : new() });
 
-        await using var withoutAuth = await client.CreateSessionAsync(new CreateSessionOptions
+        await using var withoutAuth = await Open("session-without-auth", null);
+
+        Assert.DoesNotContain(server.Requests, request =>
+            request.Method == "session.eventLog.registerInterest"
+            && request.Params.GetProperty("eventType").GetString() == "mcp.oauth_required");
+        if (cloud is null)
         {
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
-            Events = new SessionEventOptions
-            {
-                OnEvent = _ =>
-        {
+            Assert.Contains(server.Requests, request =>
+                request.Method == openMethod
+                && request.Params.GetProperty("permissions").GetProperty("request").GetBoolean());
         }
-            }
-        });
-
-        Assert.DoesNotContain(server.Requests, request =>
-            request.Method == "session.eventLog.registerInterest"
-            && request.Params.GetProperty("eventType").GetString() == "mcp.oauth_required");
-        Assert.Contains(server.Requests, request =>
-            request.Method == "session.create"
-            && request.Params.GetProperty("permissions").GetProperty("request").GetBoolean());
 
         server.ClearRequests();
 
-        await using var withAuth = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } });
+        await using var withAuth = await Open("session-with-auth", new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) });
 
         Assert.Collection(
             server.Requests.Take(2),
-            request => Assert.Equal("session.create", request.Method),
+            request => Assert.Equal(openMethod, request.Method),
             request =>
             {
                 Assert.Equal("session.eventLog.registerInterest", request.Method);
                 Assert.Equal("mcp.oauth_required", request.Params.GetProperty("eventType").GetString());
             });
     }
-
-    [Fact]
-    public async Task CreateSessionAsync_Registers_McpAuth_Interest_After_Cloud_Create_When_Handler_Configured()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        var cloud = new CloudSessionOptions
-        {
-            Repository = new CloudSessionRepository
-            {
-                Owner = "github",
-                Name = "copilot-sdk",
-                Branch = "main"
-            }
-        };
-
-        await using var withoutAuth = await client.CreateSessionAsync(new CreateSessionOptions
-        { Cloud = cloud, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
-
-        Assert.DoesNotContain(server.Requests, request =>
-            request.Method == "session.eventLog.registerInterest"
-            && request.Params.GetProperty("eventType").GetString() == "mcp.oauth_required");
-
-        server.ClearRequests();
-
-        await using var withAuth = await client.CreateSessionAsync(new CreateSessionOptions
-        { Cloud = cloud, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } });
-
-        Assert.Collection(
-            server.Requests.Take(2),
-            request => Assert.Equal("session.create", request.Method),
-            request =>
-            {
-                Assert.Equal("session.eventLog.registerInterest", request.Method);
-                Assert.Equal("mcp.oauth_required", request.Params.GetProperty("eventType").GetString());
-            });
-    }
-
     [Fact]
     public async Task CreateSessionAsync_Deletes_Server_Assigned_Session_When_McpAuth_Interest_Fails()
     {
@@ -2318,8 +2031,7 @@ public sealed partial class ClientSessionLifetimeTests
         server.FailMcpAuthInterestRegistration = true;
         await using var client = server.CreateCodingAgentClient();
 
-        var error = await Assert.ThrowsAsync<RemoteRpcException>(() => client.CreateSessionAsync(new CreateSessionOptions
-        { Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } }));
+        var error = await Assert.ThrowsAsync<RemoteRpcException>(() => client.CreateSessionAsync(new CreateSessionOptions { Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } }));
 
         Assert.Contains("interest registration failed", error.Message);
         var create = Assert.Single(server.Requests, request => request.Method == "session.create");
@@ -2338,27 +2050,9 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         server.FailSessionDelete = failSessionDelete;
-        server.ResponseFactory = request => request.Method == "sessionFs.setProvider"
-            ? new Dictionary<string, object?> { ["success"] = true }
-            : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port),
-            SessionFs = new SessionFsConfig
-            {
-                InitialWorkingDirectory = "/",
-                SessionStatePath = "/session-state",
-                Conventions = SessionFsSetProviderConventions.Posix,
-                Capabilities = new SessionFsSetProviderCapabilities
-                {
-                    Binary = true
-                }
-            }
-        });
+        await using var client = CreateLifetimeSessionFsClient(server, new SessionFsSetProviderCapabilities { Binary = true });
 
-        var error = await Record.ExceptionAsync(() => client.CreateSessionAsync(new CreateSessionOptions
-        { Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, State = new SessionStateOptions { CreateSessionFsProvider = _ => new TextOnlySessionFsProvider() } }));
+        var error = await Record.ExceptionAsync(() => client.CreateSessionAsync(new CreateSessionOptions { Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, State = new SessionStateOptions { CreateSessionFsProvider = _ => new TextOnlySessionFsProvider() } }));
 
         if (failSessionDelete)
         {
@@ -2475,6 +2169,19 @@ public sealed partial class ClientSessionLifetimeTests
             write?.Invoke(content, mode) ?? Task.CompletedTask;
     }
 
+    private static CopilotClient CreateLifetimeSessionFsClient(FakeCopilotServer server, SessionFsSetProviderCapabilities? capabilities = null)
+    {
+        server.ResponseFactory = request => request.Method == "sessionFs.setProvider"
+            ? new Dictionary<string, object?> { ["success"] = true }
+            : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
+        return new CopilotClient(new CopilotClientOptions
+        {
+            Mode = CopilotClientMode.CodingAgent,
+            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port),
+            SessionFs = new SessionFsConfig { InitialWorkingDirectory = "/", SessionStatePath = "/session-state", Conventions = SessionFsSetProviderConventions.Posix, Capabilities = capabilities }
+        });
+    }
+
     private class TextOnlySessionFsProvider : SessionFsProvider
     {
         protected override Task<string> ReadFileAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -2489,211 +2196,82 @@ public sealed partial class ClientSessionLifetimeTests
         protected override Task RenameAsync(string src, string dest, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
-    [Fact]
-    public async Task ResumeSessionAsync_Registers_McpAuth_Interest_Only_When_Handler_Configured()
+    [Theory]
+    [InlineData("refresh", null, "cancelled")]
+    [InlineData("refresh", false, "cancelled")]
+    [InlineData("refresh", true, "runtimeRefresh")]
+    [InlineData("token", null, "token")]
+    [InlineData("token", false, "token")]
+    [InlineData("token", true, "token")]
+    [InlineData("cancel", null, "cancelled")]
+    [InlineData("cancel", false, "cancelled")]
+    [InlineData("cancel", true, "cancelled")]
+    [InlineData("cancel-retaining-token", null, "cancelled")]
+    [InlineData("cancel-retaining-token", false, "cancelled")]
+    [InlineData("cancel-retaining-token", true, "cancelled")]
+    [InlineData("empty-token", null, "cancelled")]
+    [InlineData("empty-token", false, "cancelled")]
+    [InlineData("empty-token", true, "runtimeRefresh")]
+    public async Task McpAuth_Result_Honors_Advertised_RuntimeRefresh(string handlerResult, bool? supported, string expectedKind)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-
-        await using var withoutAuth = await client.ResumeSessionAsync("session-without-auth", new ResumeSessionOptions
+        McpAuthContext? observed = null;
+        McpAuthResult result = handlerResult switch
         {
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
-            Events = new SessionEventOptions
-            {
-                OnEvent = _ =>
-        {
-        }
-            }
-        });
-
-        Assert.DoesNotContain(server.Requests, request =>
-            request.Method == "session.eventLog.registerInterest"
-            && request.Params.GetProperty("eventType").GetString() == "mcp.oauth_required");
-        Assert.Contains(server.Requests, request =>
-            request.Method == "session.resume"
-            && request.Params.GetProperty("permissions").GetProperty("request").GetBoolean());
-
-        server.ClearRequests();
-
-        await using var withAuth = await client.ResumeSessionAsync("session-with-auth", new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } });
-
-        Assert.Collection(
-            server.Requests.Take(2),
-            request => Assert.Equal("session.resume", request.Method),
-            request =>
-            {
-                Assert.Equal("session.eventLog.registerInterest", request.Method);
-                Assert.Equal("mcp.oauth_required", request.Params.GetProperty("eventType").GetString());
-            });
-    }
-
-    [Fact]
-    public async Task McpAuth_RuntimeRefresh_Retains_Advertised_Request_And_Wire_Discriminant()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
+            "refresh" => McpAuthResult.RefreshInRuntime(),
+            "token" => new McpAuthResult { RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "host-token" } },
+            "cancel" => McpAuthResult.Cancel(),
+            "cancel-retaining-token" => new McpAuthResult { Cancelled = true, RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "host-token" } },
+            "empty-token" => new McpAuthResult { RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "" } },
+            _ => throw new ArgumentOutOfRangeException(nameof(handlerResult)),
+        };
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
+            Permissions = LifetimeApproveAll(),
             Mcp = new SessionMcpOptions
             {
                 OnAuthRequest = context =>
+                {
+                    observed = context;
+                    return Task.FromResult<McpAuthResult?>(result);
+                }
+            }
+        });
+        DispatchEvent(session, new McpOauthRequiredEvent
         {
-            Assert.Equal(McpOauthRequestReason.Refresh, context.Reason);
-            Assert.True(context.RuntimeRefreshSupported);
-            return Task.FromResult<McpAuthResult?>(McpAuthResult.RefreshInRuntime());
+            Data = new McpOauthRequiredData
+            {
+                RequestId = "oauth-request",
+                ServerName = "oauth-mcp",
+                ServerUrl = "http://localhost/mcp",
+                Reason = McpOauthRequestReason.Refresh,
+                RuntimeRefreshSupported = supported
+            }
+        });
+        var request = await WaitForRequestAsync(server, "session.mcp.oauth.handlePendingRequest");
+
+        Assert.NotNull(observed);
+        Assert.Equal(McpOauthRequestReason.Refresh, observed.Reason);
+        Assert.Equal(supported == true, observed.RuntimeRefreshSupported);
+        Assert.Equal("oauth-request", request.Params.GetProperty("requestId").GetString());
+        var wire = request.Params.GetProperty("result");
+        Assert.Equal(expectedKind, wire.GetProperty("kind").GetString());
+        if (expectedKind == "token")
+        {
+            Assert.Equal("host-token", wire.GetProperty("accessToken").GetString());
         }
-            }
-        });
-        DispatchEvent(session, new McpOauthRequiredEvent
+        else
         {
-            Data = new McpOauthRequiredData
-            {
-                RequestId = "oauth-request",
-                ServerName = "oauth-mcp",
-                ServerUrl = "http://localhost/mcp",
-                Reason = McpOauthRequestReason.Refresh,
-                RuntimeRefreshSupported = true
-            }
-        });
-        var request = await WaitForRequestAsync(server, "session.mcp.oauth.handlePendingRequest");
-        Assert.Equal("oauth-request", request.Params.GetProperty("requestId").GetString());
-        var result = request.Params.GetProperty("result");
-        Assert.Equal("runtimeRefresh", result.GetProperty("kind").GetString());
-        Assert.Single(result.EnumerateObject());
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData(false)]
-    public async Task McpAuth_RuntimeRefresh_Without_Advertised_Capability_Sends_Cancelled(bool? supported)
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        {
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
-            Mcp = new SessionMcpOptions
-            {
-                OnAuthRequest = context =>
-        {
-            Assert.False(context.RuntimeRefreshSupported);
-            return Task.FromResult<McpAuthResult?>(McpAuthResult.RefreshInRuntime());
+            Assert.Single(wire.EnumerateObject());
         }
-            }
-        });
-        DispatchEvent(session, new McpOauthRequiredEvent
-        {
-            Data = new McpOauthRequiredData
-            {
-                RequestId = "oauth-request",
-                ServerName = "oauth-mcp",
-                ServerUrl = "http://localhost/mcp",
-                Reason = McpOauthRequestReason.Refresh,
-                RuntimeRefreshSupported = supported
-            }
-        });
-        var request = await WaitForRequestAsync(server, "session.mcp.oauth.handlePendingRequest");
-        Assert.Equal("oauth-request", request.Params.GetProperty("requestId").GetString());
-        var result = request.Params.GetProperty("result");
-        Assert.Equal("cancelled", result.GetProperty("kind").GetString());
-        Assert.Single(result.EnumerateObject());
     }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task McpAuth_Token_Takes_Precedence_Over_RuntimeRefresh(bool? supported)
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(new McpAuthResult { RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "host-token" } }) } });
-        DispatchEvent(session, new McpOauthRequiredEvent
-        {
-            Data = new McpOauthRequiredData
-            {
-                RequestId = "oauth-request",
-                ServerName = "oauth-mcp",
-                ServerUrl = "http://localhost/mcp",
-                Reason = McpOauthRequestReason.Refresh,
-                RuntimeRefreshSupported = supported
-            }
-        });
-        var request = await WaitForRequestAsync(server, "session.mcp.oauth.handlePendingRequest");
-        var result = request.Params.GetProperty("result");
-        Assert.Equal("token", result.GetProperty("kind").GetString());
-        Assert.Equal("host-token", result.GetProperty("accessToken").GetString());
-    }
-
-    [Theory]
-    [InlineData(null, false)]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(null, true)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task McpAuth_Cancelled_Remains_Cancelled_With_Any_Capability(bool? supported, bool retainToken)
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(retainToken ? new McpAuthResult { Cancelled = true, RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "host-token" } } : McpAuthResult.Cancel()) } });
-        DispatchEvent(session, new McpOauthRequiredEvent
-        {
-            Data = new McpOauthRequiredData
-            {
-                RequestId = "oauth-request",
-                ServerName = "oauth-mcp",
-                ServerUrl = "http://localhost/mcp",
-                Reason = McpOauthRequestReason.Refresh,
-                RuntimeRefreshSupported = supported
-            }
-        });
-        var request = await WaitForRequestAsync(server, "session.mcp.oauth.handlePendingRequest");
-        Assert.Equal("oauth-request", request.Params.GetProperty("requestId").GetString());
-        var result = request.Params.GetProperty("result");
-        Assert.Equal("cancelled", result.GetProperty("kind").GetString());
-        Assert.Single(result.EnumerateObject());
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task McpAuth_Empty_Token_Does_Not_Mask_RuntimeRefresh(bool? supported)
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(new McpAuthResult { RuntimeRefresh = true, Token = new McpAuthToken { AccessToken = "" } }) } });
-        DispatchEvent(session, new McpOauthRequiredEvent
-        {
-            Data = new McpOauthRequiredData
-            {
-                RequestId = "oauth-request",
-                ServerName = "oauth-mcp",
-                ServerUrl = "http://localhost/mcp",
-                Reason = McpOauthRequestReason.Refresh,
-                RuntimeRefreshSupported = supported
-            }
-        });
-        var request = await WaitForRequestAsync(server, "session.mcp.oauth.handlePendingRequest");
-        Assert.Equal("oauth-request", request.Params.GetProperty("requestId").GetString());
-        var result = request.Params.GetProperty("result");
-        Assert.Equal(supported == true ? "runtimeRefresh" : "cancelled", result.GetProperty("kind").GetString());
-        Assert.Single(result.EnumerateObject());
-    }
-
     [Fact]
     public async Task McpAuth_Handler_Exception_Cancels_Pending_Request()
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => throw new ApplicationException("boom") } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Mcp = new SessionMcpOptions { OnAuthRequest = _ => throw new ApplicationException("boom") } });
 
         DispatchEvent(session, new McpOauthRequiredEvent
         {
@@ -2711,35 +2289,58 @@ public sealed partial class ClientSessionLifetimeTests
         Assert.Equal("cancelled", request.Params.GetProperty("result").GetProperty("kind").GetString());
     }
 
-    [Fact]
-    public async Task ExternalToolCompleted_Cancels_Blocked_Tool_When_Cancellation_Callback_Throws()
+    [Theory]
+    [InlineData("completed", true)]
+    [InlineData("force-stop", true)]
+    [InlineData("connection-close", false)]
+    [InlineData("dispose", false)]
+    public async Task Blocked_Tool_Delegate_Is_Cancelled(string trigger, bool cancellationCallbackThrows)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(BlockedTool, "blocked_tool")] } });
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(BlockedTool, "blocked_tool")] } });
+        var requestId = $"request-{trigger}";
 
-        DispatchEvent(session, ExternalToolRequested("request-1"));
+        DispatchEvent(session, ExternalToolRequested(requestId));
         await toolStarted.Task;
 
-        DispatchEvent(session, new ExternalToolCompletedEvent
+        switch (trigger)
         {
-            Data = new ExternalToolCompletedData { RequestId = "request-1" }
-        });
+            case "completed":
+                DispatchEvent(session, new ExternalToolCompletedEvent { Data = new ExternalToolCompletedData { RequestId = requestId } });
+                break;
+            case "force-stop":
+                await client.ForceStopAsync();
+                break;
+            case "connection-close":
+                server.CloseConnection();
+                break;
+            default:
+                await session.DisposeAsync();
+                break;
+        }
 
         await toolCancelled.Task;
-        await Task.Delay(50);
-        Assert.DoesNotContain(server.Requests,
-            request => request.Method == "session.tools.handlePendingToolCall"
-                && request.Params.GetProperty("requestId").GetString() == "request-1");
+        if (trigger == "completed")
+        {
+            await Task.Delay(50);
+            Assert.DoesNotContain(server.Requests,
+                request => request.Method == "session.tools.handlePendingToolCall"
+                    && request.Params.GetProperty("requestId").GetString() == requestId);
+        }
+        else if (trigger == "connection-close")
+        {
+            await client.ForceStopAsync();
+        }
 
         async Task<string> BlockedTool(CancellationToken cancellationToken)
         {
             toolStarted.TrySetResult();
-            using var registration = cancellationToken.Register(
-                () => throw new InvalidOperationException("cancellation callback failed"));
+            using var registration = cancellationCallbackThrows
+                ? cancellationToken.Register(() => throw new InvalidOperationException("cancellation callback failed"))
+                : default;
             try
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
@@ -2752,7 +2353,6 @@ public sealed partial class ClientSessionLifetimeTests
             }
         }
     }
-
     [Fact]
     public async Task ExternalToolCompleted_Does_Not_Block_Event_Dispatch_On_Cancellation_Callback()
     {
@@ -2762,8 +2362,7 @@ public sealed partial class ClientSessionLifetimeTests
         var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCallback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(BlockedTool, "blocked_tool")] } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(BlockedTool, "blocked_tool")] } });
 
         try
         {
@@ -2795,41 +2394,6 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 // Keep the registration alive until cancellation enters the blocking callback.
                 await callbackStarted.Task;
-                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-                return "unreachable";
-            }
-            catch (OperationCanceledException)
-            {
-                toolCancelled.TrySetResult();
-                throw;
-            }
-        }
-    }
-
-    [Fact]
-    public async Task ForceStopAsync_Cancels_Blocked_Tool_When_Cancellation_Callback_Throws()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(BlockedTool, "blocked_tool")] } });
-
-        DispatchEvent(session, ExternalToolRequested("request-force-stop"));
-        await toolStarted.Task;
-
-        await client.ForceStopAsync();
-
-        await toolCancelled.Task;
-
-        async Task<string> BlockedTool(CancellationToken cancellationToken)
-        {
-            toolStarted.TrySetResult();
-            using var registration = cancellationToken.Register(
-                () => throw new InvalidOperationException("cancellation callback failed"));
-            try
-            {
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
                 return "unreachable";
             }
@@ -2885,11 +2449,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Stop_Rejects_And_Retires_Session_Initialized_Before_Registration(bool resume, bool force)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        server.ResponseFactory = request => request.Method == "sessionFs.setProvider"
-            ? new Dictionary<string, object?> { ["success"] = true }
-            : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port), SessionFs = new SessionFsConfig { InitialWorkingDirectory = "/", SessionStatePath = "/session-state", Conventions = SessionFsSetProviderConventions.Posix } });
+        await using var client = CreateLifetimeSessionFsClient(server);
         await client.StartAsync();
         using var releaseSetup = new ManualResetEventSlim();
         var setupStarted = new TaskCompletionSource<CopilotSession>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -2932,11 +2492,7 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Stop_Closes_Session_Admission_Before_Transport_Cleanup(bool resume)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        server.ResponseFactory = request => request.Method == "sessionFs.setProvider"
-            ? new Dictionary<string, object?> { ["success"] = true }
-            : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
-        await using var client = new CopilotClient(new CopilotClientOptions
-        { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port), SessionFs = new SessionFsConfig { InitialWorkingDirectory = "/", SessionStatePath = "/session-state", Conventions = SessionFsSetProviderConventions.Posix } });
+        await using var client = CreateLifetimeSessionFsClient(server);
         _ = await client.CreateSessionAsync(new CreateSessionOptions { State = new SessionStateOptions { CreateSessionFsProvider = _ => new TextOnlySessionFsProvider() } });
         server.DelayDestroy();
         var stop = client.StopAsync();
@@ -2971,12 +2527,8 @@ public sealed partial class ClientSessionLifetimeTests
     public async Task Cloud_Create_Cleanup_Does_Not_Reconnect_During_Stop(bool dispose)
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        server.ResponseFactory = request => request.Method == "sessionFs.setProvider"
-            ? new Dictionary<string, object?> { ["success"] = true }
-            : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
         using var process = StartExitedProcess();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        { Mode = CopilotClientMode.CodingAgent, Runtime = RuntimeConnection.ForTcp(server.Host, server.Port), SessionFs = new SessionFsConfig { InitialWorkingDirectory = "/", SessionStatePath = "/session-state", Conventions = SessionFsSetProviderConventions.Posix } });
+        await using var client = CreateLifetimeSessionFsClient(server);
         await client.StartAsync();
         await ReplaceConnectionResourcesAsync(client, process);
         using var releaseSetup = new ManualResetEventSlim();
@@ -3004,11 +2556,11 @@ public sealed partial class ClientSessionLifetimeTests
             State = new SessionStateOptions
             {
                 CreateSessionFsProvider = session =>
-        {
-            setupStarted.TrySetResult(session);
-            releaseSetup.Wait();
-            return new TextOnlySessionFsProvider();
-        }
+                {
+                    setupStarted.TrySetResult(session);
+                    releaseSetup.Wait();
+                    return new TextOnlySessionFsProvider();
+                }
             }
         })).Unwrap();
         Task? stop = null;
@@ -3390,8 +2942,7 @@ public sealed partial class ClientSessionLifetimeTests
         {
             // Resume starts the event consumer on the caller's scheduler. A queued task fences
             // that consumer's current dispatch without relying on a delay or private SDK state.
-            session = await factory.StartNew(() => client.ResumeSessionAsync("force-stop-event-handler", new ResumeSessionOptions
-            { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } })).Unwrap();
+            session = await factory.StartNew(() => client.ResumeSessionAsync("force-stop-event-handler", new ResumeSessionOptions { Permissions = LifetimeApproveAll() })).Unwrap();
             using var first = session.On<AssistantMessageEvent>(_ =>
             {
                 handlerStarted.TrySetResult(TaskScheduler.Current);
@@ -3481,12 +3032,7 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 ["sessionId"] = session.SessionId,
                 ["hookType"] = "sessionStart",
-                ["input"] = new Dictionary<string, object?>
-                {
-                    ["sessionId"] = session.SessionId,
-                    ["timestamp"] = 1L,
-                    ["cwd"] = "work"
-                }
+                ["input"] = new Dictionary<string, object?> { ["sessionId"] = session.SessionId, ["timestamp"] = 1L, ["cwd"] = "work" }
             }).WaitAsync(timeout);
             Assert.Equal(1, Volatile.Read(ref toolCalls));
         }
@@ -3555,8 +3101,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
         var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(Tool, "late_tool")] } });
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(Tool, "late_tool")] } });
 
         await client.ForceStopAsync();
         DispatchEvent(session, ExternalToolRequested("request-after-force-stop", "late_tool"));
@@ -3567,73 +3112,6 @@ public sealed partial class ClientSessionLifetimeTests
         {
             toolStarted.TrySetResult();
             return "unexpected";
-        }
-    }
-
-    [Fact]
-    public async Task ConnectionClose_Cancels_Blocked_Tool_Delegate()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(BlockedTool, "blocked_tool")] } });
-
-        DispatchEvent(session, ExternalToolRequested("request-connection-close"));
-        await toolStarted.Task;
-
-        server.CloseConnection();
-
-        await toolCancelled.Task;
-        await client.ForceStopAsync();
-
-        async Task<string> BlockedTool(CancellationToken cancellationToken)
-        {
-            toolStarted.TrySetResult();
-            try
-            {
-                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-                return "unreachable";
-            }
-            catch (OperationCanceledException)
-            {
-                toolCancelled.TrySetResult();
-                throw;
-            }
-        }
-    }
-
-    [Fact]
-    public async Task DisposeAsync_Cancels_Blocked_Tool_Delegate()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        var toolStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var toolCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [AIFunctionFactory.Create(BlockedTool, "blocked_tool")] } });
-
-        DispatchEvent(session, ExternalToolRequested("request-2"));
-        await toolStarted.Task;
-
-        await session.DisposeAsync();
-
-        await toolCancelled.Task;
-
-        async Task<string> BlockedTool(CancellationToken cancellationToken)
-        {
-            toolStarted.TrySetResult();
-            try
-            {
-                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-                return "unreachable";
-            }
-            catch (OperationCanceledException)
-            {
-                toolCancelled.TrySetResult();
-                throw;
-            }
         }
     }
 
@@ -3650,47 +3128,19 @@ public sealed partial class ClientSessionLifetimeTests
                 return "ok";
             },
             factoryOptions: new AIFunctionFactoryOptions { Name = "calc" });
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [tool] } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [tool] } });
         server.ClearRequests();
 
-        DispatchEvent(session, new ExternalToolRequestedEvent
+        foreach (var (agentId, id) in new (string? AgentId, string Id)[] { ("task-agent-1", "sub-agent"), (null, "root"), ("", "blank-agent") })
         {
-            AgentId = "task-agent-1",
-            Data = new ExternalToolRequestedData
+            server.ClearRequests();
+            DispatchEvent(session, new ExternalToolRequestedEvent
             {
-                RequestId = "req-sub-agent",
-                SessionId = session.SessionId,
-                ToolCallId = "tc-sub-agent",
-                ToolName = "calc"
-            }
-        });
-        await WaitForRequestAsync(server, "session.tools.handlePendingToolCall");
-        server.ClearRequests();
-        DispatchEvent(session, new ExternalToolRequestedEvent
-        {
-            Data = new ExternalToolRequestedData
-            {
-                RequestId = "req-root",
-                SessionId = session.SessionId,
-                ToolCallId = "tc-root",
-                ToolName = "calc"
-            }
-        });
-        await WaitForRequestAsync(server, "session.tools.handlePendingToolCall");
-        server.ClearRequests();
-        DispatchEvent(session, new ExternalToolRequestedEvent
-        {
-            AgentId = "",
-            Data = new ExternalToolRequestedData
-            {
-                RequestId = "req-blank-agent",
-                SessionId = session.SessionId,
-                ToolCallId = "tc-blank-agent",
-                ToolName = "calc"
-            }
-        });
-        await WaitForRequestAsync(server, "session.tools.handlePendingToolCall");
+                AgentId = agentId,
+                Data = new ExternalToolRequestedData { RequestId = $"req-{id}", SessionId = session.SessionId, ToolCallId = $"tc-{id}", ToolName = "calc" }
+            });
+            await WaitForRequestAsync(server, "session.tools.handlePendingToolCall");
+        }
 
         Assert.Collection(
             invocations,
@@ -3730,8 +3180,7 @@ public sealed partial class ClientSessionLifetimeTests
                 return "ok";
             },
             factoryOptions: new AIFunctionFactoryOptions { Name = "calc" });
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }, Tools = new SessionToolOptions { Definitions = [tool] } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll(), Tools = new SessionToolOptions { Definitions = [tool] } });
         server.ClearRequests();
 
         DispatchEvent(session, new ExternalToolRequestedEvent
@@ -3770,8 +3219,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
 
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
         await session.DisposeAsync();
 
         await Assert.ThrowsAsync<ObjectDisposedException>(() => session.Rpc.Model.GetCurrentAsync());
@@ -3965,27 +3413,12 @@ public sealed partial class ClientSessionLifetimeTests
         var sendTask = session.SendAndWaitAsync(new MessageOptions { Prompt = "Context", Source = source, Mode = mode });
         var request = await WaitForRequestAsync(server, "session.send");
         AssertMessageSource(request.Params, wireSource);
-        if (mode is null)
-        {
-            Assert.False(request.Params.TryGetProperty("mode", out _));
-        }
-        else
-        {
-            Assert.Equal(mode, request.Params.GetProperty("mode").GetString());
-        }
+        AssertLifetimeOptionalString(request.Params, "mode", mode);
 
-        await server.SendSessionEventAsync(session.SessionId, "user.message", new()
-        {
-            ["messageId"] = "message-1",
-            ["content"] = "Context"
-        });
+        await server.SendSessionEventAsync(session.SessionId, "user.message", new() { ["messageId"] = "message-1", ["content"] = "Context" });
         if (hasAssistantMessage)
         {
-            await server.SendSessionEventAsync(session.SessionId, "assistant.message", new()
-            {
-                ["messageId"] = "assistant-1",
-                ["content"] = "Acknowledged"
-            });
+            await server.SendSessionEventAsync(session.SessionId, "assistant.message", new() { ["messageId"] = "assistant-1", ["content"] = "Acknowledged" });
             await assistantReceived.Task;
         }
         Assert.False(sendTask.IsCompleted);
@@ -4019,21 +3452,13 @@ public sealed partial class ClientSessionLifetimeTests
         await server.SendAndDrainSessionEventAsync(
             session, "session.idle", new(), TimeSpan.FromSeconds(5));
         Assert.False(staleWait.IsCompleted);
-        await server.SendSessionEventAsync(session.SessionId, "user.message", new()
-        {
-            ["messageId"] = "message-1",
-            ["content"] = "queued"
-        });
+        await server.SendSessionEventAsync(session.SessionId, "user.message", new() { ["messageId"] = "message-1", ["content"] = "queued" });
         await server.SendSessionEventAsync(session.SessionId, "session.idle", new());
         Assert.Null(await staleWait.WaitAsync(TimeSpan.FromSeconds(5)));
 
         var currentWait = session.SendAndWaitAsync(new MessageOptions { Prompt = "cancel" });
         await WaitForRequestAsync(server, "session.send");
-        await server.SendSessionEventAsync(session.SessionId, "user.message", new()
-        {
-            ["messageId"] = "message-2",
-            ["content"] = "cancel"
-        });
+        await server.SendSessionEventAsync(session.SessionId, "user.message", new() { ["messageId"] = "message-2", ["content"] = "cancel" });
         await server.SendSessionEventAsync(session.SessionId, "session.idle", new() { ["aborted"] = true });
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             currentWait.WaitAsync(TimeSpan.FromSeconds(5)));
@@ -4118,14 +3543,7 @@ public sealed partial class ClientSessionLifetimeTests
         var sendTask = session.SendAndWaitAsync(new MessageOptions { Prompt = "Context", Source = source, Mode = mode });
         var request = await WaitForRequestAsync(server, "session.send");
         AssertMessageSource(request.Params, wireSource);
-        if (mode is null)
-        {
-            Assert.False(request.Params.TryGetProperty("mode", out _));
-        }
-        else
-        {
-            Assert.Equal(mode, request.Params.GetProperty("mode").GetString());
-        }
+        AssertLifetimeOptionalString(request.Params, "mode", mode);
 
         if (rpcError)
         {
@@ -4134,11 +3552,7 @@ public sealed partial class ClientSessionLifetimeTests
         }
         else
         {
-            await server.SendSessionEventAsync(session.SessionId, "session.error", new()
-            {
-                ["errorType"] = "query",
-                ["message"] = "model request failed"
-            });
+            await server.SendSessionEventAsync(session.SessionId, "session.error", new() { ["errorType"] = "query", ["message"] = "model request failed" });
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => sendTask.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.Equal("Session error: model request failed", error.Message);
         }
@@ -4200,8 +3614,7 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
         var timeout = TimeSpan.FromSeconds(5);
         var sendReplied = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         server.BeforeResponseAsync = async (request, cancellationToken) =>
@@ -4273,11 +3686,7 @@ public sealed partial class ClientSessionLifetimeTests
             if (request.Method == "session.send")
             {
                 var prompt = request.Params.GetProperty("prompt").GetString();
-                await server.SendSessionEventAsync(session.SessionId, "user.message", new()
-                {
-                    ["messageId"] = "message-1",
-                    ["content"] = prompt
-                });
+                await server.SendSessionEventAsync(session.SessionId, "user.message", new() { ["messageId"] = "message-1", ["content"] = prompt });
                 if (prompt == "previous turn")
                 {
                     await server.SendAndDrainSessionEventAsync(session, "assistant.message", new()
@@ -4349,10 +3758,7 @@ public sealed partial class ClientSessionLifetimeTests
             else if (request.Method == "session.abort")
             {
                 Assert.Equal(1, sendCount);
-                await server.SendSessionEventAsync(session.SessionId, "abort", new()
-                {
-                    ["reason"] = "user"
-                });
+                await server.SendSessionEventAsync(session.SessionId, "abort", new() { ["reason"] = "user" });
                 await server.SendAndDrainSessionEventAsync(session, "session.idle", new() { ["aborted"] = true }, timeout, cancellationToken);
             }
         };
@@ -4381,16 +3787,11 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
         var sendTask = session.SendAndWaitAsync(new MessageOptions { Prompt = "keep going" });
         await WaitForRequestAsync(server, "session.send");
-        await server.SendSessionEventAsync(session.SessionId, "user.message", new()
-        {
-            ["messageId"] = "message-1",
-            ["content"] = "keep going"
-        });
+        await server.SendSessionEventAsync(session.SessionId, "user.message", new() { ["messageId"] = "message-1", ["content"] = "keep going" });
 
         var continuationIdleProcessed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = session.On<SessionIdleEvent>(idle =>
@@ -4466,27 +3867,15 @@ public sealed partial class ClientSessionLifetimeTests
                 childIdleReceived.TrySetResult();
             }
         });
-        await server.SendSessionEventAsync(session.SessionId, "assistant.message", new()
-        {
-            ["messageId"] = "child-message",
-            ["content"] = "child reply"
-        }, "child-1");
-        await server.SendSessionEventAsync(session.SessionId, "session.error", new()
-        {
-            ["errorType"] = "query",
-            ["message"] = "child failed"
-        }, "child-1");
+        await server.SendSessionEventAsync(session.SessionId, "assistant.message", new() { ["messageId"] = "child-message", ["content"] = "child reply" }, "child-1");
+        await server.SendSessionEventAsync(session.SessionId, "session.error", new() { ["errorType"] = "query", ["message"] = "child failed" }, "child-1");
         await server.SendSessionEventAsync(session.SessionId, "session.idle", new(), "child-1");
         await childMessageReceived.Task;
         await childErrorReceived.Task;
         await childIdleReceived.Task;
         Assert.False(sendTask.IsCompleted);
 
-        await server.SendSessionEventAsync(session.SessionId, "user.message", new()
-        {
-            ["messageId"] = "message-1",
-            ["content"] = "delegate"
-        });
+        await server.SendSessionEventAsync(session.SessionId, "user.message", new() { ["messageId"] = "message-1", ["content"] = "delegate" });
         await server.SendSessionEventAsync(session.SessionId, "session.idle", new());
         var result = await sendTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Null(result);
@@ -4511,11 +3900,7 @@ public sealed partial class ClientSessionLifetimeTests
         await WaitForRequestAsync(server, "session.send");
         try
         {
-            await server.SendSessionEventAsync(session.SessionId, "user.message", new()
-            {
-                ["messageId"] = "message-1",
-                ["content"] = "hello"
-            });
+            await server.SendSessionEventAsync(session.SessionId, "user.message", new() { ["messageId"] = "message-1", ["content"] = "hello" });
             await server.SendSessionEventAsync(session.SessionId, "session.idle", new());
             await entered.Task;
             await Assert.ThrowsAsync<TimeoutException>(() =>
@@ -4548,11 +3933,7 @@ public sealed partial class ClientSessionLifetimeTests
                 childIdleReceived.TrySetResult();
             }
         });
-        await server.SendSessionEventAsync(session.SessionId, "assistant.message", new()
-        {
-            ["messageId"] = "child-message",
-            ["content"] = "child reply"
-        }, "child-1");
+        await server.SendSessionEventAsync(session.SessionId, "assistant.message", new() { ["messageId"] = "child-message", ["content"] = "child reply" }, "child-1");
         await server.SendSessionEventAsync(session.SessionId, "session.idle", new(), "child-1");
         await childIdleReceived.Task;
         Assert.False(sendTask.IsCompleted);
@@ -4571,11 +3952,16 @@ public sealed partial class ClientSessionLifetimeTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<WeakReference<CopilotSession>> CreateDroppedSessionAsync(CopilotClient client)
     {
-        var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
         return new WeakReference<CopilotSession>(session);
     }
+
+    // Fresh per call: some tests mutate the returned options.
+    private static SessionPermissionOptions LifetimeApproveAll() => new() { OnRequest = PermissionHandler.ApproveAll };
+
+    private static JsonElement LifetimeRequestParams(FakeCopilotServer server, string method) =>
+        Assert.Single(server.Requests, request => request.Method == method).Params;
 
     private static void ForceCollect()
     {
@@ -4619,10 +4005,10 @@ public sealed partial class ClientSessionLifetimeTests
             Permissions = new SessionPermissionOptions
             {
                 OnRequest = (_, invocation) =>
-        {
-            permissionInvocation.TrySetResult(invocation);
-            return Task.FromResult(PermissionDecision.NoResult());
-        }
+                {
+                    permissionInvocation.TrySetResult(invocation);
+                    return Task.FromResult(PermissionDecision.NoResult());
+                }
             }
         });
 
@@ -4692,8 +4078,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Policy = new SessionPolicyOptions { ManagedSettings = new ManagedSettings { Permissions = new ManagedSettingsPermissions { DisableBypassPermissionsMode = "future-fail-closed-mode" } } }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Policy = new SessionPolicyOptions { ManagedSettings = new ManagedSettings { Permissions = new ManagedSettingsPermissions { DisableBypassPermissionsMode = "future-fail-closed-mode" } } }, Permissions = LifetimeApproveAll() });
 
         var request = Assert.Single(server.Requests, request => request.Method == "session.create");
         var permissions = request.Params.GetProperty("policy").GetProperty("managedSettings").GetProperty("permissions");
@@ -4718,7 +4103,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var session = await client.ResumeSessionAsync("session-managed", new ResumeSessionOptions
         {
             Policy = new SessionPolicyOptions { ManagedSettings = settings },
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }
+            Permissions = LifetimeApproveAll()
         });
 
         var request = Assert.Single(server.Requests, request => request.Method == "session.resume");
@@ -4749,7 +4134,7 @@ public sealed partial class ClientSessionLifetimeTests
                     }
                 }
             },
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll }
+            Permissions = LifetimeApproveAll()
         });
 
         var request = Assert.Single(server.Requests, request => request.Method == "session.create");
@@ -4798,8 +4183,7 @@ public sealed partial class ClientSessionLifetimeTests
             ? true
             : throw new InvalidOperationException($"Unexpected RPC method '{request.Method}'.");
         await using var client = server.CreateCodingAgentClient();
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
         await session.Rpc.Permissions.ManagedReviewRequiredAsync(new PermissionRequestShell
         {
@@ -4819,37 +4203,48 @@ public sealed partial class ClientSessionLifetimeTests
         Assert.Equal("git status", fullCommandText.GetString());
     }
 
-    [Fact]
-    public async Task PermissionResponse_Forwards_DecisionContext_As_Sibling_Of_Result()
+    [Theory]
+    [InlineData("approve", "auto_approved")]
+    [InlineData("approve", null)]
+    [InlineData("reject", "autopilot_denied")]
+    public async Task PermissionResponse_Forwards_DecisionContext_As_Sibling_Of_Result(string kind, string? outcome)
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
-
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = (_, _) => Task.FromResult<PermissionDecision>(new PermissionDecisionApproveOnce { DecisionContext = new PermissionDecisionContext { Outcome = PermissionDecisionOutcome.AutoApproved, Source = PermissionDecisionSource.HostPolicy, Surface = PermissionDecisionSurface.Sdk } }) } });
+        var context = outcome is null ? null : new PermissionDecisionContext
+        {
+            Outcome = kind == "approve" ? PermissionDecisionOutcome.AutoApproved : PermissionDecisionOutcome.AutopilotDenied,
+            Source = PermissionDecisionSource.HostPolicy,
+            Surface = PermissionDecisionSurface.Sdk
+        };
+        PermissionDecision decision = kind == "approve"
+            ? context is null ? PermissionDecision.ApproveOnce() : new PermissionDecisionApproveOnce { DecisionContext = context }
+            : new PermissionDecisionReject { Feedback = "denied by policy", DecisionContext = context };
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = new SessionPermissionOptions { OnRequest = (_, _) => Task.FromResult(decision) } });
 
         DispatchEvent(session, new PermissionRequestedEvent
         {
-            Data = new PermissionRequestedData
-            {
-                PermissionRequest = new PermissionRequest { Kind = "read" },
-                RequestId = "req-with-context"
-            }
+            Data = new PermissionRequestedData { PermissionRequest = new PermissionRequest { Kind = "read" }, RequestId = $"req-{kind}-{outcome}" }
         });
 
         var request = await WaitForRequestAsync(server, "session.permissions.handlePendingPermissionRequest");
-
-        Assert.True(request.Params.TryGetProperty("decisionContext", out var decisionContext));
-        Assert.Equal("auto_approved", decisionContext.GetProperty("outcome").GetString());
-        Assert.Equal("host_policy", decisionContext.GetProperty("source").GetString());
-        Assert.Equal("sdk", decisionContext.GetProperty("surface").GetString());
-
+        Assert.Equal(outcome is not null, request.Params.TryGetProperty("decisionContext", out var decisionContext));
+        if (outcome is not null)
+        {
+            Assert.Equal(outcome, decisionContext.GetProperty("outcome").GetString());
+            Assert.Equal("host_policy", decisionContext.GetProperty("source").GetString());
+            Assert.Equal("sdk", decisionContext.GetProperty("surface").GetString());
+        }
         var result = request.Params.GetProperty("result");
-        Assert.Equal("approve-once", result.GetProperty("kind").GetString());
+        Assert.Equal(kind == "approve" ? "approve-once" : "reject", result.GetProperty("kind").GetString());
+        if (kind == "reject")
+        {
+            Assert.Equal("denied by policy", result.GetProperty("feedback").GetString());
+        }
+        // The context provenance must never be serialized inside the decision itself.
         Assert.False(result.TryGetProperty("decisionContext", out _));
     }
-
     [Fact]
     public async Task PermissionBroadcast_Forwards_ApprovalPolicy_And_AcceptAssistedApproval()
     {
@@ -4904,33 +4299,6 @@ public sealed partial class ClientSessionLifetimeTests
     }
 
     [Fact]
-    public async Task PermissionResponse_Omits_DecisionContext_When_Not_Supplied()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await client.StartAsync();
-
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = (_, _) => Task.FromResult(PermissionDecision.ApproveOnce()) } });
-
-        DispatchEvent(session, new PermissionRequestedEvent
-        {
-            Data = new PermissionRequestedData
-            {
-                PermissionRequest = new PermissionRequest { Kind = "read" },
-                RequestId = "req-no-context"
-            }
-        });
-
-        var request = await WaitForRequestAsync(server, "session.permissions.handlePendingPermissionRequest");
-
-        Assert.False(request.Params.TryGetProperty("decisionContext", out _));
-        var result = request.Params.GetProperty("result");
-        Assert.Equal("approve-once", result.GetProperty("kind").GetString());
-        Assert.False(result.TryGetProperty("decisionContext", out _));
-    }
-
-    [Fact]
     public async Task PermissionResponse_Is_Suppressed_For_NoResult_Even_With_Context()
     {
         await using var server = await FakeCopilotServer.StartAsync();
@@ -4943,10 +4311,10 @@ public sealed partial class ClientSessionLifetimeTests
             Permissions = new SessionPermissionOptions
             {
                 OnRequest = (_, _) =>
-        {
-            handlerInvoked.TrySetResult();
-            return Task.FromResult<PermissionDecision>(new PermissionDecisionNoResult { DecisionContext = new PermissionDecisionContext { Outcome = PermissionDecisionOutcome.PromptedUser, Source = PermissionDecisionSource.HumanResponse, Surface = PermissionDecisionSurface.Sdk } });
-        }
+                {
+                    handlerInvoked.TrySetResult();
+                    return Task.FromResult<PermissionDecision>(new PermissionDecisionNoResult { DecisionContext = new PermissionDecisionContext { Outcome = PermissionDecisionOutcome.PromptedUser, Source = PermissionDecisionSource.HumanResponse, Surface = PermissionDecisionSurface.Sdk } });
+                }
             }
         });
 
@@ -4968,51 +4336,19 @@ public sealed partial class ClientSessionLifetimeTests
     }
 
     [Fact]
-    public async Task PermissionResponse_Never_Nests_DecisionContext_Inside_Result()
-    {
-        await using var server = await FakeCopilotServer.StartAsync();
-        await using var client = server.CreateCodingAgentClient();
-        await client.StartAsync();
-
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = (_, _) => Task.FromResult<PermissionDecision>(new PermissionDecisionReject { Feedback = "denied by policy", DecisionContext = new PermissionDecisionContext { Outcome = PermissionDecisionOutcome.AutopilotDenied, Source = PermissionDecisionSource.HostPolicy, Surface = PermissionDecisionSurface.Sdk } }) } });
-
-        DispatchEvent(session, new PermissionRequestedEvent
-        {
-            Data = new PermissionRequestedData
-            {
-                PermissionRequest = new PermissionRequest { Kind = "read" },
-                RequestId = "req-reject-context"
-            }
-        });
-
-        var request = await WaitForRequestAsync(server, "session.permissions.handlePendingPermissionRequest");
-
-        var result = request.Params.GetProperty("result");
-        Assert.Equal("reject", result.GetProperty("kind").GetString());
-        Assert.Equal("denied by policy", result.GetProperty("feedback").GetString());
-        // The context provenance must never be serialized inside the decision itself.
-        Assert.False(result.TryGetProperty("decisionContext", out _));
-        // It is forwarded as a sibling instead.
-        Assert.True(request.Params.TryGetProperty("decisionContext", out _));
-    }
-
-    [Fact]
     public async Task CreateSessionAsync_Omits_ManagedSettings_When_Unset()
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
-        await using var session = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var session = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = LifetimeApproveAll() });
 
         var request = Assert.Single(server.Requests, request => request.Method == "session.create");
         Assert.False(request.Params.GetProperty("policy").TryGetProperty("managedSettings", out _));
         Assert.False(request.Params.GetProperty("github").TryGetProperty("interactiveUser", out _));
 
-        await using var resumed = await client.ResumeSessionAsync("session-no-interactive", new ResumeSessionOptions
-        { Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var resumed = await client.ResumeSessionAsync("session-no-interactive", new ResumeSessionOptions { Permissions = LifetimeApproveAll() });
 
         var resumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
         Assert.False(resumeRequest.Params.GetProperty("github").TryGetProperty("interactiveUser", out _));
@@ -5028,13 +4364,8 @@ public sealed partial class ClientSessionLifetimeTests
         {
             Policy = new SessionPolicyOptions { ExcludedManagedSettings = ["deniedMcpServers"], EnforceManagedModelDefaults = true, ManagedSettings = new ManagedSettings { Permissions = new ManagedSettingsPermissions { Deny = ["shell(rm*)"] } } },
             GitHub = new SessionGitHubOptions { InteractiveUser = true },
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
-            Events = new SessionEventOptions
-            {
-                OnEvent = _ =>
-        {
-        }
-            }
+            Permissions = LifetimeApproveAll(),
+            Events = new SessionEventOptions { OnEvent = _ => { } }
         });
 
         var request = Assert.Single(server.Requests, request => request.Method == "session.resume");
@@ -5052,18 +4383,12 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { GitHub = new SessionGitHubOptions { InteractiveUser = false }, Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { GitHub = new SessionGitHubOptions { InteractiveUser = false }, Permissions = LifetimeApproveAll() });
         await using var resumed = await client.ResumeSessionAsync("session-declined-interactive", new ResumeSessionOptions
         {
             GitHub = new SessionGitHubOptions { InteractiveUser = false },
-            Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
-            Events = new SessionEventOptions
-            {
-                OnEvent = _ =>
-        {
-        }
-            }
+            Permissions = LifetimeApproveAll(),
+            Events = new SessionEventOptions { OnEvent = _ => { } }
         });
 
         foreach (var method in new[] { "session.create", "session.resume" })
@@ -5093,11 +4418,7 @@ public sealed partial class ClientSessionLifetimeTests
         {
             var request = Assert.Single(server.Requests, request => request.Method == method);
             var group = request.Params.GetProperty("permissions");
-            Assert.Equal(enabled, group.TryGetProperty("parkOnAutopilotBlock", out var park));
-            if (enabled)
-            {
-                Assert.True(park.GetBoolean());
-            }
+            AssertLifetimeOptionalBool(group, "parkOnAutopilotBlock", enabled ? true : null);
             Assert.Equal(withHandler, group.TryGetProperty("request", out var flag) && flag.GetBoolean());
         }
     }
@@ -5114,30 +4435,17 @@ public sealed partial class ClientSessionLifetimeTests
         await client.StartAsync();
         PermissionMode? permissionMode = mode is null ? null : new PermissionMode(mode);
 
-        await using var created = await client.CreateSessionAsync(new CreateSessionOptions
-        { Permissions = new SessionPermissionOptions { Mode = permissionMode, OnRequest = PermissionHandler.ApproveAll } });
+        await using var created = await client.CreateSessionAsync(new CreateSessionOptions { Permissions = new SessionPermissionOptions { Mode = permissionMode, OnRequest = PermissionHandler.ApproveAll } });
         await using var resumed = await client.ResumeSessionAsync("session-permission-mode", new ResumeSessionOptions
         {
             Permissions = new SessionPermissionOptions { Mode = permissionMode, OnRequest = PermissionHandler.ApproveAll },
-            Events = new SessionEventOptions
-            {
-                OnEvent = _ =>
-        {
-        }
-            }
+            Events = new SessionEventOptions { OnEvent = _ => { } }
         });
 
         foreach (var method in new[] { "session.create", "session.resume" })
         {
-            var request = Assert.Single(server.Requests, request => request.Method == method);
-            if (mode is null)
-            {
-                Assert.False(request.Params.GetProperty("permissions").TryGetProperty("mode", out _));
-            }
-            else
-            {
-                Assert.Equal(mode, request.Params.GetProperty("permissions").GetProperty("mode").GetString());
-            }
+            AssertLifetimeOptionalString(LifetimeRequestParams(server, method).GetProperty("permissions"), "mode", mode);
+
         }
         foreach (var session in new[] { created, resumed })
         {
@@ -5170,21 +4478,11 @@ public sealed partial class ClientSessionLifetimeTests
 
         await using var session = await client.CreateSessionAsync(config);
 
-        var createRequest = Assert.Single(server.Requests, request => request.Method == "session.create");
-        if (refresh.HasValue)
-        {
-            Assert.True(createRequest.Params.GetProperty("instructions").TryGetProperty("refreshCustomInstructions", out var value), createRequest.Params.ToString());
-            Assert.Equal(refresh.Value, value.GetBoolean());
-        }
-        else
-        {
-            Assert.False(createRequest.Params.GetProperty("instructions").TryGetProperty("refreshCustomInstructions", out _), createRequest.Params.ToString());
-        }
+        AssertLifetimeOptionalBool(LifetimeRequestParams(server, "session.create").GetProperty("instructions"), "refreshCustomInstructions", refresh);
 
         await using var resumed = await client.ResumeSessionAsync("resumed-session", new ResumeSessionOptions());
 
-        var resumeRequest = Assert.Single(server.Requests, request => request.Method == "session.resume");
-        Assert.False(resumeRequest.Params.GetProperty("instructions").TryGetProperty("refreshCustomInstructions", out _), resumeRequest.Params.ToString());
+        AssertLifetimeOptionalBool(LifetimeRequestParams(server, "session.resume").GetProperty("instructions"), "refreshCustomInstructions", null);
     }
 
     private static void DispatchEvent(CopilotSession session, SessionEvent evt)
@@ -5427,12 +4725,7 @@ public sealed partial class ClientSessionLifetimeTests
 
         public Task SendNotificationAsync(string method, Dictionary<string, object?> parameters) =>
             WriteMessageAsync(_stream ?? throw new InvalidOperationException("Client is not connected."),
-                new Dictionary<string, object?>
-                {
-                    ["jsonrpc"] = "2.0",
-                    ["method"] = method,
-                    ["params"] = parameters
-                }, _cts.Token);
+                new Dictionary<string, object?> { ["jsonrpc"] = "2.0", ["method"] = method, ["params"] = parameters }, _cts.Token);
 
         public Task SendSessionEventAsync(string sessionId, string type, Dictionary<string, object?> data, string? agentId = null)
         {
@@ -5455,11 +4748,7 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 ["jsonrpc"] = "2.0",
                 ["method"] = "session.event",
-                ["params"] = new Dictionary<string, object?>
-                {
-                    ["sessionId"] = sessionId,
-                    ["event"] = evt
-                }
+                ["params"] = new Dictionary<string, object?> { ["sessionId"] = sessionId, ["event"] = evt }
             }, _cts.Token);
         }
 
@@ -5470,11 +4759,7 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 ["jsonrpc"] = "2.0",
                 ["method"] = "session.event",
-                ["params"] = new Dictionary<string, object?>
-                {
-                    ["sessionId"] = sessionId,
-                    ["event"] = @event
-                }
+                ["params"] = new Dictionary<string, object?> { ["sessionId"] = sessionId, ["event"] = @event }
             }, _cts.Token);
         }
 
@@ -5610,11 +4895,7 @@ public sealed partial class ClientSessionLifetimeTests
                 {
                     ["jsonrpc"] = "2.0",
                     ["id"] = id,
-                    ["error"] = new Dictionary<string, object?>
-                    {
-                        ["code"] = -32000,
-                        ["message"] = "runtime shutdown failed"
-                    }
+                    ["error"] = new Dictionary<string, object?> { ["code"] = -32000, ["message"] = "runtime shutdown failed" }
                 }, cancellationToken);
                 return;
             }
@@ -5638,32 +4919,20 @@ public sealed partial class ClientSessionLifetimeTests
                 {
                     ["jsonrpc"] = "2.0",
                     ["id"] = id,
-                    ["error"] = new Dictionary<string, object?>
-                    {
-                        ["code"] = -32601,
-                        ["message"] = "Method not found"
-                    }
+                    ["error"] = new Dictionary<string, object?> { ["code"] = -32601, ["message"] = "Method not found" }
                 }, cancellationToken);
                 return;
             }
             if (method == "session.sendAndWait")
             {
-                var response = new Dictionary<string, object?>
-                {
-                    ["jsonrpc"] = "2.0",
-                    ["id"] = id,
-                };
+                var response = new Dictionary<string, object?> { ["jsonrpc"] = "2.0", ["id"] = id };
                 if (SendCompletion is { } complete)
                 {
                     response["result"] = await complete(new RpcRequestRecord(method, paramsElement), cancellationToken);
                 }
                 else
                 {
-                    response["error"] = new Dictionary<string, object?>
-                    {
-                        ["code"] = -32601,
-                        ["message"] = "Method not found",
-                    };
+                    response["error"] = new Dictionary<string, object?> { ["code"] = -32601, ["message"] = "Method not found" };
                 }
                 await WriteMessageAsync(stream, response, cancellationToken);
                 if (AfterResponseAsync is { } afterSendResponse)
@@ -5693,11 +4962,7 @@ public sealed partial class ClientSessionLifetimeTests
                 {
                     ["jsonrpc"] = "2.0",
                     ["id"] = id,
-                    ["error"] = new Dictionary<string, object?>
-                    {
-                        ["code"] = -32000,
-                        ["message"] = "interest registration failed"
-                    }
+                    ["error"] = new Dictionary<string, object?> { ["code"] = -32000, ["message"] = "interest registration failed" }
                 }, cancellationToken);
                 return;
             }
@@ -5708,11 +4973,7 @@ public sealed partial class ClientSessionLifetimeTests
                 {
                     ["jsonrpc"] = "2.0",
                     ["id"] = id,
-                    ["error"] = new Dictionary<string, object?>
-                    {
-                        ["code"] = -32000,
-                        ["message"] = "tool result rejected"
-                    }
+                    ["error"] = new Dictionary<string, object?> { ["code"] = -32000, ["message"] = "tool result rejected" }
                 }, cancellationToken);
                 return;
             }
@@ -5723,11 +4984,7 @@ public sealed partial class ClientSessionLifetimeTests
                 {
                     ["jsonrpc"] = "2.0",
                     ["id"] = id,
-                    ["error"] = new Dictionary<string, object?>
-                    {
-                        ["code"] = -32000,
-                        ["message"] = "session send failed"
-                    }
+                    ["error"] = new Dictionary<string, object?> { ["code"] = -32000, ["message"] = "session send failed" }
                 }, cancellationToken);
                 return;
             }
@@ -5755,68 +5012,29 @@ public sealed partial class ClientSessionLifetimeTests
                     ["sessionId"] = paramsElement.GetProperty("sessionId").GetString(),
                     ["sessionUri"] = "ahp-session:/" + paramsElement.GetProperty("sessionId").GetString()
                 },
-                "host.listSessions" => new Dictionary<string, object?>
-                {
-                    ["sessions"] = Array.Empty<object>()
-                },
-                "session.eventLog.registerInterest" => new Dictionary<string, object?>
-                {
-                    ["id"] = "interest-1"
-                },
-                "session.send" => new Dictionary<string, object?>
-                {
-                    ["messageId"] = sendMessageId
-                },
+                "host.listSessions" => new Dictionary<string, object?> { ["sessions"] = Array.Empty<object>() },
+                "session.eventLog.registerInterest" => new Dictionary<string, object?> { ["id"] = "interest-1" },
+                "session.send" => new Dictionary<string, object?> { ["messageId"] = sendMessageId },
                 "session.sendMessages" => new Dictionary<string, object?>
                 {
                     ["messageIds"] = new[] { sendMessageId }
                 },
                 "session.abort" => new Dictionary<string, object?>(),
-                "session.getMessages" => new Dictionary<string, object?>
-                {
-                    ["events"] = _sessionEvents.ToArray()
-                },
-                "session.options.update" => new Dictionary<string, object?>
-                {
-                    ["success"] = true
-                },
-                "session.mcp.oauth.handlePendingRequest" => new Dictionary<string, object?>
-                {
-                    ["success"] = true
-                },
-                "session.permissions.handlePendingPermissionRequest" => new Dictionary<string, object?>
-                {
-                    ["success"] = true
-                },
-                "session.tools.handlePendingToolCall" => new Dictionary<string, object?>
-                {
-                    ["success"] = true
-                },
-                "session.model.switchTo" => new Dictionary<string, object?>
-                {
-                    ["modelId"] = "auto"
-                },
-                "session.model.switchAutoTier" => new Dictionary<string, object?>
-                {
-                    ["status"] = "pending",
-                    ["effectiveAutoTier"] = "balance"
-                },
-                "session.delete" => new Dictionary<string, object?>
-                {
-                    ["success"] = !FailSessionDelete
-                },
+                "session.getMessages" => new Dictionary<string, object?> { ["events"] = _sessionEvents.ToArray() },
+                "session.options.update" => new Dictionary<string, object?> { ["success"] = true },
+                "session.mcp.oauth.handlePendingRequest" => new Dictionary<string, object?> { ["success"] = true },
+                "session.permissions.handlePendingPermissionRequest" => new Dictionary<string, object?> { ["success"] = true },
+                "session.tools.handlePendingToolCall" => new Dictionary<string, object?> { ["success"] = true },
+                "session.model.switchTo" => new Dictionary<string, object?> { ["modelId"] = "auto" },
+                "session.model.switchAutoTier" => new Dictionary<string, object?> { ["status"] = "pending", ["effectiveAutoTier"] = "balance" },
+                "session.delete" => new Dictionary<string, object?> { ["success"] = !FailSessionDelete },
                 "session.detach" => await DetachSessionAsync(cancellationToken),
                 "runtime.shutdown" => HandleRuntimeShutdown(),
                 _ when ResponseFactory is { } responseFactory => responseFactory(requestRecord),
                 _ => throw new InvalidOperationException($"Unexpected RPC method '{method}'.")
             };
 
-            await WriteMessageAsync(stream, new Dictionary<string, object?>
-            {
-                ["jsonrpc"] = "2.0",
-                ["id"] = id,
-                ["result"] = result
-            }, cancellationToken);
+            await WriteMessageAsync(stream, new Dictionary<string, object?> { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result }, cancellationToken);
             if (AfterResponseAsync is { } afterResponse)
             {
                 await afterResponse(requestRecord, cancellationToken);
@@ -5840,23 +5058,14 @@ public sealed partial class ClientSessionLifetimeTests
             }
             _lastSessionId = sessionId;
 
-            var result = new Dictionary<string, object?>
-            {
-                ["sessionId"] = _lastSessionId,
-                ["workspacePath"] = null,
-                ["capabilities"] = Capabilities
-            };
+            var result = new Dictionary<string, object?> { ["sessionId"] = _lastSessionId, ["workspacePath"] = null, ["capabilities"] = Capabilities };
             // Echo a refused outcome for a requested permission mode, so tests
             // prove the SDK surfaces the runtime's result rather than the request.
             if (request.TryGetProperty("params", out var requestParams)
                 && requestParams.ValueKind == JsonValueKind.Object
                 && requestParams.GetProperty("permissions").TryGetProperty("mode", out _))
             {
-                result["permissionModeResult"] = new Dictionary<string, object?>
-                {
-                    ["success"] = false,
-                    ["mode"] = "manual"
-                };
+                result["permissionModeResult"] = new Dictionary<string, object?> { ["success"] = false, ["mode"] = "manual" };
             }
             return result;
         }

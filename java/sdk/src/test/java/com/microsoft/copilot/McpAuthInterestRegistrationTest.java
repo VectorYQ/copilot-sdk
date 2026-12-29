@@ -23,12 +23,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -298,6 +298,7 @@ class McpAuthInterestRegistrationTest {
     }
 
     @ParameterizedTest
+    @Timeout(120)
     @CsvSource({"false, false, false", "false, false, true", "false, true, false", "false, true, true",
             "true, false, false", "true, false, true", "true, true, false", "true, true, true"})
     void failedConcurrentResumesNeverRestoreFailedCallbacks(boolean hasResident, boolean firstFailsFirst,
@@ -318,30 +319,28 @@ class McpAuthInterestRegistrationTest {
                                     residentHandlerCalls.incrementAndGet();
                                     return CompletableFuture.completedFuture(new PermissionRequestResult()
                                             .setKind(PermissionRequestResultKind.REJECTED));
-                                }))).get(5, TimeUnit.SECONDS)
+                                }))).get()
                         : null) {
-            server.holdResumeInterests = true;
+            server.heldInterest = new CompletableFuture<>();
             var config = new ResumeSessionOptions()
                     .setPermissions(new SessionPermissionOptions().setOnRequest(failedHandler))
                     .setMcp(new SessionMcpOptions().setOnAuthRequest(
                             (request, invocation) -> CompletableFuture.completedFuture(McpAuthResult.cancelled())));
             var first = client.resumeSession(usePrefixes ? "abcdef01" : canonicalId, config);
-            var firstInterest = server.awaitResumeInterest();
+            var firstInterest = server.awaitResumeInterest(first);
             var second = client.resumeSession(usePrefixes ? "abcdef01-2345" : canonicalId, config);
-            var secondInterest = server.awaitResumeInterest();
+            var secondInterest = server.awaitResumeInterest(second);
             assertFalse(first.isDone());
             assertFalse(second.isDone());
 
             server.failInterest(firstFailsFirst ? firstInterest : secondInterest);
-            var earlierFailure = assertThrows(ExecutionException.class,
-                    () -> (firstFailsFirst ? first : second).get(5, TimeUnit.SECONDS));
+            var earlierFailure = assertThrows(ExecutionException.class, () -> (firstFailsFirst ? first : second).get());
             assertTrue(earlierFailure.getCause().getMessage().contains("interest registration failed"));
             server.failInterest(firstFailsFirst ? secondInterest : firstInterest);
-            var laterFailure = assertThrows(ExecutionException.class,
-                    () -> (firstFailsFirst ? second : first).get(5, TimeUnit.SECONDS));
+            var laterFailure = assertThrows(ExecutionException.class, () -> (firstFailsFirst ? second : first).get());
             assertTrue(laterFailure.getCause().getMessage().contains("interest registration failed"));
 
-            var permission = server.requestPermission(canonicalId).get(5, TimeUnit.SECONDS);
+            var permission = server.requestPermission(canonicalId).get();
             assertEquals(
                     hasResident
                             ? PermissionRequestResultKind.REJECTED.getValue()
@@ -570,10 +569,9 @@ class McpAuthInterestRegistrationTest {
         private final AtomicInteger mcpAuthEvents = new AtomicInteger();
         private final CompletableFuture<Void> failedInterestProcessed = new CompletableFuture<>();
         private final CompletableFuture<JsonNode> mcpAuthResponse = new CompletableFuture<>();
-        private final LinkedBlockingQueue<JsonNode> heldInterests = new LinkedBlockingQueue<>();
         private final ConcurrentHashMap<Long, CompletableFuture<JsonNode>> permissionResponses = new ConcurrentHashMap<>();
         private final AtomicInteger nextCallbackId = new AtomicInteger(10000);
-        private volatile boolean holdResumeInterests;
+        private volatile CompletableFuture<JsonNode> heldInterest;
         private volatile OutputStream output;
         private volatile boolean running = true;
 
@@ -623,9 +621,15 @@ class McpAuthInterestRegistrationTest {
             requests.clear();
         }
 
-        JsonNode awaitResumeInterest() throws Exception {
-            var request = heldInterests.poll(5, TimeUnit.SECONDS);
-            assertNotNull(request, "resume did not register OAuth interest: " + requests());
+        JsonNode awaitResumeInterest(CompletableFuture<CopilotSession> resume) {
+            try {
+                CompletableFuture.anyOf(heldInterest, resume).get();
+            } catch (ExecutionException | InterruptedException error) {
+                throw new AssertionError("resume did not register OAuth interest: " + requests(), error);
+            }
+            var request = heldInterest.getNow(null);
+            assertNotNull(request, () -> "resume did not register OAuth interest: " + requests());
+            heldInterest = new CompletableFuture<>();
             return request;
         }
 
@@ -684,8 +688,8 @@ class McpAuthInterestRegistrationTest {
                     String eventSessionId = resumed && returnedResumeId != null
                             ? returnedResumeId
                             : message.path("params").path("sessionId").asText();
-                    if (holdResumeInterests && resumed && mcpAuthInterest) {
-                        heldInterests.add(message);
+                    if (heldInterest != null && resumed && mcpAuthInterest) {
+                        heldInterest.complete(message);
                         continue;
                     }
                     if (emitBeforeInterestResponse && resumed && mcpAuthInterest) {

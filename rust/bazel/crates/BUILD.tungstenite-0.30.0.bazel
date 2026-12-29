@@ -67,13 +67,13 @@ vendored_crate(
     version = "0.30.0",
     deps = [
         "@sdk_vendor__bytes-1.12.2//:bytes",
-        "@sdk_vendor__data-encoding-2.11.1//:data_encoding",
+        "@sdk_vendor__data-encoding-2.12.0//:data_encoding",
         "@sdk_vendor__http-1.6.0//:http",
         "@sdk_vendor__httparse-1.10.1//:httparse",
         "@sdk_vendor__log-0.4.35//:log",
         "@sdk_vendor__rand-0.10.5//:rand",
         "@sdk_vendor__sha1-0.11.0//:sha1",
-        "@sdk_vendor__thiserror-2.0.24//:thiserror",
+        "@sdk_vendor__thiserror-2.0.27//:thiserror",
     ] + select({
         "@rules_rust//rust/platform:aarch64-apple-darwin": [
             "@sdk_vendor__rustls-0.23.49//:rustls",  # aarch64-apple-darwin

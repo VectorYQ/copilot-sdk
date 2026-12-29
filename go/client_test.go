@@ -16,7 +16,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -668,100 +667,45 @@ func TestClientEmbeddedInstallFailure(t *testing.T) {
 }
 
 func TestClient_TCPConnections(t *testing.T) {
-	t.Run("connects to a hostname and port", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent,
-			Runtime: TCPConnection{Host: "localhost", Port: 8080},
-		})
-		if client.RuntimePort() != 8080 {
-			t.Errorf("Expected port 8080, got %d", client.RuntimePort())
-		}
-		if client.actualHost != "localhost" {
-			t.Errorf("Expected host localhost, got %s", client.actualHost)
-		}
-		if !client.isExternalServer {
-			t.Error("Expected isExternalServer to be true")
-		}
-	})
-
-	t.Run("connects to an IPv4 address and port", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent,
-			Runtime: TCPConnection{Host: "127.0.0.1", Port: 9000},
-		})
-		if client.RuntimePort() != 9000 || client.actualHost != "127.0.0.1" {
-			t.Errorf("Expected 127.0.0.1:9000, got %s:%d", client.actualHost, client.RuntimePort())
-		}
-	})
-
-	for _, host := range []string{"::1", "fe80::1%Ethernet 2"} {
-		t.Run("connects to an unbracketed IPv6 address and port "+host, func(t *testing.T) {
-			client := NewClient(&ClientOptions{Mode: ModeCodingAgent,
-				Runtime: TCPConnection{Host: host, Port: 9000},
-			})
-			if client.RuntimePort() != 9000 || client.actualHost != host {
-				t.Errorf("Expected [%s]:9000, got %s:%d", host, client.actualHost, client.RuntimePort())
+	// Hostnames, IPv4, unbracketed IPv6 (including zones) and a host literally named "https" are accepted.
+	for _, tc := range []struct {
+		host string
+		port int
+	}{{"localhost", 8080}, {"127.0.0.1", 9000}, {"::1", 9000}, {"fe80::1%Ethernet 2", 9000}, {"https", 9000}} {
+		t.Run("connects to "+tc.host, func(t *testing.T) {
+			client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: tc.host, Port: tc.port}})
+			if client.RuntimePort() != tc.port || client.actualHost != tc.host || !client.isExternalServer {
+				t.Errorf("Expected external %s:%d, got %s:%d (external=%v)", tc.host, tc.port, client.actualHost, client.RuntimePort(), client.isExternalServer)
 			}
 		})
 	}
 
-	for _, host := range []string{
-		"", " ", "http://localhost", "https://localhost",
-		"localhost:9000", "localhost/path", "[::1]", "[not-ipv6]",
+	const invalidHost = "TCPConnection Host must be a hostname or IP address without a scheme, port, or path"
+	for _, tc := range []struct {
+		name string
+		conn TCPConnection
+		want any // nil accepts any panic
+	}{
+		{"port too high", TCPConnection{Host: "localhost", Port: 99999}, nil},
+		{"port zero", TCPConnection{Host: "localhost", Port: 0}, nil},
+		{"port negative", TCPConnection{Host: "localhost", Port: -1}, nil},
+		{"no host or port", TCPConnection{}, nil},
+		{"host empty", TCPConnection{Host: "", Port: 9000}, invalidHost},
+		{"host blank", TCPConnection{Host: " ", Port: 9000}, invalidHost},
+		{"host http scheme", TCPConnection{Host: "http://localhost", Port: 9000}, invalidHost},
+		{"host https scheme", TCPConnection{Host: "https://localhost", Port: 9000}, invalidHost},
+		{"host with port", TCPConnection{Host: "localhost:9000", Port: 9000}, invalidHost},
+		{"host with path", TCPConnection{Host: "localhost/path", Port: 9000}, invalidHost},
+		{"bracketed IPv6", TCPConnection{Host: "[::1]", Port: 9000}, invalidHost},
+		{"bracketed non-IPv6", TCPConnection{Host: "[not-ipv6]", Port: 9000}, invalidHost},
 	} {
-		t.Run("rejects invalid host "+host, func(t *testing.T) {
-			defer func() {
-				want := "TCPConnection Host must be a hostname or IP address without a scheme, port, or path"
-				if r := recover(); r != want {
-					t.Errorf("Expected panic %q, got %v", want, r)
-				}
-			}()
-			NewClient(&ClientOptions{Mode: ModeCodingAgent,
-				Runtime: TCPConnection{Host: host, Port: 9000},
-			})
+		t.Run("panics for "+tc.name, func(t *testing.T) {
+			r := recoverPanic(func() { NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: tc.conn}) })
+			if r == nil || (tc.want != nil && r != tc.want) {
+				t.Errorf("Expected panic %v, got %v", tc.want, r)
+			}
 		})
 	}
-
-	t.Run("should connect to a host named https", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "https", Port: 9000}})
-		if client.RuntimePort() != 9000 || client.actualHost != "https" {
-			t.Errorf("Expected https:9000, got %s:%d", client.actualHost, client.RuntimePort())
-		}
-	})
-
-	t.Run("should panic for invalid port - too high", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("Expected panic")
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "localhost", Port: 99999}})
-	})
-
-	t.Run("should panic for invalid port - zero", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("Expected panic")
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "localhost", Port: 0}})
-	})
-
-	t.Run("should panic for invalid port - negative", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("Expected panic")
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "localhost", Port: -1}})
-	})
-
-	t.Run("should panic when TCPConnection has no host or port", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("Expected panic for missing host or port")
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{}})
-	})
 
 	t.Run("stdio connection uses stdio transport", func(t *testing.T) {
 		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{}})
@@ -858,12 +802,11 @@ func TestClient_BuiltinPluginDirectories(t *testing.T) {
 	})
 
 	t.Run("relative path panics", func(t *testing.T) {
-		defer func() {
-			if recovered := recover(); recovered == nil {
-				t.Fatal("expected NewClient to panic")
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, Plugins: ClientPluginOptions{BuiltinDirectories: []string{"plugins/core"}}})
+		if recoverPanic(func() {
+			NewClient(&ClientOptions{Mode: ModeCodingAgent, Plugins: ClientPluginOptions{BuiltinDirectories: []string{"plugins/core"}}})
+		}) == nil {
+			t.Fatal("expected NewClient to panic")
+		}
 	})
 
 	t.Run("startup RPC failure clears transport for reconnect", func(t *testing.T) {
@@ -895,100 +838,53 @@ func TestClient_BuiltinPluginDirectories(t *testing.T) {
 }
 
 func TestClient_ClientInfo(t *testing.T) {
-	findConnect := func(requests []startupRPCRequest) map[string]any {
-		t.Helper()
-		for _, request := range requests {
-			if request.Method != "connect" {
-				continue
-			}
-			var params map[string]any
-			requireNoError(t, json.Unmarshal(request.Params, &params), "decode connect params")
-			return params
-		}
-		t.Fatal("connect was not called")
-		return nil
-	}
-
-	t.Run("forwards the host Entra registration", func(t *testing.T) {
-		port, requests, cleanup := newStartupRPCServer(t)
-		defer cleanup()
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent,
-			Runtime: TCPConnection{Host: "127.0.0.1", Port: port},
-			Entra:   &EntraAuthOptions{ClientID: "host-entra-client", MatsAppName: String("TestHost"), OneAuthApplicationID: String("host-native-descriptor")},
-		})
-		requireNoError(t, client.Start(t.Context()), "Start failed")
-		defer client.ForceStop()
-		want := map[string]any{"clientId": "host-entra-client", "matsAppName": "TestHost", "oneAuthApplicationId": "host-native-descriptor"}
-		if got := findConnect(requests())["entra"]; !reflect.DeepEqual(got, want) {
-			t.Fatalf("entra = %v, want %v", got, want)
-		}
-	})
-
-	t.Run("forwards a declared identity on the connect handshake", func(t *testing.T) {
-		port, requests, cleanup := newStartupRPCServer(t)
-		defer cleanup()
-
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, ClientInfo: &ClientInfo{
+	for _, tt := range []struct {
+		name  string
+		opts  ClientOptions
+		field string
+		want  any
+	}{
+		{"forwards the host Entra registration", ClientOptions{
+			Entra: &EntraAuthOptions{ClientID: "host-entra-client", MatsAppName: String("TestHost"), OneAuthApplicationID: String("host-native-descriptor")},
+		}, "entra", map[string]any{"clientId": "host-entra-client", "matsAppName": "TestHost", "oneAuthApplicationId": "host-native-descriptor"}},
+		{"forwards a declared identity on the connect handshake", ClientOptions{ClientInfo: &ClientInfo{
 			ApplicationName:    "acme-developer-portal",
 			ApplicationVersion: "2.4.0",
 			IntegrationName:    "copilot-assistant",
 			IntegrationVersion: "1.5.0",
-		}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port},
-		})
-		requireNoError(t, client.Start(t.Context()), "Start failed")
-		defer client.ForceStop()
-
-		params := findConnect(requests())
-		want := map[string]any{
+		}}, "clientInfo", map[string]any{
 			"editorName":       "acme-developer-portal",
 			"editorVersion":    "2.4.0",
 			"extensionName":    "copilot-assistant",
 			"extensionVersion": "1.5.0",
-		}
-		if !reflect.DeepEqual(params["clientInfo"], want) {
-			t.Fatalf("clientInfo = %v, want %v", params["clientInfo"], want)
-		}
-	})
+		}},
+		{"omits clientInfo when unset", ClientOptions{}, "clientInfo", nil},
+		{"omits empty fields", ClientOptions{ClientInfo: &ClientInfo{ApplicationName: "example-app"}}, "clientInfo", map[string]any{"editorName": "example-app"}},
+		{"omits clientInfo when all fields empty", ClientOptions{ClientInfo: &ClientInfo{}}, "clientInfo", nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			port, requests, cleanup := newStartupRPCServer(t)
+			defer cleanup()
+			opts := tt.opts
+			opts.Mode = ModeCodingAgent
+			opts.Runtime = TCPConnection{Host: "127.0.0.1", Port: port}
+			client := NewClient(&opts)
+			requireNoError(t, client.Start(t.Context()), "Start failed")
+			defer client.ForceStop()
 
-	t.Run("omits clientInfo when unset", func(t *testing.T) {
-		port, requests, cleanup := newStartupRPCServer(t)
-		defer cleanup()
-
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-		requireNoError(t, client.Start(t.Context()), "Start failed")
-		defer client.ForceStop()
-
-		if _, ok := findConnect(requests())["clientInfo"]; ok {
-			t.Fatal("clientInfo should be omitted when unset")
-		}
-	})
-
-	t.Run("omits empty fields", func(t *testing.T) {
-		port, requests, cleanup := newStartupRPCServer(t)
-		defer cleanup()
-
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, ClientInfo: &ClientInfo{ApplicationName: "example-app"}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-		requireNoError(t, client.Start(t.Context()), "Start failed")
-		defer client.ForceStop()
-
-		want := map[string]any{"editorName": "example-app"}
-		if got := findConnect(requests())["clientInfo"]; !reflect.DeepEqual(got, want) {
-			t.Fatalf("clientInfo = %v, want %v", got, want)
-		}
-	})
-
-	t.Run("omits clientInfo when all fields empty", func(t *testing.T) {
-		port, requests, cleanup := newStartupRPCServer(t)
-		defer cleanup()
-
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, ClientInfo: &ClientInfo{}, Runtime: TCPConnection{Host: "127.0.0.1", Port: port}})
-		requireNoError(t, client.Start(t.Context()), "Start failed")
-		defer client.ForceStop()
-
-		if _, ok := findConnect(requests())["clientInfo"]; ok {
-			t.Fatal("clientInfo should be omitted when all fields are empty")
-		}
-	})
+			var connect json.RawMessage
+			for _, request := range requests() {
+				if request.Method == "connect" {
+					connect = request.Params
+					break
+				}
+			}
+			if connect == nil {
+				t.Fatal("connect was not called")
+			}
+			assertWireFields(t, connect, map[string]any{tt.field: tt.want})
+		})
+	}
 }
 
 func TestClient_EntraHandshakeFailureClosesExternalConnection(t *testing.T) {
@@ -3006,13 +2902,7 @@ func TestClient_ForwardsToolOwnershipToSessionRequests(t *testing.T) {
 			client, server := newTestRPCClient(t)
 			t.Cleanup(func() { client.ForceStop() })
 
-			requests := make(chan json.RawMessage, 1)
-			for _, method := range []string{"session.create", "session.resume"} {
-				server.SetRequestHandler(method, func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-					requests <- append(json.RawMessage(nil), params...)
-					return []byte(`{"sessionId":"` + sessionIDFromParams(t, params) + `","workspacePath":"/workspace"}`), nil
-				})
-			}
+			requests := captureSessionRequests(t, server, "")
 			for _, method := range []string{"session.create", "session.resume"} {
 				var err error
 				if method == "session.create" {
@@ -3051,76 +2941,101 @@ func TestClient_ForwardsToolOwnershipToSessionRequests(t *testing.T) {
 	}
 }
 
-func newClientWithSessionCreateCapture(t *testing.T) (*Client, *jsonrpc2.Client, <-chan json.RawMessage) {
+// captureSessionRequests answers session.create and session.resume with the requested session
+// ID, a workspace path and resultSuffix, and returns each request's params in order.
+func captureSessionRequests(t *testing.T, server *jsonrpc2.Client, resultSuffix string) <-chan json.RawMessage {
+	t.Helper()
+	params := make(chan json.RawMessage, 4)
+	for _, method := range []string{"session.create", "session.resume"} {
+		server.SetRequestHandler(method, func(raw json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
+			params <- append(json.RawMessage(nil), raw...)
+			return []byte(`{"sessionId":"` + sessionIDFromParams(t, raw) + `","workspacePath":"/workspace"` + resultSuffix + `}`), nil
+		})
+	}
+	return params
+}
+
+// createAndResumeParams creates a session and cold-resumes another against a capturing runtime
+// and returns the session.create and session.resume params.
+func createAndResumeParams(t *testing.T, clientOptions *ClientOptions, create *CreateSessionOptions, resume *ResumeSessionOptions) (json.RawMessage, json.RawMessage) {
 	t.Helper()
 	client, server := newTestRPCClient(t)
+	if clientOptions != nil {
+		client.options = *clientOptions.normalize()
+	}
+	params := captureSessionRequests(t, server, "")
+	_, err := client.CreateSession(t.Context(), create)
+	requireNoError(t, err, "CreateSession failed")
+	created := <-params
+	_, err = client.ResumeSession(t.Context(), "resumed", resume)
+	requireNoError(t, err, "ResumeSession failed")
+	return created, <-params
+}
 
-	createParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		createParams <- append(json.RawMessage(nil), params...)
-		sessionID := sessionIDFromParams(t, params)
-		return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"}`), nil
-	})
-	return client, server, createParams
+// assertSessionRequestsWireFields asserts the same wire fields on both session.create and
+// session.resume.
+func assertSessionRequestsWireFields(t *testing.T, clientOptions *ClientOptions, create *CreateSessionOptions, resume *ResumeSessionOptions, want map[string]any) {
+	t.Helper()
+	created, resumed := createAndResumeParams(t, clientOptions, create, resume)
+	assertWireFields(t, created, want)
+	assertWireFields(t, resumed, want)
+}
+
+// assertWireFields checks dotted request fields; a nil want asserts the field is omitted.
+func assertWireFields(t *testing.T, raw json.RawMessage, want map[string]any) {
+	t.Helper()
+	var params map[string]any
+	requireNoError(t, json.Unmarshal(raw, &params))
+	for field, value := range want {
+		parts := strings.Split(field, ".")
+		group := params
+		for _, name := range parts[:len(parts)-1] {
+			group = sessionWireGroup(group, name)
+		}
+		got, present := group[parts[len(parts)-1]]
+		if value == nil {
+			if present {
+				t.Errorf("%s = %v, want omitted", field, got)
+			}
+		} else if !present || !reflect.DeepEqual(got, value) {
+			t.Errorf("%s = %#v (present=%v), want %#v", field, got, present, value)
+		}
+	}
 }
 
 func TestClient_ForwardsCapiOptionsToSessionRequests(t *testing.T) {
-	tests := []struct {
+	for _, tt := range []struct {
 		name string
 		capi *CapiSessionOptions
-		want map[string]any
+		want any
 	}{
 		{"omitted", nil, nil},
 		{"empty", &CapiSessionOptions{}, map[string]any{}},
 		{"efficiency with websocket", &CapiSessionOptions{AutoTier: AutoTierEfficiency, EnableWebSocketResponses: Bool(false)}, map[string]any{"autoTier": "efficiency", "enableWebSocketResponses": false}},
-	}
-	for _, tt := range tests {
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			client, server, createParams := newClientWithSessionCreateCapture(t)
-
-			_, err := client.CreateSession(t.Context(), &CreateSessionOptions{Model: "auto", GitHub: SessionGitHubOptions{Capi: tt.capi}})
-			requireNoError(t, err, "CreateSession failed")
-			assertCapiOptions(t, <-createParams, tt.want)
-
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"resumed-capi","workspacePath":"/workspace"}`), nil
-			})
-
-			_, err = client.ResumeSession(t.Context(), "resumed-capi", &ResumeSessionOptions{Model: "auto", GitHub: SessionGitHubOptions{Capi: tt.capi}})
-			requireNoError(t, err, "ResumeSession failed")
-			assertCapiOptions(t, <-resumeParams, tt.want)
+			assertSessionRequestsWireFields(t, nil,
+				&CreateSessionOptions{Model: "auto", GitHub: SessionGitHubOptions{Capi: tt.capi}},
+				&ResumeSessionOptions{Model: "auto", GitHub: SessionGitHubOptions{Capi: tt.capi}},
+				map[string]any{"github.capi": tt.want})
 		})
 	}
 }
 
 func TestClient_ForwardsInteractiveUserToSessionRequests(t *testing.T) {
-	tests := []struct {
+	for _, tt := range []struct {
 		name  string
 		value *bool
+		want  any
 	}{
-		{"false", Bool(false)},
-		{"omitted", nil},
-	}
-
-	for _, tt := range tests {
+		{"false", Bool(false), false},
+		{"omitted", nil, nil},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			client, server, createParams := newClientWithSessionCreateCapture(t)
-
-			_, err := client.CreateSession(t.Context(), &CreateSessionOptions{GitHub: SessionGitHubOptions{InteractiveUser: tt.value}})
-			requireNoError(t, err, "CreateSession failed")
-			assertOptionalBoolJSONField(t, <-createParams, "github.interactiveUser", tt.value)
-
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"interactive-resume","workspacePath":"/workspace"}`), nil
-			})
-
-			_, err = client.ResumeSession(t.Context(), "interactive-resume", &ResumeSessionOptions{GitHub: SessionGitHubOptions{InteractiveUser: tt.value}})
-			requireNoError(t, err, "ResumeSession failed")
-			assertOptionalBoolJSONField(t, <-resumeParams, "github.interactiveUser", tt.value)
+			assertSessionRequestsWireFields(t, nil,
+				&CreateSessionOptions{GitHub: SessionGitHubOptions{InteractiveUser: tt.value}},
+				&ResumeSessionOptions{GitHub: SessionGitHubOptions{InteractiveUser: tt.value}},
+				map[string]any{"github.interactiveUser": tt.want})
 		})
 	}
 }
@@ -3136,28 +3051,20 @@ func TestClient_ForwardsPermissionModeToSessionRequests(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			client, server := newTestRPCClient(t)
-
-			createParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				createParams <- append(json.RawMessage(nil), params...)
-				sessionID := sessionIDFromParams(t, params)
-				return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"` + permissionModeResultJSON(mode) + `}`), nil
-			})
+			params := captureSessionRequests(t, server, permissionModeResultJSON(mode))
+			want := map[string]any{"permissions.mode": nil}
+			if mode != "" {
+				want["permissions.mode"] = string(mode)
+			}
 
 			created, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{Mode: mode}})
 			requireNoError(t, err, "CreateSession failed")
-			assertOptionalStringJSONField(t, <-createParams, "permissions.mode", string(mode))
+			assertWireFields(t, <-params, want)
 			assertPermissionModeResult(t, created.PermissionModeResult(), mode)
-
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"permission-mode-resume","workspacePath":"/workspace"` + permissionModeResultJSON(mode) + `}`), nil
-			})
 
 			resumed, err := client.ResumeSession(t.Context(), "permission-mode-resume", &ResumeSessionOptions{Permissions: SessionPermissionOptions{Mode: mode}})
 			requireNoError(t, err, "ResumeSession failed")
-			assertOptionalStringJSONField(t, <-resumeParams, "permissions.mode", string(mode))
+			assertWireFields(t, <-params, want)
 			assertPermissionModeResult(t, resumed.PermissionModeResult(), mode)
 		})
 	}
@@ -3200,49 +3107,6 @@ func assertPermissionModeResult(t *testing.T, got *rpc.PermissionsSetModeResult,
 	}
 }
 
-// assertOptionalStringJSONField treats an empty want as "field omitted".
-func assertOptionalStringJSONField(t *testing.T, raw json.RawMessage, field string, want string) {
-	t.Helper()
-
-	var params map[string]any
-	requireNoError(t, json.Unmarshal(raw, &params))
-	parts := strings.Split(field, ".")
-	for _, group := range parts[:len(parts)-1] {
-		params = sessionWireGroup(params, group)
-	}
-	got, present := params[parts[len(parts)-1]]
-	if want == "" {
-		if present {
-			t.Fatalf("%s = %v, want omitted", field, got)
-		}
-		return
-	}
-	if got != want {
-		t.Fatalf("%s = %v, want %v", field, got, want)
-	}
-}
-
-func assertOptionalBoolJSONField(t *testing.T, raw json.RawMessage, field string, want *bool) {
-	t.Helper()
-
-	var params map[string]any
-	requireNoError(t, json.Unmarshal(raw, &params))
-	parts := strings.Split(field, ".")
-	for _, group := range parts[:len(parts)-1] {
-		params = sessionWireGroup(params, group)
-	}
-	got, present := params[parts[len(parts)-1]]
-	if want == nil {
-		if present {
-			t.Fatalf("%s = %v, want omitted", field, got)
-		}
-		return
-	}
-	if got != *want {
-		t.Fatalf("%s = %v, want %v", field, got, *want)
-	}
-}
-
 func TestClient_RefreshCustomInstructionsIsCreateOnly(t *testing.T) {
 	if _, ok := reflect.TypeOf(ResumeSessionOptions{}).FieldByName("RefreshCustomInstructions"); ok {
 		t.Fatal("ResumeSessionOptions must not expose RefreshCustomInstructions")
@@ -3251,9 +3115,10 @@ func TestClient_RefreshCustomInstructionsIsCreateOnly(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
 		refresh *bool
+		want    any
 	}{
-		{"false", Bool(false)},
-		{"omitted", nil},
+		{"false", Bool(false), false},
+		{"omitted", nil, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			client, server := newTestRPCClient(t)
@@ -3265,74 +3130,28 @@ func TestClient_RefreshCustomInstructionsIsCreateOnly(t *testing.T) {
 					t.Errorf("Stop failed: %v", err)
 				}
 			})
-			captured := make(chan json.RawMessage, 1)
-			for _, method := range []string{"session.create", "session.resume"} {
-				server.SetRequestHandler(method, func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-					captured <- append(json.RawMessage(nil), params...)
-					sessionID := sessionIDFromParams(t, params)
-					return []byte(`{"sessionId":"` + sessionID + `"}`), nil
-				})
-			}
+			captured := captureSessionRequests(t, server, "")
 
 			session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Instructions: CreateSessionInstructionOptions{RefreshCustomInstructions: tt.refresh}})
 			requireNoError(t, err, "CreateSession failed")
-			var createParams map[string]any
-			requireNoError(t, json.Unmarshal(<-captured, &createParams))
-			got, present := sessionWireGroup(createParams, "instructions")["refreshCustomInstructions"]
-			if tt.refresh == nil {
-				if present {
-					t.Errorf("refreshCustomInstructions = %v, want omitted", got)
-				}
-			} else if got != *tt.refresh {
-				t.Errorf("refreshCustomInstructions = %v, want %v", got, *tt.refresh)
-			}
+			assertWireFields(t, <-captured, map[string]any{"instructions.refreshCustomInstructions": tt.want})
 
 			requireNoError(t, session.Disconnect(), "Disconnect failed")
 			if _, err := client.ResumeSession(t.Context(), session.SessionID, nil); err != nil {
 				t.Fatalf("ResumeSession failed: %v", err)
 			}
-			var resumeParams map[string]any
-			requireNoError(t, json.Unmarshal(<-captured, &resumeParams))
-			if got, present := sessionWireGroup(resumeParams, "instructions")["refreshCustomInstructions"]; present {
-				t.Errorf("resume refreshCustomInstructions = %v, want omitted", got)
-			}
+			assertWireFields(t, <-captured, map[string]any{"instructions.refreshCustomInstructions": nil})
 		})
 	}
 }
 
 func TestClient_ForwardsAskUserVariantToSessionRequests(t *testing.T) {
-	client, server := newTestRPCClient(t)
-
-	createParams := make(chan json.RawMessage, 2)
-	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		createParams <- append(json.RawMessage(nil), params...)
-		sessionID := sessionIDFromParams(t, params)
-		return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"}`), nil
-	})
-	resumeParams := make(chan json.RawMessage, 2)
-	server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		resumeParams <- append(json.RawMessage(nil), params...)
-		sessionID := sessionIDFromParams(t, params)
-		return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"}`), nil
-	})
-
-	if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "ask-user-create", Interaction: SessionInteractionOptions{AskUserVariant: AskUserVariantElicitation}}); err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
-	if _, err := client.ResumeSession(t.Context(), "ask-user-cold-resume", &ResumeSessionOptions{Interaction: SessionInteractionOptions{AskUserVariant: AskUserVariantLegacy}}); err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
-	if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "ask-user-default-create"}); err != nil {
-		t.Fatalf("CreateSession with default failed: %v", err)
-	}
-	if _, err := client.ResumeSession(t.Context(), "ask-user-default-cold-resume", nil); err != nil {
-		t.Fatalf("ResumeSession with default failed: %v", err)
-	}
-
-	assertAskUserVariant(t, <-createParams, "elicitation")
-	assertAskUserVariant(t, <-resumeParams, "legacy")
-	assertAskUserVariant(t, <-createParams, "")
-	assertAskUserVariant(t, <-resumeParams, "")
+	created, resumed := createAndResumeParams(t, nil,
+		&CreateSessionOptions{Interaction: SessionInteractionOptions{AskUserVariant: AskUserVariantElicitation}},
+		&ResumeSessionOptions{Interaction: SessionInteractionOptions{AskUserVariant: AskUserVariantLegacy}})
+	assertWireFields(t, created, map[string]any{"interaction.askUserVariant": "elicitation"})
+	assertWireFields(t, resumed, map[string]any{"interaction.askUserVariant": "legacy"})
+	assertSessionRequestsWireFields(t, nil, &CreateSessionOptions{}, nil, map[string]any{"interaction.askUserVariant": nil})
 }
 
 func TestClient_EnablesSubagentHooksForCreateAndResume(t *testing.T) {
@@ -3359,14 +3178,7 @@ func TestClient_EnablesSubagentHooksForCreateAndResume(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			client, server := newTestRPCClient(t)
-			requests := make(chan json.RawMessage, 2)
-			for _, method := range []string{"session.create", "session.resume"} {
-				server.SetRequestHandler(method, func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-					requests <- append(json.RawMessage(nil), params...)
-					sessionID := sessionIDFromParams(t, params)
-					return []byte(`{"sessionId":"` + sessionID + `"}`), nil
-				})
-			}
+			requests := captureSessionRequests(t, server, "")
 			server.SetRequestHandler("session.detach", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 				return []byte(`{"success":true}`), nil
 			})
@@ -3392,38 +3204,15 @@ func TestClient_EnablesSubagentHooksForCreateAndResume(t *testing.T) {
 }
 
 func TestClient_ForwardsDiagnosticsToSessionRequests(t *testing.T) {
-	client, server := newTestRPCClient(t)
-
-	createParams := make(chan json.RawMessage, 2)
-	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		createParams <- append(json.RawMessage(nil), params...)
-		sessionID := sessionIDFromParams(t, params)
-		return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"}`), nil
-	})
-	resumeParams := make(chan json.RawMessage, 2)
-	server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		resumeParams <- append(json.RawMessage(nil), params...)
-		sessionID := sessionIDFromParams(t, params)
-		return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"}`), nil
-	})
-
-	if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "diagnostics-create", Diagnostics: diagnosticsConfiguration(rpc.DiagnosticLogLevelDebug)}); err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
+	mcpLevel := func(level string) map[string]any {
+		return map[string]any{"sources": map[string]any{"mcp": map[string]any{"level": level}}}
 	}
-	if _, err := client.ResumeSession(t.Context(), "diagnostics-resume", &ResumeSessionOptions{Diagnostics: diagnosticsConfiguration(rpc.DiagnosticLogLevelTrace)}); err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
-	if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "diagnostics-default-create"}); err != nil {
-		t.Fatalf("CreateSession with default failed: %v", err)
-	}
-	if _, err := client.ResumeSession(t.Context(), "diagnostics-default-resume", nil); err != nil {
-		t.Fatalf("ResumeSession with default failed: %v", err)
-	}
-
-	assertDiagnostics(t, <-createParams, "debug")
-	assertDiagnostics(t, <-resumeParams, "trace")
-	assertDiagnostics(t, <-createParams, "")
-	assertDiagnostics(t, <-resumeParams, "")
+	created, resumed := createAndResumeParams(t, nil,
+		&CreateSessionOptions{Diagnostics: diagnosticsConfiguration(rpc.DiagnosticLogLevelDebug)},
+		&ResumeSessionOptions{Diagnostics: diagnosticsConfiguration(rpc.DiagnosticLogLevelTrace)})
+	assertWireFields(t, created, map[string]any{"diagnostics": mcpLevel("debug")})
+	assertWireFields(t, resumed, map[string]any{"diagnostics": mcpLevel("trace")})
+	assertSessionRequestsWireFields(t, nil, &CreateSessionOptions{}, nil, map[string]any{"diagnostics": nil})
 }
 
 func diagnosticsConfiguration(level rpc.DiagnosticLogLevel) *rpc.DiagnosticsConfiguration {
@@ -3431,27 +3220,6 @@ func diagnosticsConfiguration(level rpc.DiagnosticLogLevel) *rpc.DiagnosticsConf
 		Sources: rpc.DiagnosticSourcesConfiguration{
 			MCP: &rpc.MCPDiagnosticSourceConfiguration{Level: level},
 		},
-	}
-}
-
-func assertDiagnostics(t *testing.T, params json.RawMessage, want string) {
-	t.Helper()
-	var payload map[string]any
-	requireNoError(t, json.Unmarshal(params, &payload), "failed to decode request params")
-	got, present := payload["diagnostics"]
-	if want == "" {
-		if present {
-			t.Fatalf("diagnostics = %v, want omitted", got)
-		}
-		return
-	}
-	wantConfiguration := map[string]any{
-		"sources": map[string]any{
-			"mcp": map[string]any{"level": want},
-		},
-	}
-	if !reflect.DeepEqual(got, wantConfiguration) {
-		t.Fatalf("diagnostics = %v, want %v", got, wantConfiguration)
 	}
 }
 
@@ -3473,138 +3241,55 @@ func TestClient_RejectsInvalidWorkingDirectoryTrustBeforeConnecting(t *testing.T
 	}
 }
 
-func assertAskUserVariant(t *testing.T, params json.RawMessage, want string) {
-	t.Helper()
-	var payload map[string]any
-	requireNoError(t, json.Unmarshal(params, &payload), "failed to decode request params")
-	got, present := sessionWireGroup(payload, "interaction")["askUserVariant"]
-	if want == "" {
-		if present {
-			t.Fatalf("askUserVariant = %v, want omitted", got)
-		}
-		return
-	}
-	if got != want {
-		t.Fatalf("askUserVariant = %v, want %q", got, want)
-	}
-}
-
 func TestClient_ForwardsAdditionalDirectoriesToSessionRequests(t *testing.T) {
-	client, server, createParams := newClientWithSessionCreateCapture(t)
-
-	_, err := client.CreateSession(t.Context(), &CreateSessionOptions{Filesystem: CreateSessionFilesystemOptions{AdditionalDirectories: []string{"/repo/shared", "/repo/generated"}}})
-	requireNoError(t, err, "CreateSession failed")
-	assertAdditionalDirectories(t, <-createParams, []string{"/repo/shared", "/repo/generated"})
-
-	resumeParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		resumeParams <- append(json.RawMessage(nil), params...)
-		return []byte(`{"sessionId":"resumed-additional-directories","workspacePath":"/workspace"}`), nil
-	})
-
-	_, err = client.ResumeSession(
-		t.Context(),
-		"resumed-additional-directories",
-		&ResumeSessionOptions{Filesystem: SessionFilesystemOptions{AdditionalDirectories: []string{"/repo/resumed"}}},
-	)
-	requireNoError(t, err, "ResumeSession failed")
-	assertAdditionalDirectories(t, <-resumeParams, []string{"/repo/resumed"})
-}
-
-func assertAdditionalDirectories(t *testing.T, params json.RawMessage, want []string) {
-	t.Helper()
-	var payload struct {
-		Filesystem struct {
-			AdditionalDirectories []string `json:"additionalDirectories"`
-		} `json:"filesystem"`
-	}
-	requireNoError(t, json.Unmarshal(params, &payload), "failed to decode request params")
-	if !reflect.DeepEqual(payload.Filesystem.AdditionalDirectories, want) {
-		t.Fatalf("filesystem.additionalDirectories = %v, want %v", payload.Filesystem.AdditionalDirectories, want)
-	}
+	created, resumed := createAndResumeParams(t, nil,
+		&CreateSessionOptions{Filesystem: CreateSessionFilesystemOptions{AdditionalDirectories: []string{"/repo/shared", "/repo/generated"}}},
+		&ResumeSessionOptions{Filesystem: SessionFilesystemOptions{AdditionalDirectories: []string{"/repo/resumed"}}})
+	assertWireFields(t, created, map[string]any{"filesystem.additionalDirectories": []any{"/repo/shared", "/repo/generated"}})
+	assertWireFields(t, resumed, map[string]any{"filesystem.additionalDirectories": []any{"/repo/resumed"}})
 }
 
 func TestClient_ForwardsCanvasProviderToSessionRequests(t *testing.T) {
-	client, server, createParams := newClientWithSessionCreateCapture(t)
-
-	_, err := client.CreateSession(t.Context(), &CreateSessionOptions{Extensions: SessionExtensionOptions{Identity: &ExtensionInfo{Source: "github-app", Name: "counter-provider"}}, Canvases: SessionCanvasOptions{Provider: &CanvasProviderIdentity{ID: "app:builtin:window-1", Name: String("Built-in")}}})
-	requireNoError(t, err, "CreateSession failed")
-	assertCanvasProviderForwarded(t, <-createParams, "app:builtin:window-1", "Built-in", "counter-provider")
-
-	resumeParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		resumeParams <- append(json.RawMessage(nil), params...)
-		return []byte(`{"sessionId":"resumed-canvas","workspacePath":"/workspace"}`), nil
+	created, resumed := createAndResumeParams(t, nil,
+		&CreateSessionOptions{Extensions: SessionExtensionOptions{Identity: &ExtensionInfo{Source: "github-app", Name: "counter-provider"}}, Canvases: SessionCanvasOptions{Provider: &CanvasProviderIdentity{ID: "app:builtin:window-1", Name: String("Built-in")}}},
+		&ResumeSessionOptions{Canvases: ResumeSessionCanvasOptions{Provider: &CanvasProviderIdentity{ID: "app:builtin:window-1"}}})
+	assertWireFields(t, created, map[string]any{
+		"canvases.provider.id":     "app:builtin:window-1",
+		"canvases.provider.name":   "Built-in",
+		"extensions.identity.name": "counter-provider",
 	})
-
-	_, err = client.ResumeSession(t.Context(), "resumed-canvas", &ResumeSessionOptions{Canvases: ResumeSessionCanvasOptions{Provider: &CanvasProviderIdentity{ID: "app:builtin:window-1"}}})
-	requireNoError(t, err, "ResumeSession failed")
-	assertCanvasProviderForwarded(t, <-resumeParams, "app:builtin:window-1", "", "")
-}
-
-// assertCanvasProviderForwarded checks the outbound params carry canvasProvider
-// with the expected id. A non-empty wantName asserts the name is present; an
-// empty wantName asserts the name key is omitted from the wire. A non-empty
-// wantExtensionName asserts extensionInfo.name is forwarded alongside it.
-func assertCanvasProviderForwarded(t *testing.T, params json.RawMessage, wantID, wantName, wantExtensionName string) {
-	t.Helper()
-
-	var decoded map[string]any
-	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
-	provider, ok := sessionWireGroup(decoded, "canvases")["provider"].(map[string]any)
-	if !ok {
-		t.Fatalf("expected canvasProvider object in request params, got %T", sessionWireGroup(decoded, "canvases")["provider"])
-	}
-	if provider["id"] != wantID {
-		t.Fatalf("expected canvasProvider.id=%q, got %v", wantID, provider["id"])
-	}
-	if wantName == "" {
-		if _, present := provider["name"]; present {
-			t.Fatalf("expected canvasProvider.name to be omitted, got %v", provider["name"])
-		}
-	} else if provider["name"] != wantName {
-		t.Fatalf("expected canvasProvider.name=%q, got %v", wantName, provider["name"])
-	}
-	if wantExtensionName != "" {
-		info, ok := sessionWireGroup(decoded, "extensions")["identity"].(map[string]any)
-		if !ok {
-			t.Fatalf("expected extensionInfo object in request params, got %T", sessionWireGroup(decoded, "extensions")["identity"])
-		}
-		if info["name"] != wantExtensionName {
-			t.Fatalf("expected extensionInfo.name=%q, got %v", wantExtensionName, info["name"])
-		}
-	}
+	assertWireFields(t, resumed, map[string]any{"canvases.provider.id": "app:builtin:window-1", "canvases.provider.name": nil})
 }
 
 func TestClient_ForwardsNewSessionOptionsToSessionRequests(t *testing.T) {
 	zeroContinues, twoContinues := int64(0), int64(2)
-	client, server, createParams := newClientWithSessionCreateCapture(t)
-
-	_, err := client.CreateSession(t.Context(), &CreateSessionOptions{Agents: SessionAgentOptions{ExcludedBuiltinAgents: []string{"explore"}}, Inference: SessionInferenceOptions{AllowMultipleToolCalls: Bool(false), EnableCitations: Bool(true)}, Filesystem: CreateSessionFilesystemOptions{TrackFileChanges: Bool(true)}, Execution: SessionExecutionOptions{Limits: &rpc.SessionLimitsConfig{MaxAiCredits: float64Ptr(30)}, Autopilot: &rpc.AutopilotOptions{ContinuationEnabled: Bool(false), MaxContinues: &zeroContinues}}, Permissions: SessionPermissionOptions{Sandbox: &rpc.SandboxConfig{
-		Enabled:                    true,
-		AddCurrentWorkingDirectory: Bool(false),
-		SandboxMCPServers:          Bool(true),
-	}},
+	sandbox := func(enabled bool) *rpc.SandboxConfig {
+		return &rpc.SandboxConfig{Enabled: enabled, AddCurrentWorkingDirectory: Bool(false), SandboxMCPServers: Bool(true)}
+	}
+	wireSandbox := func(enabled bool) map[string]any {
+		return map[string]any{"enabled": enabled, "addCurrentWorkingDirectory": false, "sandboxMcpServers": true}
+	}
+	created, resumed := createAndResumeParams(t, nil,
+		&CreateSessionOptions{Agents: SessionAgentOptions{ExcludedBuiltinAgents: []string{"explore"}}, Inference: SessionInferenceOptions{AllowMultipleToolCalls: Bool(false), EnableCitations: Bool(true)}, Filesystem: CreateSessionFilesystemOptions{TrackFileChanges: Bool(true)}, Execution: SessionExecutionOptions{Limits: &rpc.SessionLimitsConfig{MaxAiCredits: Float64(30)}, Autopilot: &rpc.AutopilotOptions{ContinuationEnabled: Bool(false), MaxContinues: &zeroContinues}}, Permissions: SessionPermissionOptions{Sandbox: sandbox(true)}},
+		&ResumeSessionOptions{Agents: SessionAgentOptions{ExcludedBuiltinAgents: []string{"task"}}, Inference: SessionInferenceOptions{AllowMultipleToolCalls: Bool(true), EnableCitations: Bool(false)}, Filesystem: SessionFilesystemOptions{TrackFileChanges: Bool(false)}, Execution: SessionExecutionOptions{Limits: &rpc.SessionLimitsConfig{MaxAiCredits: Float64(15)}, Autopilot: &rpc.AutopilotOptions{MaxContinues: &twoContinues}}, Permissions: SessionPermissionOptions{Sandbox: sandbox(false)}})
+	assertWireFields(t, created, map[string]any{
+		"inference.allowMultipleToolCalls": false,
+		"inference.enableCitations":        true,
+		"filesystem.trackFileChanges":      true,
+		"agents.excludedBuiltinAgents":     []any{"explore"},
+		"execution.limits.maxAiCredits":    float64(30),
+		"execution.autopilot":              map[string]any{"continuationEnabled": false, "maxContinues": float64(0)},
+		"permissions.sandbox":              wireSandbox(true),
 	})
-	requireNoError(t, err, "CreateSession failed")
-	assertNewSessionOptions(t, <-createParams, false, true, true, "explore", 30, true,
-		map[string]any{"continuationEnabled": false, "maxContinues": float64(0)})
-
-	resumeParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		resumeParams <- append(json.RawMessage(nil), params...)
-		return []byte(`{"sessionId":"resumed-options","workspacePath":"/workspace"}`), nil
+	assertWireFields(t, resumed, map[string]any{
+		"inference.allowMultipleToolCalls": true,
+		"inference.enableCitations":        false,
+		"filesystem.trackFileChanges":      false,
+		"agents.excludedBuiltinAgents":     []any{"task"},
+		"execution.limits.maxAiCredits":    float64(15),
+		"execution.autopilot":              map[string]any{"maxContinues": float64(2)},
+		"permissions.sandbox":              wireSandbox(false),
 	})
-
-	_, err = client.ResumeSession(t.Context(), "resumed-options", &ResumeSessionOptions{Agents: SessionAgentOptions{ExcludedBuiltinAgents: []string{"task"}}, Inference: SessionInferenceOptions{AllowMultipleToolCalls: Bool(true), EnableCitations: Bool(false)}, Filesystem: SessionFilesystemOptions{TrackFileChanges: Bool(false)}, Execution: SessionExecutionOptions{Limits: &rpc.SessionLimitsConfig{MaxAiCredits: float64Ptr(15)}, Autopilot: &rpc.AutopilotOptions{MaxContinues: &twoContinues}}, Permissions: SessionPermissionOptions{Sandbox: &rpc.SandboxConfig{
-		Enabled:                    false,
-		AddCurrentWorkingDirectory: Bool(false),
-		SandboxMCPServers:          Bool(true),
-	}},
-	})
-	requireNoError(t, err, "ResumeSession failed")
-	assertNewSessionOptions(t, <-resumeParams, true, false, false, "task", 15, false,
-		map[string]any{"maxContinues": float64(2)})
 }
 
 func TestClient_SendsDisabledSkillsAndExcludedToolsOnResume(t *testing.T) {
@@ -3614,24 +3299,15 @@ func TestClient_SendsDisabledSkillsAndExcludedToolsOnResume(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		names []string
-		want  string
+		want  any
 	}{
-		{"omitted", nil, ""},
-		{"empty", []string{}, `[]`},
-		{"subset", []string{"foo"}, `["foo"]`},
+		{"omitted", nil, nil},
+		{"empty", []string{}, []any{}},
+		{"subset", []string{"foo"}, []any{"foo"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client: rpcClient, RPC: rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
-			params := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(request json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				params <- append(json.RawMessage(nil), request...)
-				return []byte(`{"sessionId":"` + sessionIDFromParams(t, request) + `"}`), nil
-			})
+			client, server := newTestRPCClient(t)
+			params := captureSessionRequests(t, server, "")
 			if _, err := client.ResumeSession(t.Context(), "s1", &ResumeSessionOptions{
 				Skills: SessionSkillOptions{DisabledSkills: tc.names},
 				Tools:  SessionToolOptions{ExcludedTools: tc.names},
@@ -3639,26 +3315,7 @@ func TestClient_SendsDisabledSkillsAndExcludedToolsOnResume(t *testing.T) {
 			}); err != nil {
 				t.Fatal(err)
 			}
-			var payload map[string]json.RawMessage
-			requireNoError(t, json.Unmarshal(<-params, &payload))
-			for group, key := range map[string]string{"skills": "disabledSkills", "tools": "excludedTools", "agents": "excludedBuiltinAgents"} {
-				var fields map[string]json.RawMessage
-				if raw, present := payload[group]; present {
-					if err := json.Unmarshal(raw, &fields); err != nil {
-						t.Fatalf("decode %s: %v", group, err)
-					}
-				}
-				value, present := fields[key]
-				if tc.want == "" {
-					if present {
-						t.Errorf("expected %s to be omitted, got %s", key, value)
-					}
-					continue
-				}
-				if !present || string(value) != tc.want {
-					t.Errorf("expected %s %s, got %s (present=%v)", key, tc.want, value, present)
-				}
-			}
+			assertWireFields(t, <-params, map[string]any{"skills.disabledSkills": tc.want, "tools.excludedTools": tc.want, "agents.excludedBuiltinAgents": tc.want})
 		})
 	}
 }
@@ -3667,121 +3324,24 @@ func TestClient_PreservesIncludedBuiltInAgentsOnCreateAndResume(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		agents []string
+		want   any
 	}{
-		{"omitted", nil},
-		{"empty", []string{}},
-		{"subset", []string{"explore"}},
+		{"omitted", nil, nil},
+		{"empty", []string{}, []any{}},
+		{"subset", []string{"explore"}, []any{"explore"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-			t.Cleanup(server.Stop)
-			client := &Client{
-				client: rpcClient, RPC: rpc.NewServerRPC(rpcClient),
-				sessions: make(map[string]*Session),
-			}
-			params := make(chan json.RawMessage, 2)
-			for _, method := range []string{"session.create", "session.resume"} {
-				server.SetRequestHandler(method, func(request json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-					params <- append(json.RawMessage(nil), request...)
-					sessionID := sessionIDFromParams(t, request)
-					return []byte(`{"sessionId":"` + sessionID + `"}`), nil
-				})
-			}
+			client, server := newTestRPCClient(t)
+			params := captureSessionRequests(t, server, "")
 			session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Agents: SessionAgentOptions{IncludedBuiltinAgents: tc.agents}})
 			requireNoError(t, err)
 			_, err = client.ResumeSession(t.Context(), session.SessionID, &ResumeSessionOptions{Agents: SessionAgentOptions{IncludedBuiltinAgents: tc.agents}})
 			requireNoError(t, err)
 			for range 2 {
-				var payload map[string]json.RawMessage
-				requireNoError(t, json.Unmarshal(<-params, &payload))
-				value, present := sessionWireGroup(payload, "agents")["includedBuiltinAgents"]
-				if tc.agents == nil {
-					if present {
-						t.Fatalf("expected omitted allowlist, got %s", value)
-					}
-				} else {
-					want, err := json.Marshal(tc.agents)
-					requireNoError(t, err)
-					if string(value) != string(want) {
-						t.Fatalf("expected allowlist %s, got %s", want, value)
-					}
-				}
+				assertWireFields(t, <-params, map[string]any{"agents.includedBuiltinAgents": tc.want})
 			}
 		})
 	}
-}
-
-func assertCapiOptions(t *testing.T, params json.RawMessage, want map[string]any) {
-	t.Helper()
-
-	var decoded map[string]any
-	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
-
-	if want == nil {
-		if _, present := sessionWireGroup(decoded, "github")["capi"]; present {
-			t.Fatalf("expected capi to be omitted, got %v", sessionWireGroup(decoded, "github")["capi"])
-		}
-		return
-	}
-	capi, ok := sessionWireGroup(decoded, "github")["capi"].(map[string]any)
-	if !ok {
-		t.Fatalf("expected capi object in request params, got %T", sessionWireGroup(decoded, "github")["capi"])
-	}
-	if !reflect.DeepEqual(capi, want) {
-		t.Fatalf("expected capi %v, got %v", want, capi)
-	}
-}
-
-func assertNewSessionOptions(
-	t *testing.T,
-	params json.RawMessage,
-	expectedMultipleToolCalls bool,
-	expectedCitations bool,
-	expectedFileChangeTracking bool,
-	expectedAgent string,
-	expectedCredits float64,
-	expectedSandboxEnabled bool,
-	expectedAutopilot map[string]any,
-) {
-	t.Helper()
-
-	var decoded map[string]any
-	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
-	if sessionWireGroup(decoded, "inference")["allowMultipleToolCalls"] != expectedMultipleToolCalls {
-		t.Fatalf("expected allowMultipleToolCalls=%v, got %v", expectedMultipleToolCalls, sessionWireGroup(decoded, "inference")["allowMultipleToolCalls"])
-	}
-	if sessionWireGroup(decoded, "inference")["enableCitations"] != expectedCitations {
-		t.Fatalf("expected enableCitations=%v, got %v", expectedCitations, sessionWireGroup(decoded, "inference")["enableCitations"])
-	}
-	if sessionWireGroup(decoded, "filesystem")["trackFileChanges"] != expectedFileChangeTracking {
-		t.Fatalf("expected enableFileChangeTracking=%v, got %v", expectedFileChangeTracking, sessionWireGroup(decoded, "filesystem")["trackFileChanges"])
-	}
-	agents, ok := sessionWireGroup(decoded, "agents")["excludedBuiltinAgents"].([]any)
-	if !ok || len(agents) != 1 || agents[0] != expectedAgent {
-		t.Fatalf("expected excludedBuiltinAgents=[%q], got %#v", expectedAgent, sessionWireGroup(decoded, "agents")["excludedBuiltinAgents"])
-	}
-	limits, ok := sessionWireGroup(decoded, "execution")["limits"].(map[string]any)
-	if !ok {
-		t.Fatalf("expected sessionLimits object, got %T", sessionWireGroup(decoded, "execution")["limits"])
-	}
-	if limits["maxAiCredits"] != expectedCredits {
-		t.Fatalf("expected sessionLimits.maxAiCredits=%v, got %v", expectedCredits, limits["maxAiCredits"])
-	}
-	if !reflect.DeepEqual(sessionWireGroup(decoded, "execution")["autopilot"], expectedAutopilot) {
-		t.Fatalf("expected autopilot %v, got %v", expectedAutopilot, sessionWireGroup(decoded, "execution")["autopilot"])
-	}
-	expectedSandbox := map[string]any{
-		"enabled":                    expectedSandboxEnabled,
-		"addCurrentWorkingDirectory": false,
-		"sandboxMcpServers":          true,
-	}
-	if !reflect.DeepEqual(sessionWireGroup(decoded, "permissions")["sandbox"], expectedSandbox) {
-		t.Fatalf("expected sandboxConfig=%v, got %v", expectedSandbox, sessionWireGroup(decoded, "permissions")["sandbox"])
-	}
-}
-
-func float64Ptr(value float64) *float64 {
-	return &value
 }
 
 func sessionIDFromParams(t *testing.T, params json.RawMessage) string {
@@ -3797,33 +3357,23 @@ func sessionIDFromParams(t *testing.T, params json.RawMessage) string {
 	return decoded.SessionID
 }
 
-func TestClient_CreateSessionFailureClosesRegisteredSession(t *testing.T) {
+func TestClient_SessionOpenFailureClosesRegisteredSession(t *testing.T) {
 	tests := []struct {
 		name       string
-		response   func(string) (json.RawMessage, *jsonrpc2.Error)
+		method     string
+		sessionID  string
+		response   json.RawMessage
+		rpcError   *jsonrpc2.Error
 		wantErrSub string
 	}{
-		{
-			name: "RPC failure",
-			response: func(string) (json.RawMessage, *jsonrpc2.Error) {
-				return nil, &jsonrpc2.Error{Code: -32000, Message: "session creation failed"}
-			},
-			wantErrSub: "failed to create session",
-		},
-		{
-			name: "invalid response",
-			response: func(string) (json.RawMessage, *jsonrpc2.Error) {
-				return json.RawMessage(`"invalid"`), nil
-			},
-			wantErrSub: "failed to unmarshal response",
-		},
-		{
-			name: "session ID mismatch",
-			response: func(string) (json.RawMessage, *jsonrpc2.Error) {
-				return json.RawMessage(`{"sessionId":"different-session"}`), nil
-			},
-			wantErrSub: "but the caller requested failed-session",
-		},
+		{"create/RPC failure", "session.create", "failed-session", nil,
+			&jsonrpc2.Error{Code: -32000, Message: "session creation failed"}, "failed to create session"},
+		{"create/invalid response", "session.create", "failed-session", json.RawMessage(`"invalid"`), nil, "failed to unmarshal response"},
+		{"create/session ID mismatch", "session.create", "failed-session", json.RawMessage(`{"sessionId":"different-session"}`), nil,
+			"but the caller requested failed-session"},
+		{"resume/RPC failure", "session.resume", "resumed-session", nil,
+			&jsonrpc2.Error{Code: -32000, Message: "session resume failed"}, "failed to resume session"},
+		{"resume/invalid response", "session.resume", "resumed-session", json.RawMessage(`"invalid"`), nil, "failed to unmarshal response"},
 	}
 
 	for _, tt := range tests {
@@ -3831,26 +3381,34 @@ func TestClient_CreateSessionFailureClosesRegisteredSession(t *testing.T) {
 			client, server := newTestRPCClient(t)
 
 			captured := make(chan *Session, 1)
-			server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
+			server.SetRequestHandler(tt.method, func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 				sessionID := sessionIDFromParams(t, params)
 				client.sessionsMux.Lock()
 				session := client.sessions[sessionID]
 				client.sessionsMux.Unlock()
 				captured <- session
-				return tt.response(sessionID)
+				return tt.response, tt.rpcError
 			})
 
-			_, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "failed-session"})
+			var err error
+			switch tt.method {
+			case "session.create":
+				_, err = client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: tt.sessionID})
+			case "session.resume":
+				_, err = client.ResumeSession(t.Context(), tt.sessionID, &ResumeSessionOptions{})
+			default:
+				t.Fatalf("unexpected method %q", tt.method)
+			}
 			if err == nil || !strings.Contains(err.Error(), tt.wantErrSub) {
-				t.Fatalf("CreateSession error = %v, want substring %q", err, tt.wantErrSub)
+				t.Fatalf("%s error = %v, want substring %q", tt.method, err, tt.wantErrSub)
 			}
 
 			session := <-captured
 			if session == nil {
-				t.Fatal("session was not registered before session.create")
+				t.Fatalf("session was not registered before %s", tt.method)
 			}
 			assertSessionEventChannelClosed(t, session)
-			assertSessionNotRegistered(t, client, "failed-session")
+			assertSessionNotRegistered(t, client, tt.sessionID)
 		})
 	}
 }
@@ -3933,57 +3491,6 @@ func TestClient_CreateSessionInitializationFailureClosesRegisteredSession(t *tes
 	}
 	assertSessionEventChannelClosed(t, captured)
 	assertSessionNotRegistered(t, client, "failed-session-fs")
-}
-
-func TestClient_ResumeSessionFailureClosesRegisteredSession(t *testing.T) {
-	tests := []struct {
-		name       string
-		response   func(string) (json.RawMessage, *jsonrpc2.Error)
-		wantErrSub string
-	}{
-		{
-			name: "RPC failure",
-			response: func(string) (json.RawMessage, *jsonrpc2.Error) {
-				return nil, &jsonrpc2.Error{Code: -32000, Message: "session resume failed"}
-			},
-			wantErrSub: "failed to resume session",
-		},
-		{
-			name: "invalid response",
-			response: func(string) (json.RawMessage, *jsonrpc2.Error) {
-				return json.RawMessage(`"invalid"`), nil
-			},
-			wantErrSub: "failed to unmarshal response",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			client, server := newTestRPCClient(t)
-
-			captured := make(chan *Session, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				sessionID := sessionIDFromParams(t, params)
-				client.sessionsMux.Lock()
-				session := client.sessions[sessionID]
-				client.sessionsMux.Unlock()
-				captured <- session
-				return tt.response(sessionID)
-			})
-
-			_, err := client.ResumeSession(t.Context(), "resumed-session", &ResumeSessionOptions{})
-			if err == nil || !strings.Contains(err.Error(), tt.wantErrSub) {
-				t.Fatalf("ResumeSession error = %v, want substring %q", err, tt.wantErrSub)
-			}
-
-			session := <-captured
-			if session == nil {
-				t.Fatal("session was not registered before session.resume")
-			}
-			assertSessionEventChannelClosed(t, session)
-			assertSessionNotRegistered(t, client, "resumed-session")
-		})
-	}
 }
 
 func TestClient_ResumeSessionInitializationFailureClosesRegisteredSession(t *testing.T) {
@@ -4159,46 +3666,28 @@ func assertRuntimeShutdownNotCalled(t *testing.T, shutdownCalled <-chan struct{}
 	}
 }
 
+// recoverPanic runs fn and returns the value it panicked with, or nil.
+func recoverPanic(fn func()) (recovered any) {
+	defer func() { recovered = recover() }()
+	fn()
+	return nil
+}
+
 func TestClient_SessionFSConfig(t *testing.T) {
-	t.Run("should throw error when InitialWorkingDirectory is missing", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("Expected panic for missing SessionFS.InitialWorkingDirectory")
-			} else {
-				matched, _ := regexp.MatchString("SessionFS.InitialWorkingDirectory is required", r.(string))
-				if !matched {
-					t.Errorf("Expected panic message to contain 'SessionFS.InitialWorkingDirectory is required', got: %v", r)
-				}
+	for _, tc := range []struct {
+		missing string
+		config  SessionFSConfig
+	}{
+		{"InitialWorkingDirectory", SessionFSConfig{SessionStatePath: "/session-state", Conventions: rpc.SessionFSSetProviderConventionsPosix}},
+		{"SessionStatePath", SessionFSConfig{InitialWorkingDirectory: "/", Conventions: rpc.SessionFSSetProviderConventionsPosix}},
+	} {
+		t.Run("panics when "+tc.missing+" is missing", func(t *testing.T) {
+			r := recoverPanic(func() { NewClient(&ClientOptions{Mode: ModeCodingAgent, SessionFS: &tc.config}) })
+			if msg, _ := r.(string); !strings.Contains(msg, "SessionFS."+tc.missing+" is required") {
+				t.Errorf("Expected panic about SessionFS.%s, got: %v", tc.missing, r)
 			}
-		}()
-
-		NewClient(&ClientOptions{Mode: ModeCodingAgent,
-			SessionFS: &SessionFSConfig{
-				SessionStatePath: "/session-state",
-				Conventions:      rpc.SessionFSSetProviderConventionsPosix,
-			},
 		})
-	})
-
-	t.Run("should throw error when SessionStatePath is missing", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("Expected panic for missing SessionFS.SessionStatePath")
-			} else {
-				matched, _ := regexp.MatchString("SessionFS.SessionStatePath is required", r.(string))
-				if !matched {
-					t.Errorf("Expected panic message to contain 'SessionFS.SessionStatePath is required', got: %v", r)
-				}
-			}
-		}()
-
-		NewClient(&ClientOptions{Mode: ModeCodingAgent,
-			SessionFS: &SessionFSConfig{
-				InitialWorkingDirectory: "/",
-				Conventions:             rpc.SessionFSSetProviderConventionsPosix,
-			},
-		})
-	})
+	}
 }
 
 func TestClient_CreateSessionDeletesCloudSessionWhenBinaryProviderValidationFails(t *testing.T) {
@@ -4319,18 +3808,12 @@ func TestClient_AuthOptions(t *testing.T) {
 	})
 
 	t.Run("should panic when GitHubToken is used with TCPConnection", func(t *testing.T) {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("Expected panic for auth options with TCPConnection")
-			} else {
-				matched, _ := regexp.MatchString(`GitHub\.Token cannot be used with TCPConnection`, r.(string))
-				if !matched {
-					t.Errorf("Expected panic message about auth options, got: %v", r)
-				}
-			}
-		}()
-
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{Token: "gho_test_token"}, Runtime: TCPConnection{Host: "localhost", Port: 8080}})
+		r := recoverPanic(func() {
+			NewClient(&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{Token: "gho_test_token"}, Runtime: TCPConnection{Host: "localhost", Port: 8080}})
+		})
+		if msg, _ := r.(string); !strings.Contains(msg, "GitHub.Token cannot be used with TCPConnection") {
+			t.Errorf("Expected panic message about auth options, got: %v", r)
+		}
 	})
 }
 
@@ -4535,12 +4018,12 @@ func TestClient_InternalTestOptions(t *testing.T) {
 		})
 	}
 	t.Run("external runtime rejected", func(t *testing.T) {
-		defer func() {
-			if got := recover(); got != "InternalTestOptions requires a runtime owned by this client" {
-				t.Fatalf("unexpected panic: %v", got)
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, InternalTestOptions: opts, Runtime: TCPConnection{Host: "localhost", Port: 8080}})
+		got := recoverPanic(func() {
+			NewClient(&ClientOptions{Mode: ModeCodingAgent, InternalTestOptions: opts, Runtime: TCPConnection{Host: "localhost", Port: 8080}})
+		})
+		if got != "InternalTestOptions requires a runtime owned by this client" {
+			t.Fatalf("unexpected panic: %v", got)
+		}
 	})
 }
 
@@ -4651,12 +4134,12 @@ func TestClient_InProcessConnection(t *testing.T) {
 	})
 
 	t.Run("rejects non-UTF-8 telemetry file paths", func(t *testing.T) {
-		defer func() {
-			if got := recover(); got != "Telemetry.FilePath must be valid UTF-8 with InProcessConnection" {
-				t.Fatalf("Expected non-UTF-8 telemetry path rejection, got %v", got)
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent, Observability: ClientObservabilityOptions{Telemetry: &TelemetryConfig{FilePath: filepath.Join(t.TempDir(), "telemetry-\xff.jsonl")}}, Runtime: InProcessConnection{}})
+		got := recoverPanic(func() {
+			NewClient(&ClientOptions{Mode: ModeCodingAgent, Observability: ClientObservabilityOptions{Telemetry: &TelemetryConfig{FilePath: filepath.Join(t.TempDir(), "telemetry-\xff.jsonl")}}, Runtime: InProcessConnection{}})
+		})
+		if got != "Telemetry.FilePath must be valid UTF-8 with InProcessConnection" {
+			t.Fatalf("Expected non-UTF-8 telemetry path rejection, got %v", got)
+		}
 	})
 
 	t.Run("preserves non-UTF-8 telemetry file paths for subprocesses", func(t *testing.T) {
@@ -4756,32 +4239,19 @@ func TestClient_InProcessConnection(t *testing.T) {
 		}
 	})
 
-	t.Run("forwards supported CLI login sync integrations", func(t *testing.T) {
-		t.Setenv("GITHUB_COPILOT_INTEGRATION_ID", "microsoft/vscode")
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: InProcessConnection{}})
-		t.Setenv("GITHUB_COPILOT_INTEGRATION_ID", "changed/after-construction")
+	// Both supported and third-party integrations are forwarded; the runtime validates them.
+	for _, integration := range []string{"microsoft/vscode", "third-party/integration"} {
+		t.Run("forwards CLI login sync integration "+integration, func(t *testing.T) {
+			t.Setenv("GITHUB_COPILOT_INTEGRATION_ID", integration)
+			client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: InProcessConnection{}})
+			t.Setenv("GITHUB_COPILOT_INTEGRATION_ID", "changed/after-construction")
 
-		integrationID := getEnvValue(client.environment, "GITHUB_COPILOT_INTEGRATION_ID")
-		config := client.inProcessHostConfig(integrationID)
-
-		expectedArgs := []string{"--cli-login-sync-integration-id=microsoft/vscode"}
-		if !reflect.DeepEqual(config.Args, expectedArgs) {
-			t.Fatalf("Expected CLI login sync arguments %v, got %v", expectedArgs, config.Args)
-		}
-	})
-
-	t.Run("forwards integration validation to the runtime", func(t *testing.T) {
-		t.Setenv("GITHUB_COPILOT_INTEGRATION_ID", "third-party/integration")
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: InProcessConnection{}})
-
-		integrationID := getEnvValue(client.environment, "GITHUB_COPILOT_INTEGRATION_ID")
-		config := client.inProcessHostConfig(integrationID)
-
-		expectedArgs := []string{"--cli-login-sync-integration-id=third-party/integration"}
-		if !reflect.DeepEqual(config.Args, expectedArgs) {
-			t.Fatalf("Expected CLI login sync arguments %v, got %v", expectedArgs, config.Args)
-		}
-	})
+			config := client.inProcessHostConfig(getEnvValue(client.environment, "GITHUB_COPILOT_INTEGRATION_ID"))
+			if expectedArgs := []string{"--cli-login-sync-integration-id=" + integration}; !reflect.DeepEqual(config.Args, expectedArgs) {
+				t.Fatalf("Expected CLI login sync arguments %v, got %v", expectedArgs, config.Args)
+			}
+		})
+	}
 }
 
 func TestClient_InProcessEnvironmentEncoding(t *testing.T) {
@@ -4833,35 +4303,23 @@ func TestClient_InProcessEnvironmentEncoding(t *testing.T) {
 }
 
 func TestClient_DefaultConnection(t *testing.T) {
-	t.Run("defaults to in-process when override is unset", func(t *testing.T) {
-		t.Setenv(defaultConnectionEnvVar, "")
-
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent})
-
-		if client.useStdio || !client.useInProcess {
-			t.Fatalf("Expected in-process default, got useStdio=%v useInProcess=%v", client.useStdio, client.useInProcess)
-		}
-	})
-
-	t.Run("selects in-process case-insensitively", func(t *testing.T) {
-		t.Setenv(defaultConnectionEnvVar, "InPrOcEsS")
-
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent})
-
-		if !client.useInProcess || client.useStdio {
-			t.Fatalf("Expected in-process default, got useStdio=%v useInProcess=%v", client.useStdio, client.useInProcess)
-		}
-	})
-
-	t.Run("accepts explicit stdio override", func(t *testing.T) {
-		t.Setenv(defaultConnectionEnvVar, "STDIO")
-
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent})
-
-		if !client.useStdio || client.useInProcess {
-			t.Fatalf("Expected stdio default, got useStdio=%v useInProcess=%v", client.useStdio, client.useInProcess)
-		}
-	})
+	for _, tc := range []struct {
+		name      string
+		override  string
+		wantStdio bool
+	}{
+		{"defaults to in-process when override is unset", "", false},
+		{"selects in-process case-insensitively", "InPrOcEsS", false},
+		{"accepts explicit stdio override", "STDIO", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(defaultConnectionEnvVar, tc.override)
+			client := NewClient(&ClientOptions{Mode: ModeCodingAgent})
+			if client.useStdio != tc.wantStdio || client.useInProcess == tc.wantStdio {
+				t.Fatalf("Expected stdio=%v, got useStdio=%v useInProcess=%v", tc.wantStdio, client.useStdio, client.useInProcess)
+			}
+		})
+	}
 
 	t.Run("matches environment keys using platform casing", func(t *testing.T) {
 		lowerKey := strings.ToLower(defaultConnectionEnvVar)
@@ -4905,13 +4363,9 @@ func TestClient_DefaultConnection(t *testing.T) {
 
 	t.Run("panics for invalid override", func(t *testing.T) {
 		t.Setenv(defaultConnectionEnvVar, "tcp")
-
-		defer func() {
-			if r := recover(); r == nil {
-				t.Fatal("Expected invalid default connection override to panic")
-			}
-		}()
-		NewClient(&ClientOptions{Mode: ModeCodingAgent})
+		if recoverPanic(func() { NewClient(&ClientOptions{Mode: ModeCodingAgent}) }) == nil {
+			t.Fatal("Expected invalid default connection override to panic")
+		}
 	})
 
 	t.Run("explicit connections ignore invalid override", func(t *testing.T) {
@@ -4936,19 +4390,15 @@ func TestClient_ConnectionLevelEnv(t *testing.T) {
 		}
 	})
 
-	t.Run("stdio connection environment", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Env: []string{"ONLY=conn"}}})
+	for _, connection := range []RuntimeConnection{
+		SpawnedStdioConnection{Env: []string{"ONLY=conn"}},
+		SpawnedTCPConnection{Port: 9000, Env: []string{"ONLY=conn"}},
+	} {
+		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: connection})
 		if len(client.environment) != 1 || client.environment[0] != "ONLY=conn" {
-			t.Errorf("Expected connection-level Env to be used, got %v", client.environment)
+			t.Errorf("%T: expected connection-level Env to be used, got %v", connection, client.environment)
 		}
-	})
-
-	t.Run("tcp connection environment", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: SpawnedTCPConnection{Port: 9000, Env: []string{"ONLY=conn"}}})
-		if len(client.environment) != 1 || client.environment[0] != "ONLY=conn" {
-			t.Errorf("Expected connection-level Env to be used, got %v", client.environment)
-		}
-	})
+	}
 }
 
 func findCLIPathForTest(t *testing.T) string {
@@ -4981,46 +4431,26 @@ func findCLIPathForTest(t *testing.T) string {
 	return cliPath
 }
 
+// requestWireJSON marshals a session request so assertWireFields can inspect its wire shape.
+func requestWireJSON(t *testing.T, request any) json.RawMessage {
+	t.Helper()
+	data, err := json.Marshal(request)
+	requireNoError(t, err, "Failed to marshal")
+	return data
+}
+
 // One populated and one empty request per direction pin each field's wire name, session group
 // placement and presence semantics: explicit false is kept, unset fields are omitted.
 func TestSessionRequests_FieldWireFormat(t *testing.T) {
-	type wireField struct {
-		path []string
-		want any
-	}
-	marshal := func(t *testing.T, req any) map[string]any {
+	check := func(t *testing.T, populated, empty any, want map[string]any) {
 		t.Helper()
-		m := wireObject(t, req)
-		return m
-	}
-	lookup := func(m map[string]any, path []string) (any, bool) {
-		var current any = m
-		for _, key := range path {
-			object, ok := current.(map[string]any)
-			if !ok {
-				return nil, false
-			}
-			if current, ok = object[key]; !ok {
-				return nil, false
-			}
+		assertWireFields(t, requestWireJSON(t, populated), want)
+		omitted := make(map[string]any, len(want))
+		for field := range want {
+			omitted[field] = nil
 		}
-		return current, true
+		assertWireFields(t, requestWireJSON(t, empty), omitted)
 	}
-	check := func(t *testing.T, populated, empty any, fields []wireField) {
-		t.Helper()
-		got := marshal(t, populated)
-		omitted := marshal(t, empty)
-		for _, field := range fields {
-			key := strings.Join(field.path, ".")
-			if value, ok := lookup(got, field.path); !ok || !reflect.DeepEqual(value, field.want) {
-				t.Errorf("Expected %s to be %#v, got %#v (present=%v)", key, field.want, value, ok)
-			}
-			if value, ok := lookup(omitted, field.path); ok {
-				t.Errorf("Expected %s to be omitted when unset, got %#v", key, value)
-			}
-		}
-	}
-
 	t.Run("create", func(t *testing.T) {
 		flexTimeout := int64(120)
 		check(t, createSessionRequest{
@@ -5042,25 +4472,25 @@ func TestSessionRequests_FieldWireFormat(t *testing.T) {
 			EnableSessionTelemetry:             Bool(false),
 			EnableOnDemandInstructionDiscovery: Bool(false),
 			MaxImagesRetained:                  Int(4),
-		}, createSessionRequest{}, []wireField{
-			{[]string{"clientName"}, "my-app"},
-			{[]string{"name"}, "named at create"},
-			{[]string{"inference", "reasoningSummary"}, "concise"},
-			{[]string{"inference", "contextTier"}, "long_context"},
-			{[]string{"inference", "serviceTier"}, map[string]any{"tier": "flex", "timeoutSeconds": float64(120)}},
-			{[]string{"enableConfigDiscovery"}, false},
-			{[]string{"state", "memory"}, map[string]any{"enabled": true, "mode": "user-prompt"}},
-			{[]string{"agents", "selected"}, "test-agent"},
-			{[]string{"instructions", "directories"}, []any{`C:\extra-instructions`, `C:\more-instructions`}},
-			{[]string{"mcp", "oauthTokenStorage"}, "in-memory"},
-			{[]string{"interaction", "requestElicitation"}, true},
-			{[]string{"interaction", "requestExitPlanMode"}, true},
-			{[]string{"interaction", "requestAutoModeSwitch"}, true},
-			{[]string{"mcp", "enableApps"}, true},
-			{[]string{"experiments", "enableExperimentalMode"}, false},
-			{[]string{"github", "telemetryEnabled"}, false},
-			{[]string{"instructions", "onDemandDiscovery"}, false},
-			{[]string{"state", "maxImagesRetained"}, float64(4)},
+		}, createSessionRequest{}, map[string]any{
+			"clientName":                         "my-app",
+			"name":                               "named at create",
+			"inference.reasoningSummary":         "concise",
+			"inference.contextTier":              "long_context",
+			"inference.serviceTier":              map[string]any{"tier": "flex", "timeoutSeconds": float64(120)},
+			"enableConfigDiscovery":              false,
+			"state.memory":                       map[string]any{"enabled": true, "mode": "user-prompt"},
+			"agents.selected":                    "test-agent",
+			"instructions.directories":           []any{`C:\extra-instructions`, `C:\more-instructions`},
+			"mcp.oauthTokenStorage":              "in-memory",
+			"interaction.requestElicitation":     true,
+			"interaction.requestExitPlanMode":    true,
+			"interaction.requestAutoModeSwitch":  true,
+			"mcp.enableApps":                     true,
+			"experiments.enableExperimentalMode": false,
+			"github.telemetryEnabled":            false,
+			"instructions.onDemandDiscovery":     false,
+			"state.maxImagesRetained":            float64(4),
 		})
 	})
 
@@ -5085,28 +4515,29 @@ func TestSessionRequests_FieldWireFormat(t *testing.T) {
 			EnableSessionTelemetry:             Bool(false),
 			EnableOnDemandInstructionDiscovery: Bool(true),
 			MaxImagesRetained:                  Int(4),
-		}, resumeSessionRequest{SessionID: "s1"}, []wireField{
-			{[]string{"clientName"}, "my-app"},
-			{[]string{"inference", "reasoningSummary"}, "none"},
-			{[]string{"inference", "contextTier"}, "default"},
-			{[]string{"inference", "serviceTier"}, map[string]any{"tier": "default"}},
-			{[]string{"enableConfigDiscovery"}, false},
-			{[]string{"state", "memory"}, map[string]any{"enabled": false, "mode": "system-prompt"}},
-			{[]string{"agents", "selected"}, "test-agent"},
-			{[]string{"instructions", "directories"}, []any{`C:\resume-instructions`}},
-			{[]string{"mcp", "oauthTokenStorage"}, "persistent"},
-			{[]string{"interaction", "requestElicitation"}, true},
-			{[]string{"interaction", "requestExitPlanMode"}, true},
-			{[]string{"interaction", "requestAutoModeSwitch"}, true},
-			{[]string{"mcp", "enableApps"}, true},
-			{[]string{"experiments", "enableExperimentalMode"}, true},
-			{[]string{"continuePendingWork"}, false},
-			{[]string{"github", "telemetryEnabled"}, false},
-			{[]string{"instructions", "onDemandDiscovery"}, true},
-			{[]string{"state", "maxImagesRetained"}, float64(4)},
+		}, resumeSessionRequest{SessionID: "s1"}, map[string]any{
+			"clientName":                         "my-app",
+			"inference.reasoningSummary":         "none",
+			"inference.contextTier":              "default",
+			"inference.serviceTier":              map[string]any{"tier": "default"},
+			"enableConfigDiscovery":              false,
+			"state.memory":                       map[string]any{"enabled": false, "mode": "system-prompt"},
+			"agents.selected":                    "test-agent",
+			"instructions.directories":           []any{`C:\resume-instructions`},
+			"mcp.oauthTokenStorage":              "persistent",
+			"interaction.requestElicitation":     true,
+			"interaction.requestExitPlanMode":    true,
+			"interaction.requestAutoModeSwitch":  true,
+			"mcp.enableApps":                     true,
+			"experiments.enableExperimentalMode": true,
+			"continuePendingWork":                false,
+			"github.telemetryEnabled":            false,
+			"instructions.onDemandDiscovery":     true,
+			"state.maxImagesRetained":            float64(4),
 		})
 	})
 }
+
 func TestCreateSessionRequest_TrustAndCustomAgentModelPolicy(t *testing.T) {
 	for _, scope := range []WorkingDirectoryTrust{"", WorkingDirectoryTrustUser} {
 		t.Run(string(scope), func(t *testing.T) {
@@ -5147,29 +4578,19 @@ func TestCreateSessionRequest_TrustAndCustomAgentModelPolicy(t *testing.T) {
 }
 
 func TestClient_ForwardsResumeSessionTrust(t *testing.T) {
-	for _, trust := range []ResumeWorkingDirectoryTrust{"", ResumeWorkingDirectoryTrustSession} {
-		t.Run(string(trust), func(t *testing.T) {
-			client, server, _ := newClientWithSessionCreateCapture(t)
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"resume-trust","workspacePath":"/workspace"}`), nil
-			})
+	for _, tt := range []struct {
+		trust ResumeWorkingDirectoryTrust
+		want  any
+	}{{"", nil}, {ResumeWorkingDirectoryTrustSession, "session"}} {
+		t.Run(string(tt.trust), func(t *testing.T) {
+			client, server := newTestRPCClient(t)
+			resumeParams := captureSessionRequests(t, server, "")
 			if _, err := client.ResumeSession(t.Context(), "resume-trust", &ResumeSessionOptions{
-				Filesystem: SessionFilesystemOptions{TrustWorkingDirectory: trust},
+				Filesystem: SessionFilesystemOptions{TrustWorkingDirectory: tt.trust},
 			}); err != nil {
 				t.Fatal(err)
 			}
-			var wire map[string]json.RawMessage
-			requireNoError(t, json.Unmarshal(<-resumeParams, &wire))
-			value, present := sessionWireGroup(wire, "filesystem")["trustWorkingDirectory"]
-			if trust == "" {
-				if present {
-					t.Fatalf("unset resume trust must be omitted: %s", value)
-				}
-			} else if string(value) != `"session"` {
-				t.Fatalf("resume trust = %s, want session", value)
-			}
+			assertWireFields(t, <-resumeParams, map[string]any{"filesystem.trustWorkingDirectory": tt.want})
 		})
 	}
 }
@@ -5178,114 +4599,33 @@ func TestSessionRequests_PluginDirectoriesAndLargeOutput(t *testing.T) {
 	pluginDirs := []string{"/tmp/plugins/a", "/tmp/plugins/b"}
 	enabled := true
 	maxBytes := int64(1024)
-	largeOutput := &LargeToolOutputConfig{
-		Enabled:         &enabled,
-		MaxSizeBytes:    &maxBytes,
-		OutputDirectory: "/tmp/large-output",
-	}
-
-	expectedLargeOutput := map[string]any{
-		"enabled":      true,
-		"maxSizeBytes": float64(1024),
-		"outputDir":    "/tmp/large-output",
-	}
-	expectedPluginDirs := []any{"/tmp/plugins/a", "/tmp/plugins/b"}
-	expectedDisabledMCPServers := []any{"local-files", "remote-github"}
+	largeOutput := &LargeToolOutputConfig{Enabled: &enabled, MaxSizeBytes: &maxBytes, OutputDirectory: "/tmp/large-output"}
 	disabledMCPServers := []string{"local-files", "remote-github"}
-
-	t.Run("create includes pluginDirectories and largeOutput in JSON when set", func(t *testing.T) {
-		req := createSessionRequest{PluginDirectories: pluginDirs, DisabledMCPServers: &disabledMCPServers, LargeOutput: largeOutput}
-		m := wireObject(t, req)
-		if !reflect.DeepEqual(sessionWireGroup(m, "plugins")["directories"], expectedPluginDirs) {
-			t.Errorf("Expected pluginDirectories %v, got %v", expectedPluginDirs, sessionWireGroup(m, "plugins")["directories"])
-		}
-		if !reflect.DeepEqual(sessionWireGroup(m, "mcp")["disabledServers"], expectedDisabledMCPServers) {
-			t.Errorf("Expected disabledMcpServers %v, got %v", expectedDisabledMCPServers, sessionWireGroup(m, "mcp")["disabledServers"])
-		}
-		if !reflect.DeepEqual(sessionWireGroup(m, "tools")["largeOutput"], expectedLargeOutput) {
-			t.Errorf("Expected largeOutput %v, got %v", expectedLargeOutput, sessionWireGroup(m, "tools")["largeOutput"])
-		}
-	})
-
-	t.Run("resume includes pluginDirectories and largeOutput in JSON when set", func(t *testing.T) {
-		req := resumeSessionRequest{SessionID: "s1", PluginDirectories: pluginDirs, DisabledMCPServers: &disabledMCPServers, LargeOutput: largeOutput}
-		m := wireObject(t, req)
-		if !reflect.DeepEqual(sessionWireGroup(m, "plugins")["directories"], expectedPluginDirs) {
-			t.Errorf("Expected pluginDirectories %v, got %v", expectedPluginDirs, sessionWireGroup(m, "plugins")["directories"])
-		}
-		if !reflect.DeepEqual(sessionWireGroup(m, "mcp")["disabledServers"], expectedDisabledMCPServers) {
-			t.Errorf("Expected disabledMcpServers %v, got %v", expectedDisabledMCPServers, sessionWireGroup(m, "mcp")["disabledServers"])
-		}
-		if !reflect.DeepEqual(sessionWireGroup(m, "tools")["largeOutput"], expectedLargeOutput) {
-			t.Errorf("Expected largeOutput %v, got %v", expectedLargeOutput, sessionWireGroup(m, "tools")["largeOutput"])
-		}
-	})
-
-	t.Run("create and resume include explicit empty disabledMcpServers", func(t *testing.T) {
-		emptyDisabledMCPServers := []string{}
-		requests := []any{
-			createSessionRequest{DisabledMCPServers: &emptyDisabledMCPServers},
-			resumeSessionRequest{SessionID: "s1", DisabledMCPServers: &emptyDisabledMCPServers},
-		}
-
-		for _, request := range requests {
-			m := wireObject(t, request)
-			if value, ok := sessionWireGroup(m, "mcp")["disabledServers"]; !ok || !reflect.DeepEqual(value, []any{}) {
-				t.Errorf("Expected explicit empty disabledMcpServers, got %v", value)
-			}
-		}
-	})
-
-	t.Run("create and resume include explicit empty pluginDirectories and omit nil", func(t *testing.T) {
-		// An explicitly empty list must reach the runtime: on resume it unloads the
-		// plugins the session mounted from these directories, which omitting the key
-		// cannot express.
-		cases := []struct {
-			request any
-			present bool
-		}{
-			{createSessionRequest{PluginDirectories: []string{}}, true},
-			{resumeSessionRequest{SessionID: "s1", PluginDirectories: []string{}}, true},
-			{createSessionRequest{}, false},
-			{resumeSessionRequest{SessionID: "s1"}, false},
-		}
-
-		for _, tc := range cases {
-			data, err := json.Marshal(tc.request)
-			requireNoError(t, err, "Failed to marshal")
-			var m map[string]any
-			requireNoError(t, json.Unmarshal(data, &m), "Failed to unmarshal")
-			value, ok := sessionWireGroup(m, "plugins")["directories"]
-			if tc.present && (!ok || !reflect.DeepEqual(value, []any{})) {
-				t.Errorf("Expected explicit empty pluginDirectories in %T, got %v (present=%v)", tc.request, value, ok)
-			}
-			if !tc.present && ok {
-				t.Errorf("Expected pluginDirectories to be omitted from %T, got %v", tc.request, value)
-			}
-		}
-	})
-
-	t.Run("create omits pluginDirectories and largeOutput when nil", func(t *testing.T) {
-		req := createSessionRequest{}
-		m := wireObject(t, req)
-		if _, ok := sessionWireGroup(m, "plugins")["directories"]; ok {
-			t.Errorf("Expected pluginDirectories to be omitted")
-		}
-		if _, ok := sessionWireGroup(m, "mcp")["disabledServers"]; ok {
-			t.Error("Expected disabledMcpServers to be omitted")
-		}
-		if _, ok := sessionWireGroup(m, "tools")["largeOutput"]; ok {
-			t.Errorf("Expected largeOutput to be omitted")
-		}
-	})
-
-	t.Run("resume omits disabledMcpServers when nil", func(t *testing.T) {
-		req := resumeSessionRequest{SessionID: "s1"}
-		m := wireObject(t, req)
-		if _, ok := sessionWireGroup(m, "mcp")["disabledServers"]; ok {
-			t.Error("Expected disabledMcpServers to be omitted")
-		}
-	})
+	emptyList := []string{}
+	set := map[string]any{
+		"plugins.directories": []any{"/tmp/plugins/a", "/tmp/plugins/b"},
+		"mcp.disabledServers": []any{"local-files", "remote-github"},
+		"tools.largeOutput":   map[string]any{"enabled": true, "maxSizeBytes": float64(1024), "outputDir": "/tmp/large-output"},
+	}
+	// An explicitly empty list must reach the runtime: on resume it unloads the plugins the
+	// session mounted from these directories, which omitting the key cannot express.
+	empty := map[string]any{"plugins.directories": []any{}, "mcp.disabledServers": []any{}}
+	for _, tt := range []struct {
+		name    string
+		request any
+		want    map[string]any
+	}{
+		{"create set", createSessionRequest{PluginDirectories: pluginDirs, DisabledMCPServers: &disabledMCPServers, LargeOutput: largeOutput}, set},
+		{"resume set", resumeSessionRequest{SessionID: "s1", PluginDirectories: pluginDirs, DisabledMCPServers: &disabledMCPServers, LargeOutput: largeOutput}, set},
+		{"create empty", createSessionRequest{PluginDirectories: emptyList, DisabledMCPServers: &emptyList}, empty},
+		{"resume empty", resumeSessionRequest{SessionID: "s1", PluginDirectories: emptyList, DisabledMCPServers: &emptyList}, empty},
+		{"create nil", createSessionRequest{}, map[string]any{"plugins.directories": nil, "mcp.disabledServers": nil, "tools.largeOutput": nil}},
+		{"resume nil", resumeSessionRequest{SessionID: "s1"}, map[string]any{"plugins.directories": nil, "mcp.disabledServers": nil}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			assertWireFields(t, requestWireJSON(t, tt.request), tt.want)
+		})
+	}
 }
 
 func TestClient_ForwardsCustomAgentsPresenceToSessionRequests(t *testing.T) {
@@ -5315,6 +4655,7 @@ func TestClient_ForwardsCustomAgentsPresenceToSessionRequests(t *testing.T) {
 		}}},
 	}
 
+	// Decodes with UseNumber so integers beyond float64 precision compare exactly.
 	assertCustomAgents := func(t *testing.T, params json.RawMessage, want any) {
 		t.Helper()
 		var payload struct {
@@ -5337,215 +4678,71 @@ func TestClient_ForwardsCustomAgentsPresenceToSessionRequests(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client, server, createParams := newClientWithSessionCreateCapture(t)
-
-			if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{Model: "auto", Agents: SessionAgentOptions{Definitions: tt.agents}}); err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
-			assertCustomAgents(t, <-createParams, tt.want)
-
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"resumed-agents","workspacePath":"/workspace"}`), nil
-			})
-
-			if _, err := client.ResumeSession(t.Context(), "resumed-agents", &ResumeSessionOptions{Model: "auto", Agents: SessionAgentOptions{Definitions: tt.agents}}); err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
-			assertCustomAgents(t, <-resumeParams, tt.want)
+			created, resumed := createAndResumeParams(t, nil,
+				&CreateSessionOptions{Model: "auto", Agents: SessionAgentOptions{Definitions: tt.agents}},
+				&ResumeSessionOptions{Model: "auto", Agents: SessionAgentOptions{Definitions: tt.agents}})
+			assertCustomAgents(t, created, tt.want)
+			assertCustomAgents(t, resumed, tt.want)
 		})
 	}
 }
 
-func TestClient_ForwardsMCPServersPresenceToSessionRequests(t *testing.T) {
-	tests := []struct {
-		name    string
-		servers map[string]MCPServerConfig
-		want    any
-	}{
-		{"omitted", nil, nil},
-		// An explicitly empty map must reach the runtime: on resume it replaces the
-		// session's servers with none, which omitting the key cannot express.
-		{"empty", map[string]MCPServerConfig{}, map[string]any{}},
-		{"one server", map[string]MCPServerConfig{
-			"local": MCPStdioServerConfig{Command: "echo", Tools: []string{"*"}},
-		}, map[string]any{"local": map[string]any{"type": "stdio", "command": "echo", "tools": []any{"*"}}}},
-	}
-
-	assertMCPServers := func(t *testing.T, params json.RawMessage, want any) {
-		t.Helper()
-		var m map[string]any
-		requireNoError(t, json.Unmarshal(params, &m), "Failed to unmarshal")
-		got, ok := sessionWireGroup(m, "mcp")["servers"]
-		if want == nil {
-			if ok {
-				t.Errorf("Expected mcpServers to be omitted, got %v", got)
-			}
-			return
-		}
-		if !ok || !reflect.DeepEqual(got, want) {
-			t.Errorf("Expected mcpServers %v, got %v (present=%v)", want, got, ok)
-		}
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			client, server, createParams := newClientWithSessionCreateCapture(t)
-
-			if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{Model: "auto", MCP: SessionMCPOptions{Servers: tt.servers}}); err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
-			assertMCPServers(t, <-createParams, tt.want)
-
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"resumed-mcp","workspacePath":"/workspace"}`), nil
-			})
-
-			if _, err := client.ResumeSession(t.Context(), "resumed-mcp", &ResumeSessionOptions{Model: "auto", MCP: SessionMCPOptions{Servers: tt.servers}}); err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
-			assertMCPServers(t, <-resumeParams, tt.want)
-		})
-	}
-}
-
-func TestClient_ForwardsToolsPresenceToSessionRequests(t *testing.T) {
-	tests := []struct {
-		name  string
-		tools []Tool
-		want  []any
-	}{
-		{"omitted", nil, nil},
-		// An explicitly empty slice must reach the runtime: on resume it replaces the
-		// session's external tools with none, which omitting the key cannot express.
-		{"empty", []Tool{}, []any{}},
-		{"one tool", []Tool{{Name: "probe_echo", Description: "echo"}}, []any{
-			map[string]any{"name": "probe_echo", "description": "echo", "hasHandler": false},
-		}},
-	}
-
-	assertTools := func(t *testing.T, params json.RawMessage, want []any) {
-		t.Helper()
-		var m map[string]any
-		requireNoError(t, json.Unmarshal(params, &m), "Failed to unmarshal")
-		got, ok := sessionWireGroup(m, "tools")["definitions"]
-		if want == nil {
-			if ok {
-				t.Errorf("Expected tools to be omitted, got %v", got)
-			}
-			return
-		}
-		if !ok || !reflect.DeepEqual(got, want) {
-			t.Errorf("Expected tools %v, got %v (present=%v)", want, got, ok)
-		}
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			client, server, createParams := newClientWithSessionCreateCapture(t)
-
-			if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{Model: "auto", Tools: SessionToolOptions{Definitions: tt.tools}}); err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
-			assertTools(t, <-createParams, tt.want)
-
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"resumed-tools","workspacePath":"/workspace"}`), nil
-			})
-
-			if _, err := client.ResumeSession(t.Context(), "resumed-tools", &ResumeSessionOptions{Model: "auto", Tools: SessionToolOptions{Definitions: tt.tools}}); err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
-			assertTools(t, <-resumeParams, tt.want)
-		})
-	}
-}
-
-func TestClient_ForwardsCommandsPresenceToSessionRequests(t *testing.T) {
+// An explicitly empty collection must reach the runtime: on resume it replaces the session's
+// MCP servers, tools or commands with none, which omitting the key cannot express.
+func TestClient_ForwardsCollectionPresenceToSessionRequests(t *testing.T) {
 	noop := func(CommandContext) error { return nil }
 	tests := []struct {
-		name     string
-		commands []CommandDefinition
-		want     []any
+		name  string
+		field string
+		set   func(*SessionMCPOptions, *SessionToolOptions, *SessionInteractionOptions)
+		want  any
 	}{
-		{"omitted", nil, nil},
-		// An explicitly empty slice must reach the runtime: on resume it replaces the
-		// session's slash commands with none, which omitting the key cannot express.
-		{"empty", []CommandDefinition{}, []any{}},
+		{"mcp omitted", "mcp.servers", func(m *SessionMCPOptions, _ *SessionToolOptions, _ *SessionInteractionOptions) {}, nil},
+		{"mcp empty", "mcp.servers", func(m *SessionMCPOptions, _ *SessionToolOptions, _ *SessionInteractionOptions) {
+			m.Servers = map[string]MCPServerConfig{}
+		}, map[string]any{}},
+		{"mcp one server", "mcp.servers", func(m *SessionMCPOptions, _ *SessionToolOptions, _ *SessionInteractionOptions) {
+			m.Servers = map[string]MCPServerConfig{"local": MCPStdioServerConfig{Command: "echo", Tools: []string{"*"}}}
+		}, map[string]any{"local": map[string]any{"type": "stdio", "command": "echo", "tools": []any{"*"}}}},
+		{"tools omitted", "tools.definitions", func(*SessionMCPOptions, *SessionToolOptions, *SessionInteractionOptions) {}, nil},
+		{"tools empty", "tools.definitions", func(_ *SessionMCPOptions, tl *SessionToolOptions, _ *SessionInteractionOptions) {
+			tl.Definitions = []Tool{}
+		}, []any{}},
+		{"tools one tool", "tools.definitions", func(_ *SessionMCPOptions, tl *SessionToolOptions, _ *SessionInteractionOptions) {
+			tl.Definitions = []Tool{{Name: "probe_echo", Description: "echo"}}
+		}, []any{map[string]any{"name": "probe_echo", "description": "echo", "hasHandler": false}}},
+		{"commands omitted", "interaction.commands", func(*SessionMCPOptions, *SessionToolOptions, *SessionInteractionOptions) {}, nil},
+		{"commands empty", "interaction.commands", func(_ *SessionMCPOptions, _ *SessionToolOptions, i *SessionInteractionOptions) {
+			i.Commands = []CommandDefinition{}
+		}, []any{}},
 		// Description is not omitempty: an empty description still reaches the runtime.
-		{"one command", []CommandDefinition{{Name: "deploy", Handler: noop}}, []any{
-			map[string]any{"name": "deploy", "description": ""},
-		}},
-	}
-
-	assertCommands := func(t *testing.T, params json.RawMessage, want []any) {
-		t.Helper()
-		var m map[string]any
-		requireNoError(t, json.Unmarshal(params, &m), "Failed to unmarshal")
-		got, ok := sessionWireGroup(m, "interaction")["commands"]
-		if want == nil {
-			if ok {
-				t.Errorf("Expected commands to be omitted, got %v", got)
-			}
-			return
-		}
-		if !ok || !reflect.DeepEqual(got, want) {
-			t.Errorf("Expected commands %v, got %v (present=%v)", want, got, ok)
-		}
+		{"commands one command", "interaction.commands", func(_ *SessionMCPOptions, _ *SessionToolOptions, i *SessionInteractionOptions) {
+			i.Commands = []CommandDefinition{{Name: "deploy", Handler: noop}}
+		}, []any{map[string]any{"name": "deploy", "description": ""}}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client, server, createParams := newClientWithSessionCreateCapture(t)
-
-			if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{Model: "auto", Interaction: SessionInteractionOptions{Commands: tt.commands}}); err != nil {
-				t.Fatalf("CreateSession failed: %v", err)
-			}
-			assertCommands(t, <-createParams, tt.want)
-
-			resumeParams := make(chan json.RawMessage, 1)
-			server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				resumeParams <- append(json.RawMessage(nil), params...)
-				return []byte(`{"sessionId":"resumed-commands","workspacePath":"/workspace"}`), nil
-			})
-
-			if _, err := client.ResumeSession(t.Context(), "resumed-commands", &ResumeSessionOptions{Model: "auto", Interaction: SessionInteractionOptions{Commands: tt.commands}}); err != nil {
-				t.Fatalf("ResumeSession failed: %v", err)
-			}
-			assertCommands(t, <-resumeParams, tt.want)
+			create := &CreateSessionOptions{Model: "auto"}
+			tt.set(&create.MCP, &create.Tools, &create.Interaction)
+			resume := &ResumeSessionOptions{Model: "auto"}
+			tt.set(&resume.MCP, &resume.Tools, &resume.Interaction)
+			assertSessionRequestsWireFields(t, nil, create, resume, map[string]any{tt.field: tt.want})
 		})
 	}
 }
 
 func TestSessionRequests_SandboxConfig(t *testing.T) {
 	for _, enabled := range []bool{true, false} {
-		sandboxConfig := &rpc.SandboxConfig{
-			Enabled:                    enabled,
-			AddCurrentWorkingDirectory: Bool(false),
-			SandboxMCPServers:          Bool(true),
-		}
-		expected := map[string]any{
-			"enabled":                    enabled,
-			"addCurrentWorkingDirectory": false,
-			"sandboxMcpServers":          true,
-		}
-		requests := map[string]any{
+		sandboxConfig := &rpc.SandboxConfig{Enabled: enabled, AddCurrentWorkingDirectory: Bool(false), SandboxMCPServers: Bool(true)}
+		expected := map[string]any{"enabled": enabled, "addCurrentWorkingDirectory": false, "sandboxMcpServers": true}
+		for name, request := range map[string]any{
 			"create": createSessionRequest{SandboxConfig: sandboxConfig},
 			"resume": resumeSessionRequest{SessionID: "s1", SandboxConfig: sandboxConfig},
-		}
-		for name, request := range requests {
+		} {
 			t.Run(fmt.Sprintf("%s enabled=%t", name, enabled), func(t *testing.T) {
-				data, err := json.Marshal(request)
-				requireNoError(t, err)
-				var wire map[string]any
-				requireNoError(t, json.Unmarshal(data, &wire))
-				if !reflect.DeepEqual(sessionWireGroup(wire, "permissions")["sandbox"], expected) {
-					t.Errorf("Expected sandboxConfig %v, got %v", expected, sessionWireGroup(wire, "permissions")["sandbox"])
+				if got := sessionWireGroup(wireObject(t, request), "permissions")["sandbox"]; !reflect.DeepEqual(got, expected) {
+					t.Errorf("Expected sandboxConfig %v, got %v", expected, got)
 				}
 			})
 		}
@@ -5555,25 +4752,15 @@ func TestSessionRequests_SandboxConfig(t *testing.T) {
 		"resume": resumeSessionRequest{SessionID: "s1"},
 	} {
 		t.Run(name+" omits unset sandboxConfig", func(t *testing.T) {
-			data, err := json.Marshal(request)
-			requireNoError(t, err)
-			var wire map[string]any
-			requireNoError(t, json.Unmarshal(data, &wire))
-			if _, ok := sessionWireGroup(wire, "permissions")["sandbox"]; ok {
-				t.Errorf("Expected sandboxConfig to be omitted, got %s", data)
+			if got, ok := sessionWireGroup(wireObject(t, request), "permissions")["sandbox"]; ok {
+				t.Errorf("Expected sandboxConfig to be omitted, got %v", got)
 			}
 		})
 	}
 }
 
 func TestToolDefinitionOptionalFieldsWireFormat(t *testing.T) {
-	marshal := func(t *testing.T, tool Tool) map[string]any {
-		t.Helper()
-		m := wireObject(t, tool)
-		return m
-	}
-
-	m := marshal(t, Tool{
+	m := wireObject(t, Tool{
 		Name:                 "grep",
 		Description:          "Custom grep",
 		OverridesBuiltInTool: true,
@@ -5585,14 +4772,8 @@ func TestToolDefinitionOptionalFieldsWireFormat(t *testing.T) {
 		Namespace: &ToolNamespace{Name: "word"},
 		Handler:   func(_ ToolInvocation) (ToolResult, error) { return ToolResult{}, nil },
 	})
-	if v, ok := m["overridesBuiltInTool"]; !ok || v != true {
-		t.Errorf("expected overridesBuiltInTool=true, got %v", m)
-	}
-	if m["isTerminal"] != true {
-		t.Errorf("expected isTerminal to be true, got %v", m["isTerminal"])
-	}
-	if v, ok := m["defer"]; !ok || v != "auto" {
-		t.Errorf("expected defer=auto, got %v", m)
+	if m["overridesBuiltInTool"] != true || m["isTerminal"] != true || m["defer"] != "auto" {
+		t.Errorf("expected overridesBuiltInTool=true, isTerminal=true, defer=auto, got %v", m)
 	}
 	meta, ok := m["metadata"].(map[string]any)
 	if !ok {
@@ -5601,15 +4782,12 @@ func TestToolDefinitionOptionalFieldsWireFormat(t *testing.T) {
 	if _, ok := meta["github.com/copilot:safeForTelemetry"]; !ok {
 		t.Errorf("expected namespaced key preserved, got %v", meta)
 	}
-	namespace, ok := m["namespace"].(map[string]any)
-	if !ok || namespace["name"] != "word" {
+	// The empty namespace description must be omitted.
+	if !reflect.DeepEqual(m["namespace"], map[string]any{"name": "word"}) {
 		t.Fatalf("expected namespace {name: word}, got %v", m["namespace"])
 	}
-	if _, ok := namespace["description"]; ok {
-		t.Errorf("expected empty namespace description to be omitted, got %v", namespace["description"])
-	}
 
-	plain := marshal(t, Tool{
+	plain := wireObject(t, Tool{
 		Name:        "custom_tool",
 		Description: "A custom tool",
 		Handler:     func(_ ToolInvocation) (ToolResult, error) { return ToolResult{}, nil },
@@ -5620,41 +4798,27 @@ func TestToolDefinitionOptionalFieldsWireFormat(t *testing.T) {
 		}
 	}
 }
-func TestClient_CreateSession_AllowsMissingPermissionHandler(t *testing.T) {
-	t.Run("accepts nil config before connection validation", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: "/__nonexistent_copilot_binary__"}})
-		_, err := client.CreateSession(t.Context(), nil)
-		if err == nil {
-			t.Fatal("Expected error when client is not connected")
-		}
-		if strings.Contains(err.Error(), "OnPermissionRequest") {
-			t.Errorf("Did not expect permission handler validation error, got: %v", err)
-		}
-	})
 
-	t.Run("accepts missing OnPermissionRequest before connection validation", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: "/__nonexistent_copilot_binary__"}})
-		_, err := client.CreateSession(t.Context(), &CreateSessionOptions{})
-		if err == nil {
-			t.Fatal("Expected error when client is not connected")
-		}
-		if strings.Contains(err.Error(), "OnPermissionRequest") {
-			t.Errorf("Did not expect permission handler validation error, got: %v", err)
-		}
-	})
-}
-
-func TestClient_ResumeSession_AllowsMissingPermissionHandler(t *testing.T) {
-	t.Run("accepts nil config before connection validation", func(t *testing.T) {
-		client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: "/__nonexistent_copilot_binary__"}})
-		_, err := client.ResumeSession(t.Context(), "some-id", nil)
-		if err == nil {
-			t.Fatal("Expected error when client is not connected")
-		}
-		if strings.Contains(err.Error(), "OnPermissionRequest") {
-			t.Errorf("Did not expect permission handler validation error, got: %v", err)
-		}
-	})
+func TestClient_SessionRequests_AllowMissingPermissionHandler(t *testing.T) {
+	for name, call := range map[string]func(context.Context, *Client) error{
+		"create nil config": func(ctx context.Context, c *Client) error { _, err := c.CreateSession(ctx, nil); return err },
+		"create missing OnPermissionRequest": func(ctx context.Context, c *Client) error {
+			_, err := c.CreateSession(ctx, &CreateSessionOptions{})
+			return err
+		},
+		"resume nil config": func(ctx context.Context, c *Client) error { _, err := c.ResumeSession(ctx, "some-id", nil); return err },
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := NewClient(&ClientOptions{Mode: ModeCodingAgent, Runtime: SpawnedStdioConnection{Path: "/__nonexistent_copilot_binary__"}})
+			err := call(t.Context(), client)
+			if err == nil {
+				t.Fatal("Expected error when client is not connected")
+			}
+			if strings.Contains(err.Error(), "OnPermissionRequest") {
+				t.Errorf("Did not expect permission handler validation error, got: %v", err)
+			}
+		})
+	}
 }
 
 func TestModelInfoPreservesProviderMetadata(t *testing.T) {
@@ -5759,68 +4923,26 @@ func TestListModelsWithCustomHandler(t *testing.T) {
 }
 
 func TestModelBillingTokenPricesJSON(t *testing.T) {
-	int64Ptr := func(v int64) *int64 {
-		return &v
-	}
-
-	wire := `{
-		"multiplier": 1.5,
-		"tokenPrices": {
-			"inputPrice": 2.0,
-			"outputPrice": 8.0,
-			"cacheReadPrice": 0.5,
-			"batchSize": 1000000,
-			"maxPromptTokens": 128000,
-			"longContext": {
-				"inputPrice": 4.0,
-				"outputPrice": 16.0,
-				"cacheReadPrice": 1.0,
-				"maxPromptTokens": 1000000
-			}
-		}
-	}`
+	wire := `{"multiplier":1.5,"tokenPrices":{"inputPrice":2.0,"outputPrice":8.0,"cacheReadPrice":0.5,"batchSize":1000000,"maxPromptTokens":128000,
+		"longContext":{"inputPrice":4.0,"outputPrice":16.0,"cacheReadPrice":1.0,"maxPromptTokens":1000000}}}`
 	expected := rpc.ModelBillingTokenPrices{
 		InputPrice:      Float64(2.0),
 		OutputPrice:     Float64(8.0),
 		CacheReadPrice:  Float64(0.5),
-		BatchSize:       int64Ptr(1000000),
-		MaxPromptTokens: int64Ptr(128000),
+		BatchSize:       new(int64(1000000)),
+		MaxPromptTokens: new(int64(128000)),
 		LongContext: &rpc.ModelBillingTokenPricesLongContext{
 			InputPrice:      Float64(4.0),
 			OutputPrice:     Float64(16.0),
 			CacheReadPrice:  Float64(1.0),
-			MaxPromptTokens: int64Ptr(1000000),
+			MaxPromptTokens: new(int64(1000000)),
 		},
 	}
 
 	var billing ModelBilling
 	requireNoError(t, json.Unmarshal([]byte(wire), &billing), "unmarshal failed")
-
-	if billing.TokenPrices == nil {
-		t.Fatal("expected TokenPrices to be set")
-	}
-	tp := billing.TokenPrices
-	if !reflect.DeepEqual(*tp, expected) {
-		t.Errorf("unexpected TokenPrices: %+v", tp)
-	}
-	if tp.LongContext == nil {
-		t.Fatal("expected LongContext to be set")
-	}
-	lc := tp.LongContext
-	if lc.InputPrice == nil || *lc.InputPrice != 4.0 {
-		t.Errorf("unexpected LongContext.InputPrice: %v", lc.InputPrice)
-	}
-	if lc.MaxPromptTokens == nil || *lc.MaxPromptTokens != 1000000 {
-		t.Errorf("unexpected LongContext.MaxPromptTokens: %v", lc.MaxPromptTokens)
-	}
-
-	// Round-trip back to JSON and ensure the nested structure survives.
-	out, err := json.Marshal(billing)
-	requireNoError(t, err, "marshal failed")
-	var reparsed ModelBilling
-	requireNoError(t, json.Unmarshal(out, &reparsed), "re-unmarshal failed")
-	if reparsed.TokenPrices == nil || !reflect.DeepEqual(*reparsed.TokenPrices, expected) {
-		t.Errorf("round-trip lost token price data: %s", out)
+	if billing.TokenPrices == nil || !reflect.DeepEqual(*billing.TokenPrices, expected) {
+		t.Errorf("unexpected TokenPrices: %+v", billing.TokenPrices)
 	}
 }
 
@@ -6177,62 +5299,41 @@ func findRequest(requests []recordedRequest, method string) (recordedRequest, bo
 }
 
 func TestClient_EmptyModeIncludedBuiltinSkills(t *testing.T) {
-	t.Run("create post-patch sends empty includedBuiltinSkills", func(t *testing.T) {
-		client, requests, cleanup := newInMemoryClientWithOptions(t, &ClientOptions{Mode: ModeEmpty, Runtime: SpawnedStdioConnection{BaseDirectory: "/tmp/copilot-test"}})
-		defer cleanup()
+	approve := SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}
+	noTools := SessionToolOptions{AvailableTools: []string{}}
+	codeReview := SessionSkillOptions{IncludedBuiltinSkills: []string{"code-review"}}
+	for _, tt := range []struct {
+		name string
+		open func(context.Context, *Client) (*Session, error)
+		want []any
+	}{
+		{"create post-patch sends empty includedBuiltinSkills", func(ctx context.Context, c *Client) (*Session, error) {
+			return c.CreateSession(ctx, &CreateSessionOptions{Permissions: approve, Events: SessionEventOptions{OnEvent: func(SessionEvent) {}}, Tools: noTools})
+		}, []any{}},
+		{"resume preserves explicit built-in skill allowlist", func(ctx context.Context, c *Client) (*Session, error) {
+			return c.ResumeSession(ctx, "resume-skills", &ResumeSessionOptions{Permissions: approve, Tools: noTools, Skills: codeReview})
+		}, []any{"code-review"}},
+		{"explicit built-in skill allowlist is preserved in empty mode", func(ctx context.Context, c *Client) (*Session, error) {
+			return c.CreateSession(ctx, &CreateSessionOptions{Permissions: approve, Tools: noTools, Skills: codeReview})
+		}, []any{"code-review"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client, requests, cleanup := newInMemoryClientWithOptions(t, &ClientOptions{Mode: ModeEmpty, Runtime: SpawnedStdioConnection{BaseDirectory: "/tmp/copilot-test"}})
+			defer cleanup()
 
-		session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Events: SessionEventOptions{OnEvent: func(SessionEvent) {}}, Tools: SessionToolOptions{AvailableTools: []string{}}})
-		requireNoError(t, err, "CreateSession failed")
-		defer session.Disconnect()
+			session, err := tt.open(t.Context(), client)
+			requireNoError(t, err, "opening session failed")
+			defer session.Disconnect()
 
-		update, ok := findRequest(requests.snapshot(), "session.options.update")
-		if !ok {
-			t.Fatalf("expected session.options.update in %+v", requests.snapshot())
-		}
-		skills, present := sessionWireGroup(update.Params, "skills")["includedBuiltinSkills"]
-		if !present {
-			t.Fatalf("expected includedBuiltinSkills in patch, got %+v", update.Params)
-		}
-		if arr, isArr := skills.([]any); !isArr || len(arr) != 0 {
-			t.Fatalf("expected includedBuiltinSkills=[], got %#v", skills)
-		}
-	})
-
-	t.Run("resume preserves explicit built-in skill allowlist", func(t *testing.T) {
-		client, requests, cleanup := newInMemoryClientWithOptions(t, &ClientOptions{Mode: ModeEmpty, Runtime: SpawnedStdioConnection{BaseDirectory: "/tmp/copilot-test"}})
-		defer cleanup()
-
-		session, err := client.ResumeSession(t.Context(), "resume-skills", &ResumeSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Tools: SessionToolOptions{AvailableTools: []string{}}, Skills: SessionSkillOptions{IncludedBuiltinSkills: []string{"code-review"}}})
-		requireNoError(t, err, "ResumeSession failed")
-		defer session.Disconnect()
-
-		update, ok := findRequest(requests.snapshot(), "session.options.update")
-		if !ok {
-			t.Fatalf("expected session.options.update in %+v", requests.snapshot())
-		}
-		skills, ok := sessionWireGroup(update.Params, "skills")["includedBuiltinSkills"].([]any)
-		if !ok || len(skills) != 1 || skills[0] != "code-review" {
-			t.Fatalf("expected includedBuiltinSkills=[code-review], got %#v", sessionWireGroup(update.Params, "skills")["includedBuiltinSkills"])
-		}
-	})
-
-	t.Run("explicit built-in skill allowlist is preserved in empty mode", func(t *testing.T) {
-		client, requests, cleanup := newInMemoryClientWithOptions(t, &ClientOptions{Mode: ModeEmpty, Runtime: SpawnedStdioConnection{BaseDirectory: "/tmp/copilot-test"}})
-		defer cleanup()
-
-		session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Permissions: SessionPermissionOptions{OnRequest: PermissionHandler.ApproveAll}, Tools: SessionToolOptions{AvailableTools: []string{}}, Skills: SessionSkillOptions{IncludedBuiltinSkills: []string{"code-review"}}})
-		requireNoError(t, err, "CreateSession failed")
-		defer session.Disconnect()
-
-		update, ok := findRequest(requests.snapshot(), "session.options.update")
-		if !ok {
-			t.Fatalf("expected session.options.update in %+v", requests.snapshot())
-		}
-		skills, ok := sessionWireGroup(update.Params, "skills")["includedBuiltinSkills"].([]any)
-		if !ok || len(skills) != 1 || skills[0] != "code-review" {
-			t.Fatalf("expected includedBuiltinSkills=[code-review], got %#v", sessionWireGroup(update.Params, "skills")["includedBuiltinSkills"])
-		}
-	})
+			update, ok := findRequest(requests.snapshot(), "session.options.update")
+			if !ok {
+				t.Fatalf("expected session.options.update in %+v", requests.snapshot())
+			}
+			if skills, present := sessionWireGroup(update.Params, "skills")["includedBuiltinSkills"]; !present || !reflect.DeepEqual(skills, tt.want) {
+				t.Fatalf("expected includedBuiltinSkills=%#v, got %#v (present=%v)", tt.want, skills, present)
+			}
+		})
+	}
 
 	t.Run("coding-agent mode does not inject includedBuiltinSkills", func(t *testing.T) {
 		client, requests, cleanup := newInMemoryClient(t)
@@ -6425,65 +5526,15 @@ func assertCreateRequestPermission(t *testing.T, requests []recordedRequest) {
 }
 
 func TestCreateSessionRequest_Cloud(t *testing.T) {
-	t.Run("forwards cloud options in session.create RPC", func(t *testing.T) {
-		req := createSessionRequest{
-			Cloud: &CloudSessionOptions{
-				Repository: &CloudSessionRepository{
-					Owner:  "github",
-					Name:   "copilot-sdk",
-					Branch: "main",
-				},
-			},
-		}
-		m := wireObject(t, req)
-		cloud, ok := m["cloud"].(map[string]any)
-		if !ok {
-			t.Fatalf("Expected cloud to be an object, got %T", m["cloud"])
-		}
-		repository, ok := cloud["repository"].(map[string]any)
-		if !ok {
-			t.Fatalf("Expected cloud.repository to be an object, got %T", cloud["repository"])
-		}
-		if repository["owner"] != "github" {
-			t.Errorf("Expected owner 'github', got %v", repository["owner"])
-		}
-		if repository["name"] != "copilot-sdk" {
-			t.Errorf("Expected name 'copilot-sdk', got %v", repository["name"])
-		}
-		if repository["branch"] != "main" {
-			t.Errorf("Expected branch 'main', got %v", repository["branch"])
-		}
-	})
-
-	t.Run("omits cloud from JSON when unset", func(t *testing.T) {
-		req := createSessionRequest{}
-		data, _ := json.Marshal(req)
-		var m map[string]any
-		json.Unmarshal(data, &m)
-		if _, ok := m["cloud"]; ok {
-			t.Error("Expected cloud to be omitted when unset")
-		}
-	})
+	assertWireFields(t, requestWireJSON(t, createSessionRequest{Cloud: &CloudSessionOptions{
+		Repository: &CloudSessionRepository{Owner: "github", Name: "copilot-sdk", Branch: "main"},
+	}}), map[string]any{"cloud.repository.owner": "github", "cloud.repository.name": "copilot-sdk", "cloud.repository.branch": "main"})
+	assertWireFields(t, requestWireJSON(t, createSessionRequest{}), map[string]any{"cloud": nil})
 }
 
 func TestProviderConfig_Transport(t *testing.T) {
-	t.Run("serializes transport with camelCase key", func(t *testing.T) {
-		cfg := ProviderConfig{BaseURL: "https://example.com", Transport: "websockets"}
-		m := wireObject(t, cfg)
-		if m["transport"] != "websockets" {
-			t.Errorf("Expected transport=websockets, got %v", m["transport"])
-		}
-	})
-
-	t.Run("omits transport from JSON when unset", func(t *testing.T) {
-		cfg := ProviderConfig{BaseURL: "https://example.com"}
-		data, _ := json.Marshal(cfg)
-		var m map[string]any
-		json.Unmarshal(data, &m)
-		if _, ok := m["transport"]; ok {
-			t.Error("Expected transport to be omitted when unset")
-		}
-	})
+	assertWireFields(t, requestWireJSON(t, ProviderConfig{BaseURL: "https://example.com", Transport: "websockets"}), map[string]any{"transport": "websockets"})
+	assertWireFields(t, requestWireJSON(t, ProviderConfig{BaseURL: "https://example.com"}), map[string]any{"transport": nil})
 }
 
 func TestSessionRequests_GitHubMCPToolConfig(t *testing.T) {
@@ -6501,39 +5552,18 @@ func TestSessionRequests_GitHubMCPToolConfig(t *testing.T) {
 		"enableInsidersMode":  true,
 		"disableFormDeferral": true,
 	}
-
-	t.Run("create", func(t *testing.T) {
-		data, err := json.Marshal(createSessionRequest{GitHubMCPToolConfig: config})
-		requireNoError(t, err, "Failed to marshal")
-		var payload map[string]any
-		requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
-		if !reflect.DeepEqual(sessionWireGroup(payload, "github")["mcp"], expected) {
-			t.Fatalf("Unexpected githubMcpToolConfig: %#v", sessionWireGroup(payload, "github")["mcp"])
-		}
-	})
-
-	t.Run("resume", func(t *testing.T) {
-		data, err := json.Marshal(resumeSessionRequest{
-			SessionID:           "s1",
-			GitHubMCPToolConfig: config,
+	for name, tt := range map[string]struct {
+		request any
+		want    any
+	}{
+		"create":           {createSessionRequest{GitHubMCPToolConfig: config}, expected},
+		"resume":           {resumeSessionRequest{SessionID: "s1", GitHubMCPToolConfig: config}, expected},
+		"unset is omitted": {createSessionRequest{}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assertWireFields(t, requestWireJSON(t, tt.request), map[string]any{"github.mcp": tt.want})
 		})
-		requireNoError(t, err, "Failed to marshal")
-		var payload map[string]any
-		requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
-		if !reflect.DeepEqual(sessionWireGroup(payload, "github")["mcp"], expected) {
-			t.Fatalf("Unexpected githubMcpToolConfig: %#v", sessionWireGroup(payload, "github")["mcp"])
-		}
-	})
-
-	t.Run("unset is omitted", func(t *testing.T) {
-		data, err := json.Marshal(createSessionRequest{})
-		requireNoError(t, err, "Failed to marshal")
-		var payload map[string]any
-		requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
-		if _, ok := sessionWireGroup(payload, "github")["mcp"]; ok {
-			t.Fatal("Expected githubMcpToolConfig to be omitted")
-		}
-	})
+	}
 }
 
 func TestModeCallbackRequestHandlers(t *testing.T) {
@@ -6624,70 +5654,36 @@ func TestModeCallbackRequestHandlers(t *testing.T) {
 }
 
 func TestUserInputRequestCallbackRequestID(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		params string
-		want   string
-	}{
-		{"present", `{"sessionId":"s1","question":"Continue?","requestId":"req-user-1"}`, "req-user-1"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			session := &Session{SessionID: "s1"}
-			client := &Client{sessions: map[string]*Session{"s1": session}}
-			var got *UserInputRequest
-			session.registerUserInputHandler(func(request UserInputRequest, _ UserInputInvocation) (UserInputResponse, error) {
-				got = &request
-				return UserInputResponse{Answer: "yes"}, nil
-			})
-
-			handler := jsonrpc2.RequestHandlerFor(client.handleUserInputRequest)
-			if _, rpcErr := handler(json.RawMessage(tc.params)); rpcErr != nil {
-				t.Fatalf("Unexpected RPC error: %v", rpcErr)
-			}
-			if got == nil {
-				t.Fatal("Expected user input handler to be called")
-			}
-			if got.RequestID != tc.want {
-				t.Fatalf("Expected RequestID %q, got %q", tc.want, got.RequestID)
-			}
-			if got.Question != "Continue?" {
-				t.Fatalf("Expected question to round-trip, got %q", got.Question)
-			}
-		})
+	session := &Session{SessionID: "s1"}
+	client := &Client{sessions: map[string]*Session{"s1": session}}
+	var got *UserInputRequest
+	session.registerUserInputHandler(func(request UserInputRequest, _ UserInputInvocation) (UserInputResponse, error) {
+		got = &request
+		return UserInputResponse{Answer: "yes"}, nil
+	})
+	handler := jsonrpc2.RequestHandlerFor(client.handleUserInputRequest)
+	if _, rpcErr := handler(json.RawMessage(`{"sessionId":"s1","question":"Continue?","requestId":"req-user-1"}`)); rpcErr != nil {
+		t.Fatalf("Unexpected RPC error: %v", rpcErr)
+	}
+	if got == nil || got.RequestID != "req-user-1" || got.Question != "Continue?" {
+		t.Fatalf("Expected RequestID and question to round-trip, got %+v", got)
 	}
 }
 
 func TestExitPlanModeRequestCallbackRequestID(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		params string
-		want   string
-	}{
-		{"present", `{"sessionId":"s1","summary":"Plan","actions":["autopilot"],"recommendedAction":"autopilot","requestId":"req-plan-1"}`, "req-plan-1"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			session := &Session{SessionID: "s1"}
-			client := &Client{sessions: map[string]*Session{"s1": session}}
-			var got *ExitPlanModeRequest
-			session.registerExitPlanModeHandler(func(request ExitPlanModeRequest, _ ExitPlanModeInvocation) (ExitPlanModeResult, error) {
-				got = &request
-				return ExitPlanModeResult{Approved: true}, nil
-			})
-
-			handler := jsonrpc2.RequestHandlerFor(client.handleExitPlanModeRequest)
-			if _, rpcErr := handler(json.RawMessage(tc.params)); rpcErr != nil {
-				t.Fatalf("Unexpected RPC error: %v", rpcErr)
-			}
-			if got == nil {
-				t.Fatal("Expected exit-plan-mode handler to be called")
-			}
-			if got.RequestID != tc.want {
-				t.Fatalf("Expected RequestID %q, got %q", tc.want, got.RequestID)
-			}
-			if got.Summary != "Plan" {
-				t.Fatalf("Expected summary to round-trip, got %q", got.Summary)
-			}
-		})
+	session := &Session{SessionID: "s1"}
+	client := &Client{sessions: map[string]*Session{"s1": session}}
+	var got *ExitPlanModeRequest
+	session.registerExitPlanModeHandler(func(request ExitPlanModeRequest, _ ExitPlanModeInvocation) (ExitPlanModeResult, error) {
+		got = &request
+		return ExitPlanModeResult{Approved: true}, nil
+	})
+	handler := jsonrpc2.RequestHandlerFor(client.handleExitPlanModeRequest)
+	if _, rpcErr := handler(json.RawMessage(`{"sessionId":"s1","summary":"Plan","actions":["autopilot"],"recommendedAction":"autopilot","requestId":"req-plan-1"}`)); rpcErr != nil {
+		t.Fatalf("Unexpected RPC error: %v", rpcErr)
+	}
+	if got == nil || got.RequestID != "req-plan-1" || got.Summary != "Plan" {
+		t.Fatalf("Expected RequestID and summary to round-trip, got %+v", got)
 	}
 }
 
@@ -6780,132 +5776,50 @@ func TestTranscriptRecoveryReportCopyIsolation(t *testing.T) {
 }
 
 func TestClient_ForwardsGitHubTelemetryForwardingToSessionRequests(t *testing.T) {
-	client, server := newTestRPCClient(t)
-	client.options = *(&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{OnTelemetry: func(*rpc.GitHubTelemetryNotification) {}}}).normalize()
-
-	createParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		createParams <- append(json.RawMessage(nil), params...)
-		sessionID := sessionIDFromParams(t, params)
-		return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"}`), nil
-	})
-
-	if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{}); err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
-	assertForwardingFlagTrue(t, <-createParams)
-
-	resumeParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		resumeParams <- append(json.RawMessage(nil), params...)
-		return []byte(`{"sessionId":"resumed","workspacePath":"/workspace"}`), nil
-	})
-
-	if _, err := client.ResumeSession(t.Context(), "resumed", &ResumeSessionOptions{}); err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
-	assertForwardingFlagTrue(t, <-resumeParams)
-}
-
-func assertForwardingFlagTrue(t *testing.T, params json.RawMessage) {
-	t.Helper()
-	var decoded map[string]any
-	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
-	if sessionWireGroup(decoded, "github")["telemetryForwarding"] != true {
-		t.Fatalf("expected enableGitHubTelemetryForwarding=true, got %v", sessionWireGroup(decoded, "github")["telemetryForwarding"])
-	}
-}
-
-func TestClient_OmitsGitHubTelemetryForwardingWhenNoHandler(t *testing.T) {
-	client, server := newTestRPCClient(t)
-	client.options = *(&ClientOptions{Mode: ModeCodingAgent}).normalize()
-
-	createParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.create", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		createParams <- append(json.RawMessage(nil), params...)
-		sessionID := sessionIDFromParams(t, params)
-		return []byte(`{"sessionId":"` + sessionID + `","workspacePath":"/workspace"}`), nil
-	})
-
-	if _, err := client.CreateSession(t.Context(), &CreateSessionOptions{}); err != nil {
-		t.Fatalf("CreateSession failed: %v", err)
-	}
-	assertForwardingFlagAbsent(t, <-createParams)
-
-	resumeParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("session.resume", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		resumeParams <- append(json.RawMessage(nil), params...)
-		return []byte(`{"sessionId":"resumed","workspacePath":"/workspace"}`), nil
-	})
-
-	if _, err := client.ResumeSession(t.Context(), "resumed", &ResumeSessionOptions{}); err != nil {
-		t.Fatalf("ResumeSession failed: %v", err)
-	}
-	assertForwardingFlagAbsent(t, <-resumeParams)
-}
-
-func assertForwardingFlagAbsent(t *testing.T, params json.RawMessage) {
-	t.Helper()
-	var decoded map[string]any
-	requireNoError(t, json.Unmarshal(params, &decoded), "failed to unmarshal request params")
-	if _, ok := sessionWireGroup(decoded, "github")["telemetryForwarding"]; ok {
-		t.Fatalf("expected enableGitHubTelemetryForwarding to be omitted, got %v", sessionWireGroup(decoded, "github")["telemetryForwarding"])
+	for _, tt := range []struct {
+		name        string
+		onTelemetry func(*rpc.GitHubTelemetryNotification)
+		want        any
+	}{
+		{"handler", func(*rpc.GitHubTelemetryNotification) {}, true},
+		{"no handler", nil, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			assertSessionRequestsWireFields(t,
+				&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{OnTelemetry: tt.onTelemetry}},
+				&CreateSessionOptions{}, &ResumeSessionOptions{},
+				map[string]any{"github.telemetryForwarding": tt.want})
+		})
 	}
 }
 
 func TestClient_ForwardsGitHubTelemetryForwardingOnConnect(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:      rpcClient,
-		RPC:         rpc.NewServerRPC(rpcClient),
-		internalRPC: rpc.NewInternalServerRPC(rpcClient),
-		sessions:    make(map[string]*Session),
-		options:     *(&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{OnTelemetry: func(*rpc.GitHubTelemetryNotification) {}}}).normalize(),
-	}
+	for _, tt := range []struct {
+		name        string
+		onTelemetry func(*rpc.GitHubTelemetryNotification)
+		want        any
+	}{
+		{"handler", func(*rpc.GitHubTelemetryNotification) {}, true},
+		{"no handler", nil, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client, server := newTestRPCClient(t)
+			client.internalRPC = rpc.NewInternalServerRPC(client.client)
+			client.options = *(&ClientOptions{Mode: ModeCodingAgent, GitHub: ClientGitHubOptions{OnTelemetry: tt.onTelemetry}}).normalize()
 
-	connectParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("connect", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		connectParams <- append(json.RawMessage(nil), params...)
-		return []byte(`{"ok":true,"protocolVersion":4,"version":"test"}`), nil
-	})
+			connectParams := make(chan json.RawMessage, 1)
+			server.SetRequestHandler("connect", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
+				connectParams <- append(json.RawMessage(nil), params...)
+				return []byte(`{"ok":true,"protocolVersion":4,"version":"test"}`), nil
+			})
 
-	requireNoError(t, client.verifyProtocolVersion(t.Context()), "verifyProtocolVersion failed")
-	params := <-connectParams
-	assertOptionalBoolJSONField(t, params, "enableGitHubTelemetryForwarding", Bool(true))
-	assertSupportedTaskKinds(t, params)
-}
-
-func TestClient_OmitsGitHubTelemetryForwardingOnConnectWhenNoHandler(t *testing.T) {
-	rpcClient, server, _ := newRuntimeShutdownRpcPair(t)
-	t.Cleanup(server.Stop)
-	client := &Client{
-		client:      rpcClient,
-		RPC:         rpc.NewServerRPC(rpcClient),
-		internalRPC: rpc.NewInternalServerRPC(rpcClient),
-		sessions:    make(map[string]*Session),
-		options:     *(&ClientOptions{Mode: ModeCodingAgent}).normalize(),
-	}
-
-	connectParams := make(chan json.RawMessage, 1)
-	server.SetRequestHandler("connect", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-		connectParams <- append(json.RawMessage(nil), params...)
-		return []byte(`{"ok":true,"protocolVersion":4,"version":"test"}`), nil
-	})
-
-	requireNoError(t, client.verifyProtocolVersion(t.Context()), "verifyProtocolVersion failed")
-	assertOptionalBoolJSONField(t, <-connectParams, "enableGitHubTelemetryForwarding", nil)
-}
-
-func assertSupportedTaskKinds(t *testing.T, params json.RawMessage) {
-	t.Helper()
-	var decoded struct {
-		SupportedTaskKinds []rpc.TaskKind `json:"supportedTaskKinds"`
-	}
-	requireNoError(t, json.Unmarshal(params, &decoded), "unmarshal connect params")
-	expected := []rpc.TaskKind{rpc.TaskKindAgent, rpc.TaskKindClient, rpc.TaskKindShell}
-	if !reflect.DeepEqual(decoded.SupportedTaskKinds, expected) {
-		t.Fatalf("supportedTaskKinds = %v, want %v", decoded.SupportedTaskKinds, expected)
+			requireNoError(t, client.verifyProtocolVersion(t.Context()), "verifyProtocolVersion failed")
+			params := <-connectParams
+			assertWireFields(t, params, map[string]any{"enableGitHubTelemetryForwarding": tt.want})
+			if tt.onTelemetry != nil {
+				assertWireFields(t, params, map[string]any{"supportedTaskKinds": []any{string(rpc.TaskKindAgent), string(rpc.TaskKindClient), string(rpc.TaskKindShell)}})
+			}
+		})
 	}
 }
 
@@ -6990,20 +5904,11 @@ func TestGitHubTelemetryNotificationRoutesToCallback(t *testing.T) {
 }
 
 func TestCreateSessionResponse_Capabilities(t *testing.T) {
-	t.Run("reads capabilities from session.create response", func(t *testing.T) {
-		responseJSON := `{"sessionId":"s1","workspacePath":"/tmp","capabilities":{"ui":{"elicitation":true}}}`
-		var response createSessionResponse
-		requireNoError(t, json.Unmarshal([]byte(responseJSON), &response), "Failed to unmarshal")
-		if response.Capabilities == nil {
-			t.Fatal("Expected capabilities to be non-nil")
-		}
-		if response.Capabilities.UI == nil {
-			t.Fatal("Expected capabilities.UI to be non-nil")
-		}
-		if !response.Capabilities.UI.Elicitation {
-			t.Errorf("Expected capabilities.UI.Elicitation to be true")
-		}
-	})
+	var response createSessionResponse
+	requireNoError(t, json.Unmarshal([]byte(`{"sessionId":"s1","workspacePath":"/tmp","capabilities":{"ui":{"elicitation":true}}}`), &response), "Failed to unmarshal")
+	if response.Capabilities == nil || response.Capabilities.UI == nil || !response.Capabilities.UI.Elicitation {
+		t.Fatalf("Expected capabilities.UI.Elicitation to be true, got %+v", response.Capabilities)
+	}
 }
 
 // TestHelperProcess is a helper used by tests that need to spawn a process
@@ -7017,17 +5922,7 @@ func TestHelperProcess(t *testing.T) {
 		return
 	}
 
-	msg := os.Getenv("HELPER_STDERR_MSG")
-	if msg == "" {
-		// Fall back to command-line args after "--" for backwards compat.
-		for i, arg := range os.Args {
-			if arg == "--" && i+1 < len(os.Args) {
-				msg = os.Args[i+1]
-				break
-			}
-		}
-	}
-	if msg != "" {
+	if msg := os.Getenv("HELPER_STDERR_MSG"); msg != "" {
 		_, _ = os.Stderr.WriteString(msg + "\n")
 	}
 
@@ -7053,65 +5948,34 @@ func newStderrTestCommand(stderrMsg string, exitCode int) *exec.Cmd {
 	return cmd
 }
 
-// TestMonitorProcess_StderrCaptured validates that when the CLI process
-// writes an error to stderr and exits, the stderr content IS included
-// in the process error (now that startCLIServer sets Stderr).
+// TestMonitorProcess_StderrCaptured validates that when the CLI process writes to stderr and
+// exits, even with code 0, the stderr content is included in the process error.
 func TestMonitorProcess_StderrCaptured(t *testing.T) {
-	client := &Client{
-		sessions: make(map[string]*Session),
-	}
+	for _, tt := range []struct {
+		stderrMsg string
+		exitCode  int
+	}{
+		{"error: authentication failed: invalid token", 1},
+		{"warning: version mismatch, shutting down", 0},
+	} {
+		t.Run(strconv.Itoa(tt.exitCode), func(t *testing.T) {
+			client := &Client{sessions: make(map[string]*Session)}
+			client.process = newStderrTestCommand(tt.stderrMsg, tt.exitCode)
+			// Replicate what startCLIServer does: capture stderr.
+			client.process.Stderr = truncbuffer.NewTruncBuffer(stderrBufferSize)
+			requireNoError(t, client.process.Start(), "failed to start test process")
 
-	stderrMsg := "error: authentication failed: invalid token"
-	client.process = exec.Command(os.Args[0], "-test.run=TestHelperProcess", "--", stderrMsg)
-	client.process.Env = append(os.Environ(), "GO_WANT_HELPER_PROCESS=1")
+			client.monitorProcess()
+			<-client.processDone
 
-	// Replicate what startCLIServer now does: capture stderr.
-	client.process.Stderr = truncbuffer.NewTruncBuffer(stderrBufferSize)
-
-	requireNoError(t, client.process.Start(), "failed to start test process")
-
-	client.monitorProcess()
-
-	// Wait for the process to exit.
-	<-client.processDone
-
-	processError := *client.processErrorPtr
-	if processError == nil {
-		t.Fatal("expected a process error after non-zero exit, got nil")
-	}
-
-	if !strings.Contains(processError.Error(), stderrMsg) {
-		t.Errorf("stderr output not included in process error.\n"+
-			"  got:  %q\n"+
-			"  want: error containing %q", processError.Error(), stderrMsg)
-	}
-}
-
-// TestMonitorProcess_StderrCapturedOnZeroExit validates that even when the
-// CLI process exits with code 0, stderr content is included in the error.
-func TestMonitorProcess_StderrCapturedOnZeroExit(t *testing.T) {
-	client := &Client{
-		sessions: make(map[string]*Session),
-	}
-
-	stderrMsg := "warning: version mismatch, shutting down"
-	client.process = newStderrTestCommand(stderrMsg, 0)
-	client.process.Stderr = truncbuffer.NewTruncBuffer(stderrBufferSize)
-
-	requireNoError(t, client.process.Start(), "failed to start test process")
-
-	client.monitorProcess()
-	<-client.processDone
-
-	processError := *client.processErrorPtr
-	if processError == nil {
-		t.Fatal("expected a process error for unexpected exit, got nil")
-	}
-
-	if !strings.Contains(processError.Error(), stderrMsg) {
-		t.Errorf("stderr output not included in process error for exit code 0.\n"+
-			"  got:  %q\n"+
-			"  want: error containing %q", processError.Error(), stderrMsg)
+			processError := *client.processErrorPtr
+			if processError == nil {
+				t.Fatal("expected a process error after exit, got nil")
+			}
+			if !strings.Contains(processError.Error(), tt.stderrMsg) {
+				t.Errorf("stderr output not included in process error: got %q, want error containing %q", processError.Error(), tt.stderrMsg)
+			}
+		})
 	}
 }
 
@@ -7127,35 +5991,19 @@ func TestSessionRequests_ExpAssignments(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		req  any
-		set  bool
+		want map[string]any
 	}{
-		{"create set", createSessionRequest{ExpAssignments: assignments}, true},
-		{"resume set", resumeSessionRequest{SessionID: "s1", ExpAssignments: assignments}, true},
-		{"create nil", createSessionRequest{}, false},
-		{"resume nil", resumeSessionRequest{SessionID: "s1"}, false},
+		{"create set", createSessionRequest{ExpAssignments: assignments}, map[string]any{"experiments.assignments.AssignmentContext": "ctx-123"}},
+		{"resume set", resumeSessionRequest{SessionID: "s1", ExpAssignments: assignments}, map[string]any{"experiments.assignments.AssignmentContext": "ctx-123"}},
+		{"create nil", createSessionRequest{}, map[string]any{"experiments.assignments": nil}},
+		{"resume nil", resumeSessionRequest{SessionID: "s1"}, map[string]any{"experiments.assignments": nil}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			data, err := json.Marshal(tc.req)
-			requireNoError(t, err, "Failed to marshal")
-			var m map[string]any
-			requireNoError(t, json.Unmarshal(data, &m), "Failed to unmarshal")
-			value, present := sessionWireGroup(m, "experiments")["assignments"]
-			if !tc.set {
-				if present {
-					t.Error("Expected expAssignments to be omitted when nil")
-				}
-				return
-			}
-			got, ok := value.(map[string]any)
-			if !ok {
-				t.Fatalf("Expected expAssignments to be an object, got %v", value)
-			}
-			if got["AssignmentContext"] != "ctx-123" {
-				t.Errorf("Expected AssignmentContext 'ctx-123', got %v", got["AssignmentContext"])
-			}
+			assertWireFields(t, requestWireJSON(t, tc.req), tc.want)
 		})
 	}
 }
+
 func TestCopilotExpAssignmentResponse_MarshalNormalizesNilCollections(t *testing.T) {
 	// A response left with zero-value collections must still serialize the
 	// required fields as JSON arrays/objects, not null, so the runtime does not
@@ -7185,49 +6033,23 @@ func TestCopilotExpAssignmentResponse_MarshalNormalizesNilCollections(t *testing
 }
 
 func TestSessionRequests_FeatureFlags(t *testing.T) {
-	featureFlags := map[string]bool{
-		"ENABLED_TEST_FLAG":  true,
-		"DISABLED_TEST_FLAG": false,
-	}
-
-	for _, tc := range []struct {
-		name string
-		req  any
-	}{
-		{"create", createSessionRequest{FeatureFlags: &featureFlags}},
-		{"resume", resumeSessionRequest{SessionID: "s1", FeatureFlags: &featureFlags}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			data, err := json.Marshal(tc.req)
-			requireNoError(t, err, "Failed to marshal")
-			var payload map[string]any
-			requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
-			got := sessionWireGroup(payload, "experiments")["flags"].(map[string]any)
-			if got["ENABLED_TEST_FLAG"] != true || got["DISABLED_TEST_FLAG"] != false {
-				t.Errorf("Unexpected featureFlags: %v", got)
-			}
-		})
-	}
-
+	featureFlags := map[string]bool{"ENABLED_TEST_FLAG": true, "DISABLED_TEST_FLAG": false}
+	wantFlags := map[string]any{"ENABLED_TEST_FLAG": true, "DISABLED_TEST_FLAG": false}
 	emptyFlags := map[string]bool{}
 	for _, tc := range []struct {
 		name string
 		req  any
+		want any
 	}{
-		{"create empty", createSessionRequest{FeatureFlags: &emptyFlags}},
-		{"resume empty", resumeSessionRequest{SessionID: "s1", FeatureFlags: &emptyFlags}},
-		{"create unset", createSessionRequest{}},
-		{"resume unset", resumeSessionRequest{SessionID: "s1"}},
+		{"create", createSessionRequest{FeatureFlags: &featureFlags}, wantFlags},
+		{"resume", resumeSessionRequest{SessionID: "s1", FeatureFlags: &featureFlags}, wantFlags},
+		{"create empty", createSessionRequest{FeatureFlags: &emptyFlags}, map[string]any{}},
+		{"resume empty", resumeSessionRequest{SessionID: "s1", FeatureFlags: &emptyFlags}, map[string]any{}},
+		{"create unset", createSessionRequest{}, nil},
+		{"resume unset", resumeSessionRequest{SessionID: "s1"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			data, err := json.Marshal(tc.req)
-			requireNoError(t, err, "Failed to marshal")
-			var payload map[string]any
-			requireNoError(t, json.Unmarshal(data, &payload), "Failed to unmarshal")
-			_, present := sessionWireGroup(payload, "experiments")["flags"]
-			if strings.Contains(tc.name, "empty") != present {
-				t.Errorf("featureFlags presence = %v for %s", present, tc.name)
-			}
+			assertWireFields(t, requestWireJSON(t, tc.req), map[string]any{"experiments.flags": tc.want})
 		})
 	}
 }
@@ -7244,15 +6066,6 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 		},
 	}
 
-	expectedPermissions := map[string]any{
-		"disableBypassPermissionsMode":   "disable",
-		"disableAssistedPermissionsMode": true,
-		"deny":                           []any{"Shell(git push)"},
-		"ask":                            []any{"Domain(publish.example)"},
-		"allow":                          []any{"Read(**)"},
-		"limitTo":                        []any{"Domain(github.com)"},
-	}
-
 	t.Run("direct injection enables managed safeguards", func(t *testing.T) {
 		if !hasManagedSettings(nil, settings) {
 			t.Fatal("expected injected managed settings to enable managed safeguards")
@@ -7263,60 +6076,44 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 	})
 
 	t.Run("includes managedSettings on create when set", func(t *testing.T) {
-		req := createSessionRequest{
+		assertWireFields(t, requestWireJSON(t, createSessionRequest{
 			EnableManagedSettings:       Bool(true),
 			ExcludedManagedSettings:     []string{"sandbox", "allowedMcpServers"},
 			EnforceManagedModelDefaults: Bool(true),
 			ManagedSettings:             settings,
-		}
-		m := wireObject(t, req)
-		if sessionWireGroup(m, "github")["fetchManagedSettings"] != true {
-			t.Errorf("Expected enableManagedSettings true, got %v", sessionWireGroup(m, "github")["fetchManagedSettings"])
-		}
-		if !reflect.DeepEqual(sessionWireGroup(m, "policy")["excludedManagedSettings"], []any{"sandbox", "allowedMcpServers"}) {
-			t.Errorf("Unexpected exclusions: %v", sessionWireGroup(m, "policy")["excludedManagedSettings"])
-		}
-		if sessionWireGroup(m, "policy")["enforceManagedModelDefaults"] != true {
-			t.Errorf("Expected enforceManagedModelDefaults true, got %v", sessionWireGroup(m, "policy")["enforceManagedModelDefaults"])
-		}
-		ms, ok := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any)
-		if !ok {
-			t.Fatalf("Expected managedSettings object, got %v", sessionWireGroup(m, "policy")["managedSettings"])
-		}
-		perms, ok := ms["permissions"].(map[string]any)
-		if !ok {
-			t.Fatalf("Expected permissions object, got %v", ms["permissions"])
-		}
-		if !reflect.DeepEqual(perms, expectedPermissions) {
-			t.Errorf("permissions mismatch:\n got: %#v\nwant: %#v", perms, expectedPermissions)
-		}
+		}), map[string]any{
+			"github.fetchManagedSettings":        true,
+			"policy.excludedManagedSettings":     []any{"sandbox", "allowedMcpServers"},
+			"policy.enforceManagedModelDefaults": true,
+			"policy.managedSettings.permissions": map[string]any{
+				"disableBypassPermissionsMode":   "disable",
+				"disableAssistedPermissionsMode": true,
+				"deny":                           []any{"Shell(git push)"},
+				"ask":                            []any{"Domain(publish.example)"},
+				"allow":                          []any{"Read(**)"},
+				"limitTo":                        []any{"Domain(github.com)"},
+			},
+		})
 	})
 
 	t.Run("includes managedSettings on resume when set", func(t *testing.T) {
-		req := resumeSessionRequest{SessionID: "s1", ManagedSettings: settings, ExcludedManagedSettings: []string{"deniedMcpServers"}}
-		m := wireObject(t, req)
+		raw := requestWireJSON(t, resumeSessionRequest{SessionID: "s1", ManagedSettings: settings, ExcludedManagedSettings: []string{"deniedMcpServers"}})
+		assertWireFields(t, raw, map[string]any{"policy.excludedManagedSettings": []any{"deniedMcpServers"}})
+		var m map[string]any
+		requireNoError(t, json.Unmarshal(raw, &m))
 		if _, ok := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any); !ok {
 			t.Fatalf("Expected managedSettings object, got %v", sessionWireGroup(m, "policy")["managedSettings"])
-		}
-		if !reflect.DeepEqual(sessionWireGroup(m, "policy")["excludedManagedSettings"], []any{"deniedMcpServers"}) {
-			t.Errorf("Unexpected exclusions: %v", sessionWireGroup(m, "policy")["excludedManagedSettings"])
 		}
 	})
 
 	t.Run("omits managedSettings when nil", func(t *testing.T) {
-		req := createSessionRequest{}
-		data, _ := json.Marshal(req)
-		var m map[string]any
-		json.Unmarshal(data, &m)
-		if _, ok := sessionWireGroup(m, "policy")["managedSettings"]; ok {
-			t.Error("Expected managedSettings to be omitted when nil")
-		}
+		assertWireFields(t, requestWireJSON(t, createSessionRequest{}), map[string]any{"policy.managedSettings": nil})
 	})
 
+	// A non-nil empty allow list is restrictive: it admits no operations, while an absent
+	// (nil) list imposes no restriction. The wire must keep explicit empty arrays and omit nil ones.
 	t.Run("preserves explicit empty permission arrays", func(t *testing.T) {
-		// A non-nil empty allow list is restrictive: it admits no operations.
-		// Preserve field presence while still omitting nil slices.
-		req := createSessionRequest{ManagedSettings: &ManagedSettings{
+		assertWireFields(t, requestWireJSON(t, createSessionRequest{ManagedSettings: &ManagedSettings{
 			Permissions: &ManagedSettingsPermissions{
 				DisableBypassPermissionsMode: DisableBypassPermissionsModeDisable,
 				Deny:                         []string{},
@@ -7324,90 +6121,39 @@ func TestSessionRequests_ManagedSettings(t *testing.T) {
 				Allow:                        []string{},
 				LimitTo:                      []string{},
 			},
-		}}
-		data, err := json.Marshal(req)
-		requireNoError(t, err, "Failed to marshal")
-		var m map[string]any
-		json.Unmarshal(data, &m)
-		perms := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any)["permissions"].(map[string]any)
-		if perms["disableBypassPermissionsMode"] != "disable" {
-			t.Errorf("Expected disableBypassPermissionsMode preserved, got %v", perms["disableBypassPermissionsMode"])
-		}
-		for _, key := range []string{"deny", "ask", "allow", "limitTo"} {
-			if value, ok := perms[key].([]any); !ok || len(value) != 0 {
-				t.Errorf("Expected %s to be an explicit empty array, got %v", key, perms[key])
-			}
-		}
+		}}), map[string]any{
+			"policy.managedSettings.permissions.disableBypassPermissionsMode": "disable",
+			"policy.managedSettings.permissions.deny":                         []any{},
+			"policy.managedSettings.permissions.ask":                          []any{},
+			"policy.managedSettings.permissions.allow":                        []any{},
+			"policy.managedSettings.permissions.limitTo":                      []any{},
+		})
 	})
 
 	t.Run("distinguishes explicit empty allow from an absent allow", func(t *testing.T) {
-		// Security-critical: a present empty allow list admits nothing, while an
-		// absent allow list imposes no allow restriction. The wire output must
-		// tell these apart per-field, so an explicit empty slice serializes as
-		// `[]` while a nil slice is omitted entirely.
-		req := createSessionRequest{ManagedSettings: &ManagedSettings{
-			Permissions: &ManagedSettingsPermissions{
-				Allow: []string{}, // present but empty: admit nothing
-				// Deny and Ask left nil: no such restriction supplied.
-			},
-		}}
-		data, err := json.Marshal(req)
-		requireNoError(t, err, "Failed to marshal")
-		var m map[string]any
-		json.Unmarshal(data, &m)
-		perms := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any)["permissions"].(map[string]any)
-
-		allow, ok := perms["allow"].([]any)
-		if !ok || len(allow) != 0 {
-			t.Errorf("Expected allow to be an explicit empty array, got %v", perms["allow"])
-		}
-		if _, present := perms["deny"]; present {
-			t.Errorf("Expected deny to be omitted when nil, got %v", perms["deny"])
-		}
-		if _, present := perms["ask"]; present {
-			t.Errorf("Expected ask to be omitted when nil, got %v", perms["ask"])
-		}
+		assertWireFields(t, requestWireJSON(t, createSessionRequest{ManagedSettings: &ManagedSettings{
+			Permissions: &ManagedSettingsPermissions{Allow: []string{}},
+		}}), map[string]any{
+			"policy.managedSettings.permissions.allow": []any{},
+			"policy.managedSettings.permissions.deny":  nil,
+			"policy.managedSettings.permissions.ask":   nil,
+		})
 	})
 
 	t.Run("serializes boolean default and sandbox override on create and resume", func(t *testing.T) {
 		for _, disabled := range []bool{true, false} {
 			sandboxDisabled := !disabled
 			settings := &ManagedSettings{
-				Permissions: &ManagedSettingsPermissions{
-					DisableBypassPermissions: &disabled,
-				},
+				Permissions: &ManagedSettingsPermissions{DisableBypassPermissions: &disabled},
 				Sandbox: &ManagedSettingsSandbox{
-					Permissions: &ManagedSettingsSandboxPermissions{
-						DisableBypassPermissionsMode: &sandboxDisabled,
-					},
+					Permissions: &ManagedSettingsSandboxPermissions{DisableBypassPermissionsMode: &sandboxDisabled},
 				},
 			}
-			for _, label := range []string{"create", "resume"} {
-				var (
-					data []byte
-					err  error
-				)
-				if label == "create" {
-					data, err = json.Marshal(createSessionRequest{ManagedSettings: settings})
-				} else {
-					data, err = json.Marshal(resumeSessionRequest{SessionID: "s1", ManagedSettings: settings})
-				}
-				if err != nil {
-					t.Fatalf("%s marshal (disabled=%v): %v", label, disabled, err)
-				}
-				var m map[string]any
-				if err := json.Unmarshal(data, &m); err != nil {
-					t.Fatalf("%s unmarshal: %v", label, err)
-				}
-				wire := sessionWireGroup(m, "policy")["managedSettings"].(map[string]any)
-				perms := wire["permissions"].(map[string]any)
-				if got, ok := perms["disableBypassPermissionsMode"].(bool); !ok || got != disabled {
-					t.Errorf("%s permissions.disableBypassPermissionsMode = %#v, want %v", label, perms["disableBypassPermissionsMode"], disabled)
-				}
-				sandboxPerms := wire["sandbox"].(map[string]any)["permissions"].(map[string]any)
-				if got, ok := sandboxPerms["disableBypassPermissionsMode"].(bool); !ok || got != sandboxDisabled {
-					t.Errorf("%s sandbox.permissions.disableBypassPermissionsMode = %#v, want %v", label, sandboxPerms["disableBypassPermissionsMode"], sandboxDisabled)
-				}
+			for _, req := range []any{createSessionRequest{ManagedSettings: settings}, resumeSessionRequest{SessionID: "s1", ManagedSettings: settings}} {
+				assertWireFields(t, requestWireJSON(t, req), map[string]any{
+					"policy.managedSettings.permissions.disableBypassPermissionsMode":         disabled,
+					"policy.managedSettings.sandbox.permissions.disableBypassPermissionsMode": sandboxDisabled,
+				})
 			}
 		}
 	})

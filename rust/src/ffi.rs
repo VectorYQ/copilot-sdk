@@ -2001,10 +2001,10 @@ pub fn resolve_library_path(entrypoint: &Path) -> Result<PathBuf, Error> {
     // Development package layout.
     let prebuilds =
         prebuilds_folder().map(|folder| dir.join("prebuilds").join(folder).join("runtime.node"));
-    if let Some(prebuilds_path) = &prebuilds
+    if let Some(prebuilds_path) = prebuilds
         && prebuilds_path.is_file()
     {
-        return Ok(prebuilds_path.clone());
+        return Ok(prebuilds_path);
     }
 
     Err(Error::with_message(

@@ -133,6 +133,7 @@ def _sdk_deps(features):
         "getrandom",
         "http",
         "indexmap",
+        "memchr",
         "parking_lot",
         "regex",
         "serde",
@@ -147,8 +148,6 @@ def _sdk_deps(features):
         macos = crate_deps(["libc"]),
         linux = crate_deps(["libc"]),
     )
-    if "runtime" in features:
-        deps += crate_deps(["memchr"])
     if "in-process" in features:
         deps += crate_deps(["libloading"])
     if "derive" in features:

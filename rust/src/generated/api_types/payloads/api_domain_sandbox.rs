@@ -69,26 +69,12 @@ experimental_wire! { wire_struct;
         "firstEnable" => pub first_enable: bool,
     }
 
-    /// Possible unconfigured secrets in the sandbox shell environment, sorted by variable name, with no secret values.
-    pub struct SandboxCredentialSuggestionsResult {
-        /// Candidates for user review. Empty when sandboxing is disabled or no unconfigured candidates are present.
-        "suggestions" => pub suggestions: Vec<SandboxCredentialSuggestion>,
-    }
-
     /// Request to disable sandboxing for the current session while resolving an active sandbox-bypass permission prompt.
     pub struct SandboxDisableForSessionRequest {
         /// Optional attribution for the permission decision. A claim that a person decided (`source` `human_response`) counts only from the session's authenticated owning connection or the in-process host.
         "decisionContext" if is_none => pub decision_context: Option<PermissionDecisionContext>,
         /// Identifier of the exact pending sandbox-bypass permission request that authorized the session opt-out.
         "requestId" => pub request_id: RequestId,
-    }
-
-    /// Result of attempting to disable sandboxing for the current session.
-    pub struct SandboxDisableForSessionResult {
-        /// The authoritative sandbox enabled state after the operation.
-        "enabled" => pub enabled: bool,
-        /// Whether this call resolved the pending request and applied the session opt-out.
-        "success" => pub success: bool,
     }
 
     /// A sandbox config and the per-feature routing flag to resolve it for.
@@ -105,16 +91,6 @@ experimental_wire! { wire_struct;
         "args" => pub args: Vec<String>,
         /// The command name as the user typed it, with or without its leading slash.
         "commandName" => pub command_name: String,
-    }
-
-    /// Managed sandbox enforcement state for a session.
-    pub struct SandboxEnforcementStatus {
-        /// Whether an enforcement failure has permanently blocked the session.
-        "blocked" => pub blocked: bool,
-        /// The first sandbox enforcement failure that blocked the session.
-        "reason" if is_none => pub reason: Option<String>,
-        /// Whether the effective managed policy requires an available sandbox backend.
-        "required" => pub required: bool,
     }
 
     /// One file-picker suggestion offered up for the sandbox filesystem check.
@@ -150,34 +126,12 @@ experimental_wire! { wire_struct;
         "lowersSecurity" => pub lowers_security: bool,
     }
 
-    /// Remote MCP endpoint and the host's existing proxy secret directory.
-    pub struct SandboxGetRemoteMcpEgressRequest {
-        /// Existing proxy secret directory on the runtime host.
-        "secretConfigDir" if is_none => pub secret_config_dir: Option<String>,
-        /// Target endpoint for the session network policy decision.
-        "url" if is_none => pub url: Option<String>,
-    }
-
-    /// Session-owned remote MCP egress decision. A denial forbids connection.
-    pub struct SandboxGetRemoteMcpEgressResult {
-        /// Reason a connection is forbidden; absent when allowed.
-        "deniedReason" if is_none => pub denied_reason: Option<String>,
-        /// Authorized proxy URL; absent for a direct connection or a denial.
-        "proxyUrl" if is_none => pub proxy_url: Option<String>,
-    }
-
     /// Request to accept the sandbox path grant offered on an active sandbox escalation permission prompt.
     pub struct SandboxGrantPathForRequestRequest {
         /// Optional attribution for the permission decision. A claim that a person decided (`source` `human_response`) counts only from the session's authenticated owning connection or the in-process host.
         "decisionContext" if is_none => pub decision_context: Option<PermissionDecisionContext>,
         /// Identifier of the exact pending sandbox escalation permission request whose sandboxPathGrant to accept.
         "requestId" => pub request_id: RequestId,
-    }
-
-    /// Result of accepting a sandbox path grant.
-    pub struct SandboxGrantPathForRequestResult {
-        /// Whether this call resolved the pending request and added the path to the session's sandbox policy.
-        "success" => pub success: bool,
     }
 
     /// Whether this host can run one sandbox policy feature. A session whose effective policy uses an unsupported feature fails each sandboxed command with `reason`, except `filesystem_enumeration`, whose absence degrades sandboxed PowerShell instead of failing it.
@@ -198,12 +152,6 @@ experimental_wire! { wire_struct;
         "packageManager" => pub package_manager: String,
         /// Packages the command installs.
         "packages" => pub packages: Vec<String>,
-    }
-
-    /// Existing result of the sandbox operation on its original transport owner.
-    pub(crate) struct SandboxInvokeOwnedResult {
-        /// Operation-specific result, including null for operations without a value.
-        "value" => pub value: serde_json::Value,
     }
 
     /// Effective sandbox and managed policy used for the learning-mode probe.
@@ -356,14 +304,6 @@ experimental_wire! { wire_struct;
         "passed" => pub passed: bool,
     }
 
-    /// Saved preference to adopt after clearing this session's temporary choices.
-    pub struct SandboxResetSessionChoicesRequest {
-        /// Host preference before the runtime applies the managed floor.
-        "config" => pub config: serde_json::Value,
-        /// Origin of the saved preference; this field grants no bypass authority.
-        "configSource" => pub config_source: SandboxConfigSource,
-    }
-
     /// The user's sandbox settings and the managed sandbox floor to raise them to.
     pub(crate) struct SandboxResolveFlooredConfigParams {
         /// The effective managed `sandbox` slice acting as a floor. Omitted when no administrator policy applies, in which case the user's own settings stand unchanged.
@@ -376,24 +316,6 @@ experimental_wire! { wire_struct;
     pub struct SandboxResolveFlooredConfigResult {
         /// The floored sandbox config, normalized through the declared sandbox shape so only declared fields in a fixed order are present.
         "sandboxJson" => pub sandbox_json: serde_json::Value,
-    }
-
-    /// Effective session policy and runtime-owned session choices.
-    pub struct SandboxSessionState {
-        /// Whether queued sandbox bypass requests may use this session opt-out.
-        "autoApproveBypass" => pub auto_approve_bypass: bool,
-        /// Effective sandbox configuration after managed composition.
-        "config" => pub config: serde_json::Value,
-        /// Exact runtime attribution of the effective sandbox choice.
-        "configSource" => pub config_source: String,
-        /// Whether this session holds an authorized or local session opt-out.
-        "disabledForSession" => pub disabled_for_session: bool,
-        /// Runtime incarnation of the live session.
-        "incarnation" => pub incarnation: i64,
-        /// Monotonic revision of this live session's sandbox projection.
-        "revision" => pub revision: i64,
-        /// Explicit session enable choice, when one exists.
-        "sessionOverride" => pub session_override: Option<bool>,
     }
 
     /// The host context to read sandbox settings from.
@@ -460,35 +382,17 @@ pub(crate) struct SandboxInvokeOwnedRequest {
     pub(crate) owner: SandboxTransportOwner,
 }
 
-/// Extensible [`SandboxResetSessionChoicesRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SandboxResetSessionChoicesOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SandboxResetSessionChoicesOptions {
-    #[serde(flatten)]
-    legacy: SandboxResetSessionChoicesRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    expected_choice: Option<SandboxSessionChoice>,
-}
-
-impl SandboxResetSessionChoicesOptions {
-    /// Creates options with the required inputs.
-    pub fn new(config: serde_json::Value, config_source: SandboxConfigSource) -> Self {
-        Self {
-            legacy: SandboxResetSessionChoicesRequest {
-                config,
-                config_source,
-            },
-            expected_choice: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct SandboxResetSessionChoicesOptions {
+        legacy: SandboxResetSessionChoicesRequest,
+        new(config: serde_json::Value, config_source: SandboxConfigSource);
+        optional {
         }
-    }
-
-    /// Reset only while this owner and explicit choice still match. A mismatch leaves the session unchanged.
-    pub fn expected_choice(mut self, value: SandboxSessionChoice) -> Self {
-        self.expected_choice = Some(value);
-        self
+        added {
+            /// Reset only while this owner and explicit choice still match. A mismatch leaves the session unchanged.
+            expected_choice: Option<SandboxSessionChoice> => pub fn(SandboxSessionChoice),
+        }
     }
 }
 
@@ -668,9 +572,8 @@ experimental_wire! { closed_enum;
     }
 }
 
-shared_wire_struct! {
+experimental_wire! { shared_wire_struct;
     /// The documentation URL a host cites when it declines or downgrades a sandbox setting.
-    #[doc = experimental_type_docs!()]
     pub struct SandboxDocsUrlResult,
     pub struct SandboxGetDocsUrlResult {
         /// Documentation URL describing the sandbox and the settings that control it.
@@ -678,7 +581,6 @@ shared_wire_struct! {
     }
 
     /// The sandbox a named feature actually launches under.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct SandboxEffectiveForOptionalResult,
     pub(crate) struct SandboxResolveForOptionalResult {
         /// The effective sandbox config for the requested feature, or a disabled sandbox when the feature is routed out of it.
@@ -686,7 +588,6 @@ shared_wire_struct! {
     }
 
     /// Whether the host running this runtime can run the command sandbox. The runtime checks `supported` once per process. A capability answer can change while the process runs, for example after the user installs a missing package.
-    #[doc = experimental_type_docs!()]
     pub struct SandboxHostSupport,
     pub struct SandboxGetHostSupportResult {
         /// Sandbox policy features whose availability varies between hosts that can run the backend. Empty when `supported` is false, because no feature can run without a backend. Later runtimes can add entries; ignore an entry whose `name` you do not recognize.
@@ -698,7 +599,6 @@ shared_wire_struct! {
     }
 
     /// How shell commands start under the managed learning policy.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct SandboxLearningModeStartResult,
     pub(crate) struct SandboxGetLearningModeStartResult {
         /// Explanation when the host cannot apply the managed learning policy.
@@ -708,7 +608,6 @@ shared_wire_struct! {
     }
 
     /// Advice for a path grant, when it needs any.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct SandboxPathGrantWarningResult,
     pub(crate) struct SandboxGetPathGrantWarningResult {
         /// The user-facing warning. Absent when the grant needs none, so a host can call unconditionally and show only what it gets.
@@ -716,7 +615,6 @@ shared_wire_struct! {
     }
 
     /// Authoritative policy labels and opt-out capability for a host.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct SandboxPolicyPresentationResult,
     pub(crate) struct SandboxGetPolicyPresentationResult {
         /// Notice used when the user declines an advisory managed floor.
@@ -730,7 +628,6 @@ shared_wire_struct! {
     }
 
     /// Result of creating the persistent certificate authority of the sandbox credential proxy.
-    #[doc = experimental_type_docs!()]
     pub struct SandboxProxyCaCreateResult,
     pub struct SandboxProxyCaCreateForConfigDirResult {
         /// Absolute path of the public certificate of the certificate authority, in PEM format.
@@ -738,7 +635,6 @@ shared_wire_struct! {
     }
 
     /// Status of the persistent certificate authority of the sandbox credential proxy.
-    #[doc = experimental_type_docs!()]
     pub struct SandboxProxyCaStatus,
     pub struct SandboxProxyCaRemoveForConfigDirResult,
     pub struct SandboxProxyCaGetStatusResult,
@@ -758,7 +654,6 @@ shared_wire_struct! {
     }
 
     /// Where this runtime keeps the sandbox proxy password.
-    #[doc = experimental_type_docs!()]
     pub struct SandboxProxySecretLocation,
     pub struct SandboxProxySecretGetLocationResult {
         /// Absolute path of the credential store holding the sandbox proxy password. The proxy password belongs to no MCP server, so it is kept in its own directory rather than in the MCP secret store.
@@ -768,7 +663,6 @@ shared_wire_struct! {
     }
 
     /// Every host dependency of the command sandbox and how to install the missing ones. Only Linux has installable dependencies; other platforms report no requirements.
-    #[doc = experimental_type_docs!()]
     pub struct SandboxRequirementsReport,
     pub struct SandboxCheckRequirementsResult {
         /// Why the sandbox cannot run on this host whatever is installed, such as Alpine Linux, or on other platforms the host's unsupported reason.
@@ -780,7 +674,6 @@ shared_wire_struct! {
     }
 
     /// Result of running the sandbox for real to check that its host dependencies work.
-    #[doc = experimental_type_docs!()]
     pub struct SandboxRequirementsVerification,
     pub struct SandboxVerifyRequirementsResult {
         /// The checks that ran, in order. Empty on platforms other than Linux, where `passed` reports host support.
@@ -792,7 +685,6 @@ shared_wire_struct! {
     }
 
     /// The startup warning, absent when the machine can run a sandbox.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct SandboxUnsupportedStartupNoticeResult,
     pub(crate) struct SandboxGetUnsupportedStartupNoticeResult {
         /// The user-facing warning, carrying the platform remedy and the recovery the policy in force actually allows. Absent when this machine supports a sandbox, so a host can call unconditionally and print only what it gets.

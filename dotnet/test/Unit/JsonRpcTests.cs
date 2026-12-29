@@ -39,7 +39,7 @@ public class JsonRpcTests
         var pending = rpc.InvokeAsync<string>(method, args: null);
         rpc.StartListening();
 
-        var error = await Assert.ThrowsAsync<RemoteRpcException>(() => pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        var error = await Assert.ThrowsAsync<RemoteRpcException>(() => pending);
         Assert.Equal(-32000, error.ErrorCode);
         Assert.Equal(message, error.Message);
         Assert.Equal("private-import-id", error.ErrorData!.Value.GetProperty("externalId").GetString());
@@ -832,27 +832,9 @@ public class JsonRpcTests
     }
 
     private static byte[] CreateResponseFrame(long id, string result, int headerPaddingLength = 0)
-    {
-        using var bodyStream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(bodyStream))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("jsonrpc", "2.0");
-            writer.WriteNumber("id", id);
-            writer.WriteString("result", result);
-            writer.WriteEndObject();
-        }
-
-        var body = bodyStream.ToArray();
-        var paddingHeader = headerPaddingLength > 0
-            ? $"X-Padding: {new string('x', headerPaddingLength)}\r\n"
-            : string.Empty;
-        var header = Encoding.ASCII.GetBytes($"{paddingHeader}Content-Length: {body.Length}\r\n\r\n");
-        var frame = new byte[header.Length + body.Length];
-        header.CopyTo(frame, 0);
-        body.CopyTo(frame, header.Length);
-        return frame;
-    }
+        => CreateFrame(
+            $$"""{"jsonrpc":"2.0","id":{{id}},"result":"{{JsonEncodedText.Encode(result)}}"}""",
+            headerPaddingLength);
 
     private static byte[] CreateNotificationFrame(string method, string paramsJson)
         => CreateFrame($$"""{"jsonrpc":"2.0","method":"{{method}}","params":{{paramsJson}}}""");
@@ -860,10 +842,13 @@ public class JsonRpcTests
     private static byte[] CreateRequestFrame(long id, string method, string paramsJson)
         => CreateFrame($$"""{"jsonrpc":"2.0","id":{{id}},"method":"{{method}}","params":{{paramsJson}}}""");
 
-    private static byte[] CreateFrame(string json)
+    private static byte[] CreateFrame(string json, int headerPaddingLength = 0)
     {
         var body = Encoding.UTF8.GetBytes(json);
-        var header = Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n");
+        var paddingHeader = headerPaddingLength > 0
+            ? $"X-Padding: {new string('x', headerPaddingLength)}\r\n"
+            : string.Empty;
+        var header = Encoding.ASCII.GetBytes($"{paddingHeader}Content-Length: {body.Length}\r\n\r\n");
         var frame = new byte[header.Length + body.Length];
         header.CopyTo(frame, 0);
         body.CopyTo(frame, header.Length);

@@ -28218,8 +28218,8 @@ class HostForegroundSessionRequest(_Record["HostForegroundSessionRequest"]):
 # Experimental: this type is part of an experimental API and may change or be removed.
 @_record
 class HostCredentialLifecycleRequest(_Record["HostCredentialLifecycleRequest"]):
-    """Private host protocol for one runtime-owned credential transaction. Only the admitted
-    in-process CLI host can use this protocol.
+    """Private host protocol for one runtime-owned credential transaction. Only an in-process
+    SDK embedder connection can use this protocol.
     """
     action: HostCredentialLifecycleAction
     """Credential lifecycle transition or host-owned credential observation."""
@@ -60206,7 +60206,7 @@ class _InternalServerHostApi:
         return HostComputeIdentityResult.from_dict(await self._client.request("host.getOrCreateComputeId", params_dict, **_timeout_kwargs(timeout)))
 
     async def _credentials(self, params: HostCredentialLifecycleRequest, *, timeout: float | None = None) -> HostCredentialLifecycleResult:
-        "Runs the admitted CLI host's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.\n\nArgs:\n    params: Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol.\n\nReturns:\n    Projection of the authoritative runtime credential transaction.\n\n:meta private:\n\nInternal SDK API; not part of the public surface."
+        "Runs an in-process SDK embedder's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.\n\nArgs:\n    params: Private host protocol for one runtime-owned credential transaction. Only an in-process SDK embedder connection can use this protocol.\n\nReturns:\n    Projection of the authoritative runtime credential transaction.\n\n:meta private:\n\nInternal SDK API; not part of the public surface."
         params_dict = {k: v for k, v in params.to_dict().items() if v is not None or k in ["action"]}
         return HostCredentialLifecycleResult.from_dict(await self._client.request("host.credentials", params_dict, **_timeout_kwargs(timeout)))
 
@@ -60469,7 +60469,7 @@ class _InternalServerAccountApi:
         return _AccountLoginProcessResult.from_dict(await self._client.request("account.loginProcess", params_dict, **_timeout_kwargs(timeout)))
 
     async def _resolve_current_state(self, *, timeout: float | None = None) -> SessionAuthState | None:
-        "Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only the CLI host connection may call it; it passes the selection identity to session creation and resume so the session uses the credential that it validated.\n\nReturns:\n    The resolved credential-owner state, or null when no account is available.\n\n:meta private:\n\nInternal SDK API; not part of the public surface."
+        "Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only an in-process SDK embedder connection may call it; the embedder passes the selection identity to session creation and resume so the session uses the credential that it validated.\n\nReturns:\n    The resolved credential-owner state, or null when no account is available.\n\n:meta private:\n\nInternal SDK API; not part of the public surface."
         _result = await self._client.request("account.resolveCurrentState", {}, **_timeout_kwargs(timeout))
         return SessionAuthState.from_dict(_result) if _result is not None else None
 

@@ -14,6 +14,111 @@
 #![allow(missing_docs)]
 #![allow(rustdoc::bare_urls)]
 
+// Validate the field's literal before the enum can accept an unknown variant.
+macro_rules! enum_literal {
+    (@decode $value:ident, $ty:ty, $literal:literal) => {{
+        if $value != $literal {
+            return Err(serde::de::Error::unknown_variant(&$value, &[$literal]));
+        }
+        <$ty>::deserialize(serde::de::value::StringDeserializer::<D::Error>::new($value))
+    }};
+    ($read:ident, Option<$ty:ty>, $literal:literal) => {
+        fn $read<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<$ty>, D::Error> {
+            let Some(value) = Option::<String>::deserialize(deserializer)? else { return Ok(None) };
+            enum_literal!(@decode value, $ty, $literal).map(Some)
+        }
+    };
+    ($read:ident, $ty:ty, $literal:literal) => {
+        fn $read<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<$ty, D::Error> {
+            let value = String::deserialize(deserializer)?;
+            enum_literal!(@decode value, $ty, $literal)
+        }
+    };
+}
+
+// The published request keeps its original fields. Only the options
+// wrapper stores additions, flattened onto the same wire object.
+macro_rules! request_options {
+    (@default $name:ident;) => {
+        impl Default for $name {
+            fn default() -> Self { Self::new() }
+        }
+    };
+    (@default $name:ident; $($required:ident),+) => {};
+    (@some $value:expr) => { Some($value) };
+    (@some $value:expr, $clear:ident) => { Some(Some($value)) };
+    (@clear [$($path:ident).+] $vis:vis fn $field:ident) => {};
+    (@clear [$($path:ident).+] $vis:vis fn $field:ident $clear:ident) => {
+        #[doc = concat!(" Sends an explicit null for `", stringify!($field), "` rather than omitting it.")]
+        $vis fn $clear(mut self) -> Self {
+            self.$($path).+ = Some(None);
+            self
+        }
+    };
+    (@setter [$($path:ident).+] $(#[$doc:meta])* $vis:vis fn $field:ident($ty:ty $(=> $convert:ident)?) $($clear:ident)?) => {
+        $(#[$doc])*
+        $vis fn $field(mut self, value: $ty) -> Self {
+            self.$($path).+ = request_options!(@some value$(.$convert())? $(, $clear)?);
+            self
+        }
+        request_options!(@clear [$($path).+] $vis fn $field $($clear)?);
+    };
+    (
+        $(#[$attr:meta])*
+        $vis:vis struct $name:ident {
+            legacy: $legacy:ident,
+            new($($required:ident: $arg:ty $(=> $convert:ident)?),*);
+            optional { $($(#[$old_doc:meta])* $old:ident => $old_vis:vis fn $old_input:tt $($old_clear:ident)?,)* }
+            added { $($(#[$doc:meta])* $field:ident: $ty:ty $(as $key:literal)? => $setter:vis fn $input:tt $($clear:ident)?,)* }
+        }
+    ) => {
+        #[doc = concat!(" Extensible [`", stringify!($legacy), "`], including inputs added after it was published.")]
+        ///
+        #[doc = concat!(" Required inputs are [`", stringify!($name), "::new`] arguments; optional inputs have fluent setters.")]
+        $(#[$attr])*
+        #[derive(Debug, Clone, Serialize, Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        $vis struct $name {
+            #[serde(flatten)]
+            legacy: $legacy,
+            $(
+                #[serde($(rename = $key,)? skip_serializing_if = "Option::is_none")]
+                $field: $ty,
+            )*
+        }
+        impl $name {
+            /// Creates options with the required inputs.
+            $vis fn new($($required: $arg),*) -> Self {
+                Self {
+                    legacy: $legacy { $($required$(: $required.$convert())?,)* $($old: None,)* },
+                    $($field: None,)*
+                }
+            }
+            $(request_options!(@setter [legacy.$old] $(#[$old_doc])* $old_vis fn $old $old_input $($old_clear)?);)*
+            $(request_options!(@setter [$field] $(#[$doc])* $setter fn $field $input $($clear)?);)*
+        }
+        request_options!(@default $name; $($required),*);
+    };
+}
+
+macro_rules! untagged_enum {
+    ($($(#[$attr:meta])* $vis:vis enum $name:ident $variants:tt)+) => {$(
+        $(#[$attr])*
+        #[derive(Debug, Clone, Serialize, Deserialize)]
+        #[serde(untagged)]
+        $vis enum $name $variants
+    )+};
+}
+
+macro_rules! empty_record {
+    ($($(#[$attr:meta])* $vis:vis struct $name:ident {})+) => {$(
+        $(#[$attr])*
+        #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        $vis struct $name {}
+    )+};
+}
+
 // Use the declaration order for both the struct and its positional codec.
 macro_rules! wire_struct {
     ($(
@@ -44,7 +149,7 @@ macro_rules! shared_wire_struct {
 }
 
 macro_rules! constant_enum {
-    ($($(#[$attr:meta])* $vis:vis enum $name:ident { $variant:ident => $wire:literal })+) => {$(
+    (@one [$(#[$attr:meta])*] $vis:vis enum $name:ident { $variant:ident => $wire:literal }) => {
         $(#[$attr])*
         #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
         $vis enum $name {
@@ -53,6 +158,12 @@ macro_rules! constant_enum {
             $variant,
         }
         $crate::enum_serde::wire_tag!($name, $wire);
+    };
+    (@group $attrs:tt $($vis:vis enum $name:ident $body:tt),+) => {
+        $(constant_enum!(@one $attrs $vis enum $name $body);)+
+    };
+    ($($(#[$attr:meta])* $(pub $(($scope:ident))? enum $name:ident $body:tt),+)+) => {$(
+        constant_enum!(@group [$(#[$attr])*] $(pub $(($scope))? enum $name $body),+);
     )+};
 }
 
@@ -83,11 +194,11 @@ macro_rules! closed_enum {
 
 // Apply the same warning to every type in an experimental batch.
 macro_rules! experimental_wire {
-    ($codec:ident; $($(#[$attr:meta])* $vis:vis $kind:ident $name:ident $body:tt)+) => {
+    ($codec:ident; $($(#[$attr:meta])* $($vis:vis $kind:ident $name:ident),+ { $($body:tt)* })+) => {
         $codec! { $(
             $(#[$attr])*
             #[doc = experimental_type_docs!()]
-            $vis $kind $name $body
+            $($vis $kind $name),+ { $($body)* }
         )+ }
     };
 }
@@ -139,7 +250,12 @@ macro_rules! rpc_methods {
         $dispatch($receiver, $wire, EmptyParams {})
     };
     (@call $dispatch:ident $receiver:expr, $args:tt $(=> $wire:literal)? { $custom:expr }) => { $custom };
-    ($dispatch:ident($holder:ident); $(
+    ($dispatch:ident($holder:ident); $($namespace:ident { $($method:tt)* })+) => {$(
+        impl<'a> $namespace<'a> {
+            rpc_methods!(@methods $dispatch($holder); $($method)*);
+        }
+    )+};
+    (@methods $dispatch:ident($holder:ident); $(
         $(#[$summary:meta])*
         $(params $params:literal)?
         $(returns $returns:literal)?

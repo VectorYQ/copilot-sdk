@@ -23,12 +23,6 @@ experimental_wire! { wire_struct;
         "instanceId" => pub instance_id: String,
     }
 
-    /// Canvas action invocation result.
-    pub struct CanvasActionInvokeResult {
-        /// Provider-supplied action result
-        "result" if is_none => pub result: Option<serde_json::Value>,
-    }
-
     /// Canvas close parameters.
     pub struct CanvasCloseRequest {
         /// Open canvas instance identifier
@@ -45,18 +39,6 @@ experimental_wire! { wire_struct;
     pub struct CanvasHostContext {
         /// Host capabilities
         "capabilities" if is_none => pub capabilities: Option<CanvasHostContextCapabilities>,
-    }
-
-    /// Declared canvases available in this session.
-    pub struct CanvasList {
-        /// Declared canvases available in this session
-        "canvases" => pub canvases: Vec<DiscoveredCanvas>,
-    }
-
-    /// Live open-canvas snapshot.
-    pub struct CanvasListOpenResult {
-        /// Currently open canvas instances
-        "openCanvases" => pub open_canvases: Vec<OpenCanvasInstance>,
     }
 
     /// Canvas open parameters.
@@ -257,18 +239,6 @@ experimental_wire! { wire_struct;
         "launch" if is_none => pub launch: Option<ExtensionLaunchProfile>,
     }
 
-    /// Runtime support and session-context standalone executable extension policy.
-    pub struct ExtensionManagedPolicy {
-        /// Executable entries discovered from this session's runtime-verified eligible plugins. Under plugin_only, independently launched targets must match these entry paths; an external package, a caller-supplied plugin label, or a synthetic transport bootstrap does not establish eligibility. Empty while pending or when no extension controller is configured.
-        "eligiblePluginEntries" => pub eligible_plugin_entries: Vec<EligiblePluginExtensionEntry>,
-        /// Extension policy enforcement contract version. Version 1 includes standalone discovery, launch admission, and live-policy revocation.
-        "enforcementVersion" => pub enforcement_version: i64,
-        /// Source categories permitted by the effective managed extension policy. This report does not include user enablement, session source selection, plugin activation, discovered entries, or launch approval. Null means managed policy is unresolved. Omission means the runtime does not support this report.
-        "managedAllowedSources" if is_none => pub managed_allowed_sources: Option<Vec<ManagedExtensionSource>>,
-        /// Whether standalone extensions are allowed, prohibited by plugin-only policy, or pending unresolved managed policy.
-        "standalone" => pub standalone: StandaloneExtensionAdmission,
-    }
-
     /// Host-owned extension installation inputs. The runtime retains the service, process policy, and connection lifecycle.
     pub(crate) struct ExtensionsConfigureRequest {
         /// Environment names excluded from inherited child environments.
@@ -313,18 +283,6 @@ experimental_wire! { wire_struct;
     pub struct ExtensionsEnableRequest {
         /// Source-qualified extension ID to enable
         "id" => pub id: String,
-    }
-
-    /// Canonical extension policy and readiness for an existing local session.
-    pub(crate) struct ExtensionsHostState {
-        /// Configuration directory from the canonical session settings, when set.
-        "configDir" if is_none => pub config_dir: Option<String>,
-        /// Extension configuration, session negotiation, or initial extension startup remains active.
-        "initialStartupPending" => pub initial_startup_pending: bool,
-        /// Retained extension outcome when the original application supplies readiness.
-        "reconciliation" if is_none => pub reconciliation: Option<ExtensionsHostReconciliation>,
-        /// An SDK create or resume explicitly disabled extensions for this session.
-        "userOptedOut" => pub user_opted_out: bool,
     }
 
     /// Session-owned extension source overrides. These do not enable extensions or activate plugins.
@@ -401,20 +359,6 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// Diagnostic snapshot of MCP Apps wiring for the named server.
-    pub struct McpAppsDiagnoseResult {
-        /// Capability negotiation snapshot
-        "capability" => pub capability: McpAppsDiagnoseCapability,
-        /// What the server returned for this session
-        "server" => pub server: McpAppsDiagnoseServer,
-    }
-
-    /// Current host context advertised to MCP App guests.
-    pub struct McpAppsHostContext {
-        /// Current host context
-        "context" => pub context: McpAppsHostContextDetails,
-    }
-
     /// MCP server to list app-callable tools for.
     pub struct McpAppsListToolsRequest {
         /// **Required.** Server whose ui:// view issued the request. Per SEP-1865 ('callable by the app from this server only'), the call is rejected when this differs from `serverName`, and rejected outright when missing.
@@ -423,24 +367,12 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// App-callable tools from the named MCP server.
-    pub struct McpAppsListToolsResult {
-        /// App-callable tools from the server
-        "tools" => pub tools: Vec<HashMap<String, serde_json::Value>>,
-    }
-
     /// MCP server and resource URI to fetch.
     pub struct McpAppsReadResourceRequest {
         /// Name of the MCP server hosting the resource
         "serverName" => pub server_name: String,
         /// Resource URI (typically ui://...)
         "uri" => pub uri: String,
-    }
-
-    /// Resource contents returned by the MCP server.
-    pub struct McpAppsReadResourceResult {
-        /// Resource contents returned by the server
-        "contents" => pub contents: Vec<McpAppsResourceContent>,
     }
 
     /// Host context advertised to MCP App guests
@@ -481,12 +413,6 @@ experimental_wire! { wire_struct;
     pub struct McpCancelSamplingExecutionParams {
         /// The requestId previously passed to executeSampling that should be cancelled
         "requestId" => pub request_id: RequestId,
-    }
-
-    /// Indicates whether an in-flight sampling execution with the given requestId was found and cancelled.
-    pub struct McpCancelSamplingExecutionResult {
-        /// True if an in-flight execution with the given requestId was found and signalled to cancel. False when no such execution is in flight (already completed, never started, or cancelled by another caller).
-        "cancelled" => pub cancelled: bool,
     }
 
     /// Apply the host's Computer Use platform overlay without starting a server.
@@ -595,24 +521,6 @@ experimental_wire! { wire_struct;
         "workingDirectory" => pub working_directory: String,
     }
 
-    /// The composed MCP configuration and all omitted-source diagnostics.
-    pub(crate) struct McpConfigMergeSourcesResult {
-        /// The complete merged configuration, including source provenance.
-        "config" => pub config: serde_json::Value,
-        /// Registry servers disabled because their MSIX container is unavailable.
-        "odrMsixDisabledServerNames" => pub odr_msix_disabled_server_names: Vec<String>,
-        /// Server names discovered through the on-device registry.
-        "odrServerNames" => pub odr_server_names: Vec<String>,
-        /// Plugin MCP config files or server entries omitted as invalid, as the loader's messages; absent when none.
-        "pluginConfigErrors" if is_none => pub plugin_config_errors: Option<Vec<String>>,
-        /// Invalid user entries omitted while valid siblings remained.
-        #[doc(hidden)]
-        "userConfigErrors" => pub(crate) user_config_errors: Vec<McpConfigSourceDiagnostic>,
-        /// Workspace files or entries that did not load.
-        #[doc(hidden)]
-        "workspaceErrors" => pub(crate) workspace_errors: Vec<McpConfigSourceDiagnostic>,
-    }
-
     /// Persisted MCP document or fresh raw membership selection. Does not change the existing normalized list response.
     pub(crate) struct McpConfigReadRequest {
         /// Configuration root override. Omitted uses the host's root without changing its authentication owner.
@@ -640,22 +548,6 @@ experimental_wire! { wire_struct;
         "name" => pub name: String,
     }
 
-    /// The session's host-provided MCP configuration and its reload revision.
-    pub(crate) struct McpConfigState {
-        /// Whether a host-driven MCP load has completed for this session.
-        "ensured" => pub ensured: bool,
-        /// The built-in GitHub MCP tool configuration, when one is set.
-        "githubMcpToolConfig" if is_none => pub github_mcp_tool_config: Option<serde_json::Value>,
-        /// Whether the user widened the built-in GitHub MCP tool surface.
-        "githubMcpUserOverride" => pub github_mcp_user_override: bool,
-        /// The host-provided MCP server map, when one is set.
-        "mcpServers" if is_none => pub mcp_servers: Option<serde_json::Value>,
-        /// Whether this session owns its MCP host rather than borrowing a parent host.
-        "ownsHost" => pub owns_host: bool,
-        /// Opaque reload revision. With `awaitReload`, the revision of the admitted configuration. Without it, a readiness token that also changes while managed MCP policy input is pending.
-        "reloadRevision" => pub reload_revision: String,
-    }
-
     /// MCP server name and replacement configuration to write to user configuration.
     pub struct McpConfigUpdateRequest {
         /// MCP server configuration (stdio process or remote HTTP/SSE)
@@ -664,23 +556,11 @@ experimental_wire! { wire_struct;
         "name" => pub name: String,
     }
 
-    /// Effective MCP configuration with optional live observations from matching already materialized servers.
-    pub struct McpConfiguredServerList {
-        /// Effective configured MCP servers.
-        "servers" => pub servers: Vec<McpConfiguredServer>,
-    }
-
     /// Credential-free authentication identity used to configure GitHub MCP.
     pub(crate) struct McpConfigureGitHubRequest {
         /// Credential-free authentication identity for GitHub MCP configuration. The field retains its legacy opaque schema for compatibility.
         #[doc(hidden)]
         "authInfo" => pub(crate) auth_info: serde_json::Value,
-    }
-
-    /// Result of configuring GitHub MCP.
-    pub struct McpConfigureGitHubResult {
-        /// Whether GitHub MCP configuration changed.
-        "changed" => pub changed: bool,
     }
 
     /// Atomic bulk MCP document write. Uses the same runtime-owned installation leases, validation, metadata preservation, and cache update as persisted configuration writes.
@@ -810,20 +690,6 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// Object envelope for one trusted live-client transport operation.
-    pub struct McpExternalClientExchangeRequest {
-        /// The operation and its serializable arguments.
-        "request" => pub request: serde_json::Value,
-    }
-
-    /// Operation-specific reply or a complete live-client callback frame.
-    pub struct McpExternalClientResult {
-        /// Operation-specific reply or callback frame. A null next value closes the channel.
-        /// Memory opens return bridgeId, completion returns registered, and next returns
-        /// {"kind":"memory","frameJson":"..."} for each complete client-to-server packet.
-        "value" => pub value: serde_json::Value,
-    }
-
     /// A caller-owned client's serializable MCP advertisement.
     pub struct McpExternalClientSnapshot {
         /// Original server configuration for policy and tool selection.
@@ -921,20 +787,6 @@ experimental_wire! { wire_struct;
         "userConfiguredGithubMcp" => pub user_configured_github_mcp: bool,
     }
 
-    /// Indicates whether the pending MCP headers refresh response was accepted.
-    pub struct McpHeadersHandlePendingHeadersRefreshRequestResult {
-        /// Whether the response was accepted. False if the request was unknown, timed out, or already resolved.
-        "success" => pub success: bool,
-    }
-
-    /// Result of an original-host IDE operation.
-    pub struct McpIdeClientResult {
-        /// Whether this operation changed or addressed the current registration.
-        "applied" => pub applied: bool,
-        /// Opaque token returned only after successful registration.
-        "token" if is_none => pub token: Option<String>,
-    }
-
     /// IDE metadata for an existing local MCP endpoint on the runtime host.
     pub struct McpIdeConfig {
         /// Client process identifier sent to the IDE.
@@ -1027,12 +879,6 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// Whether the named MCP server is running.
-    pub struct McpIsServerRunningResult {
-        /// True if the server has an active client and transport.
-        "running" => pub running: bool,
-    }
-
     /// Names of the MCP servers the runtime supplies itself.
     pub(crate) struct McpListBuiltinServerNamesResult {
         /// Every built-in server name. A host disabling the built-ins wholesale suppresses exactly this set.
@@ -1043,12 +889,6 @@ experimental_wire! { wire_struct;
     pub struct McpListToolsRequest {
         /// Name of the connected MCP server whose tools to list.
         "serverName" => pub server_name: String,
-    }
-
-    /// Tools exposed by the connected MCP server. Throws when the server is not connected.
-    pub struct McpListToolsResult {
-        /// Tools exposed by the server.
-        "tools" => pub tools: Vec<McpTools>,
     }
 
     /// Full host-driven authentication for an arbitrary, possibly unsaved, MCP URL.
@@ -1107,36 +947,12 @@ experimental_wire! { wire_struct;
         "wwwAuthenticateParams" if is_none => pub www_authenticate_params: Option<McpOauthWWWAuthenticateParams>,
     }
 
-    /// Token projection for the existing host-delegated provider.
-    pub(crate) struct McpOauthAuthenticateResult {
-        /// Access token from the runtime-owned store.
-        "accessToken" => pub access_token: String,
-        /// Remaining lifetime in seconds when the issuer supplied an expiry.
-        "expiresIn" if is_none => pub expires_in: Option<i64>,
-        /// Token scheme. Defaults to Bearer.
-        "tokenType" => pub token_type: String,
-    }
-
     /// Identifies the MCP server whose persisted OAuth credentials were updated.
     pub struct McpOauthAuthenticationStateChangedRequest {
         /// Whether the target session must mint a session-scoped access token instead of reusing a shared access token persisted by another session.
         "refreshSessionToken" if is_none => pub refresh_session_token: Option<bool>,
         /// Name of the MCP server whose OAuth credentials were updated. Omit only when the host cannot identify the server.
         "serverName" if is_none => pub server_name: Option<String>,
-    }
-
-    /// Targets only the original prepared/applying owned login on this exact session requester.
-    pub struct McpOauthCancelLoginRequest {
-        /// The same authoritative installation identity supplied during preparation.
-        "expectedInstallationId" => pub expected_installation_id: String,
-        /// Runtime-issued login handle known before the effectful login request begins.
-        "loginId" => pub login_id: String,
-    }
-
-    /// Honest terminal cancellation result; persistence or recovery failures remain RPC errors.
-    pub struct McpOauthCancelLoginResult {
-        /// True after cancellation settles, false when the original login already connected successfully.
-        "cancelled" => pub cancelled: bool,
     }
 
     /// A remote MCP server whose authorization server should be asked about Dynamic Client Registration.
@@ -1228,18 +1044,6 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// OAuth authorization URL the caller should open, or empty when cached tokens already authenticated the server.
-    pub struct McpOauthLoginResult {
-        /// Opaque authorization identifier returned only for a host-managed redirect URI. The runtime also sends it as the OAuth state value, so the callback endpoint can read state and pass it with the full callback URL to session.mcp.oauth.complete.
-        "authorizationId" if is_none => pub authorization_id: Option<String>,
-        /// URL the caller should open in a browser to complete OAuth. Omitted when cached tokens were still valid and no browser interaction was needed — the server is already reconnected in that case. For the default loopback flow, the runtime starts its listener before returning. With redirectUri, the host receives the callback and completes it through session.mcp.oauth.complete. The runtime continues the flow in the background and signals completion via session.mcp_server_status_changed.
-        "authorizationUrl" if is_none => pub authorization_url: Option<String>,
-        /// Runtime-issued owned flow identity; never a server name or installation operation ID.
-        "loginId" if is_none => pub login_id: Option<String>,
-        /// Explicit outcome for owned sign-in. Manual callers retain their legacy response shape.
-        "status" if is_none => pub status: Option<McpOwnedOauthLoginStatus>,
-    }
-
     /// Effect-free preparation bound to the existing local session, requester and installation, with frozen options.
     pub struct McpOauthPrepareLoginRequest {
         /// Text shown on the loopback callback page after successful authorisation.
@@ -1252,14 +1056,6 @@ experimental_wire! { wire_struct;
         "forceReauth" if is_none => pub force_reauth: Option<bool>,
         /// Name recorded by the authoritative owned installation receipt.
         "serverName" => pub server_name: String,
-    }
-
-    /// An inert runtime-issued login handle. Preparation alone performs no activation or OAuth work.
-    pub struct McpOauthPrepareLoginResult {
-        /// Original expiry, not extended by consumption, retries or cancellation.
-        "expiresAt" => pub expires_at: String,
-        /// Retain with the original requester and use for one login or cancellation.
-        "loginId" => pub login_id: String,
     }
 
     /// Remote MCP server name for a passive OAuth status probe.
@@ -1344,36 +1140,12 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// Prompt messages returned by the MCP server without sending them to the model.
-    pub struct McpPromptsGetResult {
-        /// MCP result metadata
-        "_meta" if is_none => pub meta: Option<HashMap<String, serde_json::Value>>,
-        /// Server-provided non-standard result fields
-        "additionalProperties" if is_none => pub additional_properties: Option<HashMap<String, serde_json::Value>>,
-        /// Description of the prompt
-        "description" if is_none => pub description: Option<String>,
-        /// Ordered prompt messages
-        "messages" => pub messages: Vec<McpPromptMessage>,
-    }
-
     /// MCP server whose prompts to enumerate.
     pub struct McpPromptsListRequest {
         /// Opaque MCP pagination cursor from a prior `nextCursor` value
         "cursor" if is_none => pub cursor: Option<String>,
         /// Name of the MCP server whose prompts to enumerate
         "serverName" => pub server_name: String,
-    }
-
-    /// One page of prompts advertised by the named MCP server.
-    pub struct McpPromptsListResult {
-        /// MCP result metadata
-        "_meta" if is_none => pub meta: Option<HashMap<String, serde_json::Value>>,
-        /// Server-provided non-standard result fields
-        "additionalProperties" if is_none => pub additional_properties: Option<HashMap<String, serde_json::Value>>,
-        /// Opaque cursor for the next page, if the server has more prompts
-        "nextCursor" if is_none => pub next_cursor: Option<String>,
-        /// Prompts advertised by the server
-        "prompts" => pub prompts: Vec<McpPrompt>,
     }
 
     /// Registration parameters for an external MCP client.
@@ -1541,12 +1313,6 @@ experimental_wire! { wire_struct;
         "config" => pub(crate) config: serde_json::Value,
     }
 
-    /// Indicates whether the auto-managed `github` MCP server was removed (false when nothing to remove).
-    pub struct McpRemoveGitHubResult {
-        /// True when the auto-managed `github` MCP server was removed; false when no removal happened (e.g. user has explicitly configured a `github` server, or the server was not registered).
-        "removed" => pub removed: bool,
-    }
-
     /// Resolve GitHub MCP exposure and optionally build a secretless server descriptor.
     pub(crate) struct McpResolveGitHubConfigRequest {
         /// Existing host auth context for an explicit session credential.
@@ -1596,14 +1362,6 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// One page of resources advertised by the named MCP server.
-    pub struct McpResourcesListResult {
-        /// Opaque cursor for the next page, if the server has more resources
-        "nextCursor" if is_none => pub next_cursor: Option<String>,
-        /// Resources advertised by the server (proxied MCP `resources/list`)
-        "resources" => pub resources: Vec<McpResource>,
-    }
-
     /// MCP server whose resource templates to enumerate.
     pub struct McpResourcesListTemplatesRequest {
         /// Opaque MCP pagination cursor from a prior `nextCursor` value
@@ -1612,26 +1370,12 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// One page of resource templates advertised by the named MCP server.
-    pub struct McpResourcesListTemplatesResult {
-        /// Opaque cursor for the next page, if the server has more resource templates
-        "nextCursor" if is_none => pub next_cursor: Option<String>,
-        /// Resource templates advertised by the server (proxied MCP `resources/templates/list`)
-        "resourceTemplates" => pub resource_templates: Vec<McpResourceTemplate>,
-    }
-
     /// MCP server and resource URI to fetch.
     pub struct McpResourcesReadRequest {
         /// Name of the MCP server hosting the resource
         "serverName" => pub server_name: String,
         /// Resource URI
         "uri" => pub uri: String,
-    }
-
-    /// Resource contents returned by the MCP server.
-    pub struct McpResourcesReadResult {
-        /// Resource contents returned by the server
-        "contents" => pub contents: Vec<McpResourceContent>,
     }
 
     /// Server name and optional replacement configuration for an individual MCP server restart. Omit `config` for a config-free restart-by-name of an already-configured server.
@@ -1650,16 +1394,6 @@ experimental_wire! { wire_struct;
         "inputsNames" => pub inputs_names: bool,
         /// Whether the MCP tool name may be included in telemetry without obfuscation.
         "name" => pub name: bool,
-    }
-
-    /// Outcome of an MCP sampling execution: success result, failure error, or cancellation.
-    pub struct McpSamplingExecutionResult {
-        /// Outcome of the sampling inference. 'success' produced a response; 'failure' encountered an error (including agent-side rejection by content filter or criteria); 'cancelled' the caller cancelled this execution via cancelSamplingExecution.
-        "action" => pub action: McpSamplingExecutionAction,
-        /// Error description, present when action='failure'.
-        "error" if is_none => pub error: Option<String>,
-        /// MCP CreateMessageResult payload (with optional 'tools' extension), present when action='success'. Treated as opaque at the schema layer; consumers should construct/consume it per the MCP CreateMessageResult shape.
-        "result" if is_none => pub result: Option<McpExecuteSamplingResult>,
     }
 
     /// An MCP configuration credential to remove from the host's secret store.
@@ -1871,23 +1605,9 @@ experimental_wire! { wire_struct;
         "workspaceIndependent" if is_none => pub workspace_independent: Option<bool>,
     }
 
-    /// MCP servers configured for the session, with their connection status and host-level state.
-    pub struct McpServerList {
-        /// Host-level state, omitted when no MCP host is initialized.
-        "host" if is_none => pub host: Option<McpHostState>,
-        /// Configured MCP servers
-        "servers" => pub servers: Vec<McpServer>,
-    }
-
     /// Mode controlling how MCP server env values are resolved (`direct` or `indirect`).
     pub struct McpSetEnvValueModeParams {
         /// How environment-variable values supplied to MCP servers are resolved. "direct" passes literal string values; "indirect" treats values as references (e.g. names of environment variables on the host) that the runtime resolves before launch. Defaults to the runtime's startup mode; clients that intentionally launch MCP servers with literal values (e.g. CLI prompt mode and ACP) set this to "direct".
-        "mode" => pub mode: McpSetEnvValueModeDetails,
-    }
-
-    /// Env-value mode recorded on the session after the update.
-    pub struct McpSetEnvValueModeResult {
-        /// Mode recorded on the session after the update
         "mode" => pub mode: McpSetEnvValueModeDetails,
     }
 
@@ -1907,22 +1627,6 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
     }
 
-    /// MCP server startup filtering result.
-    pub struct McpStartServersResult {
-        /// Non-default servers allowed by policy
-        "allowedServers" if is_none => pub allowed_servers: Option<Vec<McpAllowedServer>>,
-        /// Servers whose connection attempt failed.
-        "failedServers" if is_none => pub failed_servers: Option<Vec<McpFailedServer>>,
-        /// Servers filtered out before startup
-        "filteredServers" => pub filtered_servers: Vec<McpFilteredServer>,
-    }
-
-    /// Plugin identity for a scoped MCP server stop.
-    pub struct McpStopPluginServersRequest {
-        /// Name of the plugin whose owned MCP servers must stop.
-        "pluginName" => pub plugin_name: String,
-    }
-
     /// Server name and optional transport selector for an individual MCP server stop. Omit transport to stop the server by name.
     pub struct McpStopServerRequest {
         /// Exact owned receipt identity. Stop also forgets this session's durable activation.
@@ -1931,12 +1635,6 @@ experimental_wire! { wire_struct;
         "serverName" => pub server_name: String,
         /// Optional transport selector. The only supported value, local-http, requires serverName ide and cannot accompany expectedInstallationId. It cancels pending IDE initialization and removes local IDE state without stopping an ordinary server with the same name. Omit this field for a generic stop by name.
         "transport" if is_none => pub transport: Option<McpServerConfigLocalType>,
-    }
-
-    /// Per-server MCP tool definition token costs.
-    pub struct McpToolTokenBreakdownResult {
-        /// One entry per MCP server with tools in the session's current tool set, in tool order. Empty both when the session has not computed its tool set yet and when the computed tool set contains no MCP tools; the two cases are not distinguished.
-        "servers" => pub servers: Vec<McpServerToolTokenBreakdown>,
     }
 
     /// Server name identifying the external client to remove.
@@ -2053,12 +1751,6 @@ experimental_wire! { wire_struct;
         "plugin" => pub plugin: InstalledPluginInfo,
     }
 
-    /// Plugins installed for the session, with their enabled state and version metadata.
-    pub struct PluginList {
-        /// Installed plugins
-        "plugins" => pub plugins: Vec<Plugin>,
-    }
-
     /// Identifies a marketplace to probe without refreshing its checkout.
     pub struct PluginMarketplaceCheckUpdateRequest {
         /// Configured marketplace name.
@@ -2071,14 +1763,6 @@ experimental_wire! { wire_struct;
         "forceRefresh" if is_none => pub force_refresh: Option<bool>,
         /// Case-insensitive substring matched against plugin names and descriptions.
         "query" => pub query: String,
-    }
-
-    /// Matching plugins across configured marketplaces, with partial failures.
-    pub struct PluginMarketplaceSearchResult {
-        /// Catalog or installation-inventory failures that did not prevent other results.
-        "errors" => pub errors: Vec<PluginMarketplaceSearchError>,
-        /// Matching catalog entries in configured marketplace order.
-        "plugins" => pub plugins: Vec<PluginMarketplaceSearchEntry>,
     }
 
     /// Side-effect-free planning of one Agent Plugin search candidate through its Agent Finder materialisation.
@@ -2250,18 +1934,6 @@ experimental_wire! { wire_struct;
         "reloadMcp" if is_none => pub reload_mcp: Option<bool>,
     }
 
-    /// Canonical activation after workspace consent and plugin policy reconciliation.
-    pub struct PluginsResolveActivationResult {
-        /// Current activation, or null before activation resolves.
-        "snapshot" if is_none => pub snapshot: Option<UIPluginActivationSnapshot>,
-        /// Whether the runtime trusts the workspace.
-        "trusted" => pub trusted: bool,
-        /// Current working directory of the session.
-        "workingDirectory" => pub working_directory: String,
-        /// Authoritative workspace root, when known.
-        "workspaceRoot" if is_none => pub workspace_root: Option<String>,
-    }
-
     /// Explicit directories to inspect without installing or activating their contents.
     pub struct PluginsScanDirectoriesRequest {
         /// Plugin directories in caller precedence order.
@@ -2316,20 +1988,6 @@ experimental_wire! { wire_struct;
         "warnings" if is_none => pub warnings: Option<Vec<String>>,
     }
 
-    /// Update availability without installation or checkout mutation. An error means availability is unknown.
-    pub struct PluginUpdateCheckResult {
-        /// Explanation when availability cannot be established.
-        "error" if is_none => pub error: Option<String>,
-        /// Installed plugin version, when known.
-        "installedVersion" if is_none => pub installed_version: Option<String>,
-        /// Cached catalog version, when known.
-        "latestVersion" if is_none => pub latest_version: Option<String>,
-        /// True when a marketplace has no cached checkout yet.
-        "notFetched" if is_none => pub not_fetched: Option<bool>,
-        /// True only when the probe establishes an available update.
-        "updateAvailable" => pub update_available: bool,
-    }
-
     /// Applies exactly one retained verified Skill installation plan.
     pub struct SkillApplyInstallRequest {
         /// Required authenticated bound catalogue and Skill installation capabilities.
@@ -2376,12 +2034,6 @@ experimental_wire! { wire_struct;
         "contract" => pub contract: CatalogClientContract,
         /// Existing selected local session on this connection.
         "policySessionId" => pub policy_session_id: String,
-    }
-
-    /// Skills available to the session, with their enabled state.
-    pub struct SkillList {
-        /// Available skills
-        "skills" => pub skills: Vec<Skill>,
     }
 
     /// Side-effect-free planning of one verified Agent Finder Skill candidate.
@@ -2592,12 +2244,6 @@ experimental_wire! { wire_struct;
         "skillDirectories" if is_none => pub skill_directories: Option<Vec<String>>,
     }
 
-    /// Skills invoked during this session, ordered by invocation time (most recent last).
-    pub struct SkillsGetInvokedResult {
-        /// Skills invoked during this session, ordered by invocation time (most recent last)
-        "skills" => pub skills: Vec<SkillsInvokedSkill>,
-    }
-
     /// Installs a user-selected skill source without catalog plan semantics.
     pub struct SkillsInstallSourceRequest {
         /// Working directory for relative source paths.
@@ -2628,14 +2274,6 @@ experimental_wire! { wire_struct;
         "scope" if is_none => pub scope: Option<SkillInstallSourceScope>,
         /// Updated discovery directories for the caller to persist.
         "skillDirectories" => pub skill_directories: Vec<String>,
-    }
-
-    /// Diagnostics from reloading skill definitions, with warnings and errors as separate lists.
-    pub struct SkillsLoadDiagnostics {
-        /// Errors emitted while loading skills (e.g. skills that failed to load entirely)
-        "errors" => pub errors: Vec<String>,
-        /// Warnings emitted while loading skills (e.g. skills that loaded but had issues)
-        "warnings" => pub warnings: Vec<String>,
     }
 
     /// Parsed definitions and source diagnostics from one canonical runtime load.
@@ -2698,68 +2336,6 @@ experimental_wire! { wire_struct;
         "additionalConfigJson" => pub additional_config_json: String,
         /// Explicit server-name and exact-origin approvals from the host command line.
         "specifications" => pub specifications: Vec<String>,
-    }
-
-    /// All registered marketplaces, including built-in defaults.
-    pub struct PluginsMarketplacesListResult {
-        /// Registered marketplaces
-        "marketplaces" => pub marketplaces: Vec<MarketplaceInfo>,
-    }
-
-    /// The retired marketplace migration result for the runtime's configured profile.
-    pub struct PluginsMarketplacesMigrateRetiredDefaultResult {
-        /// The marketplace registered by this call. Present only when status is migrated.
-        "marketplace" if is_none => pub marketplace: Option<String>,
-        /// Whether the migration changed the profile or why it left the profile unchanged.
-        "status" => pub status: MarketplaceMigrationStatus,
-    }
-
-    /// Result of registering a new marketplace.
-    pub struct PluginsMarketplacesAddResult {
-        /// Final name of the marketplace as resolved from its manifest
-        "name" => pub name: String,
-    }
-
-    /// Outcome of the remove attempt, including dependent-plugin info when applicable.
-    pub struct PluginsMarketplacesRemoveResult {
-        /// Names of installed plugins that prevented removal. Populated only when `removed=false`.
-        "dependentPlugins" if is_none => pub dependent_plugins: Option<Vec<String>>,
-        /// True when the marketplace was actually removed. False when removal was skipped because the marketplace has dependent plugins and `force` was not set.
-        "removed" => pub removed: bool,
-    }
-
-    /// Plugins advertised by the marketplace.
-    pub struct PluginsMarketplacesBrowseResult {
-        /// Plugins advertised by the marketplace
-        "plugins" => pub plugins: Vec<MarketplacePluginInfo>,
-    }
-
-    /// Result of refreshing one or more marketplace catalogs.
-    pub struct PluginsMarketplacesRefreshResult {
-        /// Per-marketplace refresh results in deterministic order.
-        "results" => pub results: Vec<MarketplaceRefreshEntry>,
-    }
-
-    /// Skills discovered across global and project sources.
-    pub struct SkillsDiscoverResult {
-        /// Messages for skills that failed to load (e.g. malformed SKILL.md). Empty when host skills are excluded so host-local paths are not disclosed to multitenant callers.
-        "errors" if is_none => pub errors: Option<Vec<String>>,
-        /// All discovered skills across all sources
-        "skills" => pub skills: Vec<ServerSkill>,
-    }
-
-    /// Extensions discovered from persisted Copilot home state and their effective loading mode. Launch-scoped additional plugins are not included.
-    pub struct ExtensionsDiscoverResult {
-        /// Discovered user and enabled installed-plugin extensions from persisted Copilot home state
-        "extensions" => pub extensions: Vec<DiscoveredExtension>,
-        /// Effective extension loading mode. Defaults to load_and_augment when unset.
-        "mode" => pub mode: DiscoveredExtensionMode,
-    }
-
-    /// Identifies the target session.
-    pub struct SkillProviderListParams {
-        /// Target session identifier
-        "sessionId" => pub session_id: SessionId,
     }
 }
 
@@ -3588,131 +3164,61 @@ pub struct InstallationConfirmationRequest {
     pub review_fingerprint: String,
 }
 
-/// Extensible [`McpConfigAddRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`McpConfigAddOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpConfigAddOptions {
-    #[serde(flatten)]
-    legacy: McpConfigAddRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_dir: Option<String>,
-}
-
-impl McpConfigAddOptions {
-    /// Creates options with the required inputs.
-    pub fn new(name: impl Into<String>, config: serde_json::Value) -> Self {
-        Self {
-            legacy: McpConfigAddRequest {
-                name: name.into(),
-                config,
-            },
-            config_dir: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct McpConfigAddOptions {
+        legacy: McpConfigAddRequest,
+        new(name: impl Into<String> => into, config: serde_json::Value);
+        optional {
+        }
+        added {
+            /// Configuration root override. Omitted uses the current host's configuration root. Does not change the host or its authentication owner.
+            config_dir: Option<String> => pub fn(impl Into<String> => into),
         }
     }
-
-    /// Configuration root override. Omitted uses the current host's configuration root. Does not change the host or its authentication owner.
-    pub fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.config_dir = Some(value.into());
-        self
-    }
 }
 
-/// Extensible [`McpConfigDisableRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`McpConfigDisableOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpConfigDisableOptions {
-    #[serde(flatten)]
-    legacy: McpConfigDisableRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_dir: Option<String>,
-}
-
-impl McpConfigDisableOptions {
-    /// Creates options with the required inputs.
-    pub fn new(names: Vec<String>) -> Self {
-        Self {
-            legacy: McpConfigDisableRequest { names },
-            config_dir: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct McpConfigDisableOptions {
+        legacy: McpConfigDisableRequest,
+        new(names: Vec<String>);
+        optional {
+        }
+        added {
+            /// Optional configuration root for user settings. Omission retains the connection's root; overrides require a trusted host or direct SDK caller.
+            config_dir: Option<String> => pub fn(impl Into<String> => into),
         }
     }
-
-    /// Optional configuration root for user settings. Omission retains the connection's root; overrides require a trusted host or direct SDK caller.
-    pub fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.config_dir = Some(value.into());
-        self
-    }
 }
 
-/// Extensible [`McpConfigEnableRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`McpConfigEnableOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpConfigEnableOptions {
-    #[serde(flatten)]
-    legacy: McpConfigEnableRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_dir: Option<String>,
-}
-
-impl McpConfigEnableOptions {
-    /// Creates options with the required inputs.
-    pub fn new(names: Vec<String>) -> Self {
-        Self {
-            legacy: McpConfigEnableRequest { names },
-            config_dir: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct McpConfigEnableOptions {
+        legacy: McpConfigEnableRequest,
+        new(names: Vec<String>);
+        optional {
+        }
+        added {
+            /// Optional configuration root for user settings. Omission retains the connection's root; overrides require a trusted host or direct SDK caller.
+            config_dir: Option<String> => pub fn(impl Into<String> => into),
         }
     }
-
-    /// Optional configuration root for user settings. Omission retains the connection's root; overrides require a trusted host or direct SDK caller.
-    pub fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.config_dir = Some(value.into());
-        self
-    }
 }
 
-/// Extensible [`McpConfigRemoveRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`McpConfigRemoveOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpConfigRemoveOptions {
-    #[serde(flatten)]
-    legacy: McpConfigRemoveRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_dir: Option<String>,
-}
-
-impl McpConfigRemoveOptions {
-    /// Creates options with the required inputs.
-    pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            legacy: McpConfigRemoveRequest {
-                name: name.into(),
-                auth_client_id_metadata_url: None,
-            },
-            config_dir: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct McpConfigRemoveOptions {
+        legacy: McpConfigRemoveRequest,
+        new(name: impl Into<String> => into);
+        optional {
+            /// OAuth Client ID Metadata Document URL whose persisted credentials should also be removed.
+            auth_client_id_metadata_url => pub fn(impl Into<String> => into),
         }
-    }
-
-    /// OAuth Client ID Metadata Document URL whose persisted credentials should also be removed.
-    pub fn auth_client_id_metadata_url(mut self, value: impl Into<String>) -> Self {
-        self.legacy.auth_client_id_metadata_url = Some(value.into());
-        self
-    }
-
-    /// Configuration root override. Omitted uses the current host's configuration root. Credential cleanup uses the same selected root without changing the authentication owner.
-    pub fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.config_dir = Some(value.into());
-        self
+        added {
+            /// Configuration root override. Omitted uses the current host's configuration root. Credential cleanup uses the same selected root without changing the authentication owner.
+            config_dir: Option<String> => pub fn(impl Into<String> => into),
+        }
     }
 }
 
@@ -3773,79 +3279,35 @@ impl std::fmt::Debug for McpDiscoveryOptions {
     }
 }
 
-/// Extensible [`McpDiscoverRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`McpDiscoverOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpDiscoverOptions {
-    #[serde(flatten)]
-    legacy: McpDiscoverRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    include_configuration: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    options: Option<McpDiscoveryOptions>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    plugin_directories: Option<Vec<String>>,
-}
-
-impl McpDiscoverOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: McpDiscoverRequest {
-                working_directory: None,
-                include_effective_source: None,
-            },
-            include_configuration: None,
-            options: None,
-            plugin_directories: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct McpDiscoverOptions {
+        legacy: McpDiscoverRequest,
+        new();
+        optional {
+            /// Working directory used as context for discovery (e.g., plugin resolution)
+            working_directory => pub fn(impl Into<String> => into),
+            /// Whether to include canonical effectiveSource metadata for each discovered server. Callers must opt in so protocol-3 clients retain the legacy closed response shape.
+            include_effective_source => pub fn(bool),
+        }
+        added {
+            /// Include each server's effective serializable configuration and structured diagnostics. Omitted or false preserves the existing response shape exactly.
+            include_configuration: Option<bool> => pub fn(bool),
+            /// Read-only invocation options layered over runtime-owned configuration. These options never assert account, workspace trust, or managed policy.
+            options: Option<McpDiscoveryOptions> => pub fn(McpDiscoveryOptions),
+            /// External plugin directories mounted for this discovery only. Relative paths resolve against workingDirectory. The runtime resolves trust and policy; these directories do not become trusted built-ins or change settings.
+            plugin_directories: Option<Vec<String>> => pub fn(Vec<String>),
         }
     }
-
-    /// Working directory used as context for discovery (e.g., plugin resolution)
-    pub fn working_directory(mut self, value: impl Into<String>) -> Self {
-        self.legacy.working_directory = Some(value.into());
-        self
-    }
-
-    /// Whether to include canonical effectiveSource metadata for each discovered server. Callers must opt in so protocol-3 clients retain the legacy closed response shape.
-    pub fn include_effective_source(mut self, value: bool) -> Self {
-        self.legacy.include_effective_source = Some(value);
-        self
-    }
-
-    /// Include each server's effective serializable configuration and structured diagnostics. Omitted or false preserves the existing response shape exactly.
-    pub fn include_configuration(mut self, value: bool) -> Self {
-        self.include_configuration = Some(value);
-        self
-    }
-
-    /// Read-only invocation options layered over runtime-owned configuration. These options never assert account, workspace trust, or managed policy.
-    pub fn options(mut self, value: McpDiscoveryOptions) -> Self {
-        self.options = Some(value);
-        self
-    }
-
-    /// External plugin directories mounted for this discovery only. Relative paths resolve against workingDirectory. The runtime resolves trust and policy; these directories do not become trusted built-ins or change settings.
-    pub fn plugin_directories(mut self, value: Vec<String>) -> Self {
-        self.plugin_directories = Some(value);
-        self
-    }
 }
 
-impl Default for McpDiscoverOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+experimental_wire! { empty_record;
+    /// Raw MCP CreateMessageRequest params, as received in the `sampling.requested` event. Treated as opaque at the schema layer; the runtime converts the embedded MCP messages into the OpenAI chat-completion shape internally.
+    pub struct McpExecuteSamplingRequest {}
 
-/// Raw MCP CreateMessageRequest params, as received in the `sampling.requested` event. Treated as opaque at the schema layer; the runtime converts the embedded MCP messages into the OpenAI chat-completion shape internally.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpExecuteSamplingRequest {}
+    /// Acknowledges completion of the scoped plugin MCP server stop.
+    pub struct McpStopPluginServersResult {}
+}
 
 /// MCP headers refresh request id and the host response.
 #[doc = experimental_type_docs!()]
@@ -3937,20 +3399,11 @@ pub struct McpPlanInstallSourceCandidate {
 }
 
 impl McpPlanInstallSourceCandidate {
-    fn deserialize_kind<'de, D>(
-        deserializer: D,
-    ) -> Result<McpPlanInstallSourceCandidateKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "candidate" {
-            return Err(serde::de::Error::unknown_variant(&value, &["candidate"]));
-        }
-        <McpPlanInstallSourceCandidateKind>::deserialize(serde::de::value::StringDeserializer::<
-            D::Error,
-        >::new(value))
-    }
+    enum_literal!(
+        deserialize_kind,
+        McpPlanInstallSourceCandidateKind,
+        "candidate"
+    );
 }
 
 /// Plan from a card supplied directly by the caller, without a preceding search.
@@ -3966,18 +3419,7 @@ pub struct McpPlanInstallSourceCard {
 }
 
 impl McpPlanInstallSourceCard {
-    fn deserialize_kind<'de, D>(deserializer: D) -> Result<McpPlanInstallSourceCardKind, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value != "card" {
-            return Err(serde::de::Error::unknown_variant(&value, &["card"]));
-        }
-        <McpPlanInstallSourceCardKind>::deserialize(
-            serde::de::value::StringDeserializer::<D::Error>::new(value),
-        )
-    }
+    enum_literal!(deserialize_kind, McpPlanInstallSourceCardKind, "card");
 }
 
 /// A side-effect-free request for an MCP install plan. Computing a plan never writes configuration, stores a secret, or reloads MCP servers.
@@ -4046,12 +3488,6 @@ impl std::fmt::Debug for McpSecretSaveRequest {
     }
 }
 
-/// Acknowledges completion of the scoped plugin MCP server stop.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpStopPluginServersResult {}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInstallationManagementResultOutcome {
@@ -4074,32 +3510,17 @@ pub struct PluginInstallationResultOutcome {
     pub outcome: PluginInstallationOutcome,
 }
 
-/// Extensible [`PluginsBuiltinSetRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`PluginsBuiltinSetOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PluginsBuiltinSetOptions {
-    #[serde(flatten)]
-    legacy: PluginsBuiltinSetRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    require_launch_approval: Option<bool>,
-}
-
-impl PluginsBuiltinSetOptions {
-    /// Creates options with the required inputs.
-    pub fn new(paths: Vec<String>) -> Self {
-        Self {
-            legacy: PluginsBuiltinSetRequest { paths },
-            require_launch_approval: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct PluginsBuiltinSetOptions {
+        legacy: PluginsBuiltinSetRequest,
+        new(paths: Vec<String>);
+        optional {
         }
-    }
-
-    /// When true, extensions from these plugins still request `extension-launch` permission from the host. By default the runtime approves verified built-in extension launches on the user's behalf. Must be set on the runtime's first built-in plugin registration; it is rejected once plugins were registered without it, as the client `builtinDirectories` option does.
-    pub fn require_launch_approval(mut self, value: bool) -> Self {
-        self.require_launch_approval = Some(value);
-        self
+        added {
+            /// When true, extensions from these plugins still request `extension-launch` permission from the host. By default the runtime approves verified built-in extension launches on the user's behalf. Must be set on the runtime's first built-in plugin registration; it is rejected once plugins were registered without it, as the client `builtinDirectories` option does.
+            require_launch_approval: Option<bool> => pub fn(bool),
+        }
     }
 }
 
@@ -4185,208 +3606,71 @@ pub struct SkillInstallationResultOutcome {
     pub outcome: SkillInstallationOutcome,
 }
 
-/// Extensible [`SkillsConfigSetSkillDisabledRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SkillsConfigSetSkillDisabledOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkillsConfigSetSkillDisabledOptions {
-    #[serde(flatten)]
-    legacy: SkillsConfigSetSkillDisabledRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_dir: Option<String>,
-}
-
-impl SkillsConfigSetSkillDisabledOptions {
-    /// Creates options with the required inputs.
-    pub fn new(name: impl Into<String>, disabled: bool) -> Self {
-        Self {
-            legacy: SkillsConfigSetSkillDisabledRequest {
-                name: name.into(),
-                disabled,
-            },
-            config_dir: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct SkillsConfigSetSkillDisabledOptions {
+        legacy: SkillsConfigSetSkillDisabledRequest,
+        new(name: impl Into<String> => into, disabled: bool);
+        optional {
+        }
+        added {
+            /// Configuration directory to update. Omit to use the server's configured directory.
+            config_dir: Option<String> => pub fn(impl Into<String> => into),
         }
     }
-
-    /// Configuration directory to update. Omit to use the server's configured directory.
-    pub fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.config_dir = Some(value.into());
-        self
-    }
 }
 
-/// Extensible [`SkillsDiscoverRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SkillsDiscoverOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkillsDiscoverOptions {
-    #[serde(flatten)]
-    legacy: SkillsDiscoverRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    block_user_and_workspace_skills: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    builtin_dir: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_dir: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_override: Option<serde_json::Value>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    home_directory: Option<String>,
-}
-
-impl SkillsDiscoverOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: SkillsDiscoverRequest {
-                project_paths: None,
-                skill_directories: None,
-                ignored_skills_locations: None,
-                exclude_host_skills: None,
-            },
-            block_user_and_workspace_skills: None,
-            builtin_dir: None,
-            config_dir: None,
-            config_override: None,
-            home_directory: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct SkillsDiscoverOptions {
+        legacy: SkillsDiscoverRequest,
+        new();
+        optional {
+            /// Optional list of project directory paths to scan for project-scoped skills
+            project_paths => pub fn(Vec<String>),
+            /// Explicit discovery-only skill roots, not filesystem grants. Available without ambient discovery, subject to skill/managed disables. Relative paths resolve against the request's effective working directory when supplied. Null and omission are equivalent; an empty array contributes no explicit roots.
+            skill_directories => pub fn(Vec<String>),
+            /// Optional skill scan paths to exclude from discovery.
+            ignored_skills_locations => pub fn(Vec<String>),
+            /// When true, omit skills from the host's global sources (personal, custom, plugin, and built-in), returning only project-scoped skills. For multitenant deployments.
+            exclude_host_skills => pub fn(bool),
+        }
+        added {
+            /// Excludes user and workspace sources for a policy-constrained preview.
+            block_user_and_workspace_skills: Option<bool> => pub fn(bool),
+            /// Host-resolved directory for bundled skill definitions.
+            builtin_dir: Option<String> => pub fn(impl Into<String> => into),
+            /// Configuration directory override. Omission uses the server context.
+            config_dir: Option<String> => pub fn(impl Into<String> => into),
+            /// Complete settings object for an unsaved configuration preview.
+            config_override: Option<serde_json::Value> => pub fn(serde_json::Value),
+            /// Host home directory for personal discovery roots.
+            home_directory: Option<String> => pub fn(impl Into<String> => into),
         }
     }
-
-    /// Optional list of project directory paths to scan for project-scoped skills
-    pub fn project_paths(mut self, value: Vec<String>) -> Self {
-        self.legacy.project_paths = Some(value);
-        self
-    }
-
-    /// Explicit discovery-only skill roots, not filesystem grants. Available without ambient discovery, subject to skill/managed disables. Relative paths resolve against the request's effective working directory when supplied. Null and omission are equivalent; an empty array contributes no explicit roots.
-    pub fn skill_directories(mut self, value: Vec<String>) -> Self {
-        self.legacy.skill_directories = Some(value);
-        self
-    }
-
-    /// Optional skill scan paths to exclude from discovery.
-    pub fn ignored_skills_locations(mut self, value: Vec<String>) -> Self {
-        self.legacy.ignored_skills_locations = Some(value);
-        self
-    }
-
-    /// When true, omit skills from the host's global sources (personal, custom, plugin, and built-in), returning only project-scoped skills. For multitenant deployments.
-    pub fn exclude_host_skills(mut self, value: bool) -> Self {
-        self.legacy.exclude_host_skills = Some(value);
-        self
-    }
-
-    /// Excludes user and workspace sources for a policy-constrained preview.
-    pub fn block_user_and_workspace_skills(mut self, value: bool) -> Self {
-        self.block_user_and_workspace_skills = Some(value);
-        self
-    }
-
-    /// Host-resolved directory for bundled skill definitions.
-    pub fn builtin_dir(mut self, value: impl Into<String>) -> Self {
-        self.builtin_dir = Some(value.into());
-        self
-    }
-
-    /// Configuration directory override. Omission uses the server context.
-    pub fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.config_dir = Some(value.into());
-        self
-    }
-
-    /// Complete settings object for an unsaved configuration preview.
-    pub fn config_override(mut self, value: serde_json::Value) -> Self {
-        self.config_override = Some(value);
-        self
-    }
-
-    /// Host home directory for personal discovery roots.
-    pub fn home_directory(mut self, value: impl Into<String>) -> Self {
-        self.home_directory = Some(value.into());
-        self
-    }
 }
 
-impl Default for SkillsDiscoverOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Extensible [`SkillsGetDiscoveryPathsRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`SkillsGetDiscoveryPathsOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkillsGetDiscoveryPathsOptions {
-    #[serde(flatten)]
-    legacy: SkillsGetDiscoveryPathsRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    config_dir: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    home_directory: Option<String>,
-}
-
-impl SkillsGetDiscoveryPathsOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: SkillsGetDiscoveryPathsRequest {
-                skill_directories: None,
-                project_paths: None,
-                ignored_skills_locations: None,
-                exclude_host_skills: None,
-            },
-            config_dir: None,
-            home_directory: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct SkillsGetDiscoveryPathsOptions {
+        legacy: SkillsGetDiscoveryPathsRequest,
+        new();
+        optional {
+            /// Explicit discovery-only skill roots to enumerate, including configured missing directories. Relative paths resolve against the request's effective working directory when supplied. These are not filesystem grants or preferred creation targets. Null and omission are equivalent.
+            skill_directories => pub fn(Vec<String>),
+            /// Optional list of project directory paths. When omitted or empty, only personal and custom directories are returned.
+            project_paths => pub fn(Vec<String>),
+            /// Optional skill scan paths to exclude from discovery.
+            ignored_skills_locations => pub fn(Vec<String>),
+            /// When true, omit the host's personal and custom skill directories, leaving only project directories. For multitenant deployments.
+            exclude_host_skills => pub fn(bool),
         }
-    }
-
-    /// Explicit discovery-only skill roots to enumerate, including configured missing directories. Relative paths resolve against the request's effective working directory when supplied. These are not filesystem grants or preferred creation targets. Null and omission are equivalent.
-    pub fn skill_directories(mut self, value: Vec<String>) -> Self {
-        self.legacy.skill_directories = Some(value);
-        self
-    }
-
-    /// Optional list of project directory paths. When omitted or empty, only personal and custom directories are returned.
-    pub fn project_paths(mut self, value: Vec<String>) -> Self {
-        self.legacy.project_paths = Some(value);
-        self
-    }
-
-    /// Optional skill scan paths to exclude from discovery.
-    pub fn ignored_skills_locations(mut self, value: Vec<String>) -> Self {
-        self.legacy.ignored_skills_locations = Some(value);
-        self
-    }
-
-    /// When true, omit the host's personal and custom skill directories, leaving only project directories. For multitenant deployments.
-    pub fn exclude_host_skills(mut self, value: bool) -> Self {
-        self.legacy.exclude_host_skills = Some(value);
-        self
-    }
-
-    /// Configuration directory override. Omission uses the server context.
-    pub fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.config_dir = Some(value.into());
-        self
-    }
-
-    /// Host home directory for personal discovery roots.
-    pub fn home_directory(mut self, value: impl Into<String>) -> Self {
-        self.home_directory = Some(value.into());
-        self
-    }
-}
-
-impl Default for SkillsGetDiscoveryPathsOptions {
-    fn default() -> Self {
-        Self::new()
+        added {
+            /// Configuration directory override. Omission uses the server context.
+            config_dir: Option<String> => pub fn(impl Into<String> => into),
+            /// Host home directory for personal discovery roots.
+            home_directory: Option<String> => pub fn(impl Into<String> => into),
+        }
     }
 }
 
@@ -4934,100 +4218,55 @@ constant_enum! {
     pub enum ExtensionContextPushInputType { ExtensionContext => "extension_context" }
 
     /// Reviewed resource discriminator.
-    pub enum InstallationReviewMcpResource { Mcp => "mcp" }
-
-    /// Exact reviewed installation action.
-    pub enum McpInstallationReviewInstallAction { Install => "install" }
-
-    /// Exact reviewed installation action.
-    pub enum McpInstallationReviewUninstallAction { Uninstall => "uninstall" }
-
-    /// Reviewed resource discriminator.
-    pub enum InstallationReviewSkillResource { Skill => "skill" }
-
-    /// Reviewed resource discriminator.
+    pub enum InstallationReviewMcpResource { Mcp => "mcp" },
+    pub enum InstallationReviewSkillResource { Skill => "skill" },
     pub enum InstallationReviewPluginResource { Plugin => "plugin" }
 
+    /// Exact reviewed installation action.
+    pub enum McpInstallationReviewInstallAction { Install => "install" },
+    pub enum McpInstallationReviewUninstallAction { Uninstall => "uninstall" }
+
     /// Exact reviewed Agent Plugin installation action.
-    pub enum InstallationReviewPluginReviewAction { Install => "install" }
+    pub enum InstallationReviewPluginReviewAction { Install => "install" },
+    pub enum PluginInstallationReviewAction { Install => "install" }
 
     /// The source format: inline JSON or a host file.
-    pub enum McpAdditionalConfigSourceJsonKind { Json => "json" }
-
-    /// The source format: inline JSON or a host file.
+    pub enum McpAdditionalConfigSourceJsonKind { Json => "json" },
     pub enum McpAdditionalConfigSourceFileKind { File => "file" }
 
     /// In-process MCP transport.
     pub enum McpDiscoveryMemoryConfigType { Memory => "memory" }
 
     /// Headers-refresh response variant discriminator.
-    pub enum McpHeadersHandlePendingHeadersRefreshRequestHeadersKind { Headers => "headers" }
-
-    /// Headers-refresh response variant discriminator.
-    pub enum McpHeadersHandlePendingHeadersRefreshRequestNoneKind { None => "none" }
-
-    /// Headers-refresh response variant discriminator.
+    pub enum McpHeadersHandlePendingHeadersRefreshRequestHeadersKind { Headers => "headers" },
+    pub enum McpHeadersHandlePendingHeadersRefreshRequestNoneKind { None => "none" },
     pub enum McpHeadersHandlePendingHeadersRefreshRequestErrorKind { Error => "error" }
 
     /// Installation management outcome discriminator.
-    pub enum McpInstallationManagementOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" }
-
-    /// Installation management outcome discriminator.
-    pub enum McpInstallationManagementOutcomeInstallPreparedKind { InstallPrepared => "install-prepared" }
-
-    /// Installation management outcome discriminator.
-    pub enum McpInstallationManagementOutcomeListedKind { Listed => "listed" }
-
-    /// Installation management outcome discriminator.
-    pub enum McpInstallationManagementOutcomeRecoveredKind { Recovered => "recovered" }
-
-    /// Installation management outcome discriminator.
-    pub enum McpInstallationManagementOutcomeUninstallPlannedKind { UninstallPlanned => "uninstall-planned" }
-
-    /// Installation management outcome discriminator.
-    pub enum McpInstallationManagementOutcomeOperationKind { Operation => "operation" }
+    pub enum McpInstallationManagementOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" },
+    pub enum McpInstallationManagementOutcomeInstallPreparedKind { InstallPrepared => "install-prepared" },
+    pub enum McpInstallationManagementOutcomeListedKind { Listed => "listed" },
+    pub enum McpInstallationManagementOutcomeRecoveredKind { Recovered => "recovered" },
+    pub enum McpInstallationManagementOutcomeUninstallPlannedKind { UninstallPlanned => "uninstall-planned" },
+    pub enum McpInstallationManagementOutcomeOperationKind { Operation => "operation" },
+    pub enum McpInstallationManagementOutcomeRefusedKind { Refused => "refused" }
 
     /// Original operation progress discriminator.
-    pub enum McpInstallationOperationStatusPreparingPhase { Preparing => "preparing" }
-
-    /// Original operation progress discriminator.
-    pub enum McpInstallationOperationStatusPreparedPhase { Prepared => "prepared" }
-
-    /// Original operation progress discriminator.
-    pub enum McpInstallationOperationStatusAwaitingConfirmationPhase { AwaitingConfirmation => "awaiting-confirmation" }
-
-    /// Original operation progress discriminator.
-    pub enum McpInstallationOperationStatusRevalidatingPhase { Revalidating => "revalidating" }
-
-    /// Original operation progress discriminator.
-    pub enum McpInstallationOperationStatusApplyingPhase { Applying => "applying" }
-
-    /// Terminal installation outcome discriminator.
-    pub enum McpInstallationOutcomeInstalledKind { Installed => "installed" }
-
-    /// Terminal installation outcome discriminator.
-    pub enum McpInstallationOutcomeUninstalledKind { Uninstalled => "uninstalled" }
-
-    /// Terminal installation outcome discriminator.
-    pub enum McpInstallationOutcomeRolledBackKind { RolledBack => "rolled-back" }
-
-    /// Terminal installation outcome discriminator.
-    pub enum McpInstallationOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" }
-
-    /// Terminal installation outcome discriminator.
-    pub enum McpInstallationOutcomeDeclinedKind { Declined => "declined" }
-
-    /// Terminal installation outcome discriminator.
-    pub enum McpInstallationOutcomeCancelledKind { Cancelled => "cancelled" }
-
-    /// Terminal installation outcome discriminator.
-    pub enum McpInstallationOutcomeRefusedKind { Refused => "refused" }
-
-    /// Original operation progress discriminator.
+    pub enum McpInstallationOperationStatusPreparingPhase { Preparing => "preparing" },
+    pub enum McpInstallationOperationStatusPreparedPhase { Prepared => "prepared" },
+    pub enum McpInstallationOperationStatusAwaitingConfirmationPhase { AwaitingConfirmation => "awaiting-confirmation" },
+    pub enum McpInstallationOperationStatusRevalidatingPhase { Revalidating => "revalidating" },
+    pub enum McpInstallationOperationStatusApplyingPhase { Applying => "applying" },
     pub enum McpInstallationOperationStatusCompletedPhase { Completed => "completed" }
 
-    /// Installation management outcome discriminator.
-    pub enum McpInstallationManagementOutcomeRefusedKind { Refused => "refused" }
+    /// Terminal installation outcome discriminator.
+    pub enum McpInstallationOutcomeInstalledKind { Installed => "installed" },
+    pub enum McpInstallationOutcomeUninstalledKind { Uninstalled => "uninstalled" },
+    pub enum McpInstallationOutcomeRolledBackKind { RolledBack => "rolled-back" },
+    pub enum McpInstallationOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" },
+    pub enum McpInstallationOutcomeDeclinedKind { Declined => "declined" },
+    pub enum McpInstallationOutcomeCancelledKind { Cancelled => "cancelled" },
+    pub enum McpInstallationOutcomeRefusedKind { Refused => "refused" }
 
     /// A handled management outcome with an honoured contract.
     pub enum McpInstallationManagementResultOutcomeKind { Outcome => "outcome" }
@@ -5036,150 +4275,85 @@ constant_enum! {
     pub enum McpInstallationResultOutcomeKind { Outcome => "outcome" }
 
     /// OAuth response variant discriminator.
-    pub enum McpOauthPendingRequestResponseTokenKind { Token => "token" }
-
-    /// OAuth response variant discriminator.
-    pub enum McpOauthPendingRequestResponseCancelledKind { Cancelled => "cancelled" }
-
-    /// OAuth response variant discriminator.
+    pub enum McpOauthPendingRequestResponseTokenKind { Token => "token" },
+    pub enum McpOauthPendingRequestResponseCancelledKind { Cancelled => "cancelled" },
     pub enum McpOauthPendingRequestResponseRuntimeRefreshKind { RuntimeRefresh => "runtimeRefresh" }
 
     /// Probe outcome variant discriminator.
-    pub enum McpOauthProbeResultNoAuthRequiredStatus { NoAuthRequired => "no-auth-required" }
-
-    /// Probe outcome variant discriminator.
-    pub enum McpOauthProbeResultAuthenticatedStatus { Authenticated => "authenticated" }
-
-    /// Probe outcome variant discriminator.
-    pub enum McpOauthProbeResultNeedsAuthStatus { NeedsAuth => "needs-auth" }
-
-    /// Probe outcome variant discriminator.
+    pub enum McpOauthProbeResultNoAuthRequiredStatus { NoAuthRequired => "no-auth-required" },
+    pub enum McpOauthProbeResultAuthenticatedStatus { Authenticated => "authenticated" },
+    pub enum McpOauthProbeResultNeedsAuthStatus { NeedsAuth => "needs-auth" },
     pub enum McpOauthProbeResultFailedStatus { Failed => "failed" }
 
-    pub enum McpOauthTestConnectionResultConnectedStatus { Connected => "connected" }
-
-    pub enum McpOauthTestConnectionResultNeedsAuthStatus { NeedsAuth => "needs-auth" }
-
-    pub enum McpOauthTestConnectionResultFailedStatus { Failed => "failed" }
+    pub enum McpOauthTestConnectionResultConnectedStatus { Connected => "connected" },
+    pub enum McpOauthTestConnectionResultNeedsAuthStatus { NeedsAuth => "needs-auth" },
+    pub enum McpOauthTestConnectionResultFailedStatus { Failed => "failed" },
+    pub enum SkillInstallationOperationStatusPreparingPhase { Preparing => "preparing" },
+    pub enum SkillInstallationOperationStatusPreparedPhase { Prepared => "prepared" },
+    pub enum SkillInstallationOperationStatusAwaitingConfirmationPhase { AwaitingConfirmation => "awaiting-confirmation" },
+    pub enum SkillInstallationOperationStatusRevalidatingPhase { Revalidating => "revalidating" },
+    pub enum SkillInstallationOperationStatusApplyingPhase { Applying => "applying" },
+    pub enum SkillInstallationOperationStatusCompletedPhase { Completed => "completed" }
 
     /// Discriminator: a plan was computed and nothing was changed
     pub enum McpPlanInstallPlannedKind { Planned => "planned" }
 
     /// Agent Plugin installation management outcome discriminator.
-    pub enum PluginInstallationManagementOutcomeInstallPlannedKind { InstallPlanned => "install-planned" }
-
-    /// Agent Plugin installation management outcome discriminator.
+    pub enum PluginInstallationManagementOutcomeInstallPlannedKind { InstallPlanned => "install-planned" },
     pub enum PluginInstallationManagementOutcomeRefusedKind { Refused => "refused" }
 
     /// Discriminator: handled management outcome.
-    pub enum PluginInstallationManagementResultOutcomeKind { Outcome => "outcome" }
+    pub enum PluginInstallationManagementResultOutcomeKind { Outcome => "outcome" },
+    pub enum SkillInstallationManagementResultOutcomeKind { Outcome => "outcome" }
 
     /// Terminal Agent Plugin installation outcome discriminator.
-    pub enum PluginInstallationOutcomeInstalledKind { Installed => "installed" }
-
-    /// Terminal Agent Plugin installation outcome discriminator.
-    pub enum PluginInstallationOutcomeDeclinedKind { Declined => "declined" }
-
-    /// Terminal Agent Plugin installation outcome discriminator.
-    pub enum PluginInstallationOutcomeCancelledKind { Cancelled => "cancelled" }
-
-    /// Terminal Agent Plugin installation outcome discriminator.
+    pub enum PluginInstallationOutcomeInstalledKind { Installed => "installed" },
+    pub enum PluginInstallationOutcomeDeclinedKind { Declined => "declined" },
+    pub enum PluginInstallationOutcomeCancelledKind { Cancelled => "cancelled" },
     pub enum PluginInstallationOutcomeRefusedKind { Refused => "refused" }
 
     /// Discriminator: handled operation outcome.
-    pub enum PluginInstallationResultOutcomeKind { Outcome => "outcome" }
-
-    /// Exact reviewed Agent Plugin installation action.
-    pub enum PluginInstallationReviewAction { Install => "install" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeInstallPlannedKind { InstallPlanned => "install-planned" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeListedKind { Listed => "listed" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeRecoveredKind { Recovered => "recovered" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeRolledBackKind { RolledBack => "rolled-back" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeUninstallPlannedKind { UninstallPlanned => "uninstall-planned" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeOperationKind { Operation => "operation" }
-
-    pub enum SkillInstallationOperationStatusPreparingPhase { Preparing => "preparing" }
-
-    pub enum SkillInstallationOperationStatusPreparedPhase { Prepared => "prepared" }
-
-    pub enum SkillInstallationOperationStatusAwaitingConfirmationPhase { AwaitingConfirmation => "awaiting-confirmation" }
-
-    pub enum SkillInstallationOperationStatusRevalidatingPhase { Revalidating => "revalidating" }
-
-    pub enum SkillInstallationOperationStatusApplyingPhase { Applying => "applying" }
-
-    /// Terminal Skill installation outcome discriminator.
-    pub enum SkillInstallationOutcomeInstalledKind { Installed => "installed" }
-
-    /// Terminal Skill installation outcome discriminator.
-    pub enum SkillInstallationOutcomeUninstalledKind { Uninstalled => "uninstalled" }
-
-    /// Terminal Skill installation outcome discriminator.
-    pub enum SkillInstallationOutcomeRolledBackKind { RolledBack => "rolled-back" }
-
-    /// Terminal Skill installation outcome discriminator.
-    pub enum SkillInstallationOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" }
-
-    /// Terminal Skill installation outcome discriminator.
-    pub enum SkillInstallationOutcomeDeclinedKind { Declined => "declined" }
-
-    /// Terminal Skill installation outcome discriminator.
-    pub enum SkillInstallationOutcomeCancelledKind { Cancelled => "cancelled" }
-
-    /// Terminal Skill installation outcome discriminator.
-    pub enum SkillInstallationOutcomeRefusedKind { Refused => "refused" }
-
-    pub enum SkillInstallationOperationStatusCompletedPhase { Completed => "completed" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeEnabledChangedKind { EnabledChanged => "enabled-changed" }
-
-    /// Skill installation management outcome discriminator.
-    pub enum SkillInstallationManagementOutcomeRefusedKind { Refused => "refused" }
-
-    /// Discriminator: handled management outcome.
-    pub enum SkillInstallationManagementResultOutcomeKind { Outcome => "outcome" }
-
-    /// Discriminator: handled operation outcome.
+    pub enum PluginInstallationResultOutcomeKind { Outcome => "outcome" },
     pub enum SkillInstallationResultOutcomeKind { Outcome => "outcome" }
 
-    /// Direct source removal or an inventory request without mutation.
-    pub enum SkillsRemoveSourceOutcomeNeedsInventoryKind { NeedsInventory => "needs-inventory" }
+    /// Skill installation management outcome discriminator.
+    pub enum SkillInstallationManagementOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" },
+    pub enum SkillInstallationManagementOutcomeInstallPlannedKind { InstallPlanned => "install-planned" },
+    pub enum SkillInstallationManagementOutcomeListedKind { Listed => "listed" },
+    pub enum SkillInstallationManagementOutcomeRecoveredKind { Recovered => "recovered" },
+    pub enum SkillInstallationManagementOutcomeRolledBackKind { RolledBack => "rolled-back" },
+    pub enum SkillInstallationManagementOutcomeUninstallPlannedKind { UninstallPlanned => "uninstall-planned" },
+    pub enum SkillInstallationManagementOutcomeOperationKind { Operation => "operation" },
+    pub enum SkillInstallationManagementOutcomeEnabledChangedKind { EnabledChanged => "enabled-changed" },
+    pub enum SkillInstallationManagementOutcomeRefusedKind { Refused => "refused" }
+
+    /// Terminal Skill installation outcome discriminator.
+    pub enum SkillInstallationOutcomeInstalledKind { Installed => "installed" },
+    pub enum SkillInstallationOutcomeUninstalledKind { Uninstalled => "uninstalled" },
+    pub enum SkillInstallationOutcomeRolledBackKind { RolledBack => "rolled-back" },
+    pub enum SkillInstallationOutcomeRecoveryRequiredKind { RecoveryRequired => "recovery-required" },
+    pub enum SkillInstallationOutcomeDeclinedKind { Declined => "declined" },
+    pub enum SkillInstallationOutcomeCancelledKind { Cancelled => "cancelled" },
+    pub enum SkillInstallationOutcomeRefusedKind { Refused => "refused" }
 
     /// Direct source removal or an inventory request without mutation.
+    pub enum SkillsRemoveSourceOutcomeNeedsInventoryKind { NeedsInventory => "needs-inventory" },
     pub enum SkillsRemoveSourceOutcomeRemovedKind { Removed => "removed" }
 }
 
-/// Safe MCP review fields. No raw card, retrieval URL, plan handle or secret value.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpInstallationReview {
-    Install(McpInstallationReviewInstall),
-    Uninstall(McpInstallationReviewUninstall),
-}
+untagged_enum! {
+    /// Safe MCP review fields. No raw card, retrieval URL, plan handle or secret value.
+    pub enum McpInstallationReview {
+        Install(McpInstallationReviewInstall),
+        Uninstall(McpInstallationReviewUninstall),
+    }
 
-/// Only resource kinds with an implemented installation engine have a review variant.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum InstallationReview {
-    Mcp(InstallationReviewMcp),
-    Skill(InstallationReviewSkill),
-    Plugin(InstallationReviewPlugin),
+    /// Only resource kinds with an implemented installation engine have a review variant.
+    pub enum InstallationReview {
+        Mcp(InstallationReviewMcp),
+        Skill(InstallationReviewSkill),
+        Plugin(InstallationReviewPlugin),
+    }
 }
 
 closed_enum! {
@@ -5194,260 +4368,196 @@ closed_enum! {
     }
 }
 
-/// An additional MCP document supplied as JSON text or a host file.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpAdditionalConfigSource {
-    Json(McpAdditionalConfigSourceJson),
-    File(McpAdditionalConfigSourceFile),
-}
+experimental_wire! { untagged_enum;
+    /// An additional MCP document supplied as JSON text or a host file.
+    pub enum McpAdditionalConfigSource {
+        Json(McpAdditionalConfigSourceJson),
+        File(McpAdditionalConfigSourceFile),
+    }
 
-/// Host response: supply dynamic headers or decline this refresh.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpHeadersHandlePendingHeadersRefreshRequest {
-    Headers(McpHeadersHandlePendingHeadersRefreshRequestHeaders),
-    None(McpHeadersHandlePendingHeadersRefreshRequestNone),
-    Error(McpHeadersHandlePendingHeadersRefreshRequestError),
-}
+    /// Host response: supply dynamic headers or decline this refresh.
+    pub enum McpHeadersHandlePendingHeadersRefreshRequest {
+        Headers(McpHeadersHandlePendingHeadersRefreshRequestHeaders),
+        None(McpHeadersHandlePendingHeadersRefreshRequestNone),
+        Error(McpHeadersHandlePendingHeadersRefreshRequestError),
+    }
 
-/// Terminal mutation result. Uncertainty is not approval, rollback or permission to replay.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpInstallationOutcome {
-    Installed(McpInstallationOutcomeInstalled),
-    Uninstalled(McpInstallationOutcomeUninstalled),
-    RolledBack(McpInstallationOutcomeRolledBack),
-    RecoveryRequired(McpInstallationOutcomeRecoveryRequired),
-    Declined(McpInstallationOutcomeDeclined),
-    Cancelled(McpInstallationOutcomeCancelled),
-    Refused(McpInstallationOutcomeRefused),
-}
+    /// Terminal mutation result. Uncertainty is not approval, rollback or permission to replay.
+    pub enum McpInstallationOutcome {
+        Installed(McpInstallationOutcomeInstalled),
+        Uninstalled(McpInstallationOutcomeUninstalled),
+        RolledBack(McpInstallationOutcomeRolledBack),
+        RecoveryRequired(McpInstallationOutcomeRecoveryRequired),
+        Declined(McpInstallationOutcomeDeclined),
+        Cancelled(McpInstallationOutcomeCancelled),
+        Refused(McpInstallationOutcomeRefused),
+    }
 
-/// Status snapshot from the original connection, independent of new-work account availability.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpInstallationOperationStatus {
-    Preparing(McpInstallationOperationStatusPreparing),
-    Prepared(McpInstallationOperationStatusPrepared),
-    AwaitingConfirmation(McpInstallationOperationStatusAwaitingConfirmation),
-    Revalidating(McpInstallationOperationStatusRevalidating),
-    Applying(McpInstallationOperationStatusApplying),
-    Completed(McpInstallationOperationStatusCompleted),
-}
+    /// Status snapshot from the original connection, independent of new-work account availability.
+    pub enum McpInstallationOperationStatus {
+        Preparing(McpInstallationOperationStatusPreparing),
+        Prepared(McpInstallationOperationStatusPrepared),
+        AwaitingConfirmation(McpInstallationOperationStatusAwaitingConfirmation),
+        Revalidating(McpInstallationOperationStatusRevalidating),
+        Applying(McpInstallationOperationStatusApplying),
+        Completed(McpInstallationOperationStatusCompleted),
+    }
 
-/// Read-only or recovery management result, never permission to activate or replay.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpInstallationManagementOutcome {
-    RecoveryRequired(McpInstallationManagementOutcomeRecoveryRequired),
-    InstallPrepared(McpInstallationManagementOutcomeInstallPrepared),
-    Listed(McpInstallationManagementOutcomeListed),
-    Recovered(McpInstallationManagementOutcomeRecovered),
-    UninstallPlanned(McpInstallationManagementOutcomeUninstallPlanned),
-    Operation(McpInstallationManagementOutcomeOperation),
-    Refused(McpInstallationManagementOutcomeRefused),
-}
+    /// Read-only or recovery management result, never permission to activate or replay.
+    pub enum McpInstallationManagementOutcome {
+        RecoveryRequired(McpInstallationManagementOutcomeRecoveryRequired),
+        InstallPrepared(McpInstallationManagementOutcomeInstallPrepared),
+        Listed(McpInstallationManagementOutcomeListed),
+        Recovered(McpInstallationManagementOutcomeRecovered),
+        UninstallPlanned(McpInstallationManagementOutcomeUninstallPlanned),
+        Operation(McpInstallationManagementOutcomeOperation),
+        Refused(McpInstallationManagementOutcomeRefused),
+    }
 
-/// Management result with contract receipt, or a typed request/negotiation refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpInstallationManagementResult {
-    Outcome(McpInstallationManagementResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-}
+    /// Management result with contract receipt, or a typed request/negotiation refusal.
+    pub enum McpInstallationManagementResult {
+        Outcome(McpInstallationManagementResultOutcome),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+    }
 
-/// An installation result together with the exact honoured contract, or a negotiation refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpInstallationResult {
-    Outcome(McpInstallationResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-}
+    /// An installation result together with the exact honoured contract, or a negotiation refusal.
+    pub enum McpInstallationResult {
+        Outcome(McpInstallationResultOutcome),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+    }
 
-/// Host response to the pending OAuth request.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpOauthPendingRequestResponse {
-    Token(McpOauthPendingRequestResponseToken),
-    Cancelled(McpOauthPendingRequestResponseCancelled),
-    RuntimeRefresh(McpOauthPendingRequestResponseRuntimeRefresh),
-}
+    /// Host response to the pending OAuth request.
+    pub enum McpOauthPendingRequestResponse {
+        Token(McpOauthPendingRequestResponseToken),
+        Cancelled(McpOauthPendingRequestResponseCancelled),
+        RuntimeRefresh(McpOauthPendingRequestResponseRuntimeRefresh),
+    }
 
-/// Passive MCP OAuth probe result. `authenticated` means the server accepted the probe request while an OAuth-origin access token was attached; it does not prove the server required or independently validated that token. The probe does not make a second unauthenticated request. Failed is an expected probe-domain outcome; JSON-RPC errors are reserved for API-call failures.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpOauthProbeResult {
-    NoAuthRequired(McpOauthProbeResultNoAuthRequired),
-    Authenticated(McpOauthProbeResultAuthenticated),
-    NeedsAuth(McpOauthProbeResultNeedsAuth),
-    Failed(McpOauthProbeResultFailed),
-}
+    /// Passive MCP OAuth probe result. `authenticated` means the server accepted the probe request while an OAuth-origin access token was attached; it does not prove the server required or independently validated that token. The probe does not make a second unauthenticated request. Failed is an expected probe-domain outcome; JSON-RPC errors are reserved for API-call failures.
+    pub enum McpOauthProbeResult {
+        NoAuthRequired(McpOauthProbeResultNoAuthRequired),
+        Authenticated(McpOauthProbeResultAuthenticated),
+        NeedsAuth(McpOauthProbeResultNeedsAuth),
+        Failed(McpOauthProbeResultFailed),
+    }
 
-/// Outcome of the tokenless handshake, with the original challenge when available.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum McpOauthTestConnectionResult {
-    Connected(McpOauthTestConnectionResultConnected),
-    NeedsAuth(McpOauthTestConnectionResultNeedsAuth),
-    Failed(McpOauthTestConnectionResultFailed),
-}
+    /// Outcome of the tokenless handshake, with the original challenge when available.
+    pub(crate) enum McpOauthTestConnectionResult {
+        Connected(McpOauthTestConnectionResultConnected),
+        NeedsAuth(McpOauthTestConnectionResultNeedsAuth),
+        Failed(McpOauthTestConnectionResultFailed),
+    }
 
-/// What an install plan is computed from: a candidate handle from a previous search, or a card supplied directly.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpPlanInstallSource {
-    Candidate(McpPlanInstallSourceCandidate),
-    Card(McpPlanInstallSourceCard),
-}
+    /// What an install plan is computed from: a candidate handle from a previous search, or a card supplied directly.
+    pub enum McpPlanInstallSource {
+        Candidate(McpPlanInstallSourceCandidate),
+        Card(McpPlanInstallSourceCard),
+    }
 
-/// Outcome of an mcp.planInstall call: either a normalised plan, or one typed refusal. Nothing is written in either case.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum McpPlanInstallResult {
-    Planned(McpPlanInstallPlanned),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    HandleRejected(CatalogHandleRejectedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    AuthenticationRequired(CatalogAuthenticationRequiredError),
-    PolicyRejected(CatalogPolicyRejectedError),
-    NetworkFailure(CatalogNetworkFailureError),
-    UnsafeRetrieval(CatalogUnsafeRetrievalError),
-    MalformedCard(CatalogMalformedCardError),
-    ContractViolation(CatalogContractViolationError),
-    UnavailableTransport(CatalogUnavailableTransportError),
-    NotInstallable(CatalogNotInstallableError),
-    Unavailable(CatalogUnavailableError),
-}
+    /// Outcome of an mcp.planInstall call: either a normalised plan, or one typed refusal. Nothing is written in either case.
+    pub enum McpPlanInstallResult {
+        Planned(McpPlanInstallPlanned),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        HandleRejected(CatalogHandleRejectedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        AuthenticationRequired(CatalogAuthenticationRequiredError),
+        PolicyRejected(CatalogPolicyRejectedError),
+        NetworkFailure(CatalogNetworkFailureError),
+        UnsafeRetrieval(CatalogUnsafeRetrievalError),
+        MalformedCard(CatalogMalformedCardError),
+        ContractViolation(CatalogContractViolationError),
+        UnavailableTransport(CatalogUnavailableTransportError),
+        NotInstallable(CatalogNotInstallableError),
+        Unavailable(CatalogUnavailableError),
+    }
 
-/// Management outcome for verified Agent Plugin installation planning.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum PluginInstallationManagementOutcome {
-    InstallPlanned(PluginInstallationManagementOutcomeInstallPlanned),
-    Refused(PluginInstallationManagementOutcomeRefused),
-}
+    /// Management outcome for verified Agent Plugin installation planning.
+    pub enum PluginInstallationManagementOutcome {
+        InstallPlanned(PluginInstallationManagementOutcomeInstallPlanned),
+        Refused(PluginInstallationManagementOutcomeRefused),
+    }
 
-/// Agent Plugin installation planning result with the honoured contract, or a typed refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum PluginInstallationManagementResult {
-    Outcome(PluginInstallationManagementResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    NetworkFailure(CatalogNetworkFailureError),
-}
+    /// Agent Plugin installation planning result with the honoured contract, or a typed refusal.
+    pub enum PluginInstallationManagementResult {
+        Outcome(PluginInstallationManagementResultOutcome),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        NetworkFailure(CatalogNetworkFailureError),
+    }
 
-/// Terminal verified Agent Plugin installation result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum PluginInstallationOutcome {
-    Installed(PluginInstallationOutcomeInstalled),
-    Declined(PluginInstallationOutcomeDeclined),
-    Cancelled(PluginInstallationOutcomeCancelled),
-    Refused(PluginInstallationOutcomeRefused),
-}
+    /// Terminal verified Agent Plugin installation result.
+    pub enum PluginInstallationOutcome {
+        Installed(PluginInstallationOutcomeInstalled),
+        Declined(PluginInstallationOutcomeDeclined),
+        Cancelled(PluginInstallationOutcomeCancelled),
+        Refused(PluginInstallationOutcomeRefused),
+    }
 
-/// Agent Plugin installation result with the honoured contract, or a typed request/negotiation refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum PluginInstallationResult {
-    Outcome(PluginInstallationResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    NetworkFailure(CatalogNetworkFailureError),
-}
+    /// Agent Plugin installation result with the honoured contract, or a typed request/negotiation refusal.
+    pub enum PluginInstallationResult {
+        Outcome(PluginInstallationResultOutcome),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        NetworkFailure(CatalogNetworkFailureError),
+    }
 
-/// Terminal verified Skill mutation result.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SkillInstallationOutcome {
-    Installed(SkillInstallationOutcomeInstalled),
-    Uninstalled(SkillInstallationOutcomeUninstalled),
-    RolledBack(SkillInstallationOutcomeRolledBack),
-    RecoveryRequired(SkillInstallationOutcomeRecoveryRequired),
-    Declined(SkillInstallationOutcomeDeclined),
-    Cancelled(SkillInstallationOutcomeCancelled),
-    Refused(SkillInstallationOutcomeRefused),
-}
+    /// Terminal verified Skill mutation result.
+    pub enum SkillInstallationOutcome {
+        Installed(SkillInstallationOutcomeInstalled),
+        Uninstalled(SkillInstallationOutcomeUninstalled),
+        RolledBack(SkillInstallationOutcomeRolledBack),
+        RecoveryRequired(SkillInstallationOutcomeRecoveryRequired),
+        Declined(SkillInstallationOutcomeDeclined),
+        Cancelled(SkillInstallationOutcomeCancelled),
+        Refused(SkillInstallationOutcomeRefused),
+    }
 
-/// Status snapshot from the original connection, independent of new-work account availability.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SkillInstallationOperationStatus {
-    Preparing(SkillInstallationOperationStatusPreparing),
-    Prepared(SkillInstallationOperationStatusPrepared),
-    AwaitingConfirmation(SkillInstallationOperationStatusAwaitingConfirmation),
-    Revalidating(SkillInstallationOperationStatusRevalidating),
-    Applying(SkillInstallationOperationStatusApplying),
-    Completed(SkillInstallationOperationStatusCompleted),
-}
+    /// Status snapshot from the original connection, independent of new-work account availability.
+    pub enum SkillInstallationOperationStatus {
+        Preparing(SkillInstallationOperationStatusPreparing),
+        Prepared(SkillInstallationOperationStatusPrepared),
+        AwaitingConfirmation(SkillInstallationOperationStatusAwaitingConfirmation),
+        Revalidating(SkillInstallationOperationStatusRevalidating),
+        Applying(SkillInstallationOperationStatusApplying),
+        Completed(SkillInstallationOperationStatusCompleted),
+    }
 
-/// Management outcome for verified Skill inventory, planning and removal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SkillInstallationManagementOutcome {
-    RecoveryRequired(SkillInstallationManagementOutcomeRecoveryRequired),
-    InstallPlanned(SkillInstallationManagementOutcomeInstallPlanned),
-    Listed(SkillInstallationManagementOutcomeListed),
-    Recovered(SkillInstallationManagementOutcomeRecovered),
-    RolledBack(SkillInstallationManagementOutcomeRolledBack),
-    UninstallPlanned(SkillInstallationManagementOutcomeUninstallPlanned),
-    Operation(SkillInstallationManagementOutcomeOperation),
-    EnabledChanged(SkillInstallationManagementOutcomeEnabledChanged),
-    Refused(SkillInstallationManagementOutcomeRefused),
-}
+    /// Management outcome for verified Skill inventory, planning and removal.
+    pub enum SkillInstallationManagementOutcome {
+        RecoveryRequired(SkillInstallationManagementOutcomeRecoveryRequired),
+        InstallPlanned(SkillInstallationManagementOutcomeInstallPlanned),
+        Listed(SkillInstallationManagementOutcomeListed),
+        Recovered(SkillInstallationManagementOutcomeRecovered),
+        RolledBack(SkillInstallationManagementOutcomeRolledBack),
+        UninstallPlanned(SkillInstallationManagementOutcomeUninstallPlanned),
+        Operation(SkillInstallationManagementOutcomeOperation),
+        EnabledChanged(SkillInstallationManagementOutcomeEnabledChanged),
+        Refused(SkillInstallationManagementOutcomeRefused),
+    }
 
-/// Skill installation management result with the honoured contract, or a typed refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SkillInstallationManagementResult {
-    Outcome(SkillInstallationManagementResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    NetworkFailure(CatalogNetworkFailureError),
-}
+    /// Skill installation management result with the honoured contract, or a typed refusal.
+    pub enum SkillInstallationManagementResult {
+        Outcome(SkillInstallationManagementResultOutcome),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        NetworkFailure(CatalogNetworkFailureError),
+    }
 
-/// Skill installation result with the honoured contract, or a typed request/negotiation refusal.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SkillInstallationResult {
-    Outcome(SkillInstallationResultOutcome),
-    NegotiationRefused(CatalogNegotiationRefusedError),
-    InvalidRequest(CatalogInvalidRequestError),
-    NetworkFailure(CatalogNetworkFailureError),
-}
+    /// Skill installation result with the honoured contract, or a typed request/negotiation refusal.
+    pub enum SkillInstallationResult {
+        Outcome(SkillInstallationResultOutcome),
+        NegotiationRefused(CatalogNegotiationRefusedError),
+        InvalidRequest(CatalogInvalidRequestError),
+        NetworkFailure(CatalogNetworkFailureError),
+    }
 
-/// Direct removal or a request for the inventory needed to resolve a file.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum SkillsRemoveSourceOutcome {
-    NeedsInventory(SkillsRemoveSourceOutcomeNeedsInventory),
-    Removed(SkillsRemoveSourceOutcomeRemoved),
+    /// Direct removal or a request for the inventory needed to resolve a file.
+    pub enum SkillsRemoveSourceOutcome {
+        NeedsInventory(SkillsRemoveSourceOutcomeNeedsInventory),
+        Removed(SkillsRemoveSourceOutcomeRemoved),
+    }
 }
 
 /// Compatibility alias for the confirmation review wrapper.
@@ -5466,9 +4576,8 @@ pub enum InstallationReviewResource {
 /// Compatibility alias for the confirmation review resource discriminator.
 pub type InstallationConfirmationRequestReviewResource = InstallationReviewResource;
 
-shared_wire_struct! {
+experimental_wire! { shared_wire_struct;
     /// Canvas open result returned by the provider.
-    #[doc = experimental_type_docs!()]
     pub struct CanvasProviderOpenResult,
     pub struct CanvasOpenResult {
         /// Provider-supplied status text
@@ -5480,7 +4589,6 @@ shared_wire_struct! {
     }
 
     /// User-configured MCP servers, keyed by server name.
-    #[doc = experimental_type_docs!()]
     pub struct McpConfigList,
     pub struct McpConfigListResult {
         /// All MCP servers from user config, keyed by name
@@ -5488,7 +4596,6 @@ shared_wire_struct! {
     }
 
     /// Fresh user MCP server names, including invalid entries but excluding installation-owned entries. This read does not change the validated configuration cache.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct McpConfigUserServerNamesResult,
     pub(crate) struct McpConfigUserServerNamesForConfigDirResult {
         /// User-owned persisted server names, including entries that validation skips.
@@ -5496,7 +4603,6 @@ shared_wire_struct! {
     }
 
     /// A secret-free GitHub descriptor, an ordinary signed-out result, or a bounded degraded result.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct McpGitHubResolveInvocationResult,
     pub(crate) struct McpGitHubResolveForInvocationResult {
         /// Built-in descriptor without authentication headers; absent when unavailable.
@@ -5507,16 +4613,7 @@ shared_wire_struct! {
         "warning" if is_none => pub warning: Option<String>,
     }
 
-    /// Indicates whether the pending MCP OAuth response was accepted.
-    #[doc = experimental_type_docs!()]
-    pub struct McpOauthHandlePendingResult,
-    pub struct McpOauthRespondResult {
-        /// Whether the response was accepted. False if the request was unknown, timed out, or already resolved.
-        "success" => pub success: bool,
-    }
-
     /// Request id naming a cancellable registry search.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct McpRegistryRequestIdResult,
     pub(crate) struct McpRegistryAllocateRequestIdResult {
         /// Request ID for `mcp.registry.search` and `mcp.registry.cancel`. It serves one search. Allocation can reclaim unused IDs at the 1,024-ID reservation limit.
@@ -5524,7 +4621,6 @@ shared_wire_struct! {
     }
 
     /// MCP server configurations keyed by server name.
-    #[doc = experimental_type_docs!()]
     pub struct McpServersConfig,
     pub struct McpDiscoverPluginServersResult {
         /// Server names explicitly disabled by configuration.
@@ -5536,7 +4632,6 @@ shared_wire_struct! {
     }
 
     /// Bundled plugin records and diagnostics from the original manifest scanner.
-    #[doc = experimental_type_docs!()]
     pub struct PluginBuiltinDiscoverResult,
     pub struct PluginsBuiltinDiscoverResult {
         /// Scanned bundled records in host precedence order.
@@ -5545,26 +4640,7 @@ shared_wire_struct! {
         "warnings" => pub warnings: Vec<String>,
     }
 
-    /// Result of installing a plugin.
-    #[doc = experimental_type_docs!()]
-    pub struct PluginInstallResult,
-    pub struct PluginsInstallResult {
-        /// Set when the install path is deprecated (e.g. direct repo / URL / local installs). Callers should surface this to end users.
-        "deprecationWarning" if is_none => pub deprecation_warning: Option<String>,
-        /// The newly installed plugin's metadata
-        "plugin" => pub plugin: InstalledPluginInfo,
-        /// Optional post-install message provided by the plugin (e.g. setup instructions)
-        "postInstallMessage" if is_none => pub post_install_message: Option<String>,
-        /// Number of skills discovered and installed from the plugin
-        "skillsInstalled" => pub skills_installed: i64,
-        /// Where the completed plugin tree was staged before atomic promotion
-        "stagingMode" if is_none => pub staging_mode: Option<PluginInstallStagingMode>,
-        /// Warnings raised while reading the plugin's manifest: a field the manifest's schema does not define, which the loader ignores, or the reason the loader rejects the whole manifest. Callers should surface these to end users: a plugin whose skills sit behind an ignored field, or whose manifest is rejected, otherwise installs, lists, and contributes nothing, with no signal to its author. Absent when the manifest raised none.
-        "warnings" if is_none => pub warnings: Option<Vec<String>>,
-    }
-
     /// Persisted, live, built-in, and host-directory plugins with canonical shadowing and scan diagnostics.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct PluginInvocationInventoryResult,
     pub(crate) struct PluginsInspectInventoryResult {
         /// Merged inventory in canonical precedence order.
@@ -5575,7 +4651,6 @@ shared_wire_struct! {
     }
 
     /// Plugins installed in user/global state.
-    #[doc = experimental_type_docs!()]
     pub struct PluginListResult,
     pub struct PluginsListResult {
         /// Installed plugins
@@ -5585,7 +4660,6 @@ shared_wire_struct! {
     }
 
     /// Resolved plugin policy and authoritative failure posture. Fresh successful resolutions retain the original policy layers for mutation guards; cache-only inspection never changes retained policy.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct PluginPolicyResolveInvocationResult,
     pub(crate) struct PluginsPolicyResolveForInvocationResult {
         /// Resolution diagnostics in source order.
@@ -5612,7 +4686,6 @@ shared_wire_struct! {
     }
 
     /// Active plugins and the separate persisted inventory, without persisting live directory records.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct PluginSourcesResolveResult,
     pub(crate) struct PluginsSourcesResolveResult {
         /// Registered builtins with activation from this configuration root and managed policy.
@@ -5630,31 +4703,13 @@ shared_wire_struct! {
     }
 
     /// Result of updating all installed plugins.
-    #[doc = experimental_type_docs!()]
     pub struct PluginUpdateAllResult,
     pub struct PluginsUpdateAllResult {
         /// Per-plugin update results in deterministic order.
         "results" => pub results: Vec<PluginUpdateAllEntry>,
     }
 
-    /// Result of updating a single plugin.
-    #[doc = experimental_type_docs!()]
-    pub struct PluginUpdateResult,
-    pub struct PluginsUpdateResult {
-        /// Whether the plugin's installed content or persisted metadata actually changed. Absent on older runtimes.
-        "changed" if is_none => pub changed: Option<bool>,
-        /// Version after the update, when reported by the plugin manifest
-        "newVersion" if is_none => pub new_version: Option<String>,
-        /// Version that was previously installed, when available
-        "previousVersion" if is_none => pub previous_version: Option<String>,
-        /// Number of skills discovered and installed after the update
-        "skillsInstalled" => pub skills_installed: i64,
-        /// Warnings from the updated plugin's manifest, including ignored fields or the reason the loader rejects the plugin. Callers should surface these to end users. Absent when the manifest raised none.
-        "warnings" if is_none => pub warnings: Option<Vec<String>>,
-    }
-
     /// Canonical locations where skills can be created so the runtime will recognize them.
-    #[doc = experimental_type_docs!()]
     pub struct SkillDiscoveryPathList,
     pub struct SkillsGetDiscoveryPathsResult {
         /// Canonical skill create/discovery directories, in priority order
@@ -5662,7 +4717,6 @@ shared_wire_struct! {
     }
 
     /// Full local skill inventory and report-and-ignore source diagnostics.
-    #[doc = experimental_type_docs!()]
     pub struct SkillResourceDiscoverResult,
     pub struct SkillsResourcesDiscoverResult {
         /// Sources that failed to load; the remaining inventory is incomplete.
@@ -5675,34 +4729,7 @@ shared_wire_struct! {
         "warnings" => pub warnings: Vec<String>,
     }
 
-    /// The persisted result of a skill source installation.
-    #[doc = experimental_type_docs!()]
-    pub struct SkillResourceInstallResult,
-    pub struct SkillsResourcesInstallResult {
-        /// Source classification.
-        "kind" => pub kind: SkillResourceInstallKind,
-        /// Skill name, absent for a registered directory.
-        "name" if is_none => pub name: Option<String>,
-        /// Installed definition path or registered directory.
-        "path" => pub path: String,
-        /// Destination scope, absent for a registered directory.
-        "scope" if is_none => pub scope: Option<SkillResourceInstallScope>,
-    }
-
-    /// The completed skill removal, with conservative disabled-state cleanup.
-    #[doc = experimental_type_docs!()]
-    pub struct SkillResourceRemoveResult,
-    pub struct SkillsResourcesRemoveResult {
-        /// Removed storage tier.
-        "kind" => pub kind: SkillResourceRemoveKind,
-        /// Removed skill name, absent for a registered directory.
-        "name" if is_none => pub name: Option<String>,
-        /// Removed definition path or unregistered directory.
-        "path" => pub path: String,
-    }
-
     /// Current runtime skill cache generation.
-    #[doc = experimental_type_docs!()]
     pub struct SkillsCacheGeneration,
     pub struct SkillsInvalidateResult,
     pub struct SkillsGetCacheGenerationResult {
@@ -5711,7 +4738,6 @@ shared_wire_struct! {
     }
 
     /// Configuration after the original engine retains approved account-authenticated servers.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct McpGitHubAuthPrepareResult,
     pub(crate) struct McpSourcePrepareGitHubAuthResult {
         /// Remaining ordinary MCP configuration. Approval grants never leave the engine.

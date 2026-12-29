@@ -89,7 +89,7 @@ public final class ServerAccountApi {
     }
 
     /**
-     * Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only the CLI host connection may call it; it passes the selection identity to session creation and resume so the session uses the credential that it validated.
+     * Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only an in-process SDK embedder connection may call it; the embedder passes the selection identity to session creation and resume so the session uses the credential that it validated.
      *
      * @return a future that completes with the {@code SessionAuthState} value,
      *     or {@code null} when the result is absent. Callers must handle the

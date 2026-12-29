@@ -6,6 +6,7 @@
 using System.Net.Sockets;
 using System.Runtime.ExceptionServices;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Copilot.Rpc;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -14,6 +15,9 @@ namespace Microsoft.Copilot.Test.Unit;
 
 public sealed partial class ClientSessionLifetimeTests
 {
+    private const string RecoveryCanonicalId = "abcdef12-abcd-4123-8123-123456789abc";
+    private const string DirectRegistrationMethod = "session.ui.registerDirectAutoModeSwitchHandler";
+
     private static Dictionary<string, object?> AutoModeRecoveryCapabilities(bool enabled) => new()
     {
         ["ui"] = new Dictionary<string, object?>
@@ -23,27 +27,128 @@ public sealed partial class ClientSessionLifetimeTests
         }
     };
 
+    private static SessionInteractionOptions RecoveryInteraction(AutoModeSwitchResponse response) => new()
+    {
+        AutoModeRecovery = true,
+        OnAutoModeSwitchRequest = (_, _) => Task.FromResult(response)
+    };
+
+    private static CloudSessionOptions RecoveryCloud() => new()
+    {
+        Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" }
+    };
+
+    private static Task<CopilotSession> StartRecoverySessionAsync(
+        CopilotClient client,
+        bool resume,
+        string? sessionId,
+        SessionInteractionOptions interaction,
+        SessionHookOptions? hooks = null,
+        CancellationToken cancellationToken = default) => resume
+        ? client.ResumeSessionAsync(sessionId!, new ResumeSessionOptions
+        { Interaction = interaction, Hooks = hooks ?? new SessionHookOptions() }, cancellationToken)
+        : client.CreateSessionAsync(new CreateSessionOptions
+        { SessionId = sessionId, Interaction = interaction, Hooks = hooks ?? new SessionHookOptions() }, cancellationToken);
+
+    private static CopilotClient CreateRecoveryLoggingClient(FakeCopilotServer server, ILogger logger) => new(new CopilotClientOptions
+    {
+        Mode = CopilotClientMode.CodingAgent,
+        Runtime = RuntimeConnection.ForTcp(server.Host, server.Port),
+        Observability = new ClientObservabilityOptions { Logger = logger }
+    });
+
+    private static void RespondToRecoveryPrefixLookup(FakeCopilotServer server, string canonicalId, string? expectedPrefix = null)
+    {
+        server.ResponseFactory = request =>
+        {
+            Assert.Equal("sessions.findByPrefix", request.Method);
+            if (expectedPrefix is not null)
+            {
+                Assert.Equal(expectedPrefix, request.Params.GetProperty("prefix").GetString());
+            }
+            return new Dictionary<string, object?> { ["sessionId"] = canonicalId };
+        };
+    }
+
+    private static void RespondToDirectRegistration(FakeCopilotServer server)
+    {
+        server.ResponseFactory = request =>
+        {
+            Assert.Equal(DirectRegistrationMethod, request.Method);
+            var result = new Dictionary<string, object?> { ["handle"] = "direct-handler" };
+            if (request.Params.TryGetProperty("autoModeRecovery", out var recovery))
+            {
+                result["autoModeRecovery"] = recovery.GetBoolean();
+            }
+            return result;
+        };
+    }
+
+    private sealed record RecoveryResponseGate(TaskCompletionSource<string?> Started, TaskCompletionSource Release);
+
+    // Holds the response to `method` until Release completes; Started carries the request's sessionId.
+    private static RecoveryResponseGate GateRecoveryResponse(FakeCopilotServer server, string method)
+    {
+        var gate = new RecoveryResponseGate(
+            new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously),
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        server.BeforeResponseAsync = async (request, token) =>
+        {
+            if (request.Method == method)
+            {
+                gate.Started.TrySetResult(
+                    request.Params.ValueKind == JsonValueKind.Object && request.Params.TryGetProperty("sessionId", out var id)
+                        ? id.GetString()
+                        : null);
+                await gate.Release.Task.WaitAsync(token);
+            }
+        };
+        return gate;
+    }
+
+    private static Task<JsonElement> SendAutoModeSwitchAsync(FakeCopilotServer server, string? sessionId) =>
+        server.SendRequestAsync("autoModeSwitch.request", new Dictionary<string, object?> { ["sessionId"] = sessionId });
+
+    private static async Task<string?> AutoModeSwitchReplyAsync(FakeCopilotServer server, string sessionId, TimeSpan timeout) =>
+        (await SendAutoModeSwitchAsync(server, sessionId).WaitAsync(timeout)).GetProperty("response").GetString();
+
+    private static async Task WaitForAutoModeCallbackRetirementAsync(FakeCopilotServer server, string sessionId, TimeSpan timeout)
+    {
+        using var retirement = new CancellationTokenSource(timeout);
+        while (true)
+        {
+            retirement.Token.ThrowIfCancellationRequested();
+            try
+            {
+                await SendAutoModeSwitchAsync(server, sessionId).WaitAsync(retirement.Token);
+            }
+            catch (InvalidOperationException error)
+            {
+                Assert.True(error.Message.Contains("Unknown session", StringComparison.OrdinalIgnoreCase)
+                    || error.Message.Contains("disposed object", StringComparison.OrdinalIgnoreCase), error.Message);
+                return;
+            }
+            await Task.Yield();
+        }
+    }
+
     [Fact]
     public async Task SessionPrefixLookup_Preserves_Method_Group_Inference()
     {
         await using var server = await FakeCopilotServer.StartAsync();
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal("sessions.findByPrefix", request.Method);
-            return new Dictionary<string, object?> { ["sessionId"] = "abcdef12-abcd-4123-8123-123456789abc" };
-        };
+        RespondToRecoveryPrefixLookup(server, RecoveryCanonicalId);
         await using var client = server.CreateCodingAgentClient();
         await client.StartAsync();
         server.ClearRequests();
         var find = client.Rpc.Sessions.FindByPrefixAsync;
 
-        Assert.Equal("abcdef12-abcd-4123-8123-123456789abc", (await find("abcdef12", null, CancellationToken.None)).SessionId);
+        Assert.Equal(RecoveryCanonicalId, (await find("abcdef12", null, CancellationToken.None)).SessionId);
         var request = Assert.Single(server.Requests);
         Assert.Equal("abcdef12", request.Params.GetProperty("prefix").GetString());
         Assert.False(request.Params.TryGetProperty("configDir", out _));
         server.ClearRequests();
         var findWithOptions = client.Rpc.Sessions.FindByPrefixAsync;
-        Assert.Equal("abcdef12-abcd-4123-8123-123456789abc", (await findWithOptions(
+        Assert.Equal(RecoveryCanonicalId, (await findWithOptions(
             "abcdef12", "configured-home", CancellationToken.None)).SessionId);
         request = Assert.Single(server.Requests);
         Assert.Equal("abcdef12", request.Params.GetProperty("prefix").GetString());
@@ -53,18 +158,8 @@ public sealed partial class ClientSessionLifetimeTests
     [Fact]
     public async Task AutoModeRecovery_Direct_Registration_Omits_Optional_Request_And_Honors_Cancellation()
     {
-        const string method = "session.ui.registerDirectAutoModeSwitchHandler";
         await using var server = await FakeCopilotServer.StartAsync();
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal(method, request.Method);
-            var result = new Dictionary<string, object?> { ["handle"] = "direct-handler" };
-            if (request.Params.TryGetProperty("autoModeRecovery", out var recovery))
-            {
-                result["autoModeRecovery"] = recovery.GetBoolean();
-            }
-            return result;
-        };
+        RespondToDirectRegistration(server);
         await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
         using var cancellation = new CancellationTokenSource();
@@ -76,7 +171,7 @@ public sealed partial class ClientSessionLifetimeTests
         Assert.Equal("direct-handler", (await register(null, cancellation.Token)).Handle);
         Assert.Equal("direct-handler", (await session.Rpc.Ui.RegisterDirectAutoModeSwitchHandlerAsync(request: null, cancellationToken: cancellation.Token)).Handle);
 
-        var requests = server.Requests.Where(request => request.Method == method).ToArray();
+        var requests = server.Requests.Where(request => request.Method == DirectRegistrationMethod).ToArray();
         Assert.Equal(5, requests.Length);
         Assert.All(requests, request =>
         {
@@ -95,18 +190,8 @@ public sealed partial class ClientSessionLifetimeTests
     [InlineData(true)]
     public async Task AutoModeRecovery_Direct_Registration_Forwards_Enrollment(bool? enabled)
     {
-        const string method = "session.ui.registerDirectAutoModeSwitchHandler";
         await using var server = await FakeCopilotServer.StartAsync();
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal(method, request.Method);
-            var result = new Dictionary<string, object?> { ["handle"] = "direct-handler" };
-            if (request.Params.TryGetProperty("autoModeRecovery", out var recovery))
-            {
-                result["autoModeRecovery"] = recovery.GetBoolean();
-            }
-            return result;
-        };
+        RespondToDirectRegistration(server);
         await using var client = server.CreateCodingAgentClient();
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions());
 
@@ -116,7 +201,7 @@ public sealed partial class ClientSessionLifetimeTests
 
         Assert.Equal("direct-handler", acknowledged.Handle);
         Assert.Equal(enabled, acknowledged.AutoModeRecovery);
-        var request = Assert.Single(server.Requests, request => request.Method == method);
+        var request = Assert.Single(server.Requests, request => request.Method == DirectRegistrationMethod);
         Assert.Equal(session.SessionId, request.Params.GetProperty("sessionId").GetString());
         if (enabled is { } value)
         {
@@ -138,27 +223,11 @@ public sealed partial class ClientSessionLifetimeTests
             Mode = CopilotClientMode.CodingAgent,
             Runtime = RuntimeConnection.ForTcp("127.0.0.1", 1)
         });
+        var interaction = new SessionInteractionOptions { AutoModeRecovery = true };
+        var events = new SessionEventOptions { OnEvent = _ => { } };
         var error = await Assert.ThrowsAsync<ArgumentException>(() => resume
-            ? client.ResumeSessionAsync("session-1", new ResumeSessionOptions
-            {
-                Interaction = new SessionInteractionOptions { AutoModeRecovery = true },
-                Events = new SessionEventOptions
-                {
-                    OnEvent = _ =>
-{
-}
-                }
-            })
-            : client.CreateSessionAsync(new CreateSessionOptions
-            {
-                Interaction = new SessionInteractionOptions { AutoModeRecovery = true },
-                Events = new SessionEventOptions
-                {
-                    OnEvent = _ =>
-{
-}
-                }
-            }));
+            ? client.ResumeSessionAsync("session-1", new ResumeSessionOptions { Interaction = interaction, Events = events })
+            : client.CreateSessionAsync(new CreateSessionOptions { Interaction = interaction, Events = events }));
         Assert.Contains("requires OnAutoModeSwitchRequest", error.Message);
     }
 
@@ -170,21 +239,13 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         server.Capabilities = acknowledged is { } value ? AutoModeRecoveryCapabilities(value) : null;
         await using var client = server.CreateCodingAgentClient();
-        Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =
-            (_, _) => Task.FromResult(AutoModeSwitchResponse.No);
-        var error = await Assert.ThrowsAsync<NotSupportedException>(() => resume
-            ? client.ResumeSessionAsync("session-1", new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } })
-            : client.CreateSessionAsync(new CreateSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } }));
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => StartRecoverySessionAsync(
+            client, resume, resume ? "session-1" : null, RecoveryInteraction(AutoModeSwitchResponse.No)));
         Assert.Contains("does not support AutoModeRecovery", error.Message);
         var detach = Assert.Single(server.Requests, r => r.Method == "session.detach");
         Assert.DoesNotContain(server.Requests, request => request.Method == "session.delete");
         var callbackError = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            server.SendRequestAsync("autoModeSwitch.request", new Dictionary<string, object?>
-            {
-                ["sessionId"] = detach.Params.GetProperty("sessionId").GetString()
-            }));
+            SendAutoModeSwitchAsync(server, detach.Params.GetProperty("sessionId").GetString()));
         Assert.Contains("Unknown session", callbackError.Message);
     }
 
@@ -228,37 +289,18 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
         var logger = new RecoveryCleanupLogger();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port),
-            Observability = new ClientObservabilityOptions { Logger = logger }
-        });
+        await using var client = CreateRecoveryLoggingClient(server, logger);
         using var cancellation = new CancellationTokenSource();
-        var detachStarted = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseDetach = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.detach")
-            {
-                detachStarted.TrySetResult(request.Params.GetProperty("sessionId").GetString()!);
-                // Keep the peer connected but do not acknowledge cleanup.
-                await releaseDetach.Task.WaitAsync(token);
-            }
-        };
-        Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =
-            (_, _) => Task.FromResult(AutoModeSwitchResponse.No);
-        var initialization = resume
-            ? client.ResumeSessionAsync("session-1", new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } }, cancellation.Token)
-            : client.CreateSessionAsync(new CreateSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } }, cancellation.Token);
+        // Keep the peer connected but do not acknowledge cleanup.
+        var detach = GateRecoveryResponse(server, "session.detach");
+        var initialization = StartRecoverySessionAsync(
+            client, resume, resume ? "session-1" : null, RecoveryInteraction(AutoModeSwitchResponse.No), cancellationToken: cancellation.Token);
         var rejection = Record.ExceptionAsync(async () => await initialization);
         var timeout = TimeSpan.FromSeconds(5);
         Exception? failure = null;
         try
         {
-            var sessionId = await detachStarted.Task.WaitAsync(timeout);
+            var sessionId = (await detach.Started.Task.WaitAsync(timeout))!;
             if (cancelRequest)
             {
                 cancellation.Cancel();
@@ -280,12 +322,9 @@ public sealed partial class ClientSessionLifetimeTests
                 Assert.Contains(error.InnerExceptions, inner => inner is OperationCanceledException);
             }
 
-            releaseDetach.TrySetResult();
+            detach.Release.TrySetResult();
             var callbackError = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                server.SendRequestAsync("autoModeSwitch.request", new Dictionary<string, object?>
-                {
-                    ["sessionId"] = sessionId
-                }).WaitAsync(timeout));
+                SendAutoModeSwitchAsync(server, sessionId).WaitAsync(timeout));
             Assert.Contains("disposed object", callbackError.Message);
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 client.ResumeSessionAsync(sessionId, new ResumeSessionOptions()).WaitAsync(timeout));
@@ -304,7 +343,7 @@ public sealed partial class ClientSessionLifetimeTests
         }
         finally
         {
-            releaseDetach.TrySetResult();
+            detach.Release.TrySetResult();
             try
             {
                 await rejection.WaitAsync(timeout);
@@ -329,13 +368,8 @@ public sealed partial class ClientSessionLifetimeTests
         server.FailSessionDetach = true;
         await using var client = server.CreateCodingAgentClient();
         const string sessionId = "failed-recovery-cleanup";
-        Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =
-            (_, _) => Task.FromResult(AutoModeSwitchResponse.No);
-        var failure = await Record.ExceptionAsync(() => resume
-            ? client.ResumeSessionAsync(sessionId, new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } })
-            : client.CreateSessionAsync(new CreateSessionOptions
-            { SessionId = sessionId, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } }));
+        var failure = await Record.ExceptionAsync(() =>
+            StartRecoverySessionAsync(client, resume, sessionId, RecoveryInteraction(AutoModeSwitchResponse.No)));
         var error = Assert.IsType<AggregateException>(failure);
         Assert.Contains(error.InnerExceptions, inner => inner is NotSupportedException);
         Assert.Contains(error.InnerExceptions, inner => inner.Message.Contains("detach rejected"));
@@ -344,8 +378,7 @@ public sealed partial class ClientSessionLifetimeTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             client.CreateSessionAsync(new CreateSessionOptions { SessionId = sessionId }));
         Assert.Single(server.Requests, request => request.Method is "session.create" or "session.resume");
-        var callbackError = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            server.SendRequestAsync("autoModeSwitch.request", new Dictionary<string, object?> { ["sessionId"] = sessionId }));
+        var callbackError = await Assert.ThrowsAsync<InvalidOperationException>(() => SendAutoModeSwitchAsync(server, sessionId));
         Assert.Contains("disposed object", callbackError.Message);
         await using (var unrelated = await client.ResumeSessionAsync("unrelated", new ResumeSessionOptions()))
         {
@@ -374,31 +407,25 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
+        const string canonicalId = RecoveryCanonicalId;
         await using var previous = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = canonicalId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } });
         server.ResumedSessionId = canonicalId;
         server.Capabilities = AutoModeRecoveryCapabilities(true);
         server.FailMcpAuthInterestRegistration = true;
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal("sessions.findByPrefix", request.Method);
-            return new Dictionary<string, object?> { ["sessionId"] = canonicalId };
-        };
+        RespondToRecoveryPrefixLookup(server, canonicalId);
 
         var error = await Assert.ThrowsAsync<RemoteRpcException>(() => client.ResumeSessionAsync("ABCDEF12",
             new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) }, Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } }));
+            { Interaction = RecoveryInteraction(AutoModeSwitchResponse.YesAlways), Mcp = new SessionMcpOptions { OnAuthRequest = _ => Task.FromResult<McpAuthResult?>(McpAuthResult.Cancel()) } }));
         Assert.Contains("interest registration failed", error.Message);
-        var callback = await server.SendRequestAsync("autoModeSwitch.request",
-            new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal("no", callback.GetProperty("response").GetString());
+        Assert.Equal("no", await AutoModeSwitchReplyAsync(server, canonicalId, TimeSpan.FromSeconds(5)));
         Assert.DoesNotContain(server.Requests, request => request.Method is "session.detach" or "session.delete");
 
         server.FailMcpAuthInterestRegistration = false;
         await previous.DisposeAsync();
         await using var retried = await client.ResumeSessionAsync(canonicalId, new ResumeSessionOptions
-        { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } });
+        { Interaction = RecoveryInteraction(AutoModeSwitchResponse.YesAlways) });
         Assert.Equal(canonicalId, retried.SessionId);
     }
 
@@ -412,34 +439,20 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
         server.FailSessionDetach = failDetach;
         await using var client = server.CreateCodingAgentClient();
-        const string sessionId = "abcdef12-abcd-4123-8123-123456789abc";
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.detach")
-            {
-                started.TrySetResult();
-                await release.Task.WaitAsync(token);
-            }
-        };
-        var initialization = Record.ExceptionAsync(() => resume
-            ? client.ResumeSessionAsync(sessionId, new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } })
-            : client.CreateSessionAsync(new CreateSessionOptions
-            { SessionId = sessionId, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } }));
+        const string sessionId = RecoveryCanonicalId;
+        var detach = GateRecoveryResponse(server, "session.detach");
+        var initialization = Record.ExceptionAsync(() =>
+            StartRecoverySessionAsync(client, resume, sessionId, RecoveryInteraction(AutoModeSwitchResponse.YesAlways)));
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
-            await started.Task.WaitAsync(timeout);
+            await detach.Started.Task.WaitAsync(timeout);
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeleteSessionAsync(sessionId).WaitAsync(timeout));
             Assert.DoesNotContain(server.Requests, request => request.Method == "session.delete");
-            var response = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = sessionId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", response.GetProperty("response").GetString());
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, sessionId, timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 client.ResumeSessionAsync(sessionId, new ResumeSessionOptions()).WaitAsync(timeout));
-            release.TrySetResult();
+            detach.Release.TrySetResult();
             var error = await initialization.WaitAsync(timeout);
             if (failDetach)
             {
@@ -460,7 +473,7 @@ public sealed partial class ClientSessionLifetimeTests
         }
         finally
         {
-            release.TrySetResult();
+            detach.Release.TrySetResult();
             await initialization.WaitAsync(timeout);
         }
     }
@@ -472,26 +485,13 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
+        const string canonicalId = RecoveryCanonicalId;
         var previous = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = canonicalId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } });
         server.ResumedSessionId = canonicalId;
         server.Capabilities = AutoModeRecoveryCapabilities(acknowledged);
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal("sessions.findByPrefix", request.Method);
-            return new Dictionary<string, object?> { ["sessionId"] = canonicalId };
-        };
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.resume")
-            {
-                started.TrySetResult();
-                await release.Task.WaitAsync(token);
-            }
-        };
+        RespondToRecoveryPrefixLookup(server, canonicalId);
+        var resume = GateRecoveryResponse(server, "session.resume");
         CopilotSession? accepted = null;
         var initialization = client.ResumeSessionAsync("ABCDEF12", new ResumeSessionOptions
         {
@@ -499,23 +499,21 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 AutoModeRecovery = true,
                 OnAutoModeSwitchRequest = (_, invocation) =>
-        {
-            Assert.Equal(canonicalId, invocation.SessionId);
-            return Task.FromResult(AutoModeSwitchResponse.YesAlways);
-        }
+                {
+                    Assert.Equal(canonicalId, invocation.SessionId);
+                    return Task.FromResult(AutoModeSwitchResponse.YesAlways);
+                }
             }
         });
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
-            await started.Task.WaitAsync(timeout);
-            var before = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", before.GetProperty("response").GetString());
+            await resume.Started.Task.WaitAsync(timeout);
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, canonicalId, timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 client.CreateSessionAsync(new CreateSessionOptions { SessionId = canonicalId }).WaitAsync(timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeleteSessionAsync(canonicalId).WaitAsync(timeout));
-            release.TrySetResult();
+            resume.Release.TrySetResult();
             if (acknowledged)
             {
                 accepted = await initialization.WaitAsync(timeout);
@@ -526,14 +524,12 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 await Assert.ThrowsAsync<NotSupportedException>(() => initialization.WaitAsync(timeout));
             }
-            var after = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", after.GetProperty("response").GetString());
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, canonicalId, timeout));
             Assert.DoesNotContain(server.Requests, request => request.Method is "session.detach" or "session.delete");
         }
         finally
         {
-            release.TrySetResult();
+            resume.Release.TrySetResult();
             await Record.ExceptionAsync(() => initialization.WaitAsync(timeout));
             if (accepted is not null) await accepted.DisposeAsync();
         }
@@ -549,14 +545,9 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
         await using var client = server.CreateCodingAgentClient();
         const string prefix = "ABCDEF12-AB";
-        const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
+        const string canonicalId = RecoveryCanonicalId;
         server.ResumedSessionId = canonicalId;
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal("sessions.findByPrefix", request.Method);
-            Assert.Equal(prefix, request.Params.GetProperty("prefix").GetString());
-            return new Dictionary<string, object?> { ["sessionId"] = canonicalId };
-        };
+        RespondToRecoveryPrefixLookup(server, canonicalId, prefix);
         server.FailSessionDetach = failDetach;
         var resumeStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseResume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -577,15 +568,13 @@ public sealed partial class ClientSessionLifetimeTests
         };
         using var cancellation = new CancellationTokenSource();
         var initialization = client.ResumeSessionAsync(prefix, new ResumeSessionOptions
-        { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } }, cancellation.Token);
+        { Interaction = RecoveryInteraction(AutoModeSwitchResponse.YesAlways) }, cancellation.Token);
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
             await resumeStarted.Task.WaitAsync(timeout);
             Assert.Equal(canonicalId, Assert.Single(server.Requests, request => request.Method == "session.resume").Params.GetProperty("sessionId").GetString());
-            var before = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", before.GetProperty("response").GetString());
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, canonicalId, timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 client.CreateSessionAsync(new CreateSessionOptions { SessionId = canonicalId }).WaitAsync(timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -601,9 +590,7 @@ public sealed partial class ClientSessionLifetimeTests
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 client.ResumeSessionAsync(canonicalId.ToUpperInvariant(), new ResumeSessionOptions()).WaitAsync(timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeleteSessionAsync("ABCDEF1").WaitAsync(timeout));
-            var during = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", during.GetProperty("response").GetString());
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, canonicalId, timeout));
             releaseDetach.TrySetResult();
             if (!cancelCaller)
             {
@@ -618,23 +605,7 @@ public sealed partial class ClientSessionLifetimeTests
                     await Assert.ThrowsAsync<NotSupportedException>(() => initialization.WaitAsync(timeout));
                 }
             }
-            using var retirement = new CancellationTokenSource(timeout);
-            while (true)
-            {
-                retirement.Token.ThrowIfCancellationRequested();
-                try
-                {
-                    await server.SendRequestAsync("autoModeSwitch.request",
-                        new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(retirement.Token);
-                }
-                catch (InvalidOperationException error)
-                {
-                    Assert.True(error.Message.Contains("Unknown session", StringComparison.OrdinalIgnoreCase)
-                        || error.Message.Contains("disposed object", StringComparison.OrdinalIgnoreCase), error.Message);
-                    break;
-                }
-                await Task.Yield();
-            }
+            await WaitForAutoModeCallbackRetirementAsync(server, canonicalId, timeout);
             Assert.DoesNotContain(server.Requests, request => request.Method == "session.delete");
             Assert.Single(server.Requests, request => request.Method == "session.detach");
             if (failDetach)
@@ -670,45 +641,34 @@ public sealed partial class ClientSessionLifetimeTests
         { SessionId = firstId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.Yes) } });
         await using var second = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = secondId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } });
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var provisionalCalls = 0;
         server.FailSessionResume = true;
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.resume")
-            {
-                started.TrySetResult();
-                await release.Task.WaitAsync(token);
-            }
-        };
+        var resume = GateRecoveryResponse(server, "session.resume");
         var resuming = client.ResumeSessionAsync(prefix, new ResumeSessionOptions
         {
             Interaction = new SessionInteractionOptions
             {
                 AutoModeRecovery = true,
                 OnAutoModeSwitchRequest = (_, _) =>
-        {
-            Interlocked.Increment(ref provisionalCalls);
-            return Task.FromResult(AutoModeSwitchResponse.No);
-        }
+                {
+                    Interlocked.Increment(ref provisionalCalls);
+                    return Task.FromResult(AutoModeSwitchResponse.No);
+                }
             }
         });
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
-            await started.Task.WaitAsync(timeout);
+            await resume.Started.Task.WaitAsync(timeout);
             foreach (var (id, expected) in new[] { (firstId, "yes"), (secondId, "yes_always") })
             {
-                var response = await server.SendRequestAsync("autoModeSwitch.request",
-                    new Dictionary<string, object?> { ["sessionId"] = id }).WaitAsync(timeout);
-                Assert.Equal(expected, response.GetProperty("response").GetString());
+                Assert.Equal(expected, await AutoModeSwitchReplyAsync(server, id, timeout));
             }
             Assert.Equal(0, provisionalCalls);
         }
         finally
         {
-            release.TrySetResult();
+            resume.Release.TrySetResult();
             await Record.ExceptionAsync(() => resuming.WaitAsync(timeout));
         }
         await Assert.ThrowsAsync<RemoteRpcException>(() => resuming.WaitAsync(timeout));
@@ -720,45 +680,28 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
+        const string canonicalId = RecoveryCanonicalId;
         await using var previous = await client.CreateSessionAsync(new CreateSessionOptions
         { SessionId = canonicalId, Interaction = new SessionInteractionOptions { OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } });
         server.ResumedSessionId = canonicalId;
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal("sessions.findByPrefix", request.Method);
-            return new Dictionary<string, object?> { ["sessionId"] = canonicalId };
-        };
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.resume")
-            {
-                started.TrySetResult();
-                await release.Task.WaitAsync(token);
-            }
-        };
+        RespondToRecoveryPrefixLookup(server, canonicalId);
+        var resume = GateRecoveryResponse(server, "session.resume");
         server.FailSessionResume = true;
         var initialization = client.ResumeSessionAsync("ABCDEF12", new ResumeSessionOptions
-        { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } });
+        { Interaction = RecoveryInteraction(AutoModeSwitchResponse.YesAlways) });
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
-            await started.Task.WaitAsync(timeout);
-            var before = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", before.GetProperty("response").GetString());
-            release.TrySetResult();
+            await resume.Started.Task.WaitAsync(timeout);
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, canonicalId, timeout));
+            resume.Release.TrySetResult();
             await Assert.ThrowsAsync<RemoteRpcException>(() => initialization.WaitAsync(timeout));
-            var after = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = canonicalId }).WaitAsync(timeout);
-            Assert.Equal("no", after.GetProperty("response").GetString());
+            Assert.Equal("no", await AutoModeSwitchReplyAsync(server, canonicalId, timeout));
             Assert.DoesNotContain(server.Requests, request => request.Method is "session.detach" or "session.delete");
         }
         finally
         {
-            release.TrySetResult();
+            resume.Release.TrySetResult();
             await Record.ExceptionAsync(() => initialization.WaitAsync(timeout));
         }
     }
@@ -768,6 +711,8 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
+        const string firstId = RecoveryCanonicalId;
+        const string secondId = "abcdef12-abcd-4123-8123-123456789def";
         var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -776,34 +721,32 @@ public sealed partial class ClientSessionLifetimeTests
             if (request.Method == "session.detach")
             {
                 var sessionId = request.Params.GetProperty("sessionId").GetString();
-                if (sessionId == "abcdef12-abcd-4123-8123-123456789abc") firstStarted.TrySetResult();
-                if (sessionId == "abcdef12-abcd-4123-8123-123456789def") secondStarted.TrySetResult();
+                if (sessionId == firstId) firstStarted.TrySetResult();
+                if (sessionId == secondId) secondStarted.TrySetResult();
                 await release.Task.WaitAsync(token);
             }
         };
         var timeout = TimeSpan.FromSeconds(5);
-        var first = client.ResumeSessionAsync("abcdef12-abcd-4123-8123-123456789abc", new ResumeSessionOptions
+        var first = client.ResumeSessionAsync(firstId, new ResumeSessionOptions
         {
             Interaction = new SessionInteractionOptions
             {
                 AutoModeRecovery = true,
                 OnAutoModeSwitchRequest = async (_, _) =>
-        {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeleteSessionAsync("ABCDEF12").WaitAsync(timeout));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => client.ResumeSessionAsync("ABCDEF12", new ResumeSessionOptions()).WaitAsync(timeout));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => client.CreateSessionAsync(new CreateSessionOptions { SessionId = "ABCDEF12" }).WaitAsync(timeout));
-            return AutoModeSwitchResponse.YesAlways;
-        }
+                {
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeleteSessionAsync("ABCDEF12").WaitAsync(timeout));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => client.ResumeSessionAsync("ABCDEF12", new ResumeSessionOptions()).WaitAsync(timeout));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => client.CreateSessionAsync(new CreateSessionOptions { SessionId = "ABCDEF12" }).WaitAsync(timeout));
+                    return AutoModeSwitchResponse.YesAlways;
+                }
             }
         });
-        var second = client.ResumeSessionAsync("abcdef12-abcd-4123-8123-123456789def", new ResumeSessionOptions
-        { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } });
+        var second = client.ResumeSessionAsync(secondId, new ResumeSessionOptions
+        { Interaction = RecoveryInteraction(AutoModeSwitchResponse.No) });
         try
         {
             await Task.WhenAll(firstStarted.Task, secondStarted.Task).WaitAsync(timeout);
-            var response = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = "abcdef12-abcd-4123-8123-123456789abc" }).WaitAsync(timeout);
-            Assert.Equal("yes_always", response.GetProperty("response").GetString());
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, firstId, timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.DeleteSessionAsync("ABCDEF12").WaitAsync(timeout));
             await using var unrelated = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = "unrelated" }).WaitAsync(timeout);
             await client.DeleteSessionAsync(unrelated.SessionId).WaitAsync(timeout);
@@ -825,31 +768,22 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        await using var previous = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = "abcdef12-abcd-4123-8123-123456789abc" });
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.delete")
-            {
-                started.TrySetResult();
-                await release.Task.WaitAsync(token);
-            }
-        };
+        await using var previous = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = RecoveryCanonicalId });
+        var delete = GateRecoveryResponse(server, "session.delete");
         var deletion = client.DeleteSessionAsync(previous.SessionId);
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
-            await started.Task.WaitAsync(timeout);
+            await delete.Started.Task.WaitAsync(timeout);
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.ResumeSessionAsync("ABCDEF12", new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }).WaitAsync(timeout));
+            { Interaction = RecoveryInteraction(AutoModeSwitchResponse.No) }).WaitAsync(timeout));
             Assert.DoesNotContain(server.Requests, request => request.Method == "session.resume");
-            release.TrySetResult();
+            delete.Release.TrySetResult();
             await deletion.WaitAsync(timeout);
         }
         finally
         {
-            release.TrySetResult();
+            delete.Release.TrySetResult();
             await deletion.WaitAsync(timeout);
         }
     }
@@ -861,34 +795,21 @@ public sealed partial class ClientSessionLifetimeTests
     {
         await using var server = await FakeCopilotServer.StartAsync();
         await using var client = server.CreateCodingAgentClient();
-        const string canonicalId = "abcdef12-abcd-4123-8123-123456789abc";
+        const string canonicalId = RecoveryCanonicalId;
         if (resident)
         {
             _ = await client.CreateSessionAsync(new CreateSessionOptions { SessionId = canonicalId });
         }
         server.ResumedSessionId = canonicalId;
-        server.ResponseFactory = request =>
-        {
-            Assert.Equal("sessions.findByPrefix", request.Method);
-            return new Dictionary<string, object?> { ["sessionId"] = canonicalId };
-        };
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.resume")
-            {
-                started.TrySetResult();
-                await release.Task.WaitAsync(token);
-            }
-        };
+        RespondToRecoveryPrefixLookup(server, canonicalId);
+        var resume = GateRecoveryResponse(server, "session.resume");
         var initialization = client.ResumeSessionAsync("ABCDEF12", new ResumeSessionOptions
-        { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } });
+        { Interaction = RecoveryInteraction(AutoModeSwitchResponse.YesAlways) });
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
-            await started.Task.WaitAsync(timeout);
-            release.TrySetResult();
+            await resume.Started.Task.WaitAsync(timeout);
+            resume.Release.TrySetResult();
             await Assert.ThrowsAsync<NotSupportedException>(() => initialization.WaitAsync(timeout));
             Assert.DoesNotContain(server.Requests, request => request.Method == "session.delete");
             if (resident)
@@ -903,7 +824,7 @@ public sealed partial class ClientSessionLifetimeTests
         }
         finally
         {
-            release.TrySetResult();
+            resume.Release.TrySetResult();
             await Record.ExceptionAsync(() => initialization.WaitAsync(timeout));
         }
     }
@@ -919,19 +840,8 @@ public sealed partial class ClientSessionLifetimeTests
         server.FailSessionDetach = cleanupFailure;
         await using var client = server.CreateCodingAgentClient();
         using var cancellation = new CancellationTokenSource();
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.detach")
-            {
-                started.TrySetResult();
-                await release.Task.WaitAsync(token);
-            }
-        };
+        var detach = GateRecoveryResponse(server, "session.detach");
         const string sessionId = "cancelled-recovery-callbacks";
-        Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =
-            (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways);
         var hooks = new SessionHooks
         {
             OnSessionEnd = (_, invocation) => Task.FromResult<SessionEndHookOutput?>(new SessionEndHookOutput
@@ -939,20 +849,15 @@ public sealed partial class ClientSessionLifetimeTests
                 SessionSummary = "cleanup for " + invocation.SessionId
             })
         };
-        var creation = resume
-            ? client.ResumeSessionAsync(sessionId, new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler }, Hooks = new SessionHookOptions { Handlers = hooks } }, cancellation.Token)
-            : client.CreateSessionAsync(new CreateSessionOptions
-            { SessionId = sessionId, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler }, Hooks = new SessionHookOptions { Handlers = hooks } }, cancellation.Token);
+        var creation = StartRecoverySessionAsync(client, resume, sessionId, RecoveryInteraction(AutoModeSwitchResponse.YesAlways),
+            new SessionHookOptions { Handlers = hooks }, cancellation.Token);
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
-            await started.Task.WaitAsync(timeout);
+            await detach.Started.Task.WaitAsync(timeout);
             cancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => creation.WaitAsync(timeout));
-            var response = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = sessionId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", response.GetProperty("response").GetString());
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, sessionId, timeout));
             var hookRequest = new Dictionary<string, object?>
             {
                 ["sessionId"] = sessionId,
@@ -967,29 +872,8 @@ public sealed partial class ClientSessionLifetimeTests
             };
             var hookResponse = await server.SendRequestAsync("hooks.invoke", hookRequest).WaitAsync(timeout);
             Assert.Equal("cleanup for " + sessionId, hookResponse.GetProperty("output").GetProperty("sessionSummary").GetString());
-            release.TrySetResult();
-            using var cleanupWait = new CancellationTokenSource(timeout);
-            async Task WaitForCallbackRetirementAsync()
-            {
-                while (true)
-                {
-                    cleanupWait.Token.ThrowIfCancellationRequested();
-                    try
-                    {
-                        await server.SendRequestAsync("autoModeSwitch.request",
-                            new Dictionary<string, object?> { ["sessionId"] = sessionId }).WaitAsync(cleanupWait.Token);
-                    }
-                    catch (InvalidOperationException error)
-                    {
-                        Assert.True(error.Message.Contains("disposed object", StringComparison.OrdinalIgnoreCase)
-                            || error.Message.Contains("unknown session", StringComparison.OrdinalIgnoreCase),
-                            error.Message);
-                        return;
-                    }
-                    await Task.Yield();
-                }
-            }
-            await WaitForCallbackRetirementAsync();
+            detach.Release.TrySetResult();
+            await WaitForAutoModeCallbackRetirementAsync(server, sessionId, timeout);
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 server.SendRequestAsync("hooks.invoke", hookRequest).WaitAsync(timeout));
             if (cleanupFailure)
@@ -1000,7 +884,7 @@ public sealed partial class ClientSessionLifetimeTests
         }
         finally
         {
-            release.TrySetResult();
+            detach.Release.TrySetResult();
             await Record.ExceptionAsync(() => creation.WaitAsync(timeout));
         }
     }
@@ -1013,7 +897,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         const string sessionId = "pending-recovery-cleanup";
         var creation = Record.ExceptionAsync(() => client.CreateSessionAsync(new CreateSessionOptions
-        { SessionId = sessionId, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }));
+        { SessionId = sessionId, Interaction = RecoveryInteraction(AutoModeSwitchResponse.No) }));
         CopilotSession? unrelated = null;
         var timeout = TimeSpan.FromSeconds(5);
         try
@@ -1044,7 +928,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         const string sessionId = "rejected-resume";
         var error = await Assert.ThrowsAsync<RemoteRpcException>(() => client.ResumeSessionAsync(sessionId, new ResumeSessionOptions
-        { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }));
+        { Interaction = RecoveryInteraction(AutoModeSwitchResponse.No) }));
         Assert.Contains("session resume failed", error.Message);
         Assert.DoesNotContain(server.Requests, request => request.Method is "session.detach" or "session.delete");
         server.FailSessionResume = false;
@@ -1059,7 +943,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var client = server.CreateCodingAgentClient();
         const string sessionId = "caller-assigned-cloud";
         await Assert.ThrowsAsync<NotSupportedException>(() => client.CreateSessionAsync(new CreateSessionOptions
-        { SessionId = sessionId, Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }));
+        { SessionId = sessionId, Cloud = RecoveryCloud(), Interaction = RecoveryInteraction(AutoModeSwitchResponse.No) }));
         var detach = Assert.Single(server.Requests, request => request.Method == "session.detach");
         Assert.Equal(sessionId, detach.Params.GetProperty("sessionId").GetString());
         Assert.DoesNotContain(server.Requests, request => request.Method == "session.delete");
@@ -1077,12 +961,7 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync();
         server.FailSessionDelete = failDelete;
         var logger = new RecoveryCleanupLogger();
-        await using var client = new CopilotClient(new CopilotClientOptions
-        {
-            Mode = CopilotClientMode.CodingAgent,
-            Runtime = RuntimeConnection.ForTcp(server.Host, server.Port),
-            Observability = new ClientObservabilityOptions { Logger = logger }
-        });
+        await using var client = CreateRecoveryLoggingClient(server, logger);
         using var cancellation = new CancellationTokenSource();
         var detachStarted = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var deleteStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1102,7 +981,7 @@ public sealed partial class ClientSessionLifetimeTests
             }
         };
         var creation = client.CreateSessionAsync(new CreateSessionOptions
-        { Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.YesAlways) } }, cancellation.Token);
+        { Cloud = RecoveryCloud(), Interaction = RecoveryInteraction(AutoModeSwitchResponse.YesAlways) }, cancellation.Token);
         var timeout = TimeSpan.FromSeconds(5);
         try
         {
@@ -1121,9 +1000,7 @@ public sealed partial class ClientSessionLifetimeTests
             }
             releaseDetach.TrySetResult();
             await deleteStarted.Task.WaitAsync(timeout);
-            var callback = await server.SendRequestAsync("autoModeSwitch.request",
-                new Dictionary<string, object?> { ["sessionId"] = sessionId }).WaitAsync(timeout);
-            Assert.Equal("yes_always", callback.GetProperty("response").GetString());
+            Assert.Equal("yes_always", await AutoModeSwitchReplyAsync(server, sessionId, timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 client.ResumeSessionAsync(sessionId, new ResumeSessionOptions()).WaitAsync(timeout));
             releaseDelete.TrySetResult();
@@ -1139,8 +1016,7 @@ public sealed partial class ClientSessionLifetimeTests
             {
                 try
                 {
-                    await server.SendRequestAsync("autoModeSwitch.request",
-                        new Dictionary<string, object?> { ["sessionId"] = sessionId }).WaitAsync(settlement.Token);
+                    await SendAutoModeSwitchAsync(server, sessionId).WaitAsync(settlement.Token);
                 }
                 catch (InvalidOperationException error)
                 {
@@ -1181,23 +1057,14 @@ public sealed partial class ClientSessionLifetimeTests
         await using var server = await FakeCopilotServer.StartAsync(acceptReconnect: true);
         server.FailSessionDelete = failDelete;
         await using var client = server.CreateCodingAgentClient();
-        var deleteStarted = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseDelete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.BeforeResponseAsync = async (request, token) =>
-        {
-            if (request.Method == "session.delete")
-            {
-                deleteStarted.TrySetResult(request.Params.GetProperty("sessionId").GetString()!);
-                await releaseDelete.Task.WaitAsync(token);
-            }
-        };
+        var delete = GateRecoveryResponse(server, "session.delete");
         var creation = Record.ExceptionAsync(() => client.CreateSessionAsync(new CreateSessionOptions
-        { Cloud = new CloudSessionOptions { Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" } }, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = (_, _) => Task.FromResult(AutoModeSwitchResponse.No) } }));
+        { Cloud = RecoveryCloud(), Interaction = RecoveryInteraction(AutoModeSwitchResponse.No) }));
         var timeout = TimeSpan.FromSeconds(5);
         string sessionId;
         try
         {
-            sessionId = await deleteStarted.Task.WaitAsync(timeout);
+            sessionId = (await delete.Started.Task.WaitAsync(timeout))!;
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 client.ResumeSessionAsync(sessionId, new ResumeSessionOptions()).WaitAsync(timeout));
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -1206,7 +1073,7 @@ public sealed partial class ClientSessionLifetimeTests
         }
         finally
         {
-            releaseDelete.TrySetResult();
+            delete.Release.TrySetResult();
             await creation.WaitAsync(timeout);
         }
         var failure = await creation;
@@ -1222,11 +1089,11 @@ public sealed partial class ClientSessionLifetimeTests
         }
         var create = Assert.Single(server.Requests, request => request.Method == "session.create");
         Assert.False(create.Params.TryGetProperty("sessionId", out _));
-        var detach = Assert.Single(server.Requests, request => request.Method == "session.detach");
-        var delete = Assert.Single(server.Requests, request => request.Method == "session.delete");
+        var detachRequest = Assert.Single(server.Requests, request => request.Method == "session.detach");
+        var deleteRequest = Assert.Single(server.Requests, request => request.Method == "session.delete");
         Assert.NotNull(server.LastSessionId);
-        Assert.Equal(server.LastSessionId, detach.Params.GetProperty("sessionId").GetString());
-        Assert.Equal(server.LastSessionId, delete.Params.GetProperty("sessionId").GetString());
+        Assert.Equal(server.LastSessionId, detachRequest.Params.GetProperty("sessionId").GetString());
+        Assert.Equal(server.LastSessionId, deleteRequest.Params.GetProperty("sessionId").GetString());
         if (failDelete)
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -1276,13 +1143,8 @@ public sealed partial class ClientSessionLifetimeTests
             if (request.Method == method) responseSent.TrySetResult();
             return Task.CompletedTask;
         };
-        Func<AutoModeSwitchRequest, AutoModeSwitchInvocation, Task<AutoModeSwitchResponse>> handler =
-            (_, _) => Task.FromResult(AutoModeSwitchResponse.No);
-        var initialization = factory.StartNew(() => resume
-            ? client.ResumeSessionAsync(sessionId, new ResumeSessionOptions
-            { Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } }, cancellation.Token)
-            : client.CreateSessionAsync(new CreateSessionOptions
-            { SessionId = sessionId, Interaction = new SessionInteractionOptions { AutoModeRecovery = true, OnAutoModeSwitchRequest = handler } }, cancellation.Token)).Unwrap();
+        var initialization = factory.StartNew(() => StartRecoverySessionAsync(
+            client, resume, sessionId, RecoveryInteraction(AutoModeSwitchResponse.No), cancellationToken: cancellation.Token)).Unwrap();
         var rejected = Record.ExceptionAsync(async () => await initialization);
         Task? blocker = null;
         var timeout = TimeSpan.FromSeconds(5);
@@ -1300,10 +1162,7 @@ public sealed partial class ClientSessionLifetimeTests
             await responseSent.Task.WaitAsync(timeout);
             // A callback after the response proves the RPC reader consumed it
             // while the initialization continuation is still held.
-            await server.SendRequestAsync("autoModeSwitch.request", new Dictionary<string, object?>
-            {
-                ["sessionId"] = sessionId
-            }).WaitAsync(timeout);
+            await SendAutoModeSwitchAsync(server, sessionId).WaitAsync(timeout);
             cancellation.Cancel();
             releaseScheduler.Set();
             var enrollmentError = Assert.IsAssignableFrom<OperationCanceledException>(

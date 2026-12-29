@@ -29,5 +29,5 @@ vendored_crate(
         "//conditions:default": [],
     }),
     edition = "2021",
-    version = "2.13.2",
+    version = "2.13.3",
 )

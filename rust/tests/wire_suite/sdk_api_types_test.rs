@@ -60,6 +60,10 @@ fn account_quota_and_event_quota_share_typed_provider_details() {
 
 #[test]
 fn account_quota_supports_explicit_tokens_and_saved_accounts() {
+    assert_eq!(
+        serde_json::to_value(AccountGetQuotaOptions::default()).unwrap(),
+        serde_json::json!({}),
+    );
     let request = AccountGetQuotaRequest {
         git_hub_token: Some("token".into()),
     };
@@ -71,6 +75,18 @@ fn account_quota_supports_explicit_tokens_and_saved_accounts() {
         serde_json::to_value(AccountGetQuotaOptions::new().account_id("saved-account")).unwrap(),
         serde_json::json!({"accountId": "saved-account"}),
     );
+}
+
+#[test]
+fn parameterless_requests_use_empty_objects_not_null() {
+    use copilot_sdk::rpc::PermissionsGetModeRequest;
+
+    let request = PermissionsGetModeRequest {};
+    assert_eq!(
+        serde_json::to_value(request).unwrap(),
+        serde_json::json!({})
+    );
+    assert!(serde_json::from_value::<PermissionsGetModeRequest>(serde_json::Value::Null).is_err());
 }
 
 async fn _account_quota_entry_points_compile(
@@ -740,7 +756,7 @@ fn fetch_response_defaults_preserve_each_variant_mode() {
 
 #[test]
 fn fetch_response_modes_match_request_modes_and_round_trip() {
-    use copilot_sdk::rpc::{FetchResponseMode, FetchSendResult};
+    use copilot_sdk::rpc::{FetchResponseMode, FetchSendResult, FetchSendResultText};
 
     for (mode, extra) in [
         (FetchResponseMode::Stream, serde_json::json!({})),
@@ -774,6 +790,11 @@ fn fetch_response_modes_match_request_modes_and_round_trip() {
         }
         assert!(serde_json::to_value(invalid).is_err());
         assert_eq!(serde_json::to_value(result).unwrap(), wire);
+        if mode == FetchResponseMode::Text {
+            wire["responseMode"] = serde_json::json!("file");
+            let error = serde_json::from_value::<FetchSendResultText>(wire).unwrap_err();
+            assert!(error.to_string().contains("expected `text`"), "{error}");
+        }
     }
 }
 

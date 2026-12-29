@@ -670,14 +670,36 @@ def test_inprocess_connection_has_no_child_process_options():
     assert not hasattr(connection, "args")
 
 
-@pytest.mark.parametrize(("awaitable", "action_id"), [(False, 0), (True, 0xFFFFFFFF)])
-async def test_inprocess_ui_thread_rpc_waits_for_scheduler(
-    awaitable, action_id, monkeypatch, tmp_path
-):
+@pytest.fixture
+def inprocess_ui_thread_rpc(monkeypatch, tmp_path):
     monkeypatch.setattr(
         "copilot._cli_download.ensure_runtime_wrapper",
         lambda: str(tmp_path / "copilot-runtime"),
     )
+
+    def register(schedule):
+        client = CopilotClient(
+            mode="coding-agent", runtime=RuntimeConnection.for_inprocess(run_on_ui_thread=schedule)
+        )
+        host = Mock()
+        client._ffi_host = host
+        client._client = Mock(spec=JsonRpcClient)
+        handlers = {}
+        client._client.set_request_handler.side_effect = (
+            lambda method, handler, *, cancellable=False, ordered=False: handlers.__setitem__(
+                method, handler
+            )
+        )
+        client._register_client_global_handlers()
+        return host, handlers["uiThread.run"]
+
+    return register
+
+
+@pytest.mark.parametrize(("awaitable", "action_id"), [(False, 0), (True, 0xFFFFFFFF)])
+async def test_inprocess_ui_thread_rpc_waits_for_scheduler(
+    awaitable, action_id, inprocess_ui_thread_rpc
+):
     started = asyncio.Event()
     completion = asyncio.get_running_loop().create_future()
 
@@ -686,22 +708,10 @@ async def test_inprocess_ui_thread_rpc_waits_for_scheduler(
         started.set()
         return completion if awaitable else None
 
-    client = CopilotClient(
-        mode="coding-agent", runtime=RuntimeConnection.for_inprocess(run_on_ui_thread=schedule)
-    )
-    host = Mock()
-    client._ffi_host = host
-    client._client = Mock(spec=JsonRpcClient)
-    handlers = {}
-    client._client.set_request_handler.side_effect = (
-        lambda method, handler, *, cancellable=False, ordered=False: handlers.__setitem__(
-            method, handler
-        )
-    )
-    client._register_client_global_handlers()
+    host, run = inprocess_ui_thread_rpc(schedule)
     host.configure_ui_thread.assert_called_once_with(True)
 
-    request = asyncio.create_task(handlers["uiThread.run"]({"actionId": action_id}))
+    request = asyncio.create_task(run({"actionId": action_id}))
     try:
         await started.wait()
         host.run_ui_action.assert_called_once_with(action_id)
@@ -717,29 +727,13 @@ async def test_inprocess_ui_thread_rpc_waits_for_scheduler(
 
 @pytest.mark.parametrize("action_id", [-1, 0x100000000])
 async def test_inprocess_ui_thread_rpc_rejects_out_of_range_action_ids(
-    action_id, monkeypatch, tmp_path
+    action_id, inprocess_ui_thread_rpc
 ):
-    monkeypatch.setattr(
-        "copilot._cli_download.ensure_runtime_wrapper",
-        lambda: str(tmp_path / "copilot-runtime"),
-    )
     schedule = Mock(side_effect=lambda action: action())
-    client = CopilotClient(
-        mode="coding-agent", runtime=RuntimeConnection.for_inprocess(run_on_ui_thread=schedule)
-    )
-    host = Mock()
-    client._ffi_host = host
-    client._client = Mock(spec=JsonRpcClient)
-    handlers = {}
-    client._client.set_request_handler.side_effect = (
-        lambda method, handler, *, cancellable=False, ordered=False: handlers.__setitem__(
-            method, handler
-        )
-    )
-    client._register_client_global_handlers()
+    host, run = inprocess_ui_thread_rpc(schedule)
 
     with pytest.raises(ValueError, match="unsigned 32-bit integer"):
-        await handlers["uiThread.run"]({"actionId": action_id})
+        await run({"actionId": action_id})
     schedule.assert_not_called()
     host.run_ui_action.assert_not_called()
 

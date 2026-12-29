@@ -55,6 +55,13 @@ def client_for(runtime):
     return client
 
 
+def recovery_interaction(enabled=True):
+    return {
+        "auto_mode_recovery": enabled,
+        "on_auto_mode_switch_request": lambda _request, _invocation: "no",
+    }
+
+
 async def open_session(client, resume, **kwargs):
     kwargs["permissions"] = {"on_request": PermissionHandler.approve_all}
     if resume:
@@ -95,10 +102,7 @@ async def test_post_create_failure_rolls_back_only_server_assigned_sessions(
             cloud=CloudSessionOptions() if cloud else None,
             session_id=None if cloud else "caller-owned",
             permissions={"on_request": PermissionHandler.approve_all},
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
             mcp={"on_auth_request": lambda _request, _invocation: None},
             instructions={"skip_custom_instructions": True},
         )
@@ -146,10 +150,7 @@ async def test_cancelled_cloud_setup_returns_before_owned_rollback(setup_method,
         client.create_session(
             cloud=CloudSessionOptions(),
             permissions={"on_request": PermissionHandler.approve_all},
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
             mcp={"on_auth_request": lambda _request, _invocation: None},
             instructions={"skip_custom_instructions": True},
         )
@@ -226,10 +227,7 @@ async def test_cloud_setup_fences_server_assigned_id(threaded, cancel_waiter):
         client.create_session(
             cloud=CloudSessionOptions(),
             permissions={"on_request": PermissionHandler.approve_all},
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
             mcp={"on_auth_request": lambda _request, _invocation: None},
         )
     )
@@ -241,10 +239,7 @@ async def test_cloud_setup_fences_server_assigned_id(threaded, cancel_waiter):
             client.resume_session(
                 "cloud-session",
                 permissions={"on_request": PermissionHandler.approve_all},
-                interaction={
-                    "auto_mode_recovery": True,
-                    "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                },
+                interaction=recovery_interaction(),
             )
         )
         async with asyncio.timeout(5):
@@ -266,10 +261,7 @@ async def test_cloud_setup_fences_server_assigned_id(threaded, cancel_waiter):
                 client.resume_session(
                     "cloud-session",
                     permissions={"on_request": PermissionHandler.approve_all},
-                    interaction={
-                        "auto_mode_recovery": True,
-                        "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                    },
+                    interaction=recovery_interaction(),
                 )
             )
         release.set()
@@ -306,10 +298,7 @@ async def test_prefix_lookup_uses_configured_storage(recovery):
         "abcdef12",
         config_directory="configured-home",
         permissions={"on_request": PermissionHandler.approve_all},
-        interaction={
-            "auto_mode_recovery": recovery,
-            "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-        },
+        interaction=recovery_interaction(recovery),
     )
     try:
         assert session.session_id == (canonical if recovery else "abcdef12")
@@ -341,10 +330,7 @@ async def test_exact_hex_provider_resume_skips_host_lookup():
         session = await client.resume_session(
             "abcdef0",
             config_directory="configured-home",
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
             state={"create_session_fs_provider": lambda _session: object()},
         )
         assert session.session_id == "abcdef0"
@@ -400,10 +386,7 @@ async def test_unsupported_enrollment_detaches_and_unregisters(resume, caps):
         await open_session(
             client,
             resume,
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     assert [method for method, _ in runtime.requests] == [
         "session.resume" if resume else "session.create",
@@ -436,10 +419,7 @@ async def test_rejected_cloud_enrollment_deletes_server_assigned_session(cleanup
                 repository=CloudSessionRepository(owner="github", name="copilot-sdk", branch="main")
             ),
             permissions={"on_request": PermissionHandler.approve_all},
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     assert runtime.requests[-2:] == [
         ("session.detach", {"sessionId": "cloud-recovery-rejected"}),
@@ -481,10 +461,7 @@ async def test_cancelled_cloud_enrollment_keeps_reuse_behind_deletion():
             cloud=CloudSessionOptions(
                 repository=CloudSessionRepository(owner="github", name="copilot-sdk", branch="main")
             ),
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     )
     retry = None
@@ -533,10 +510,7 @@ async def test_rejected_resume_keeps_the_resumed_callback_owner():
             await client.resume_session(
                 resident.session_id,
                 permissions={"on_request": PermissionHandler.approve_all},
-                interaction={
-                    "auto_mode_recovery": True,
-                    "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                },
+                interaction=recovery_interaction(),
             )
         assert all(method != "session.detach" for method, _ in runtime.requests)
         assert client._sessions[resident.session_id] is not resident
@@ -642,10 +616,7 @@ async def test_unsupported_enrollment_does_not_wait_for_detach(resume, cancel_re
         open_session(
             client,
             resume,
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     )
     try:
@@ -699,10 +670,7 @@ async def test_cancellation_before_cleanup_write_still_detaches(resume):
         open_session(
             client,
             resume,
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     )
     try:
@@ -743,10 +711,7 @@ async def test_late_cleanup_finishes_before_same_id_reuse(resume, retry_resume):
             client,
             resume,
             **{} if resume else {"session_id": session_id},
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     )
     replacement = None
@@ -825,10 +790,7 @@ async def test_public_deletion_waits_for_cleanup_and_fences_resume():
         open_session(
             client,
             True,
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     )
 
@@ -958,10 +920,7 @@ async def test_failed_cleanup_blocks_same_id_reuse_until_connection_retires(shut
             client,
             False,
             session_id="session-1",
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     )
 
@@ -1077,10 +1036,7 @@ async def test_same_id_initialization_waits_before_replacing_provisional_owner(r
             client,
             False,
             session_id="session-1",
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
     )
     retry = None
@@ -1369,10 +1325,7 @@ async def test_canonical_callback_rejects_wait_on_its_alias_permit():
 
         session = await client.resume_session(
             canonical_id,
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
             state={"create_session_fs_provider": lambda _session: Provider()},
             instructions={"skip_custom_instructions": True},
         )
@@ -1417,10 +1370,7 @@ async def test_rejected_cleanup_hook_rejects_same_id_resume():
             await client.create_session(
                 session_id="cleanup-hook",
                 state={"create_session_fs_provider": lambda _session: object()},
-                interaction={
-                    "auto_mode_recovery": True,
-                    "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                },
+                interaction=recovery_interaction(),
                 hooks={"handlers": {"on_session_end": hook}},
             )
         assert len(observed) == 1
@@ -1459,10 +1409,7 @@ async def test_recovery_resume_waits_for_failed_ordinary_resume():
             client.resume_session(
                 "provisional",
                 **options,
-                interaction={
-                    "auto_mode_recovery": True,
-                    "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                },
+                interaction=recovery_interaction(),
             )
         )
         try:
@@ -1506,10 +1453,7 @@ async def test_cancelling_recovery_wait_does_not_cancel_ordinary_resume():
             client.resume_session(
                 "cancel-wait",
                 **options,
-                interaction={
-                    "auto_mode_recovery": True,
-                    "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                },
+                interaction=recovery_interaction(),
             )
         )
         try:
@@ -1767,10 +1711,7 @@ async def test_resume_session_prefix_lookup_guard(session_id, lookup):
         assert not requests
         session = await client.resume_session(
             session_id,
-            interaction={
-                "auto_mode_recovery": True,
-                "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-            },
+            interaction=recovery_interaction(),
         )
         assert session.session_id == expected_id
         assert [params for method, params in requests if method == "sessions.findByPrefix"] == (
@@ -1801,10 +1742,7 @@ async def test_cancelled_prefix_lookup_releases_canonical_admission():
             client.resume_session(
                 "abcdef12",
                 **options,
-                interaction={
-                    "auto_mode_recovery": True,
-                    "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                },
+                interaction=recovery_interaction(),
             )
         )
         await asyncio.wait_for(lookup_entered.wait(), 5)
@@ -1958,10 +1896,7 @@ async def test_in_flight_alias_resume_cannot_be_detached_by_rejected_recovery(re
                 await client.resume_session(
                     canonical_id,
                     **options,
-                    interaction={
-                        "auto_mode_recovery": True,
-                        "on_auto_mode_switch_request": lambda _request, _invocation: "no",
-                    },
+                    interaction=recovery_interaction(),
                 )
 
         def ordinary_resume():

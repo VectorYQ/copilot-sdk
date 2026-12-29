@@ -47,6 +47,96 @@ fn jsonrpc_listener() -> HostTransportStartRequest {
     }
 }
 
+fn in_process(ctx: &E2eContext) -> ClientOptions {
+    ctx.client_options_with_transport(RuntimeConnection::InProcess(
+        InProcessRuntimeOptions::default(),
+    ))
+}
+
+fn token_options(ctx: &E2eContext) -> ClientOptions {
+    in_process(ctx).with_github(|group| group.with_token(DEFAULT_TEST_TOKEN))
+}
+
+async fn stop_transport(owner: &Client, transport_id: String) {
+    owner
+        .rpc()
+        .host()
+        .transports()
+        .stop(HostTransportRequest { transport_id })
+        .await
+        .unwrap();
+}
+
+/// Stops `owner` after a guarded body, rethrowing the body's panic and reporting any cleanup error.
+async fn stop_owner_after(owner: &Client, outcome: std::thread::Result<()>, label: &str) {
+    let stopped = owner.stop().await;
+    if let Err(panic) = outcome {
+        if let Err(error) = stopped {
+            eprintln!("{label} host cleanup also failed: {error}");
+        }
+        std::panic::resume_unwind(panic);
+    }
+    stopped.unwrap();
+}
+
+fn is_isolated_child(child: &str) -> bool {
+    std::env::var(child).as_deref() == Ok("1")
+}
+
+/// Reruns `test` alone in a child test process so process-wide state stays isolated.
+async fn run_isolated(
+    child: &str,
+    test: &str,
+    configure: impl FnOnce(&mut tokio::process::Command),
+) {
+    let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
+    command
+        .current_dir(std::env::current_dir().unwrap())
+        .args([
+            "--exact",
+            &format!("e2e_cases::host_transports::{test}"),
+            "--nocapture",
+        ])
+        .env(child, "1")
+        .kill_on_drop(true);
+    configure(&mut command);
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let output = command.output().await.unwrap();
+    assert!(
+        output.status.success() && String::from_utf8_lossy(&output.stdout).contains("1 passed"),
+        "isolated {test}:\n{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr),
+    );
+}
+
+async fn run_isolated_without_credentials(child: &str, test: &str) {
+    let home = tempfile::tempdir().unwrap();
+    run_isolated(child, test, |command| {
+        command
+            .env("COPILOT_DISABLE_KEYTAR", "1")
+            .env("HOME", home.path())
+            .env("USERPROFILE", home.path())
+            .env("GH_CONFIG_DIR", home.path());
+        for key in [
+            "COPILOT_GITHUB_TOKEN",
+            "GH_TOKEN",
+            "GITHUB_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+            "CAPI_HMAC_KEY",
+            "COPILOT_HMAC_KEY",
+        ] {
+            command.env_remove(key);
+        }
+    })
+    .await;
+}
+
 #[tokio::test]
 async fn cancelled_transport_wait_observes_runtime_response_without_stopping_listener() {
     with_dedicated_e2e_context_no_snapshot(|ctx| {
@@ -60,11 +150,7 @@ async fn cancelled_transport_wait_observes_runtime_response_without_stopping_lis
             use tokio_util::sync::CancellationToken;
 
             ctx.set_default_copilot_user();
-            let owner = Client::start(ctx.client_options_with_transport(
-                RuntimeConnection::InProcess(InProcessRuntimeOptions::default()),
-            ))
-            .await
-            .unwrap();
+            let owner = Client::start(in_process(ctx)).await.unwrap();
             let outcome = AssertUnwindSafe(async {
                 let listener = owner
                     .rpc()
@@ -147,14 +233,7 @@ async fn cancelled_transport_wait_observes_runtime_response_without_stopping_lis
             })
             .catch_unwind()
             .await;
-            let stopped = owner.stop().await;
-            if let Err(panic) = outcome {
-                if let Err(error) = stopped {
-                    eprintln!("Canceled wait host cleanup also failed: {error}");
-                }
-                std::panic::resume_unwind(panic);
-            }
-            stopped.unwrap();
+            stop_owner_after(&owner, outcome, "Canceled wait").await;
         })
     })
     .await;
@@ -180,6 +259,22 @@ async fn acp_request<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
     let (response, updates) = acp_response(reader, writer, id, method, params).await;
     assert!(response.get("error").is_none(), "{method}: {response}");
     (response["result"].clone(), updates)
+}
+
+async fn acp_new_session<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
+    reader: &mut BufReader<R>,
+    writer: &mut W,
+    ctx: &E2eContext,
+) -> Value {
+    let (created, _) = acp_request(
+        reader,
+        writer,
+        2,
+        "session/new",
+        json!({ "cwd": ctx.work_dir(), "mcpServers": [] }),
+    )
+    .await;
+    created
 }
 
 async fn acp_response<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
@@ -292,14 +387,7 @@ async fn acp_negotiated_form_support_survives_sdk_create_and_cold_load() {
                     4
                 ]),
             );
-            let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
-            )
-            .await
-            .unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let mut observed = Vec::new();
             for form in [true, false] {
                 let capabilities = if form {
@@ -309,14 +397,7 @@ async fn acp_negotiated_form_support_survives_sdk_create_and_cold_load() {
                 };
                 let (transport_id, mut reader, mut writer) =
                     connect_acp_with_capabilities(&owner, ctx, acp_defaults(), capabilities).await;
-                let (created, _) = acp_request(
-                    &mut reader,
-                    &mut writer,
-                    2,
-                    "session/new",
-                    json!({ "cwd": ctx.work_dir(), "mcpServers": [] }),
-                )
-                .await;
+                let created = acp_new_session(&mut reader, &mut writer, ctx).await;
                 for phase in ["create", "cold-load"] {
                     if phase == "cold-load" {
                         acp_request(
@@ -372,13 +453,7 @@ async fn acp_negotiated_form_support_survives_sdk_create_and_cold_load() {
                     )
                     .await;
                 }
-                owner
-                    .rpc()
-                    .host()
-                    .transports()
-                    .stop(HostTransportRequest { transport_id })
-                    .await
-                    .unwrap();
+                stop_transport(&owner, transport_id).await;
             }
             owner.stop().await.unwrap();
             for (form, phase, completed, offered) in observed {
@@ -461,20 +536,10 @@ async fn imported_session_retains_required_host_policy_on_raw_attach() {
                         )])),
                 ..Default::default()
             };
-            let mut options = ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                InProcessRuntimeOptions::new(),
-            )).with_github(|group| group.with_token(DEFAULT_TEST_TOKEN));
+            let mut options = token_options(ctx);
             let mut resolved_provider = None;
             if provider_backed {
-                let provider = std::sync::Arc::new(HeldImportProvider {
-                    root: ctx.work_dir().join("import-provider"),
-                    state_path: "/session-state".to_owned(),
-                    entered: tokio::sync::Notify::new(),
-                    release: tokio::sync::watch::channel(true).0,
-                    hold_mkdir: true,
-                    hold_append: std::sync::atomic::AtomicBool::new(false),
-                    stop_on_read: std::sync::Mutex::new(None),
-                });
+                let provider = std::sync::Arc::new(HeldImportProvider::new(ctx.work_dir().join("import-provider"), true, true));
                 std::fs::create_dir_all(provider.path("/workspace")).unwrap();
                 options = options
                     .with_session_fs(copilot_sdk::SessionFsConfig::new(
@@ -526,14 +591,7 @@ async fn imported_session_retains_required_host_policy_on_raw_attach() {
                     "import and raw attach lost host MCP defaults (provider={provider_backed}): {servers}",
                 );
             }).catch_unwind().await;
-            let stopped = owner.stop().await;
-            if let Err(panic) = outcome {
-                if let Err(error) = stopped {
-                    eprintln!("Import policy host cleanup also failed: {error}");
-                }
-                std::panic::resume_unwind(panic);
-            }
-            stopped.unwrap();
+            stop_owner_after(&owner, outcome, "Import policy").await;
         })
     }).await;
     }
@@ -557,6 +615,18 @@ struct HeldImportProvider {
 }
 
 impl HeldImportProvider {
+    fn new(root: std::path::PathBuf, released: bool, hold_mkdir: bool) -> Self {
+        Self {
+            root,
+            state_path: "/session-state".to_owned(),
+            entered: tokio::sync::Notify::new(),
+            release: tokio::sync::watch::channel(released).0,
+            hold_mkdir,
+            hold_append: std::sync::atomic::AtomicBool::new(false),
+            stop_on_read: std::sync::Mutex::new(None),
+        }
+    }
+
     fn path(&self, path: &str) -> std::path::PathBuf {
         self.root.join(path.trim_start_matches('/'))
     }
@@ -739,45 +809,9 @@ async fn acp_logout_rejects_import_pending_provider_claim() {
     use futures_util::FutureExt;
 
     const CHILD: &str = "COPILOT_SDK_TEST_ACP_IMPORT_LOGOUT_CHILD";
-    if std::env::var(CHILD).as_deref() != Ok("1") {
-        let home = tempfile::tempdir().unwrap();
-        let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
-        command
-            .current_dir(std::env::current_dir().unwrap())
-            .args([
-                "--exact",
-                "e2e_cases::host_transports::acp_logout_rejects_import_pending_provider_claim",
-                "--nocapture",
-            ])
-            .env(CHILD, "1")
-            .env("COPILOT_DISABLE_KEYTAR", "1")
-            .env("HOME", home.path())
-            .env("USERPROFILE", home.path())
-            .env("GH_CONFIG_DIR", home.path())
-            .kill_on_drop(true);
-        for key in [
-            "COPILOT_GITHUB_TOKEN",
-            "GH_TOKEN",
-            "GITHUB_TOKEN",
-            "GH_ENTERPRISE_TOKEN",
-            "GITHUB_ENTERPRISE_TOKEN",
-            "CAPI_HMAC_KEY",
-            "COPILOT_HMAC_KEY",
-        ] {
-            command.env_remove(key);
-        }
-        #[cfg(windows)]
-        {
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
-        }
-        let output = command.output().await.unwrap();
-        assert!(
-            output.status.success() && String::from_utf8_lossy(&output.stdout).contains("1 passed"),
-            "isolated import logout case:\n{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr),
-        );
+    if !is_isolated_child(CHILD) {
+        run_isolated_without_credentials(CHILD, "acp_logout_rejects_import_pending_provider_claim")
+            .await;
         return;
     }
     with_dedicated_e2e_context_no_snapshot(|ctx| {
@@ -786,36 +820,12 @@ async fn acp_logout_rejects_import_pending_provider_claim() {
             ctx.set_copilot_user_by_token(token);
             std::fs::create_dir_all(ctx.home_dir()).unwrap();
             std::fs::write(ctx.home_dir().join("settings.json"), r#"{"storeTokenPlaintext":true}"#).unwrap();
-            let provider = Arc::new(HeldImportProvider {
-                root: ctx.work_dir().join("import-provider"),
-                state_path: "/session-state".to_owned(),
-                entered: tokio::sync::Notify::new(),
-                release: tokio::sync::watch::channel(false).0,
-                hold_mkdir: true,
-                hold_append: std::sync::atomic::AtomicBool::new(false),
-                stop_on_read: std::sync::Mutex::new(None),
-            });
+            let provider = Arc::new(HeldImportProvider::new(ctx.work_dir().join("import-provider"), false, true));
             std::fs::create_dir_all(provider.path("/workspace")).unwrap();
             let save_id = uuid::Uuid::new_v4().to_string();
-            let save_provider = Arc::new(HeldImportProvider {
-                root: ctx.work_dir().join("save-provider"),
-                state_path: provider.state_path.clone(),
-                entered: tokio::sync::Notify::new(),
-                release: tokio::sync::watch::channel(false).0,
-                hold_mkdir: false,
-                hold_append: std::sync::atomic::AtomicBool::new(false),
-                stop_on_read: std::sync::Mutex::new(None),
-            });
+            let save_provider = Arc::new(HeldImportProvider::new(ctx.work_dir().join("save-provider"), false, false));
             std::fs::create_dir_all(save_provider.path("/workspace")).unwrap();
-            let fork_provider = Arc::new(HeldImportProvider {
-                root: ctx.work_dir().join("fork-provider"),
-                state_path: provider.state_path.clone(),
-                entered: tokio::sync::Notify::new(),
-                release: tokio::sync::watch::channel(false).0,
-                hold_mkdir: true,
-                hold_append: std::sync::atomic::AtomicBool::new(false),
-                stop_on_read: std::sync::Mutex::new(None),
-            });
+            let fork_provider = Arc::new(HeldImportProvider::new(ctx.work_dir().join("fork-provider"), false, true));
             let resolved = provider.clone();
             let resolved_save_id = save_id.clone();
             let resolved_save = save_provider.clone();
@@ -824,9 +834,7 @@ async fn acp_logout_rejects_import_pending_provider_claim() {
             let resolved_fork_id = fork_destination_id.clone();
             let source_id = std::sync::Mutex::new(None::<String>);
             let owner = Client::start_with_host_configuration(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::new(),
-                ))
+                in_process(ctx)
                 .with_github(|group| group.with_use_logged_in_user(true))
                 .with_session_fs(copilot_sdk::SessionFsConfig::new(
                     "/", provider.state_path.clone(), copilot_sdk::SessionFsConventions::Posix,
@@ -945,19 +953,12 @@ async fn acp_logout_rejects_import_pending_provider_claim() {
                     assert!(after.is_null(), "logout left stale session authentication: {after}");
                 }
                 drop(save_session);
-                owner.rpc().host().transports().stop(HostTransportRequest { transport_id }).await.unwrap();
+                stop_transport(&owner, transport_id).await;
             }).catch_unwind().await;
             provider.release.send_replace(true);
             save_provider.release.send_replace(true);
             fork_provider.release.send_replace(true);
-            let stopped = owner.stop().await;
-            if let Err(panic) = outcome {
-                if let Err(error) = stopped {
-                    eprintln!("Import logout host cleanup also failed: {error}");
-                }
-                std::panic::resume_unwind(panic);
-            }
-            stopped.unwrap();
+            stop_owner_after(&owner, outcome, "Import logout").await;
         })
     }).await;
 }
@@ -972,27 +973,20 @@ async fn transport_finish_rejects_its_owners_pending_provider_callback() {
     for wait in [false, true] {
         with_dedicated_e2e_context_no_snapshot(|ctx| {
             Box::pin(async move {
-                let provider = Arc::new(HeldImportProvider {
-                    root: ctx.work_dir().join("transport-provider"),
-                    state_path: "/session-state".to_owned(),
-                    entered: tokio::sync::Notify::new(),
-                    release: tokio::sync::watch::channel(true).0,
-                    hold_mkdir: true,
-                    hold_append: std::sync::atomic::AtomicBool::new(false),
-                    stop_on_read: std::sync::Mutex::new(None),
-                });
+                let provider = Arc::new(HeldImportProvider::new(
+                    ctx.work_dir().join("transport-provider"),
+                    true,
+                    true,
+                ));
                 std::fs::create_dir_all(provider.path("/workspace")).unwrap();
                 let resolved = provider.clone();
-                let owner = Client::start(
-                    ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                        InProcessRuntimeOptions::default(),
-                    ))
-                    .with_session_fs(copilot_sdk::SessionFsConfig::new(
+                let owner = Client::start(in_process(ctx).with_session_fs(
+                    copilot_sdk::SessionFsConfig::new(
                         "/",
                         provider.state_path.clone(),
                         copilot_sdk::SessionFsConventions::Posix,
-                    )),
-                )
+                    ),
+                ))
                 .await
                 .unwrap();
                 owner
@@ -1068,15 +1062,7 @@ async fn transport_finish_rejects_its_owners_pending_provider_callback() {
                             .contains("Event missing-event not found")
                     );
                     remote_stopped.unwrap();
-                    owner
-                        .rpc()
-                        .host()
-                        .transports()
-                        .stop(HostTransportRequest {
-                            transport_id: transport.transport_id,
-                        })
-                        .await
-                        .unwrap();
+                    stop_transport(&owner, transport.transport_id).await;
                     assert_eq!(
                         owner.ping(Some("owner survives")).await.unwrap().message,
                         "pong: owner survives"
@@ -1086,14 +1072,7 @@ async fn transport_finish_rejects_its_owners_pending_provider_callback() {
                 .await;
                 provider.release.send_replace(true);
                 provider.stop_on_read.lock().unwrap().take();
-                let stopped = owner.stop().await;
-                if let Err(panic) = outcome {
-                    if let Err(error) = stopped {
-                        eprintln!("Provider transport host cleanup also failed: {error}");
-                    }
-                    std::panic::resume_unwind(panic);
-                }
-                stopped.unwrap();
+                stop_owner_after(&owner, outcome, "Provider transport").await;
             })
         })
         .await;
@@ -1147,11 +1126,7 @@ fn nonblocking_stdio(
 async fn owned_acp_refuses_non_loopback_before_binding() {
     with_dedicated_e2e_context_no_snapshot(|ctx| {
         Box::pin(async move {
-            let owner = Client::start(ctx.client_options_with_transport(
-                RuntimeConnection::InProcess(InProcessRuntimeOptions::default()),
-            ))
-            .await
-            .unwrap();
+            let owner = Client::start(in_process(ctx)).await.unwrap();
             // Occupy the port so the broken path cannot expose an unauthenticated listener.
             let occupied = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let result = owner
@@ -1199,11 +1174,7 @@ async fn owned_host_serves_protocols_without_replacing_its_engine() {
                 },
             }))
             .unwrap();
-            let options = ctx
-                .client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::new(),
-                ))
-                .with_github(|group| group.with_token(token));
+            let options = in_process(ctx).with_github(|group| group.with_token(token));
             let owner = Client::start_with_host_configuration(
                 options,
                 RuntimeHostConfiguration {
@@ -1330,15 +1301,7 @@ async fn owned_host_serves_protocols_without_replacing_its_engine() {
                     .unwrap()
                     .working_directory
             );
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest {
-                    transport_id: listener.transport_id,
-                })
-                .await
-                .unwrap();
+            stop_transport(&owner, listener.transport_id).await;
             assert!(
                 observer.ping(None).await.is_err(),
                 "stopped transport must close existing peers"
@@ -1540,11 +1503,7 @@ async fn stdio_ends_after_peer_eof() {
 async fn protocol_peer_receives_runtime_shutdown_response() {
     with_dedicated_e2e_context_no_snapshot(|ctx| {
         Box::pin(async move {
-            let owner = Client::start(ctx.client_options_with_transport(
-                RuntimeConnection::InProcess(InProcessRuntimeOptions::default()),
-            ))
-            .await
-            .unwrap();
+            let owner = Client::start(in_process(ctx)).await.unwrap();
             let listener = owner
                 .rpc()
                 .host()
@@ -1945,12 +1904,7 @@ async fn transport_stop_joins_native_orphan_cleanup() {
                 json!({ "trustedFolders": [ctx.work_dir()] }).to_string(),
             )
             .unwrap();
-            let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(InProcessRuntimeOptions::default()))
-                    .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
-            )
-            .await
-            .unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let transport = owner.rpc().host().transports().start(jsonrpc_listener()).await.unwrap();
             let address = transport.address.unwrap().parse().unwrap();
             let peer = Client::start(peer(address, "sdk-host-transport-token")).await.unwrap();
@@ -2019,24 +1973,10 @@ async fn acp_close_reports_a_native_flush_failure() {
                     "content": "ACP_CLOSE_PERSISTED_REPLY",
                 }]),
             );
-            let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
-            )
-            .await
-            .unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let (transport_id, mut reader, mut writer) =
                 connect_acp(&owner, ctx, acp_defaults()).await;
-            let (created, _) = acp_request(
-                &mut reader,
-                &mut writer,
-                2,
-                "session/new",
-                json!({ "cwd": ctx.work_dir(), "mcpServers": [] }),
-            )
-            .await;
+            let created = acp_new_session(&mut reader, &mut writer, ctx).await;
             let id = created["sessionId"].as_str().unwrap();
             acp_request(
                 &mut reader,
@@ -2075,13 +2015,7 @@ async fn acp_close_reports_a_native_flush_failure() {
             .await;
             std::fs::remove_dir(&journal).unwrap();
             std::fs::rename(&saved, &journal).unwrap();
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert!(
                 closed["error"].is_object(),
@@ -2123,45 +2057,9 @@ async fn acp_logout_clears_all_protocol_peers_on_the_host() {
     }
 
     const CHILD: &str = "COPILOT_SDK_TEST_ACP_LOGOUT_CHILD";
-    if std::env::var(CHILD).as_deref() != Ok("1") {
-        let home = tempfile::tempdir().unwrap();
-        let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
-        command
-            .current_dir(std::env::current_dir().unwrap())
-            .args([
-                "--exact",
-                "e2e_cases::host_transports::acp_logout_clears_all_protocol_peers_on_the_host",
-                "--nocapture",
-            ])
-            .env(CHILD, "1")
-            .env("COPILOT_DISABLE_KEYTAR", "1")
-            .env("HOME", home.path())
-            .env("USERPROFILE", home.path())
-            .env("GH_CONFIG_DIR", home.path())
-            .kill_on_drop(true);
-        for key in [
-            "COPILOT_GITHUB_TOKEN",
-            "GH_TOKEN",
-            "GITHUB_TOKEN",
-            "GH_ENTERPRISE_TOKEN",
-            "GITHUB_ENTERPRISE_TOKEN",
-            "CAPI_HMAC_KEY",
-            "COPILOT_HMAC_KEY",
-        ] {
-            command.env_remove(key);
-        }
-        #[cfg(windows)]
-        {
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
-        }
-        let output = command.output().await.unwrap();
-        assert!(
-            output.status.success() && String::from_utf8_lossy(&output.stdout).contains("1 passed"),
-            "isolated logout case:\n{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
+    if !is_isolated_child(CHILD) {
+        run_isolated_without_credentials(CHILD, "acp_logout_clears_all_protocol_peers_on_the_host")
+            .await;
         return;
     }
     with_dedicated_e2e_context_no_snapshot(|ctx| {
@@ -2177,10 +2075,7 @@ async fn acp_logout_clears_all_protocol_peers_on_the_host() {
             )
             .unwrap();
             let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_use_logged_in_user(true)),
+                in_process(ctx).with_github(|group| group.with_use_logged_in_user(true)),
             )
             .await
             .unwrap();
@@ -2211,22 +2106,8 @@ async fn acp_logout_clears_all_protocol_peers_on_the_host() {
                 }),
             )
             .await;
-            let (first, _) = acp_request(
-                &mut first_reader,
-                &mut first_writer,
-                2,
-                "session/new",
-                json!({ "cwd": ctx.work_dir(), "mcpServers": [] }),
-            )
-            .await;
-            let (second, _) = acp_request(
-                &mut second_reader,
-                &mut second_writer,
-                2,
-                "session/new",
-                json!({ "cwd": ctx.work_dir(), "mcpServers": [] }),
-            )
-            .await;
+            let first = acp_new_session(&mut first_reader, &mut first_writer, ctx).await;
+            let second = acp_new_session(&mut second_reader, &mut second_writer, ctx).await;
             let jsonrpc = owner
                 .rpc()
                 .host()
@@ -2390,22 +2271,8 @@ async fn acp_logout_clears_all_protocol_peers_on_the_host() {
             owner_session.disconnect().await.unwrap();
             independent.disconnect().await.unwrap();
             rpc_peer.stop().await.unwrap();
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest {
-                    transport_id: jsonrpc.transport_id,
-                })
-                .await
-                .unwrap();
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, jsonrpc.transport_id).await;
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert_eq!(
                 remaining,
@@ -2449,8 +2316,7 @@ async fn acp_inherits_host_lifecycle_mode_unless_the_transport_overrides_it() {
             std::fs::write(ctx.home_dir().join("config.json"), json!({
                 "trustedFolders": [ctx.work_dir()],
             }).to_string()).unwrap();
-            let owner = Client::start_with_host_configuration(ctx.client_options_with_transport(RuntimeConnection::InProcess(InProcessRuntimeOptions::default()))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
+            let owner = Client::start_with_host_configuration(token_options(ctx),
                 RuntimeHostConfiguration {
                     session_lifecycle_mode: Some(SessionLifecycleMode::Interactive),
                     ..Default::default()
@@ -2468,8 +2334,7 @@ async fn acp_inherits_host_lifecycle_mode_unless_the_transport_overrides_it() {
                     defaults["sessionLifecycleMode"] = json!("per-turn");
                 }
                 let (transport_id, mut reader, mut writer) = connect_acp(&owner, ctx, defaults).await;
-                let (created, _) = acp_request(&mut reader, &mut writer, 2, "session/new",
-                    json!({ "cwd": ctx.work_dir(), "mcpServers": [] })).await;
+                let created = acp_new_session(&mut reader, &mut writer, ctx).await;
                 let prompts = if override_mode {
                     vec![prompt]
                 } else {
@@ -2513,7 +2378,7 @@ async fn acp_inherits_host_lifecycle_mode_unless_the_transport_overrides_it() {
                     }).collect::<Vec<_>>();
                     observed.push((before_close, after_close, evidence));
                 }
-                owner.rpc().host().transports().stop(HostTransportRequest { transport_id }).await.unwrap();
+                stop_transport(&owner, transport_id).await;
             }
             owner.stop().await.unwrap();
             assert_eq!(observed.iter().map(|(before, after, _)| (before.len(), after.len())).collect::<Vec<_>>(),
@@ -2528,8 +2393,7 @@ async fn acp_honors_user_bypass_restrictions_from_each_host_config_form() {
     with_dedicated_e2e_context_no_snapshot(|ctx| {
         Box::pin(async move {
             ctx.set_default_copilot_user();
-            let owner = Client::start(ctx.client_options_with_transport(RuntimeConnection::InProcess(InProcessRuntimeOptions::default()))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN))).await.unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let mut observed = Vec::new();
             for form in ["configDir", "configDirectory", "runtimeSettings"] {
                 let directory = ctx.home_dir().join(form);
@@ -2545,8 +2409,7 @@ async fn acp_honors_user_bypass_restrictions_from_each_host_config_form() {
                 }
                 let (transport_id, mut reader, mut writer) =
                     connect_acp(&owner, ctx, defaults).await;
-                let (created, _) = acp_request(&mut reader, &mut writer, 2, "session/new",
-                    json!({ "cwd": ctx.work_dir(), "mcpServers": [] })).await;
+                let created = acp_new_session(&mut reader, &mut writer, ctx).await;
                 let (response, _) = acp_response(&mut reader, &mut writer, 3,
                     "session/set_config_option",
                     json!({ "sessionId": created["sessionId"], "configId": "allow_all", "value": "on" }),
@@ -2554,8 +2417,7 @@ async fn acp_honors_user_bypass_restrictions_from_each_host_config_form() {
                 observed.push((form, response));
                 acp_request(&mut reader, &mut writer, 4, "session/close",
                     json!({ "sessionId": created["sessionId"] })).await;
-                owner.rpc().host().transports().stop(HostTransportRequest { transport_id })
-                    .await.unwrap();
+                stop_transport(&owner, transport_id).await;
             }
             owner.stop().await.unwrap();
             for (form, response) in observed {
@@ -2593,8 +2455,7 @@ async fn acp_default_plugin_inventory_keeps_ambient_hooks() {
                 "trustedFolders": [ctx.work_dir()],
             }).to_string()).unwrap();
             // A direct install supplies ambient inventory without requesting marketplace activation.
-            let owner = Client::start(ctx.client_options_with_transport(RuntimeConnection::InProcess(InProcessRuntimeOptions::default()))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN))).await.unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let installed = owner.call("plugins.install", Some(json!({
                 "source": plugin,
             }))).await.unwrap();
@@ -2669,13 +2530,12 @@ async fn acp_default_plugin_inventory_keeps_ambient_hooks() {
             defaults["plugins"] = json!({ "installed": [] });
             defaults["__serverDefaultInstalledPlugins"] = json!(true);
             let (transport_id, mut reader, mut writer) = connect_acp(&owner, ctx, defaults).await;
-            let (created, _) = acp_request(&mut reader, &mut writer, 2, "session/new",
-                json!({ "cwd": ctx.work_dir(), "mcpServers": [] })).await;
+            let created = acp_new_session(&mut reader, &mut writer, ctx).await;
             acp_request(&mut reader, &mut writer, 3, "session/prompt", json!({
                 "sessionId": created["sessionId"],
                 "prompt": [{ "type": "text", "text": "ACP_PLUGIN_INVENTORY" }],
             })).await;
-            owner.rpc().host().transports().stop(HostTransportRequest { transport_id }).await.unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert!(marker.is_file(), "ACP treated the default-only inventory as complete and skipped the ambient hook");
         })
@@ -2687,10 +2547,7 @@ async fn owned_acp_accepts_named_byok_defaults_without_a_github_account() {
     with_dedicated_e2e_context_no_snapshot(|ctx| {
         Box::pin(async move {
             let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_use_logged_in_user(false)),
+                in_process(ctx).with_github(|group| group.with_use_logged_in_user(false)),
             )
             .await
             .unwrap();
@@ -2735,13 +2592,7 @@ async fn owned_acp_accepts_named_byok_defaults_without_a_github_account() {
             } else {
                 None
             };
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert!(response.get("error").is_none(), "{response}");
             assert!(response["result"]["sessionId"].is_string(), "{response}");
@@ -2751,10 +2602,7 @@ async fn owned_acp_accepts_named_byok_defaults_without_a_github_account() {
             closed.expect("close imported source").unwrap();
 
             let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_use_logged_in_user(false)),
+                in_process(ctx).with_github(|group| group.with_use_logged_in_user(false)),
             )
             .await
             .unwrap();
@@ -2770,13 +2618,7 @@ async fn owned_acp_accepts_named_byok_defaults_without_a_github_account() {
                 }),
             )
             .await;
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert!(loaded.get("error").is_none(), "{loaded}");
         })
@@ -2795,26 +2637,10 @@ async fn acp_displays_text_without_a_streaming_override() {
                     "content": "ACP_STREAMING_REPLY",
                 }]),
             );
-            let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
-            )
-            .await
-            .unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let (transport_id, mut reader, mut writer) =
                 connect_acp(&owner, ctx, acp_defaults()).await;
-            let (created, _) = acp_request(
-                &mut reader,
-                &mut writer,
-                2,
-                "session/new",
-                json!({
-                    "cwd": ctx.work_dir(), "mcpServers": [],
-                }),
-            )
-            .await;
+            let created = acp_new_session(&mut reader, &mut writer, ctx).await;
             let (completed, updates) = acp_request(
                 &mut reader,
                 &mut writer,
@@ -2826,13 +2652,7 @@ async fn acp_displays_text_without_a_streaming_override() {
                 }),
             )
             .await;
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert_eq!(completed["stopReason"], "end_turn");
             let text = updates
@@ -2875,14 +2695,11 @@ async fn acp_permission_requests_reach_the_protocol_peer() {
                 },
                 { "requestIncludes": "ACP_PERMISSION_PROMPT", "content": "ACP_PERMISSION_DENIED" },
             ]));
-            let owner = Client::start(ctx.client_options_with_transport(RuntimeConnection::InProcess(InProcessRuntimeOptions::default()))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN))).await.unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let mut defaults = acp_defaults();
             defaults["experiments"] = json!({ "flags": { "AUTO_APPROVAL": false } });
             let (transport_id, mut reader, mut writer) = connect_acp(&owner, ctx, defaults).await;
-            let (created, _) = acp_request(&mut reader, &mut writer, 2, "session/new", json!({
-                "cwd": ctx.work_dir(), "mcpServers": [],
-            })).await;
+            let created = acp_new_session(&mut reader, &mut writer, ctx).await;
             let prompt = json!({
                 "jsonrpc": "2.0", "id": 3, "method": "session/prompt",
                 "params": {
@@ -2910,7 +2727,7 @@ async fn acp_permission_requests_reach_the_protocol_peer() {
                     break;
                 }
             }
-            owner.rpc().host().transports().stop(HostTransportRequest { transport_id }).await.unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert_eq!(requests, 1, "the native lifecycle bypassed the ACP permission peer");
             assert!(!ctx.work_dir().join("acp-permission-marker").exists());
@@ -2923,14 +2740,7 @@ async fn acp_preserves_the_missing_session_response() {
     with_dedicated_e2e_context_no_snapshot(|ctx| {
         Box::pin(async move {
             ctx.set_default_copilot_user();
-            let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
-            )
-            .await
-            .unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let (transport_id, mut reader, mut writer) =
                 connect_acp(&owner, ctx, acp_defaults()).await;
             let missing = uuid::Uuid::new_v4().to_string();
@@ -2944,13 +2754,7 @@ async fn acp_preserves_the_missing_session_response() {
                 }),
             )
             .await;
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             assert_eq!(response["error"]["code"], -32002, "{response}");
         })
@@ -2963,19 +2767,12 @@ async fn acp_and_sdk_release_only_their_own_session_attachments() {
     with_dedicated_e2e_context_no_snapshot(|ctx| {
         Box::pin(async move {
             ctx.set_default_copilot_user();
-            let owner = Client::start(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(InProcessRuntimeOptions::default()))
-                    .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
-            )
-                .await
-                .unwrap();
+            let owner = Client::start(token_options(ctx)).await.unwrap();
             let mut defaults = acp_defaults();
             defaults["filesystem"] = json!({ "trustWorkingDirectory": "session" });
             defaults["instructions"] = json!({ "refreshCustomInstructions": false });
             let (transport_id, mut reader, mut writer) = connect_acp(&owner, ctx, defaults).await;
-            let (created, _) = acp_request(&mut reader, &mut writer, 2, "session/new", json!({
-                "cwd": ctx.work_dir(), "mcpServers": [],
-            })).await;
+            let created = acp_new_session(&mut reader, &mut writer, ctx).await;
             let acp_id = created["sessionId"].as_str().unwrap();
             let observer = owner.resume_session(
                 ResumeSessionOptions::new(acp_id.into())
@@ -3001,7 +2798,7 @@ async fn acp_and_sdk_release_only_their_own_session_attachments() {
                 "cwd": ctx.work_dir(),
                 "mcpServers": [],
             })).await;
-            owner.rpc().host().transports().stop(HostTransportRequest { transport_id }).await.unwrap();
+            stop_transport(&owner, transport_id).await;
             let sdk_after_detach = sdk_session.get_events().await;
             let stopped = owner.stop().await;
             assert!(acp_after_detach.is_ok(),
@@ -3026,10 +2823,7 @@ async fn acp_inherits_mcp_servers_from_its_runtime_host() {
             .unwrap();
             let harness = ctx.repo_root().join("test/harness");
             let owner = Client::start_with_host_configuration(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::new(),
-                ))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
+                token_options(ctx),
                 RuntimeHostConfiguration {
                     additional_mcp_servers: Some(HashMap::from([(
                         "host-meta".to_owned(),
@@ -3222,13 +3016,7 @@ async fn acp_inherits_mcp_servers_from_its_runtime_host() {
                     .unwrap_or_else(|_| panic!("the directory MCP reload did not finish: {last_state}"));
                 }
             }
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
         })
     })
@@ -3238,38 +3026,22 @@ async fn acp_inherits_mcp_servers_from_its_runtime_host() {
 #[tokio::test]
 async fn acp_sessions_use_the_owning_host_telemetry() {
     const CHILD: &str = "COPILOT_SDK_TEST_HOST_TELEMETRY_CHILD";
-    if std::env::var_os(CHILD).is_none() {
+    if !is_isolated_child(CHILD) {
         let output = tempfile::tempdir().unwrap();
-        let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
-        command
-            .args([
-                "--exact",
-                "e2e_cases::host_transports::acp_sessions_use_the_owning_host_telemetry",
-                "--nocapture",
-            ])
-            .current_dir(std::env::current_dir().unwrap())
-            .env(CHILD, "1")
-            .env("COPILOT_OTEL_ENABLED", "true")
-            .env("COPILOT_OTEL_EXPORTER_TYPE", "file")
-            .env(
-                "COPILOT_OTEL_FILE_EXPORTER_PATH",
-                output.path().join("telemetry.jsonl"),
-            )
-            .kill_on_drop(true);
-        #[cfg(windows)]
-        {
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
-        }
-
-        let completed = command.output().await.unwrap();
-        assert!(
-            completed.status.success()
-                && String::from_utf8_lossy(&completed.stdout).contains("1 passed"),
-            "isolated telemetry case:\n{}\n{}",
-            String::from_utf8_lossy(&completed.stdout),
-            String::from_utf8_lossy(&completed.stderr)
-        );
+        run_isolated(
+            CHILD,
+            "acp_sessions_use_the_owning_host_telemetry",
+            |command| {
+                command
+                    .env("COPILOT_OTEL_ENABLED", "true")
+                    .env("COPILOT_OTEL_EXPORTER_TYPE", "file")
+                    .env(
+                        "COPILOT_OTEL_FILE_EXPORTER_PATH",
+                        output.path().join("telemetry.jsonl"),
+                    );
+            },
+        )
+        .await;
         return;
     }
     with_dedicated_e2e_context_no_snapshot(|ctx| {
@@ -3284,25 +3056,12 @@ async fn acp_sessions_use_the_owning_host_telemetry() {
             let telemetry = std::path::PathBuf::from(
                 std::env::var_os("COPILOT_OTEL_FILE_EXPORTER_PATH").unwrap(),
             );
-            let options = ctx
-                .client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::default(),
-                ))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN));
+            let options = token_options(ctx);
             let owner = Client::start(options).await.unwrap();
             let mut defaults = acp_defaults();
             defaults["events"] = json!({ "streaming": true });
             let (transport_id, mut reader, mut writer) = connect_acp(&owner, ctx, defaults).await;
-            let (created, _) = acp_request(
-                &mut reader,
-                &mut writer,
-                2,
-                "session/new",
-                json!({
-                    "cwd": ctx.work_dir(), "mcpServers": [],
-                }),
-            )
-            .await;
+            let created = acp_new_session(&mut reader, &mut writer, ctx).await;
             let acp_id = created["sessionId"].as_str().unwrap();
             acp_request(
                 &mut reader,
@@ -3327,13 +3086,7 @@ async fn acp_sessions_use_the_owning_host_telemetry() {
                 .await
                 .unwrap();
             control.send_and_wait("SDK_OTEL_PROMPT").await.unwrap();
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             control.disconnect().await.unwrap();
             owner.stop().await.unwrap();
             let events =
@@ -3411,10 +3164,7 @@ async fn acp_transport_mcp_overrides_survive_trusted_workspace_resolution() {
             )
             .unwrap();
             let owner = Client::start_with_host_configuration(
-                ctx.client_options_with_transport(RuntimeConnection::InProcess(
-                    InProcessRuntimeOptions::new(),
-                ))
-                .with_github(|group| group.with_token(DEFAULT_TEST_TOKEN)),
+                token_options(ctx),
                 RuntimeHostConfiguration {
                     additional_mcp_servers: Some(HashMap::from([(
                         "docs".to_owned(),
@@ -3431,16 +3181,7 @@ async fn acp_transport_mcp_overrides_survive_trusted_workspace_resolution() {
             defaults["mcp"] = json!({ "servers": { "docs": configuration("transport-override") } });
             defaults["mcp"]["servers"]["docs"]["source"] = Value::Null;
             let (transport_id, mut reader, mut writer) = connect_acp(&owner, ctx, defaults).await;
-            let (created, _) = acp_request(
-                &mut reader,
-                &mut writer,
-                2,
-                "session/new",
-                json!({
-                    "cwd": ctx.work_dir(), "mcpServers": [],
-                }),
-            )
-            .await;
+            let created = acp_new_session(&mut reader, &mut writer, ctx).await;
             let id = created["sessionId"].as_str().unwrap();
             let mut last_state = Value::Null;
             let tools = tokio::time::timeout(default_event_timeout(), async {
@@ -3472,13 +3213,7 @@ async fn acp_transport_mcp_overrides_survive_trusted_workspace_resolution() {
             })
             .await
             .unwrap_or_else(|_| panic!("the MCP server did not connect; last state: {last_state}"));
-            owner
-                .rpc()
-                .host()
-                .transports()
-                .stop(HostTransportRequest { transport_id })
-                .await
-                .unwrap();
+            stop_transport(&owner, transport_id).await;
             owner.stop().await.unwrap();
             let names = tools["tools"]
                 .as_array()

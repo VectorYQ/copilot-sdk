@@ -628,8 +628,93 @@ rpc_children! { ClientRpc<'a>, client: Client;
     pub fn user(&self) -> ClientRpcUser<'a> = "user.*";
 }
 
-impl<'a> ClientRpc<'a> {
-    rpc_methods! { call_client(client);
+rpc_children! { ClientRpcAccount<'a>, client: Client;
+    pub fn auth_provider(&self) -> ClientRpcAccountAuthProvider<'a> = "account.authProvider.*";
+    pub fn authenticate(&self) -> ClientRpcAccountAuthenticate<'a> = "account.authenticate.*";
+    pub(crate) fn web_reauthorize(&self) -> ClientRpcAccountWebReauthorize<'a> = "account.webReauthorize.*";
+}
+
+rpc_children! { ClientRpcAhp<'a>, client: Client;
+    pub(crate) fn connection_logs(&self) -> ClientRpcAhpConnectionLogs<'a> = "ahp.connectionLogs.*";
+    pub(crate) fn connections(&self) -> ClientRpcAhpConnections<'a> = "ahp.connections.*";
+}
+
+rpc_children! { ClientRpcFeedback<'a>, client: Client;
+    pub(crate) fn upload(&self) -> ClientRpcFeedbackUpload<'a> = "feedback.upload.*";
+}
+
+rpc_children! { ClientRpcHost<'a>, client: Client;
+    pub fn callbacks(&self) -> ClientRpcHostCallbacks<'a> = "host.callbacks.*";
+    pub(crate) fn events(&self) -> ClientRpcHostEvents<'a> = "host.events.*";
+    pub fn transports(&self) -> ClientRpcHostTransports<'a> = "host.transports.*";
+}
+
+rpc_children! { ClientRpcLogging<'a>, client: Client;
+    pub fn file(&self) -> ClientRpcLoggingFile<'a> = "logging.file.*";
+    pub(crate) fn runtime(&self) -> ClientRpcLoggingRuntime<'a> = "logging.runtime.*";
+}
+
+rpc_children! { ClientRpcManagedSettings<'a>, client: Client;
+    pub fn permissions(&self) -> ClientRpcManagedSettingsPermissions<'a> = "managedSettings.permissions.*";
+}
+
+rpc_children! { ClientRpcMcp<'a>, client: Client;
+    pub(crate) fn computer_use(&self) -> ClientRpcMcpComputerUse<'a> = "mcp.computerUse.*";
+    pub fn config(&self) -> ClientRpcMcpConfig<'a> = "mcp.config.*";
+    pub(crate) fn github(&self) -> ClientRpcMcpGitHub<'a> = "mcp.github.*";
+    pub fn installations(&self) -> ClientRpcMcpInstallations<'a> = "mcp.installations.*";
+    pub(crate) fn oauth(&self) -> ClientRpcMcpOauth<'a> = "mcp.oauth.*";
+    pub(crate) fn registry(&self) -> ClientRpcMcpRegistry<'a> = "mcp.registry.*";
+    pub fn secrets(&self) -> ClientRpcMcpSecrets<'a> = "mcp.secrets.*";
+}
+
+rpc_children! { ClientRpcPermissions<'a>, client: Client;
+    pub fn extension_approvals(&self) -> ClientRpcPermissionsExtensionApprovals<'a> = "permissions.extensionApprovals.*";
+    pub fn folder_trust(&self) -> ClientRpcPermissionsFolderTrust<'a> = "permissions.folderTrust.*";
+    pub(crate) fn locations(&self) -> ClientRpcPermissionsLocations<'a> = "permissions.locations.*";
+}
+
+rpc_children! { ClientRpcPlugins<'a>, client: Client;
+    pub fn builtin(&self) -> ClientRpcPluginsBuiltin<'a> = "plugins.builtin.*";
+    pub fn marketplaces(&self) -> ClientRpcPluginsMarketplaces<'a> = "plugins.marketplaces.*";
+    pub(crate) fn policy(&self) -> ClientRpcPluginsPolicy<'a> = "plugins.policy.*";
+    pub(crate) fn sources(&self) -> ClientRpcPluginsSources<'a> = "plugins.sources.*";
+}
+
+rpc_children! { ClientRpcProviders<'a>, client: Client;
+    pub fn config(&self) -> ClientRpcProvidersConfig<'a> = "providers.config.*";
+}
+
+rpc_children! { ClientRpcRepo<'a>, client: Client;
+    pub(crate) fn settings(&self) -> ClientRpcRepoSettings<'a> = "repo.settings.*";
+}
+
+rpc_children! { ClientRpcSandbox<'a>, client: Client;
+    pub fn proxy_ca(&self) -> ClientRpcSandboxProxyCa<'a> = "sandbox.proxyCa.*";
+    pub(crate) fn proxy_secret(&self) -> ClientRpcSandboxProxySecret<'a> = "sandbox.proxySecret.*";
+    pub(crate) fn settings(&self) -> ClientRpcSandboxSettings<'a> = "sandbox.settings.*";
+}
+
+rpc_children! { ClientRpcSessions<'a>, client: Client;
+    pub(crate) fn forge_proposals(&self) -> ClientRpcSessionsForgeProposals<'a> = "sessions.forgeProposals.*";
+}
+
+rpc_children! { ClientRpcSkills<'a>, client: Client;
+    pub fn config(&self) -> ClientRpcSkillsConfig<'a> = "skills.config.*";
+    pub fn installations(&self) -> ClientRpcSkillsInstallations<'a> = "skills.installations.*";
+    pub(crate) fn resources(&self) -> ClientRpcSkillsResources<'a> = "skills.resources.*";
+}
+
+rpc_children! { ClientRpcTools<'a>, client: Client;
+    pub(crate) fn large_output(&self) -> ClientRpcToolsLargeOutput<'a> = "tools.largeOutput.*";
+}
+
+rpc_children! { ClientRpcUser<'a>, client: Client;
+    pub fn settings(&self) -> ClientRpcUserSettings<'a> = "user.settings.*";
+}
+
+rpc_methods! { call_client(client);
+    ClientRpc {
         /// Checks server responsiveness and returns protocol information.
         params "Optional message to echo back to the caller."
         returns "Server liveness response, including the echoed message, current server timestamp, and protocol version."
@@ -644,16 +729,8 @@ impl<'a> ClientRpc<'a> {
         experimental(rpc) pub async fn register_extension_launch_provider(&self) -> Result<(), Error> => "registerExtensionLaunchProvider", discard serde::de::IgnoredAny;
 
     }
-}
 
-rpc_children! { ClientRpcAccount<'a>, client: Client;
-    pub fn auth_provider(&self) -> ClientRpcAccountAuthProvider<'a> = "account.authProvider.*";
-    pub fn authenticate(&self) -> ClientRpcAccountAuthenticate<'a> = "account.authenticate.*";
-    pub(crate) fn web_reauthorize(&self) -> ClientRpcAccountWebReauthorize<'a> = "account.webReauthorize.*";
-}
-
-impl<'a> ClientRpcAccount<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAccount {
         /// Runs a connection-owned interactive account login through the original process authentication handle, preserving device and browser flows, policy, persistence, and cancellation.
         params "A pre-session login action. Every action after open retains the same credential and persistence owner."
         returns "The result of one connection-owned pre-session login action."
@@ -681,7 +758,7 @@ impl<'a> ClientRpcAccount<'a> {
         returns "Current authentication state"
         experimental(rpc) pub async fn get_current_auth(&self) -> Result<AccountGetCurrentAuthResult, Error> => "account.getCurrentAuth";
 
-        /// Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only the CLI host connection may call it; it passes the selection identity to session creation and resume so the session uses the credential that it validated.
+        /// Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only an in-process SDK embedder connection may call it; the embedder passes the selection identity to session creation and resume so the session uses the credential that it validated.
         returns "The resolved credential-owner state, or null when no account is available."
         experimental(rpc) pub(crate) async fn resolve_current_state(&self) -> Result<SessionAuthStateResult, Error> => "account.resolveCurrentState";
 
@@ -754,19 +831,15 @@ impl<'a> ClientRpcAccount<'a> {
         experimental(rpc) pub(crate) async fn get_host_url(&self, params: AccountGetHostUrlRequest) -> Result<AccountGetHostUrlResult, Error> => "account.getHostUrl";
 
     }
-}
 
-impl<'a> ClientRpcAccountAuthProvider<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAccountAuthProvider {
         /// Lists authentication providers and whether the calling connection supports signing in with each. Unavailable providers remain in the list.
         returns "Authentication providers offered for interactive login."
         experimental(rpc) pub async fn list(&self) -> Result<AuthProvidersList, Error> => "account.authProvider.list";
 
     }
-}
 
-impl<'a> ClientRpcAccountAuthenticate<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAccountAuthenticate {
         /// Creates a connection-owned flow to authenticate and save one provider account. Does not contact the provider or select an account.
         params "Provider and optional identity for a connection-owned authentication flow."
         returns "An opaque authentication identifier owned by the SDK connection."
@@ -782,10 +855,8 @@ impl<'a> ClientRpcAccountAuthenticate<'a> {
         experimental(rpc) pub async fn cancel(&self, params: AccountAuthenticateFlow) -> Result<(), Error> => "account.authenticate.cancel", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcAccountWebReauthorize<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAccountWebReauthorize {
         /// Starts a browser reauthorization of one saved GitHub.com OAuth account through the original account owner, without creating a session. Returns the authorize URL with the account login as a hint; the runtime rejects a credential for another account before persistence. The calling connection owns the flow; connection teardown cancels it.
         params "The saved GitHub.com OAuth account to reauthorize through this connection's original account owner."
         returns "A started login flow: its opaque id and first step."
@@ -805,10 +876,8 @@ impl<'a> ClientRpcAccountWebReauthorize<'a> {
         experimental(rpc) pub(crate) async fn cancel(&self, params: AccountWebReauthorizeRequest) -> Result<(), Error> => "account.webReauthorize.cancel", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcAcp<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAcp {
         /// Serves ACP through the original trusted SDK host's engine until its transport ends. Closes ACP sessions before completion. Refuses other peers and unrelated engines.
         params "ACP transport configuration for an existing in-process SDK engine."
         experimental(rpc) pub(crate) async fn serve(&self, params: AcpServeRequest) -> Result<(), Error> => "acp.serve", discard serde::de::IgnoredAny;
@@ -820,10 +889,8 @@ impl<'a> ClientRpcAcp<'a> {
         experimental(rpc) pub(crate) async fn request_shutdown(&self) -> Result<(), Error> => "acp.requestShutdown", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcAgentRegistry<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAgentRegistry {
         /// Spawns a managed-server child with the supplied configuration and returns a discriminated-union result. The caller (typically the CLI controller) is responsible for attaching to the spawned child and sending any follow-up prompt. When the controller-local spawn gate is closed the server returns JSON-RPC MethodNotFound.
         params "Inputs to spawn a managed-server child via the controller's spawn delegate."
         returns "Outcome of an agentRegistry.spawn call."
@@ -845,10 +912,8 @@ impl<'a> ClientRpcAgentRegistry<'a> {
         experimental(rpc) pub(crate) async fn list_entries(&self, params: AgentRegistryListEntriesRequest) -> Result<AgentRegistryListEntriesResult, Error> => "agentRegistry.listEntries";
 
     }
-}
 
-impl<'a> ClientRpcAgents<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAgents {
         /// Validates an agent name against caller-visible custom agents and builtin names, with equivalent colon and slash namespaces. Does not discover or load agents; callers can check builtins first without consulting a custom-agent loader.
         params "Caller-visible agent identifiers for spawn validation. This operation does not load agents."
         returns "Agent-name validation outcome. A rejection includes its reason and display message."
@@ -923,15 +988,8 @@ impl<'a> ClientRpcAgents<'a> {
         experimental(rpc) pub(crate) async fn custom_agent_initial_model_decision(&self, params: AgentsCustomAgentInitialModelDecisionParams) -> Result<AgentsCustomAgentInitialModelDecisionResult, Error> => "agents.customAgentInitialModelDecision";
 
     }
-}
 
-rpc_children! { ClientRpcAhp<'a>, client: Client;
-    pub(crate) fn connection_logs(&self) -> ClientRpcAhpConnectionLogs<'a> = "ahp.connectionLogs.*";
-    pub(crate) fn connections(&self) -> ClientRpcAhpConnections<'a> = "ahp.connections.*";
-}
-
-impl<'a> ClientRpcAhpConnectionLogs<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAhpConnectionLogs {
         /// Opens a redacted diagnostic log owned by this admitted SDK connection, before any relay authentication starts.
         params "Opens a diagnostic log before outgoing authentication starts."
         returns "Identifies a diagnostic log owned by the originating SDK connection."
@@ -950,10 +1008,8 @@ impl<'a> ClientRpcAhpConnectionLogs<'a> {
         experimental(rpc) pub(crate) async fn close(&self, params: AhpConnectionLogRequest) -> Result<(), Error> => "ahp.connectionLogs.close", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcAhpConnections<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAhpConnections {
         /// Creates a session at the remote AHP source and returns its refreshed catalog state. This does not create a local SDK attachment.
         params "Creates a session at the remote source, not a local SDK attachment."
         returns "A session created at the remote source and its refreshed connection snapshot."
@@ -1021,10 +1077,8 @@ impl<'a> ClientRpcAhpConnections<'a> {
         experimental(rpc) pub(crate) async fn dispose(&self, params: AhpConnectionRequest) -> Result<(), Error> => "ahp.connections.dispose", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcAzureMl<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcAzureMl {
         /// Updates one managed model's persisted registration under its connection-owned Azure ML family lease. Captures prior rows for compensation, preserves unrelated configuration, and remains available after the originating chat session closes. Does not change a live session registry or selection.
         params "Managed Azure ML registration changes under a connection-owned family lease."
         returns "Observable outcome of a scoped registration change."
@@ -1080,10 +1134,8 @@ impl<'a> ClientRpcAzureMl<'a> {
         experimental(rpc) pub async fn discard(&self, params: AzureMlDiscardRequest) -> Result<HostEmptyResult, Error> => "azureMl.discard";
 
     }
-}
 
-impl<'a> ClientRpcCafeMetrics<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcCafeMetrics {
         /// Starts anonymous CAFE metrics for this process. The runtime selects the endpoint from COPILOT_CAFE_METRICS_URL or this connection's original auth owner. Offline and unsupported platforms refuse startup. Release eligibility must resolve before samples are sent. Requires the private trusted CLI host capability.
         params "Versions and provider configuration for CAFE."
         returns "CAFE startup result."
@@ -1110,10 +1162,8 @@ impl<'a> ClientRpcCafeMetrics<'a> {
         experimental(rpc) pub(crate) async fn shutdown_with_params(&self, params: CafeMetricsShutdownRequest) -> Result<(), Error> => "cafeMetrics.shutdown", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcCatalog<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcCatalog {
         /// Discards a collection of unconsumed candidate or installation-plan handles in one operation. Returns one boolean per input in the same order: true only when that handle was removed; absent, consumed, foreign or wrong-kind handles return false. Repeated handles return true at most once. Does not install anything, cancel an installation, or release selection references. Server-scoped because catalog handles also exist before a session is created.
         params "Discards unconsumed catalog handles in one collection without installing anything."
         returns "Whether each matching unconsumed handle was removed, in request order."
@@ -1150,10 +1200,8 @@ impl<'a> ClientRpcCatalog<'a> {
         experimental(rpc) pub async fn plan_install_from_reference(&self, params: CatalogPlanInstallFromReferenceRequest) -> Result<CatalogReferenceInstallationResult, Error> => "catalog.planInstallFromReference";
 
     }
-}
 
-impl<'a> ClientRpcCloudTasks<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcCloudTasks {
         /// Builds remote-session metadata from an accepted Mission Control task and the host's repository context. An IDE or SDK host uses this after cloud-task creation to register the same session identity, timestamps, name, ordered session ids, and environment id as the CLI. This pure operation makes no network request and creates no session. Nonempty repository owners take precedence over the account owner. Service-owned task fields remain unrestricted. Extensions cannot use this host operation.
         params "Inputs for reconstructing host metadata from an accepted cloud task."
         returns "Session metadata and the first nonempty environment id carried by the task."
@@ -1245,10 +1293,8 @@ impl<'a> ClientRpcCloudTasks<'a> {
         experimental(rpc) pub(crate) async fn resolve_session_facets(&self, params: CloudTasksResolveSessionFacetsParams) -> Result<CloudTasksResolveSessionFacetsResult, Error> => "cloudTasks.resolveSessionFacets";
 
     }
-}
 
-impl<'a> ClientRpcCommands<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcCommands {
         /// Lists well-known built-in slash commands without an active session. By default, commands that need session state, authentication, or a synced session are omitted. Editors and terminal hosts can request the complete catalog and its argument grammar with includeUnavailable. Presentation flags never grant execution permissions.
         returns "Slash commands available in the session, after applying any include/exclude filters."
         notes {
@@ -1267,10 +1313,8 @@ impl<'a> ClientRpcCommands<'a> {
         experimental(rpc) pub async fn list_with_params(&self, params: RuntimeCommandCatalogRequest) -> Result<CommandListWithMetadata, Error> => "commands.list";
 
     }
-}
 
-impl<'a> ClientRpcConnectors<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcConnectors {
         /// Returns feature availability.
         returns "Feature availability."
         experimental(rpc) pub async fn get_capabilities(&self) -> Result<ConnectorDiscoveryCapabilities, Error> => "connectors.getCapabilities";
@@ -1290,49 +1334,39 @@ impl<'a> ClientRpcConnectors<'a> {
         experimental(rpc) pub async fn refresh(&self, params: ConnectorDiscoveryAccountRequest) -> Result<ConnectorDiscoveryCatalogResult, Error> => "connectors.refresh";
 
     }
-}
 
-impl<'a> ClientRpcContentExclusion<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcContentExclusion {
         /// Validates candidate content-exclusion policies and returns them normalized, without starting a session. This runs the same parser the runtime's own policy enforcement uses, so a host cannot accept a policy set the runtime would later reject, nor reject one it would have honored. Call it when policies arrive from outside the runtime — a command-line flag, a configuration file, a host's own settings — and must be checked before a session exists to apply them to. A malformed document fails with a message prefixed `Invalid JSON: `; a well-formed document that violates the policy schema fails with the offending field paths.
         params "Candidate content-exclusion policies to validate, as the raw JSON text a host received. The text is supplied unparsed so that a syntax error and a schema violation are both reported by the runtime's own validator rather than by the caller's JSON parser."
         returns "The accepted policies, parsed and normalized. A rejected input is reported as an error rather than in this result."
         experimental(rpc) pub async fn validate_policies(&self, params: ContentExclusionValidatePoliciesRequest) -> Result<ContentExclusionValidatePoliciesResult, Error> => "contentExclusion.validatePolicies";
 
     }
-}
 
-impl<'a> ClientRpcContextBoard<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcContextBoard {
         /// Returns the runtime-owned instructions for a rem-agent that consolidates a session context board. Hosts that launch a consolidation agent use this prompt rather than copy runtime instructions.
         returns "The runtime-owned prompt for a context-board consolidation agent."
         experimental(rpc) pub async fn get_consolidation_prompt(&self) -> Result<ContextBoardConsolidationPromptResult, Error> => "contextBoard.getConsolidationPrompt";
 
     }
-}
 
-impl<'a> ClientRpcDebug<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcDebug {
         /// Collects explicitly selected host diagnostics without a live session. Session identity is archive metadata only. Redacts against live process registrations and sensitive values selected from caller and child environment snapshots for this collection only. Extensions cannot call this method. IDE and SDK hosts can archive pre-collected diagnostics before session startup.
         params "Collects host diagnostics without creating or looking up a live session."
         returns "Result of collecting a session debug bundle."
         experimental(rpc) pub(crate) async fn collect_logs_for_host(&self, params: DebugCollectLogsForHostRequest) -> Result<DebugCollectLogsResult, Error> => "debug.collectLogsForHost";
 
     }
-}
 
-impl<'a> ClientRpcDecisions<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcDecisions {
         /// Asks a decision model yes/no, pick-one, or rating questions about shared context and returns normalized probabilities. Sessionless, so a host can classify or route a request before any session exists. Requires the `DECISIONS_API` feature flag. A failed request is a JSON-RPC error whose `data` is a `DecisionErrorData`.
         params "One request to a decision model: shared context plus the questions to answer about it."
         returns "The decision model's answers."
         experimental(rpc) pub async fn ask(&self, params: DecisionsAskRequest) -> Result<DecisionsAskResult, Error> => "decisions.ask";
 
     }
-}
 
-impl<'a> ClientRpcEnvironments<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcEnvironments {
         /// Lists GitHub Mission Control environments visible to the authenticated identity. Does not require a running host and excludes host relay credentials.
         params "Optional discovery filters supported by GitHub Mission Control."
         returns "Environments visible to the authenticated caller and matching the supplied filters."
@@ -1358,10 +1392,8 @@ impl<'a> ClientRpcEnvironments<'a> {
         experimental(rpc) pub async fn delete(&self, params: EnvironmentsDeleteRequest) -> Result<EnvironmentsDeleteResult, Error> => "environments.delete";
 
     }
-}
 
-impl<'a> ClientRpcExtensions<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcExtensions {
         /// Signals extension children across every session and engine before process exit. Requires a trusted in-process CLI host. Latches shutdown so concurrent hosts inherit the signal, without closing sessions or their protocol peers. Each host retains its normal ordered teardown. Returns the number of signaled hosts; registry failures are logged.
         returns "Number of extension hosts signaled across the process."
         experimental(rpc) pub(crate) async fn begin_process_shutdown(&self) -> Result<ExtensionsBeginProcessShutdownResult, Error> => "extensions.beginProcessShutdown";
@@ -1379,10 +1411,8 @@ impl<'a> ClientRpcExtensions<'a> {
         experimental(rpc) pub async fn disable(&self, params: DiscoveredExtensionsDisableRequest) -> Result<(), Error> => "extensions.disable", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcFeatureFlags<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcFeatureFlags {
         /// Resolves named gates against this installation's cached online-experiment assignment, for the account the runtime is already authenticated as. Unlike `featureFlags.resolve`, which layers static availability with the populations supplied, this reads the experiment assignment the runtime cached for its own current authentication, so a launch can honor a rollout before any session exists. The account is never taken from the request: naming one would read another account's cached assignments. The cached assignment answers immediately and any network refresh happens behind it, so this call does not wait on the network. Not available to an extension, which cannot carry the user's consent to read their assignment.
         params "Caller population and startup inputs to resolve named online-experiment gates for. Carries no account: the runtime resolves the assignment for the authentication it already holds."
         returns "The resolved gates, keyed by flag name."
@@ -1398,14 +1428,8 @@ impl<'a> ClientRpcFeatureFlags<'a> {
         experimental(rpc) pub(crate) async fn resolve(&self, params: FeatureFlagsResolveRequest) -> Result<FeatureFlagsResolveResult, Error> => "featureFlags.resolve";
 
     }
-}
 
-rpc_children! { ClientRpcFeedback<'a>, client: Client;
-    pub(crate) fn upload(&self) -> ClientRpcFeedbackUpload<'a> = "feedback.upload.*";
-}
-
-impl<'a> ClientRpcFeedbackUpload<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcFeedbackUpload {
         /// Starts the single saved desktop archive upload authorized at native host launch after fresh affirmative consent. Only its launch-bound owner may call this method; no file path, token, or destination is accepted over RPC.
         params "Fresh consent to upload the one archive and account authorized at host launch."
         returns "Connection-owned upload state. A launch-bound upload is retained until host shutdown; an account upload until its connection closes."
@@ -1431,10 +1455,8 @@ impl<'a> ClientRpcFeedbackUpload<'a> {
         experimental(rpc) pub(crate) async fn cancel(&self, params: FeedbackUploadOperationRequest) -> Result<FeedbackUploadCancelResult, Error> => "feedback.upload.cancel";
 
     }
-}
 
-impl<'a> ClientRpcFetch<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcFetch {
         /// Allocates a connection-owned HTTP request handle without network work. SDK clients and extensions can use this API without CLI admission. Cancel abandoned handles; disconnect disposes all handles.
         returns "The connection-owned HTTP request handle allocated by fetch.create."
         experimental(rpc) pub async fn create(&self) -> Result<FetchCreateResult, Error> => "fetch.create";
@@ -1460,10 +1482,8 @@ impl<'a> ClientRpcFetch<'a> {
         experimental(rpc) pub async fn resolve_proxy(&self, params: FetchResolveProxyRequest) -> Result<FetchResolveProxyResult, Error> => "fetch.resolveProxy";
 
     }
-}
 
-impl<'a> ClientRpcGit<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcGit {
         /// Reads the checked-out branch name, returning an empty string on detached HEAD.
         params "Working-tree path a git query applies to."
         returns "A textual result of a Git operation."
@@ -1612,10 +1632,8 @@ impl<'a> ClientRpcGit<'a> {
         experimental(rpc) pub(crate) async fn repos_from_remotes(&self, params: GitReposFromRemotesRequest) -> Result<GitReposFromRemotesResult, Error> => "git.reposFromRemotes";
 
     }
-}
 
-impl<'a> ClientRpcGitHubFetch<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcGitHubFetch {
         /// Registers one authenticated GitHub API request before it starts, so cancellation can name the operation. Each request claims its id once. Refused for extensions.
         returns "One registered GitHub request, shared by execution and cancellation."
         experimental(rpc) pub(crate) async fn allocate_request_id(&self) -> Result<GitHubFetchRequestId, Error> => "gitHubFetch.allocateRequestId";
@@ -1636,10 +1654,8 @@ impl<'a> ClientRpcGitHubFetch<'a> {
         experimental(rpc) pub(crate) async fn cancel(&self, params: GitHubFetchRequestId) -> Result<GitHubFetchCancelResult, Error> => "gitHubFetch.cancel";
 
     }
-}
 
-impl<'a> ClientRpcGitHubOwners<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcGitHubOwners {
         /// Registers a cancellable owner listing and returns its request id. Separate from `gitHubOwners.list` so the id exists before the listing starts: a caller that abandons the listing the moment it begins would otherwise have nothing to name in `gitHubOwners.cancel`. The id serves one listing only. Long-abandoned unused ids can be released by later allocations.
         returns "A freshly registered request id. Registering it before the listing starts is what lets a cancel that races the request still find the owner listing slot. The id serves one listing only. Long-abandoned unused ids can be released by later allocations."
         experimental(rpc) pub(crate) async fn next_request_id(&self) -> Result<GitHubOwnersRequestIdResult, Error> => "gitHubOwners.nextRequestId";
@@ -1655,10 +1671,8 @@ impl<'a> ClientRpcGitHubOwners<'a> {
         experimental(rpc) pub(crate) async fn cancel(&self, params: GitHubOwnersCancelRequest) -> Result<GitHubOwnersCancelResult, Error> => "gitHubOwners.cancel";
 
     }
-}
 
-impl<'a> ClientRpcGitHubRelease<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcGitHubRelease {
         /// Allocates a connection-owned request id before a release lookup, snapshot, or asset download starts. Use the id to cancel that operation. A snapshot retains its allocation until disposal or connection close.
         returns "A freshly registered request id. Registering it before the work starts is what lets a cancel that races the request still find something to cancel."
         experimental(rpc) pub(crate) async fn allocate_request_id(&self) -> Result<GitHubReleaseRequestIdResult, Error> => "gitHubRelease.allocateRequestId";
@@ -1694,10 +1708,8 @@ impl<'a> ClientRpcGitHubRelease<'a> {
         experimental(rpc) pub(crate) async fn get_download_progress(&self, params: GitHubReleaseDownloadProgressRequest) -> Result<GitHubReleaseDownloadProgressResult, Error> => "gitHubRelease.getDownloadProgress";
 
     }
-}
 
-impl<'a> ClientRpcGitHubRepository<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcGitHubRepository {
         /// Resolves the GitHub repository that owns a working-tree path by reading the selected git remote configured for it, preferring `origin`. Returns a null `repository` when the path is inside a git working tree but that selected remote does not resolve to a GitHub host. Fails when the path is not inside a git working tree at all, so a caller can tell 'not a repository' apart from 'a repository with no GitHub remote'.
         params "Working-tree path whose owning GitHub repository should be resolved."
         returns "The GitHub repository that owns the requested path, when the selected remote (`origin`, else the first) is on a GitHub host."
@@ -1714,10 +1726,8 @@ impl<'a> ClientRpcGitHubRepository<'a> {
         experimental(rpc) pub(crate) async fn lookup_branch_pull_request(&self, params: GitHubBranchPullRequestLookupRequest) -> Result<GitHubBranchPullRequestLookupResult, Error> => "gitHubRepository.lookupBranchPullRequest";
 
     }
-}
 
-impl<'a> ClientRpcGlobalState<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcGlobalState {
         /// Reads the host's machine-wide state: which plugins are installed and the one-off flags and timestamps that record what the user has already been shown or migrated. This is the state that outlives a single session and a single workspace, so a host reads it to decide whether to run a first-launch step, offer an onboarding prompt, or skip one it has already completed. The stored credentials are deliberately not part of this result; a caller that needs an authenticated identity asks the account methods for it instead. Reading is non-destructive and every field is optional, because a fresh install has recorded nothing yet.
         returns "The host's machine-wide state. Every field is optional because a fresh install has recorded nothing yet, so a reader must treat an absent field as `not yet`, never as a negative answer. Stored credentials are deliberately absent from this shape."
         experimental(rpc) pub(crate) async fn load(&self) -> Result<GlobalStateLoadResult, Error> => "globalState.load";
@@ -1737,10 +1747,8 @@ impl<'a> ClientRpcGlobalState<'a> {
         experimental(rpc) pub(crate) async fn get_diagnostics(&self, params: GlobalStateLoadForConfigDirRequest) -> Result<GlobalStateDiagnosticsResult, Error> => "globalState.getDiagnostics";
 
     }
-}
 
-impl<'a> ClientRpcHooks<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcHooks {
         /// Discovers hook actions enabled under server-side discovery settings from user, repository, plugin, and managed-policy sources.
         params "Optional project paths and host-exclusion behavior for server-scoped hook discovery."
         returns "Server-discovered hook actions and partial-load diagnostics from user, repository, plugin, and managed-policy sources. Concrete sessions may include additional session-specific hook sources."
@@ -1752,16 +1760,8 @@ impl<'a> ClientRpcHooks<'a> {
         experimental(rpc) pub(crate) async fn list_resources(&self, params: HooksListResourcesRequest) -> Result<HooksListResourcesResult, Error> => "hooks.listResources";
 
     }
-}
 
-rpc_children! { ClientRpcHost<'a>, client: Client;
-    pub fn callbacks(&self) -> ClientRpcHostCallbacks<'a> = "host.callbacks.*";
-    pub(crate) fn events(&self) -> ClientRpcHostEvents<'a> = "host.events.*";
-    pub fn transports(&self) -> ClientRpcHostTransports<'a> = "host.transports.*";
-}
-
-impl<'a> ClientRpcHost<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcHost {
         /// Reads or atomically creates the stable compute UUID used by hosted environments in the selected canonical settings document. Preserves concurrent edits and refuses malformed files or identities.
         params "Select the canonical settings document without normalizing its contents."
         returns "Stable compute identity stored atomically in the canonical settings document."
@@ -1772,8 +1772,8 @@ impl<'a> ClientRpcHost<'a> {
         returns "The existing runtime identity and its resource on the listener."
         experimental(rpc) pub async fn publish_session(&self, params: HostPublishSessionRequest) -> Result<HostPublishSessionResult, Error> => "host.publishSession";
 
-        /// Runs the admitted CLI host's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.
-        params "Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol."
+        /// Runs an in-process SDK embedder's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.
+        params "Private host protocol for one runtime-owned credential transaction. Only an in-process SDK embedder connection can use this protocol."
         returns "Projection of the authoritative runtime credential transaction."
         experimental(rpc) pub(crate) async fn credentials(&self, params: HostCredentialLifecycleRequest) -> Result<HostCredentialLifecycleResult, Error> => "host.credentials";
 
@@ -1886,10 +1886,8 @@ impl<'a> ClientRpcHost<'a> {
         experimental(rpc) pub(crate) async fn ready(&self, params: HostReadyRequest) -> Result<HostEmptyResult, Error> => "host.ready";
 
     }
-}
 
-impl<'a> ClientRpcHostCallbacks<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcHostCallbacks {
         /// Registers narrow foreground and controller-local spawn callbacks on the original SDK-owned runtime connection. Other connections cannot register them. Replaces this owner's previous registration and cancels its pending callbacks. Omitted flags disable their callback; disabling both clears the registration. The runtime keeps canonical session ownership.
         params "Callbacks supplied by the original SDK-owned runtime controller."
         experimental(rpc) pub async fn register(&self, params: HostCallbacksRegisterRequest) -> Result<(), Error> => "host.callbacks.register", discard serde::de::IgnoredAny;
@@ -1899,18 +1897,14 @@ impl<'a> ClientRpcHostCallbacks<'a> {
         experimental(rpc) pub(crate) async fn register_application(&self, params: HostApplicationCallbacksRegisterRequest) -> Result<(), Error> => "host.callbacks.registerApplication", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcHostEvents<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcHostEvents {
         /// Resolves after the runtime sends this connection every host.event notification emitted before the request, so a client that reads notifications in order has received them first. Session-scoped events held behind a pending create or resume response stay held. Marked internal because it exists to carry the CLI host-event barrier off the napi boundary.
         experimental(rpc) pub(crate) async fn flush(&self) -> Result<(), Error> => "host.events.flush", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcHostTransports<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcHostTransports {
         /// Starts a runtime-owned JSON-RPC or ACP transport on this connection's existing engine. Requires native SDK host-controller admission; ordinary protocol clients cannot start listeners. The runtime owns connections and cleanup.
         params "Starts a transport on the caller's existing runtime host. Requires private admission of the owning native SDK connection."
         returns "A transport that is ready to accept requests on the existing runtime engine."
@@ -1938,10 +1932,8 @@ impl<'a> ClientRpcHostTransports<'a> {
             { self.client.wait_host_transport(params, cancellation) };
 
     }
-}
 
-impl<'a> ClientRpcInstructions<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcInstructions {
         /// Returns the prompt the `init` command runs to author repository instructions. A host offering its own initialize action sends this text so the instructions it produces match the ones the CLI produces. The text is fixed for a build and depends on no configuration, session or repository.
         returns "The prompt the init command runs."
         experimental(rpc) pub(crate) async fn get_init_prompt(&self) -> Result<InstructionsInitPromptResult, Error> => "instructions.getInitPrompt";
@@ -1965,10 +1957,8 @@ impl<'a> ClientRpcInstructions<'a> {
         experimental(rpc) pub(crate) async fn clear_cache(&self) -> Result<(), Error> => "instructions.clearCache", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcLlmInference<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcLlmInference {
         /// Registers an SDK client as the LLM inference callback provider.
         returns "Indicates whether the calling client was registered as the LLM inference provider."
         experimental(rpc) pub async fn set_provider(&self) -> Result<LlmInferenceSetProviderResult, Error> => "llmInference.setProvider";
@@ -1984,10 +1974,8 @@ impl<'a> ClientRpcLlmInference<'a> {
         experimental(rpc) pub async fn http_response_chunk(&self, params: LlmInferenceHttpResponseChunkRequest) -> Result<LlmInferenceHttpResponseChunkResult, Error> => "llmInference.httpResponseChunk";
 
     }
-}
 
-impl<'a> ClientRpcLocalModels<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcLocalModels {
         /// Configures this SDK connection's local model manager. Runtime admission, credentials, jobs, files, progress, and cancellation remain connection-owned. A source session supplies live registration and selection without extending its lifetime.
         params "Host preferences for its connection-owned manager, not authorization claims."
         returns "Snapshot and transient notifications for one connection-owned manager."
@@ -2034,15 +2022,8 @@ impl<'a> ClientRpcLocalModels<'a> {
         experimental(rpc) pub async fn dismiss_notice(&self, params: LocalModelsModelIdRequest) -> Result<(), Error> => "localModels.dismissNotice", discard serde::de::IgnoredAny;
 
     }
-}
 
-rpc_children! { ClientRpcLogging<'a>, client: Client;
-    pub fn file(&self) -> ClientRpcLoggingFile<'a> = "logging.file.*";
-    pub(crate) fn runtime(&self) -> ClientRpcLoggingRuntime<'a> = "logging.runtime.*";
-}
-
-impl<'a> ClientRpcLoggingFile<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcLoggingFile {
         /// Opens the exact file target granted out of band to this SDK connection by its native host. Requests cannot select paths. The resource closes on disconnect.
         params "Opens the exact output target granted by the native host, never a request-selected path."
         returns "Identifies a file logger owned by the originating SDK connection generation."
@@ -2066,33 +2047,23 @@ impl<'a> ClientRpcLoggingFile<'a> {
         experimental(rpc) pub(crate) async fn ahp_path(&self, params: FileLogResource) -> Result<FileLogAhpPathResult, Error> => "logging.file.ahpPath";
 
     }
-}
 
-impl<'a> ClientRpcLoggingRuntime<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcLoggingRuntime {
         /// Starts forwarding the runtime's own tracing records to the trusted CLI host as log host events, for a host that has no runtime-written process log. The first call sets the level; later calls do nothing. Marked internal because it exists to carry the CLI's runtime log sink off the napi boundary.
         params "Forwards the runtime's own `tracing` records to the calling host."
         experimental(rpc) pub(crate) async fn forward(&self, params: RuntimeLogForwardRequest) -> Result<(), Error> => "logging.runtime.forward", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcLsp<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcLsp {
         /// Reads the process-wide language-server inventory for a working directory without starting servers. Uses the host configuration home and persisted workspace trust.
         params "Parameters for a process-wide, read-only language-server inventory."
         returns "Runtime-owned configuration inventory and configuration diagnostics."
         experimental(rpc) pub async fn list(&self, params: LspGlobalConfigurationRequest) -> Result<LspConfigurationSnapshot, Error> => "lsp.list";
 
     }
-}
 
-rpc_children! { ClientRpcManagedSettings<'a>, client: Client;
-    pub fn permissions(&self) -> ClientRpcManagedSettingsPermissions<'a> = "managedSettings.permissions.*";
-}
-
-impl<'a> ClientRpcManagedSettings<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcManagedSettings {
         /// Discovers device-managed settings the way the runtime's own device layer does, and reports the sandbox floor and the load outcome alongside the validated document. This differs from `managedSettings.read` in three ways a policy-enforcing host depends on: a document that validates to an empty object is reported as absent rather than as an empty policy, a discovery error does not suppress a document that still validates, and a failure is reported as a flag rather than only as error text. Hosts that compose the device layer into an effective policy use this, because `managedSettings.read` cannot distinguish "no device policy" from "device policy could not be read" and would silently hand the user's own layer the win.
         returns "The device-managed settings layer, with the sandbox floor and the load outcome a host needs to compose it into an effective policy."
         experimental(rpc) pub(crate) async fn read_device(&self) -> Result<ManagedSettingsReadDeviceResult, Error> => "managedSettings.readDevice";
@@ -2177,30 +2148,16 @@ impl<'a> ClientRpcManagedSettings<'a> {
         experimental(rpc) pub async fn compose(&self, params: ManagedSettingsComposeRequest) -> Result<ManagedSettingsComposeResult, Error> => "managedSettings.compose";
 
     }
-}
 
-impl<'a> ClientRpcManagedSettingsPermissions<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcManagedSettingsPermissions {
         /// Pure, sessionless evaluation of operations against a supplied permissionsContext. Performs no policy discovery, I/O, prompting, navigation, permission grants, or sandbox changes. Obtain the context from managedSettings.resolve or session.managedSettings.get, or reuse an in-memory context. Results preserve input order and duplicates. Consumers must block deny, obtain approval for ask, and use their normal permission flow for unmanaged. Unknown policy returns failClosed with every operation denied. This is not a substitute for user permissions or other security controls.
         params "Managed policy context and ordered operations for pure, sessionless evaluation."
         returns "Ordered managed permission verdicts and the supplied policy's fail-closed posture."
         experimental(rpc) pub async fn evaluate(&self, params: ManagedPermissionsEvaluateRequest) -> Result<ManagedPermissionsEvaluateResult, Error> => "managedSettings.permissions.evaluate";
 
     }
-}
 
-rpc_children! { ClientRpcMcp<'a>, client: Client;
-    pub(crate) fn computer_use(&self) -> ClientRpcMcpComputerUse<'a> = "mcp.computerUse.*";
-    pub fn config(&self) -> ClientRpcMcpConfig<'a> = "mcp.config.*";
-    pub(crate) fn github(&self) -> ClientRpcMcpGitHub<'a> = "mcp.github.*";
-    pub fn installations(&self) -> ClientRpcMcpInstallations<'a> = "mcp.installations.*";
-    pub(crate) fn oauth(&self) -> ClientRpcMcpOauth<'a> = "mcp.oauth.*";
-    pub(crate) fn registry(&self) -> ClientRpcMcpRegistry<'a> = "mcp.registry.*";
-    pub fn secrets(&self) -> ClientRpcMcpSecrets<'a> = "mcp.secrets.*";
-}
-
-impl<'a> ClientRpcMcp<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcp {
         /// Discovers MCP servers from user, workspace, plugin, and builtin sources.
         params "Optional working directory used as context for MCP server discovery."
         returns "MCP servers discovered from user, workspace, plugin, and built-in sources."
@@ -2260,20 +2217,16 @@ impl<'a> ClientRpcMcp<'a> {
         experimental(rpc) pub async fn discover_plugin_servers(&self, params: McpDiscoverPluginServersRequest) -> Result<McpServersConfig, Error> => "mcp.discoverPluginServers";
 
     }
-}
 
-impl<'a> ClientRpcMcpComputerUse<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpComputerUse {
         /// Applies the runtime host's existing Computer Use platform overlay to a complete MCP server map and effective disabled list. Preserves configuration and provenance outside that overlay and starts no server.
         params "Apply the host's Computer Use platform overlay without starting a server."
         returns "Effective configuration after the existing platform overlay."
         experimental(rpc) pub(crate) async fn apply_configuration(&self, params: McpComputerUseApplyConfigurationRequest) -> Result<McpComputerUseApplyConfigurationResult, Error> => "mcp.computerUse.applyConfiguration";
 
     }
-}
 
-impl<'a> ClientRpcMcpConfig<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpConfig {
         /// Lists MCP servers from user configuration.
         returns "User-configured MCP servers, keyed by server name."
         experimental(rpc) pub async fn list(&self) -> Result<McpConfigList, Error> => "mcp.config.list";
@@ -2376,20 +2329,16 @@ impl<'a> ClientRpcMcpConfig<'a> {
         experimental(rpc) pub(crate) async fn merge_sources(&self, params: McpConfigMergeSourcesRequest) -> Result<McpConfigMergeSourcesResult, Error> => "mcp.config.mergeSources";
 
     }
-}
 
-impl<'a> ClientRpcMcpGitHub<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpGitHub {
         /// Resolves a secret-free built-in GitHub MCP descriptor through this connection's original credential owner. Preserves invocation tool overrides, shell filters, Azure DevOps narrowing, and cached GitHub IQ selection within the existing two-second inspection budget. Does not start an MCP connection.
         params "Resolve the authentication-derived built-in without a session or MCP connection."
         returns "A secret-free GitHub descriptor, an ordinary signed-out result, or a bounded degraded result."
         experimental(rpc) pub(crate) async fn resolve_for_invocation(&self, params: McpGitHubResolveInvocationRequest) -> Result<McpGitHubResolveInvocationResult, Error> => "mcp.github.resolveForInvocation";
 
     }
-}
 
-impl<'a> ClientRpcMcpInstallations<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpInstallations {
         /// Reads receipt-owned MCP inventory for the selected account and host without activating servers or reconstructing missing ownership. Configuration ownership does not prove session-specific usability.
         params "New-work inventory or recovery request under an explicitly selected existing session."
         returns "Management result with contract receipt, or a typed request/negotiation refusal."
@@ -2411,10 +2360,8 @@ impl<'a> ClientRpcMcpInstallations<'a> {
         experimental(rpc) pub async fn cancel(&self, params: McpInstallationOperationRequest) -> Result<McpInstallationManagementResult, Error> => "mcp.installations.cancel";
 
     }
-}
 
-impl<'a> ClientRpcMcpOauth<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpOauth {
         /// Reads the static OAuth client a remote MCP server configuration pins, so a host can decide whether to register a client dynamically or reuse the configured one. Omits `clientConfig` when no non-empty `oauthClientId` is configured. The client secret is deliberately never carried here: the runtime loads it from the OAuth secret store at flow time.
         params "A remote MCP server configuration whose pinned OAuth client should be read."
         returns "The OAuth client the configuration pins, when it pins one."
@@ -2436,10 +2383,8 @@ impl<'a> ClientRpcMcpOauth<'a> {
         experimental(rpc) pub(crate) async fn is_microsoft_authorization_server(&self, params: McpOauthIsMicrosoftAuthorizationServerRequest) -> Result<McpOauthIsMicrosoftAuthorizationServerResult, Error> => "mcp.oauth.isMicrosoftAuthorizationServer";
 
     }
-}
 
-impl<'a> ClientRpcMcpRegistry<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpRegistry {
         /// Allocates an ID for one cancellable MCP registry search. The ID exists before the search starts, so callers can cancel before it starts. The networking stack supplies the cancellation namespace. The runtime retains at most 1,024 unused IDs. At capacity, another allocation can reclaim an unused ID. Active searches retain their IDs until they finish.
         returns "Request id naming a cancellable registry search."
         experimental(rpc) pub(crate) async fn allocate_request_id(&self) -> Result<McpRegistryRequestIdResult, Error> => "mcp.registry.allocateRequestId";
@@ -2465,10 +2410,8 @@ impl<'a> ClientRpcMcpRegistry<'a> {
         experimental(rpc) pub(crate) async fn filter_config(&self, params: McpRegistryFilterConfigRequest) -> Result<McpRegistryFilterConfigResult, Error> => "mcp.registry.filterConfig";
 
     }
-}
 
-impl<'a> ClientRpcMcpSecrets<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpSecrets {
         /// Persists a legacy MCP configuration credential in the runtime-owned store. Returns the selected backend; storage and installation-ownership errors propagate. Installation-owned credentials require the installation APIs.
         params "A legacy MCP configuration credential to persist in the host's secret store."
         returns "Whether the OS keychain accepted the saved MCP credential."
@@ -2483,20 +2426,16 @@ impl<'a> ClientRpcMcpSecrets<'a> {
         experimental(rpc) pub async fn delete_server(&self, params: McpSecretDeleteServerRequest) -> Result<(), Error> => "mcp.secrets.deleteServer", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcMcpSource<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMcpSource {
         /// Validates explicit account-authenticated MCP approvals and retains opaque grants in the original engine before any session opens. Requires the private CLI host capability.
         params "Explicit host approval for account-authenticated MCP endpoints."
         returns "Configuration after the original engine retains approved account-authenticated servers."
         experimental(rpc) pub(crate) async fn prepare_git_hub_auth(&self, params: McpGitHubAuthPrepareRequest) -> Result<McpGitHubAuthPrepareResult, Error> => "mcpSource.prepareGitHubAuth";
 
     }
-}
 
-impl<'a> ClientRpcMemories<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcMemories {
         /// Validates and imports semantic memory JSONL through original-owner credentials and scoped runtime sessions. Preserves account policy and conflicts. Dry runs perform no authentication, network calls, or writes.
         params "Memory import input. Authentication remains bound to the calling runtime owner."
         returns "Semantic memory import outcome."
@@ -2508,10 +2447,8 @@ impl<'a> ClientRpcMemories<'a> {
         experimental(rpc) pub async fn import(&self, params: MemoryImportRequest) -> Result<MemoryImportResult, Error> => "memories.import";
 
     }
-}
 
-impl<'a> ClientRpcModels<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcModels {
         /// Lists Copilot models available to the authenticated user.
         returns "List of Copilot models available to the resolved user, including capabilities and billing metadata."
         experimental(rpc) pub async fn list(&self) -> Result<ModelList, Error> => "models.list";
@@ -2560,25 +2497,15 @@ impl<'a> ClientRpcModels<'a> {
         experimental(rpc) pub(crate) async fn host_auto_availability(&self, params: ModelHostAutoAvailabilityRequest) -> Result<ModelsHostAutoAvailabilityResult, Error> => "models.hostAutoAvailability";
 
     }
-}
 
-impl<'a> ClientRpcNetwork<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcNetwork {
         /// Registers the calling SDK client's network callbacks, replacing any previous registration. With `resolveProxy`, the client decides the proxies for every request the runtime would otherwise route by ambient proxy settings (proxy environment variables, `NO_PROXY` and operating-system settings), or leaves a request to that routing; requests with an explicitly configured proxy and loopback targets never consult it. With `authenticateNegotiate`, the client supplies the Kerberos tokens for Negotiate proxy challenges instead of native credential lookup. With `authenticateBasic`, the client supplies the credentials for Basic proxy challenges; the runtime prefers Negotiate when a proxy offers both. The callbacks serve requests made for the client's sessions and, with `runtime` scope, the runtime's shared traffic, which includes background requests and remote MCP server connections; only one connection may hold `runtime` scope. The registration ends when the connection closes.
         params "Registers the calling SDK connection's network callbacks, replacing any previous registration."
         experimental(rpc) pub async fn set_provider(&self, params: NetworkSetProviderRequest) -> Result<(), Error> => "network.setProvider", discard serde::de::IgnoredAny;
 
     }
-}
 
-rpc_children! { ClientRpcPermissions<'a>, client: Client;
-    pub fn extension_approvals(&self) -> ClientRpcPermissionsExtensionApprovals<'a> = "permissions.extensionApprovals.*";
-    pub fn folder_trust(&self) -> ClientRpcPermissionsFolderTrust<'a> = "permissions.folderTrust.*";
-    pub(crate) fn locations(&self) -> ClientRpcPermissionsLocations<'a> = "permissions.locations.*";
-}
-
-impl<'a> ClientRpcPermissions<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPermissions {
         /// Interprets a verbatim managed `permissions` slice into the three policy questions a host asks before granting elevated permissions: whether bypass-permissions mode is forbidden, whether a policy exists that this build could not determine, and whether the layer supplies permission rules the session must enforce. An absent or empty slice means no managed policy applies. The runtime and its permission service share one policy type, so a new managed permission setting is interpreted in exactly one place; a host that reimplements the reading would silently diverge the first time that set grows. Hosts must fail closed on an undetermined policy rather than treating it as permission granted.
         params "Managed policy to interpret, supplied as either a legacy permissions slice or full settings. The two inputs are mutually exclusive."
         returns "The policy questions a host asks before granting elevated permissions."
@@ -2594,10 +2521,8 @@ impl<'a> ClientRpcPermissions<'a> {
         experimental(rpc) pub(crate) async fn evaluate_managed_policy_details(&self, params: PermissionsEvaluateManagedPolicyParams) -> Result<PermissionsEvaluateManagedPolicyResultDetails, Error> => "permissions.evaluateManagedPolicy";
 
     }
-}
 
-impl<'a> ClientRpcPermissionsExtensionApprovals<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPermissionsExtensionApprovals {
         /// Persists an eligible live plugin extension permission request for the user before the host answers that request normally.
         params "Identifies a live extension permission request to persist before the host answers it normally."
         returns "Whether the pending request was eligible and persisted."
@@ -2614,10 +2539,8 @@ impl<'a> ClientRpcPermissionsExtensionApprovals<'a> {
         experimental(rpc) pub async fn revoke(&self, params: PermissionsExtensionApprovalsRevokeRequest) -> Result<PermissionsExtensionApprovalsRevokeResult, Error> => "permissions.extensionApprovals.revoke";
 
     }
-}
 
-impl<'a> ClientRpcPermissionsFolderTrust<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPermissionsFolderTrust {
         /// Reports whether a folder is trusted, reading the persisted trusted-folders list directly rather than through a session. Use this from a host that has no session yet, such as a one-shot command deciding whether to honor a checkout's own settings. It differs from the session-scoped check in two ways that matter: it takes the configuration directory to read the list from, instead of inheriting the session's, and it answers only from the persisted list, so trust a user granted for the lifetime of one session is not visible here. A host that has a session should prefer the session-scoped check, which also covers session-only trust.
         params "A folder to check against a persisted trusted-folders list, and the configuration directory holding that list."
         returns "Folder trust check result."
@@ -2629,36 +2552,23 @@ impl<'a> ClientRpcPermissionsFolderTrust<'a> {
         experimental(rpc) pub async fn add_trusted(&self, params: FolderTrustAddTrustedParams) -> Result<PermissionsFolderTrustAddTrustedResult, Error> => "permissions.folderTrust.addTrusted";
 
     }
-}
 
-impl<'a> ClientRpcPermissionsLocations<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPermissionsLocations {
         /// Drops stored per-location permission grants whose directory no longer exists, and reports which location keys were removed. Runs against the permission store under the runtime's own Copilot home, the same store `session.permissions.locations.resolve` reads. Marked internal because it exists to carry a CLI call site off the napi boundary onto the SDK contract; it is migration plumbing, not a surface consumers are meant to depend on. It can become public once an SDK consumer needs to prune its own permission store.
         returns "Which stored location permissions were dropped because their directory is gone."
         experimental(rpc) pub(crate) async fn cleanup_orphaned(&self) -> Result<LocationPermissionsCleanupResult, Error> => "permissions.locations.cleanupOrphaned";
 
     }
-}
 
-impl<'a> ClientRpcPersistence<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPersistence {
         /// Atomically replaces a JSON file's entire contents while holding the runtime's per-path lock. The lock lives in the runtime process, so a host that writes these files itself takes no part in it and can tear a concurrent runtime write; route the write here instead. Unlike a merging write this never reads or parses the existing file, so a previously corrupted snapshot is replaced wholesale rather than failing every later write. Use it only for callers that always persist a complete snapshot.
         params "A complete JSON snapshot to write under the runtime's per-path file lock."
         returns "The outcome of a locked snapshot write."
         experimental(rpc) pub(crate) async fn write_raw_json_locked(&self, params: PersistenceWriteRawJsonLockedRequest) -> Result<PersistenceWriteRawJsonLockedResult, Error> => "persistence.writeRawJsonLocked";
 
     }
-}
 
-rpc_children! { ClientRpcPlugins<'a>, client: Client;
-    pub fn builtin(&self) -> ClientRpcPluginsBuiltin<'a> = "plugins.builtin.*";
-    pub fn marketplaces(&self) -> ClientRpcPluginsMarketplaces<'a> = "plugins.marketplaces.*";
-    pub(crate) fn policy(&self) -> ClientRpcPluginsPolicy<'a> = "plugins.policy.*";
-    pub(crate) fn sources(&self) -> ClientRpcPluginsSources<'a> = "plugins.sources.*";
-}
-
-impl<'a> ClientRpcPlugins<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPlugins {
         /// Lists plugin inventory with invocation settings and policy without changing the existing plugin list operation.
         params "Inspects persisted and live plugins under an explicit effective configuration without changing the existing user-only plugins.list API."
         returns "Persisted, live, built-in, and host-directory plugins with canonical shadowing and scan diagnostics."
@@ -2725,10 +2635,8 @@ impl<'a> ClientRpcPlugins<'a> {
         experimental(rpc) pub async fn scan_directories(&self, params: PluginsScanDirectoriesRequest) -> Result<PluginsScanDirectoriesResult, Error> => "plugins.scanDirectories";
 
     }
-}
 
-impl<'a> ClientRpcPluginsBuiltin<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPluginsBuiltin {
         /// Replaces this server's trusted built-in plugin directories while no sessions are active.
         params "Trusted built-in plugin directories to use for this runtime process."
         experimental(rpc) pub async fn set(&self, params: PluginsBuiltinSetRequest) -> Result<(), Error> => "plugins.builtin.set", discard serde::de::IgnoredAny;
@@ -2752,10 +2660,8 @@ impl<'a> ClientRpcPluginsBuiltin<'a> {
         experimental(rpc) pub(crate) async fn resolve_activation(&self, params: PluginsBuiltinResolveActivationRequest) -> Result<PluginsBuiltinResolveActivationResult, Error> => "plugins.builtin.resolveActivation";
 
     }
-}
 
-impl<'a> ClientRpcPluginsMarketplaces<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPluginsMarketplaces {
         /// Lists all registered marketplaces (defaults + user-added).
         returns "All registered marketplaces, including built-in defaults."
         experimental(rpc) pub async fn list(&self) -> Result<MarketplaceListResult, Error> => "plugins.marketplaces.list";
@@ -2794,44 +2700,32 @@ impl<'a> ClientRpcPluginsMarketplaces<'a> {
         experimental(rpc) pub async fn refresh_with_params(&self, params: PluginsMarketplacesRefreshRequest) -> Result<MarketplaceRefreshResult, Error> => "plugins.marketplaces.refresh";
 
     }
-}
 
-impl<'a> ClientRpcPluginsPolicy<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPluginsPolicy {
         /// Resolves plugin policy through the original connection's credential owner and retains the effective managed settings layers.
         params "Resolves plugin policy through the requesting connection's original credential owner."
         returns "Resolved plugin policy and authoritative failure posture. Fresh successful resolutions retain the original policy layers for mutation guards; cache-only inspection never changes retained policy."
         experimental(rpc) pub(crate) async fn resolve_for_invocation(&self, params: PluginPolicyResolveInvocationRequest) -> Result<PluginPolicyResolveInvocationResult, Error> => "plugins.policy.resolveForInvocation";
 
     }
-}
 
-impl<'a> ClientRpcPluginsSources<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcPluginsSources {
         /// Resolves persisted, explicit, and trusted live plugins with runtime-owned managed policy. Live records remain separate from persisted installations.
         params "Resolves active plugin sources with runtime-owned folder trust and managed policy."
         returns "Active plugins and the separate persisted inventory, without persisting live directory records."
         experimental(rpc) pub(crate) async fn resolve(&self, params: PluginSourcesResolveRequest) -> Result<PluginSourcesResolveResult, Error> => "plugins.sources.resolve";
 
     }
-}
 
-rpc_children! { ClientRpcProviders<'a>, client: Client;
-    pub fn config(&self) -> ClientRpcProvidersConfig<'a> = "providers.config.*";
-}
-
-impl<'a> ClientRpcProviders<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcProviders {
         /// Resolves the host provider context and its diagnostics before creating a session.
         params "Inputs for resolving a host provider context."
         returns "Provider context and diagnostics for the host."
         experimental(rpc) pub(crate) async fn resolve_context(&self, params: ProviderContextResolveRequest) -> Result<ProviderContextResolveResult, Error> => "providers.resolveContext";
 
     }
-}
 
-impl<'a> ClientRpcProvidersConfig<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcProvidersConfig {
         /// Reads the server's saved provider settings and credential availability without returning secrets or activating models.
         returns "Saved configuration. Reading does not activate, select, or load a model."
         experimental(rpc) pub async fn read(&self) -> Result<SavedProviderConfigurationReadResult, Error> => "providers.config.read";
@@ -2857,20 +2751,16 @@ impl<'a> ClientRpcProvidersConfig<'a> {
         experimental(rpc) pub async fn add_model(&self, params: SavedProviderConfigurationAddModelRequest) -> Result<SavedProviderConfigurationAddModelResult, Error> => "providers.config.addModel";
 
     }
-}
 
-impl<'a> ClientRpcRemote<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcRemote {
         /// Reads the Mission Control task URL that this host registered for a session, or null without a registration.
         params "Reads the task link this host registered for a session it does not own."
         returns "The runtime-registered task link for this session. The URL is null when no Mission Control attachment exists."
         experimental(rpc) pub(crate) async fn get_registered_frontend_url(&self, params: RemoteGetRegisteredFrontendUrlRequest) -> Result<RemoteGetFrontendUrlResult, Error> => "remote.getRegisteredFrontendUrl";
 
     }
-}
 
-impl<'a> ClientRpcRemoteHosts<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcRemoteHosts {
         /// Executes a closed native relay operation through an outgoing engine owned by this SDK connection. Does not accept arbitrary JSON-RPC methods or copy canonical session state.
         params "Execute a closed native operation on an owned remote host."
         returns "Result of a closed native relay operation."
@@ -2932,14 +2822,8 @@ impl<'a> ClientRpcRemoteHosts<'a> {
         experimental(rpc) pub(crate) async fn unsubscribe_session(&self, params: RemoteHostSessionRequest) -> Result<RemoteHostEmptyResult, Error> => "remoteHosts.unsubscribeSession";
 
     }
-}
 
-rpc_children! { ClientRpcRepo<'a>, client: Client;
-    pub(crate) fn settings(&self) -> ClientRpcRepoSettings<'a> = "repo.settings.*";
-}
-
-impl<'a> ClientRpcRepoSettings<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcRepoSettings {
         /// Atomically edits one allowed top-level repository setting. Reads the raw file, preserves unrelated keys, applies one scalar or list edit, validates the result and writes under one file lock, so concurrent sibling or list edits are not lost. A malformed or unsafe existing file returns `invalid` without a write; rejected keys, invalid values and I/O errors reject the call.
         params "One atomic edit of an allowed top-level repository setting."
         returns "Outcome of an atomic user or repository settings edit."
@@ -2959,10 +2843,8 @@ impl<'a> ClientRpcRepoSettings<'a> {
         experimental(rpc) pub(crate) async fn write_all(&self, params: RepoSettingsWriteAllRequest) -> Result<(), Error> => "repo.settings.writeAll", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcRuntime<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcRuntime {
         /// Gracefully shuts down an SDK-owned runtime. The response is sent only after cleanup completes; callers may then terminate the owned runtime process.
         experimental(rpc) pub async fn shutdown(&self) -> Result<(), Error> => "runtime.shutdown", discard serde::de::IgnoredAny;
 
@@ -2975,16 +2857,8 @@ impl<'a> ClientRpcRuntime<'a> {
         experimental(rpc) pub(crate) async fn open_platform_browser(&self, params: RuntimeOpenBrowserRequest) -> Result<(), Error> => "runtime.openPlatformBrowser", discard serde::de::IgnoredAny;
 
     }
-}
 
-rpc_children! { ClientRpcSandbox<'a>, client: Client;
-    pub fn proxy_ca(&self) -> ClientRpcSandboxProxyCa<'a> = "sandbox.proxyCa.*";
-    pub(crate) fn proxy_secret(&self) -> ClientRpcSandboxProxySecret<'a> = "sandbox.proxySecret.*";
-    pub(crate) fn settings(&self) -> ClientRpcSandboxSettings<'a> = "sandbox.settings.*";
-}
-
-impl<'a> ClientRpcSandbox<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSandbox {
         /// Atomically consumes the first-enable sandbox onboarding marker in the supplied host context. Reports whether this call first recorded the marker, including prior consumption through the sandbox enable command. The caller owns its onboarding message.
         params "The filesystem and environment facts a user-settings file is resolved from. Passed explicitly rather than read from the runtime's own process, so a host whose configuration directory differs from its process environment resolves the file it means."
         returns "The result of atomically consuming the user's first-enable sandbox marker."
@@ -3082,10 +2956,8 @@ impl<'a> ClientRpcSandbox<'a> {
         experimental(rpc) pub async fn verify_requirements(&self) -> Result<SandboxRequirementsVerification, Error> => "sandbox.verifyRequirements";
 
     }
-}
 
-impl<'a> ClientRpcSandboxProxyCa<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSandboxProxyCa {
         /// Atomically replaces a stale stored certificate authority only if OS trust does not include it. Never trusts the replacement. Returns false when no certificate authority exists, it is current, or another process already trusted it. A host can use this after a user declines an update without granting consent to trust a replacement.
         params "Selects a Copilot profile and the credential hosts that its sandbox credential-proxy certificate authority must cover. The runtime always adds the hosts from that profile's saved user settings."
         returns "True when the untrusted stale certificate authority was replaced."
@@ -3164,10 +3036,8 @@ impl<'a> ClientRpcSandboxProxyCa<'a> {
         experimental(rpc) pub async fn remove(&self) -> Result<SandboxProxyCaStatus, Error> => "sandbox.proxyCa.remove";
 
     }
-}
 
-impl<'a> ClientRpcSandboxProxySecret<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSandboxProxySecret {
         /// Reports where this runtime keeps the sandbox proxy password: the credential store directory and the entry identifier within it. Both are derived from the configuration directory this runtime was started with, so a host does not resolve them itself. Read this to recognize a `${secret:…}` value in stored sandbox settings as this runtime's own proxy password rather than a reference the user wrote by hand. Marked internal because it exists to carry a CLI call site off the napi boundary onto the SDK contract.
         returns "Where this runtime keeps the sandbox proxy password."
         experimental(rpc) pub(crate) async fn get_location(&self) -> Result<SandboxProxySecretLocation, Error> => "sandbox.proxySecret.getLocation";
@@ -3185,10 +3055,8 @@ impl<'a> ClientRpcSandboxProxySecret<'a> {
         experimental(rpc) pub(crate) async fn delete(&self) -> Result<(), Error> => "sandbox.proxySecret.delete", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcSandboxSettings<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSandboxSettings {
         /// Resolves a stored sandbox settings object into the effective one, filling every value the user left unset with its default. Read this to render or reason about the sandbox configuration a session would actually run under, rather than the sparse document the user wrote.
         params "The stored sandbox settings to resolve against the defaults."
         returns "The effective sandbox settings, with every unset value resolved to its default."
@@ -3213,10 +3081,8 @@ impl<'a> ClientRpcSandboxSettings<'a> {
         experimental(rpc) pub(crate) async fn persist_path_grant(&self, params: SandboxSettingsPersistPathGrantRequest) -> Result<(), Error> => "sandbox.settings.persistPathGrant", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcSecrets<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSecrets {
         /// Redacts host output with the runtime's current secret sources, including when SDK-managed secret registration is disabled. Extensions cannot call this method. Does not retain the input.
         params "Content to redact with the runtime's process filter."
         returns "Content after runtime-owned redaction."
@@ -3238,24 +3104,16 @@ impl<'a> ClientRpcSecrets<'a> {
         experimental(rpc) pub async fn filter(&self, params: SecretsFilterRequest) -> Result<SecretsFilterResult, Error> => "secrets.filter";
 
     }
-}
 
-impl<'a> ClientRpcSessionFs<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSessionFs {
         /// Registers an SDK client as the session filesystem provider.
         params "Initial working directory, session-state path layout, and path conventions used to register the calling SDK client as the session filesystem provider. A registered provider is authoritative for path interpretation and filesystem facts used by workspace permission validation. Paths are interpreted lexically; home-relative paths (`~` and `~/...`) and Windows drive-relative paths such as `C:foo` are unsupported. Until provider-side canonicalization is supported, providers must not expose symlinks inside allowed roots that escape those roots."
         returns "Indicates whether the calling client was registered as the session filesystem provider."
         experimental(rpc) pub async fn set_provider(&self, params: SessionFsSetProviderRequest) -> Result<SessionFsSetProviderResult, Error> => "sessionFs.setProvider";
 
     }
-}
 
-rpc_children! { ClientRpcSessions<'a>, client: Client;
-    pub(crate) fn forge_proposals(&self) -> ClientRpcSessionsForgeProposals<'a> = "sessions.forgeProposals.*";
-}
-
-impl<'a> ClientRpcSessions<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSessions {
         /// Validates an explicit session name with the canonical session naming rules and returns an optional error.
         params "A friendly name to validate before a session mutation."
         returns "The shared session-name policy decision."
@@ -3543,10 +3401,8 @@ impl<'a> ClientRpcSessions<'a> {
         experimental(rpc) pub(crate) async fn configure_session_extensions(&self, params: ConfigureSessionExtensionsParams) -> Result<(), Error> => "sessions.configureSessionExtensions", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcSessionsForgeProposals<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSessionsForgeProposals {
         /// Reads a Forge proposal's before-generation capture from the canonical store owned by the configured runtime host. The request cannot select a database.
         params "Proposal identifier whose before-generation capture is requested."
         returns "Stored before-generation capture, or null when no capture exists."
@@ -3583,10 +3439,8 @@ impl<'a> ClientRpcSessionsForgeProposals<'a> {
         experimental(rpc) pub(crate) async fn transition(&self, params: ForgeProposalTransitionRequest) -> Result<ForgeProposalTransitionResult, Error> => "sessions.forgeProposals.transition";
 
     }
-}
 
-impl<'a> ClientRpcSettings<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSettings {
         /// Removes one key from a settings file addressed by path, leaving every other key untouched. Takes the key exactly as written rather than a canonical setting path, because its purpose is to delete a key the loader refused: a misspelling, or a setting that no longer exists. Refuses rather than overwrites when the file does not parse, so a malformed file is never replaced by a rewrite that drops everything it could not read.
         params "One key to remove from a settings file, named exactly as it appears in the file."
         returns "The outcome of the settings-file edit."
@@ -3598,26 +3452,16 @@ impl<'a> ClientRpcSettings<'a> {
         experimental(rpc) pub(crate) async fn redact_value_for_display(&self, params: SettingsRedactValueForDisplayRequest) -> Result<SettingsRedactValueForDisplayResult, Error> => "settings.redactValueForDisplay";
 
     }
-}
 
-impl<'a> ClientRpcShell<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcShell {
         /// Filters the supplied host environment with the runtime's mandatory interactive-shell credential and telemetry exclusions, adds Git hardening, and removes any extra names the host supplies. An IDE terminal host or an in-process CLI uses this before launching an inherited terminal. The result derives only from the caller's supplied environment, never the runtime process environment.
         params "Caller-owned environment to filter under the runtime's interactive-shell credential policy."
         returns "Filtered caller environment with the runtime's Git hardening applied; never includes the runtime process environment."
         experimental(rpc) pub async fn build_interactive_environment(&self, params: ShellBuildInteractiveEnvironmentRequest) -> Result<ShellBuildInteractiveEnvironmentResult, Error> => "shell.buildInteractiveEnvironment";
 
     }
-}
 
-rpc_children! { ClientRpcSkills<'a>, client: Client;
-    pub fn config(&self) -> ClientRpcSkillsConfig<'a> = "skills.config.*";
-    pub fn installations(&self) -> ClientRpcSkillsInstallations<'a> = "skills.installations.*";
-    pub(crate) fn resources(&self) -> ClientRpcSkillsResources<'a> = "skills.resources.*";
-}
-
-impl<'a> ClientRpcSkills<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSkills {
         /// Plans installation of a verified Agent Finder Skill candidate without writing files. The returned review is safe to present to a user and installing always leaves the Skill disabled until separately enabled.
         params "Side-effect-free planning of one verified Agent Finder Skill candidate."
         returns "Skill installation management result with the honoured contract, or a typed refusal."
@@ -3690,10 +3534,8 @@ impl<'a> ClientRpcSkills<'a> {
         experimental(rpc) pub async fn remove_source(&self, params: SkillsRemoveSourceRequest) -> Result<SkillsRemoveSourceOutcome, Error> => "skills.removeSource";
 
     }
-}
 
-impl<'a> ClientRpcSkillsConfig<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSkillsConfig {
         /// Replaces the global list of disabled skills.
         params "Skill names to mark as disabled in global configuration, replacing any previous list."
         experimental(rpc) pub async fn set_disabled_skills(&self, params: SkillsConfigSetDisabledSkillsRequest) -> Result<(), Error> => "skills.config.setDisabledSkills", discard serde::de::IgnoredAny;
@@ -3711,10 +3553,8 @@ impl<'a> ClientRpcSkillsConfig<'a> {
         experimental(rpc) pub async fn set_skill_disabled_with_options(&self, params: SkillsConfigSetSkillDisabledOptions) -> Result<(), Error> => "skills.config.setSkillDisabled", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcSkillsInstallations<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSkillsInstallations {
         /// Lists owned verified Agent Finder Skill installations for the selected existing session. Listing is never gated by the Skill-install feature flag.
         params "Inventory request under an explicitly selected existing session."
         returns "Skill installation management result with the honoured contract, or a typed refusal."
@@ -3741,10 +3581,8 @@ impl<'a> ClientRpcSkillsInstallations<'a> {
         experimental(rpc) pub async fn set_enabled(&self, params: SkillSetEnabledRequest) -> Result<SkillInstallationManagementResult, Error> => "skills.installations.setEnabled";
 
     }
-}
 
-impl<'a> ClientRpcSkillsResources<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcSkillsResources {
         /// Loads standalone skill records and diagnostics with explicit host settings, workspace paths, and plugin sources.
         params "Loads full local skill records, including disabled records and command metadata."
         returns "Full local skill inventory and report-and-ignore source diagnostics."
@@ -3765,55 +3603,37 @@ impl<'a> ClientRpcSkillsResources<'a> {
         experimental(rpc) pub(crate) async fn set_enabled(&self, params: SkillResourceSetEnabledRequest) -> Result<(), Error> => "skills.resources.setEnabled", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> ClientRpcTaskAnalytics<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcTaskAnalytics {
         /// Classifies a recorded Copilot or ATIF trajectory using the runtime's production analytics pipeline. No conversation session is required or created, archived tools are never executed, and classification telemetry is not emitted. Calling this method explicitly requests model processing of retained trajectory content through the connection's GitHub CAPI credentials, independently of background telemetry consent; BYOK endpoints are not used. Callers must authorize that processing and validate archive provenance. Content is not automatically redacted or sanitized for prompt injection. Model-derived results can be manipulated by trajectory content and must not be used as authorization or security decisions.
         params "Retrospectively classify a recorded Copilot or ATIF trajectory without a conversation session. Explicitly requests model processing through the connection's GitHub CAPI credentials, independently of background telemetry consent, not through BYOK endpoints. Callers must be authorized to send the supplied content for analysis. Does not execute archived tools, append conversation history, or emit classification telemetry."
         returns "Categorical retrospective measurements of the supplied trajectory, not verification that its claims are true. Model-derived classifications can be inaccurate or manipulated by adversarial content. Treat them as untrusted measurements; independently validate results used for consequential decisions and never use them as authorization or security decisions."
         experimental(rpc) pub async fn classify_trajectory(&self, params: TaskAnalyticsClassifyTrajectoryRequest) -> Result<TaskAnalyticsClassifyTrajectoryResult, Error> => "taskAnalytics.classifyTrajectory";
 
     }
-}
 
-impl<'a> ClientRpcTelemetry<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcTelemetry {
         /// Updates the trusted in-process CLI host's process-wide editor attribution after protocol negotiation. The runtime validates bounded editor names and versions before telemetry export. An omitted or unrecognized editor clears attribution. This method requires private CLI host admission; request metadata never establishes authority.
         params "Editor identity for the trusted host's process-wide usage attribution."
         experimental(rpc) pub(crate) async fn set_host_editor_attribution(&self, params: HostEditorAttributionRequest) -> Result<(), Error> => "telemetry.setHostEditorAttribution", discard serde::de::IgnoredAny;
 
     }
-}
 
-rpc_children! { ClientRpcTools<'a>, client: Client;
-    pub(crate) fn large_output(&self) -> ClientRpcToolsLargeOutput<'a> = "tools.largeOutput.*";
-}
-
-impl<'a> ClientRpcTools<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcTools {
         /// Lists built-in tools available for a model.
         params "Optional model identifier whose tool overrides should be applied to the listing."
         returns "Built-in tools available for the requested model, with their parameters and instructions."
         experimental(rpc) pub async fn list(&self, params: ToolsListRequest) -> Result<ToolList, Error> => "tools.list";
 
     }
-}
 
-impl<'a> ClientRpcToolsLargeOutput<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcToolsLargeOutput {
         /// Removes expired tool output files using the runtime's retention policy. Refuses extension callers.
         experimental(rpc) pub(crate) async fn cleanup(&self) -> Result<(), Error> => "tools.largeOutput.cleanup", discard serde::de::IgnoredAny;
 
     }
-}
 
-rpc_children! { ClientRpcUser<'a>, client: Client;
-    pub fn settings(&self) -> ClientRpcUserSettings<'a> = "user.settings.*";
-}
-
-impl<'a> ClientRpcUserSettings<'a> {
-    rpc_methods! { call_client(client);
+    ClientRpcUserSettings {
         /// Adds or removes one hook key in the user `disabledHooks` setting, rewriting settings.json in place and leaving every other setting untouched. Reports a typed outcome rather than failing the call, so a host can tell an unparseable settings file apart from a write that could not complete.
         params "One hook to disable or re-enable."
         returns "Outcome of rewriting the `disabledHooks` setting."
@@ -4019,6 +3839,7 @@ impl<'a> ClientRpcUserSettings<'a> {
         experimental(rpc) pub(crate) async fn get_or_create_ahp_environment_compute_id(&self, params: UserSettingsForContextRequest) -> Result<UserSettingsGetOrCreateAhpEnvironmentComputeIdResult, Error> => "user.settings.getOrCreateAhpEnvironmentComputeId";
 
     }
+
 }
 
 /// Typed view over a [`crate::session::Session`]'s RPC namespace.
@@ -4093,8 +3914,59 @@ rpc_children! { SessionRpc<'a>, session: dyn SessionRpcTarget;
     pub fn workspaces(&self) -> SessionRpcWorkspaces<'a> = "session.workspaces.*";
 }
 
-impl<'a> SessionRpc<'a> {
-    rpc_methods! { call_session(session);
+rpc_children! { SessionRpcCanvas<'a>, session: dyn SessionRpcTarget;
+    pub fn action(&self) -> SessionRpcCanvasAction<'a> = "session.canvas.action.*";
+    pub(crate) fn provider(&self) -> SessionRpcCanvasProvider<'a> = "session.canvas.provider.*";
+}
+
+rpc_children! { SessionRpcConnectors<'a>, session: dyn SessionRpcTarget;
+    pub(crate) fn git_hub_cli_authorization(&self) -> SessionRpcConnectorsGitHubCliAuthorization<'a> = "session.connectors.gitHubCliAuthorization.*";
+}
+
+rpc_children! { SessionRpcDiagnostics<'a>, session: dyn SessionRpcTarget;
+    pub(crate) fn lifecycle(&self) -> SessionRpcDiagnosticsLifecycle<'a> = "session.diagnostics.lifecycle.*";
+}
+
+rpc_children! { SessionRpcMcp<'a>, session: dyn SessionRpcTarget;
+    pub fn apps(&self) -> SessionRpcMcpApps<'a> = "session.mcp.apps.*";
+    pub(crate) fn external_client(&self) -> SessionRpcMcpExternalClient<'a> = "session.mcp.externalClient.*";
+    pub fn headers(&self) -> SessionRpcMcpHeaders<'a> = "session.mcp.headers.*";
+    pub fn ide(&self) -> SessionRpcMcpIde<'a> = "session.mcp.ide.*";
+    pub fn oauth(&self) -> SessionRpcMcpOauth<'a> = "session.mcp.oauth.*";
+    pub fn prompts(&self) -> SessionRpcMcpPrompts<'a> = "session.mcp.prompts.*";
+    pub fn resources(&self) -> SessionRpcMcpResources<'a> = "session.mcp.resources.*";
+}
+
+rpc_children! { SessionRpcModel<'a>, session: dyn SessionRpcTarget;
+    pub(crate) fn list_watch(&self) -> SessionRpcModelListWatch<'a> = "session.model.listWatch.*";
+}
+
+rpc_children! { SessionRpcPermissions<'a>, session: dyn SessionRpcTarget;
+    pub fn additional_directories(&self) -> SessionRpcPermissionsAdditionalDirectories<'a> = "session.permissions.additionalDirectories.*";
+    pub fn folder_trust(&self) -> SessionRpcPermissionsFolderTrust<'a> = "session.permissions.folderTrust.*";
+    pub fn locations(&self) -> SessionRpcPermissionsLocations<'a> = "session.permissions.locations.*";
+    pub fn paths(&self) -> SessionRpcPermissionsPaths<'a> = "session.permissions.paths.*";
+    pub fn urls(&self) -> SessionRpcPermissionsUrls<'a> = "session.permissions.urls.*";
+}
+
+rpc_children! { SessionRpcPlugins<'a>, session: dyn SessionRpcTarget;
+    pub fn marketplaces(&self) -> SessionRpcPluginsMarketplaces<'a> = "session.plugins.marketplaces.*";
+}
+
+rpc_children! { SessionRpcProviders<'a>, session: dyn SessionRpcTarget;
+    pub fn models(&self) -> SessionRpcProvidersModels<'a> = "session.providers.models.*";
+}
+
+rpc_children! { SessionRpcSkills<'a>, session: dyn SessionRpcTarget;
+    pub(crate) fn resources(&self) -> SessionRpcSkillsResources<'a> = "session.skills.resources.*";
+}
+
+rpc_children! { SessionRpcWorkflow<'a>, session: dyn SessionRpcTarget;
+    pub fn journal(&self) -> SessionRpcWorkflowJournal<'a> = "session.workflow.journal.*";
+}
+
+rpc_methods! { call_session(session);
+    SessionRpc {
         /// Suspends the session while preserving persisted state for later resume.
         experimental(rpc) pub async fn suspend(&self) -> Result<(), Error> => "session.suspend", discard serde::de::IgnoredAny;
 
@@ -4186,10 +4058,8 @@ impl<'a> SessionRpc<'a> {
         experimental(rpc) pub async fn log(&self, params: LogRequest) -> Result<LogResult, Error> => "session.log";
 
     }
-}
 
-impl<'a> SessionRpcAccount<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcAccount {
         /// Reads the session's already-selected account, or null when none is resolved. Does not discover or apply credentials.
         returns "The selected account, or null when none is active."
         experimental(rpc) pub async fn get_active(&self) -> Result<AccountGetActiveResult, Error> => "session.account.getActive";
@@ -4215,10 +4085,8 @@ impl<'a> SessionRpcAccount<'a> {
         experimental(rpc) pub async fn get_quota_with_params(&self, params: SessionAccountGetQuotaRequest) -> Result<Quota, Error> => "session.account.getQuota";
 
     }
-}
 
-impl<'a> SessionRpcAgent<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcAgent {
         /// Lists agents available to the session. Defaults to custom agents only; pass includeBuiltInAgents to include the effective built-in agents.
         returns "Agents available to the session."
         experimental(rpc) pub async fn list(&self) -> Result<AgentList, Error> => "session.agent.list";
@@ -4272,19 +4140,15 @@ impl<'a> SessionRpcAgent<'a> {
         experimental(rpc) pub(crate) async fn cancel_metadata_generation(&self, params: AgentMetadataGenerationRequest) -> Result<(), Error> => "session.agent.cancelMetadataGeneration", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcAutopilot<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcAutopilot {
         /// Applies the runtime-owned Autopilot continuation policy at the session-idle decision point and routes any admitted continuation through the normal session send lifecycle. Only the SDK connection that owns the session can invoke this method.
         returns "Result of applying the ordinary session-idle Autopilot continuation decision."
         experimental(rpc) pub(crate) async fn evaluate_idle_continuation(&self) -> Result<AutopilotEvaluateIdleContinuationResult, Error> => "session.autopilot.evaluateIdleContinuation";
 
     }
-}
 
-impl<'a> SessionRpcAutopilotObjective<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcAutopilotObjective {
         /// Reads the current canonical autopilot objective state for this session.
         returns "Canonical runtime state for the session's current autopilot objective."
         experimental(rpc) pub async fn get_state(&self) -> Result<AutopilotObjectiveGetStateResult, Error> => "session.autopilotObjective.getState";
@@ -4302,10 +4166,8 @@ impl<'a> SessionRpcAutopilotObjective<'a> {
         experimental(rpc) pub async fn set_stay_in_autopilot(&self, params: AutopilotObjectiveSetStayInAutopilotRequest) -> Result<(), Error> => "session.autopilotObjective.setStayInAutopilot", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcCafeMetrics<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCafeMetrics {
         /// Records live model-call events, including subagents, and root compaction events. Replaces any earlier recorder. Requires the private trusted CLI host capability.
         experimental(rpc) pub(crate) async fn attach(&self) -> Result<(), Error> => "session.cafeMetrics.attach", discard serde::de::IgnoredAny;
 
@@ -4313,15 +4175,8 @@ impl<'a> SessionRpcCafeMetrics<'a> {
         experimental(rpc) pub(crate) async fn detach(&self) -> Result<(), Error> => "session.cafeMetrics.detach", discard serde::de::IgnoredAny;
 
     }
-}
 
-rpc_children! { SessionRpcCanvas<'a>, session: dyn SessionRpcTarget;
-    pub fn action(&self) -> SessionRpcCanvasAction<'a> = "session.canvas.action.*";
-    pub(crate) fn provider(&self) -> SessionRpcCanvasProvider<'a> = "session.canvas.provider.*";
-}
-
-impl<'a> SessionRpcCanvas<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCanvas {
         /// Lists canvases declared for the session.
         returns "Declared canvases available in this session."
         experimental(rpc) pub async fn list(&self) -> Result<CanvasList, Error> => "session.canvas.list";
@@ -4340,20 +4195,16 @@ impl<'a> SessionRpcCanvas<'a> {
         experimental(rpc) pub async fn close(&self, params: CanvasCloseRequest) -> Result<(), Error> => "session.canvas.close", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcCanvasAction<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCanvasAction {
         /// Invokes an action on an open canvas instance.
         params "Canvas action invocation parameters."
         returns "Canvas action invocation result."
         experimental(rpc) pub async fn invoke(&self, params: CanvasActionInvokeRequest) -> Result<CanvasActionInvokeResult, Error> => "session.canvas.action.invoke";
 
     }
-}
 
-impl<'a> SessionRpcCanvasProvider<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCanvasProvider {
         /// Registers an internal canvas provider connection and its contributions.
         params "Internal canvas provider registration parameters."
         experimental(rpc) pub(crate) async fn register(&self, params: CanvasProviderRegisterRequest) -> Result<(), Error> => "session.canvas.provider.register", discard serde::de::IgnoredAny;
@@ -4363,28 +4214,22 @@ impl<'a> SessionRpcCanvasProvider<'a> {
         experimental(rpc) pub(crate) async fn unregister(&self, params: CanvasProviderUnregisterRequest) -> Result<(), Error> => "session.canvas.provider.unregister", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcCanvasSource<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCanvasSource {
         /// Closes a canvas through its original session source. Requires the privately admitted in-process CLI host.
         params "Closes a canvas through its original owned or attached session namespace."
         experimental(rpc) pub(crate) async fn close(&self, params: CanvasSourceCloseRequest) -> Result<(), Error> => "session.canvasSource.close", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcCapabilities<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCapabilities {
         /// Reads the session capabilities that this runtime's own session representation currently has, in the `SessionCapabilities` shape. Includes host-owned capabilities, direct capability updates, and attached providers without registering a provider. For a remote session, reports this runtime's local capabilities, not the remote execution host's capabilities. Omits connection-scoped `autoModeRecovery`.
         returns "This runtime's current session capabilities, in the `SessionCapabilities` shape."
         experimental(rpc) pub(crate) async fn get_local(&self) -> Result<LocalSessionCapabilities, Error> => "session.capabilities.getLocal";
 
     }
-}
 
-impl<'a> SessionRpcCommands<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCommands {
         /// Lists slash commands available in the session.
         returns "Slash commands available in the session, after applying any include/exclude filters."
         notes {
@@ -4447,10 +4292,8 @@ impl<'a> SessionRpcCommands<'a> {
         experimental(rpc) pub(crate) async fn report_queued_command_wait(&self, params: CommandsReportQueuedCommandWaitRequest) -> Result<CommandsReportQueuedCommandWaitResult, Error> => "session.commands.reportQueuedCommandWait";
 
     }
-}
 
-impl<'a> SessionRpcCompletions<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCompletions {
         /// Gets the characters that should trigger host-driven completions for the session. Empty disables host-driven completions (e.g. local sessions, or a relay host that does not advertise them).
         returns "Characters that, when typed in the composer, should trigger a `completions.request`. Empty when the session has no host-driven completions (e.g. local sessions, or a relay host that does not advertise `completionTriggerCharacters`)."
         experimental(rpc) pub async fn get_trigger_characters(&self) -> Result<CompletionsGetTriggerCharactersResult, Error> => "session.completions.getTriggerCharacters";
@@ -4461,14 +4304,8 @@ impl<'a> SessionRpcCompletions<'a> {
         experimental(rpc) pub async fn request(&self, params: CompletionsRequestRequest) -> Result<CompletionsRequestResult, Error> => "session.completions.request";
 
     }
-}
 
-rpc_children! { SessionRpcConnectors<'a>, session: dyn SessionRpcTarget;
-    pub(crate) fn git_hub_cli_authorization(&self) -> SessionRpcConnectorsGitHubCliAuthorization<'a> = "session.connectors.gitHubCliAuthorization.*";
-}
-
-impl<'a> SessionRpcConnectors<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcConnectors {
         /// Returns feature availability and bounded polling limits for the EXPERIMENTAL session connector API. This method never performs a Connector service request.
         returns "Feature detection and hard polling limits for the EXPERIMENTAL session connector API."
         experimental(rpc) pub async fn get_capabilities(&self) -> Result<ConnectorCapabilities, Error> => "session.connectors.getCapabilities";
@@ -4526,10 +4363,8 @@ impl<'a> SessionRpcConnectors<'a> {
         experimental(rpc) pub(crate) async fn withdraw_projection(&self) -> Result<ConnectorStatus, Error> => "session.connectors.withdrawProjection";
 
     }
-}
 
-impl<'a> SessionRpcConnectorsGitHubCliAuthorization<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcConnectorsGitHubCliAuthorization {
         /// Starts `gh auth refresh` to add the Connector scopes to the session's current GitHub CLI account. The selection ID must match the session's current credential. The flow belongs to this connection, and closing the connection abandons it.
         params "Starts GitHub CLI scope expansion for the session's current GitHub CLI account."
         returns "A started GitHub CLI scope expansion."
@@ -4559,20 +4394,16 @@ impl<'a> SessionRpcConnectorsGitHubCliAuthorization<'a> {
         experimental(rpc) pub(crate) async fn abandon(&self, params: ConnectorGitHubCliAuthorizationRequest) -> Result<SessionAuthStateResult, Error> => "session.connectors.gitHubCliAuthorization.abandon";
 
     }
-}
 
-impl<'a> SessionRpcContentExclusion<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcContentExclusion {
         /// Checks local file system absolute paths within the session working directory against its content-exclusion policy. Results preserve input order. Unsupported paths/filesystems and unavailable policy evaluation return available false, and callers must treat every requested path as excluded.
         params "Local file system absolute paths within the session working directory to check against its content-exclusion policy."
         returns "Batch content-exclusion result. Callers must fail closed when policy evaluation is unavailable."
         experimental(rpc) pub async fn check_paths(&self, params: ContentExclusionCheckPathsRequest) -> Result<ContentExclusionCheckPathsResult, Error> => "session.contentExclusion.checkPaths";
 
     }
-}
 
-impl<'a> SessionRpcCustomizations<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcCustomizations {
         /// Reads current enterprise restrictions on this session's customization surfaces without fetching policy or changing the session. Clients can use this advisory snapshot for their controls; the runtime independently enforces policy when customizations load.
         returns "Current enterprise restrictions on session customizations. Malformed managed policy fails closed. MCP also remains restricted while its policy is pending; other surfaces reflect resolved policy."
         experimental(rpc) pub(crate) async fn get_policy(&self) -> Result<CustomizationPolicy, Error> => "session.customizations.getPolicy";
@@ -4582,24 +4413,16 @@ impl<'a> SessionRpcCustomizations<'a> {
         experimental(rpc) pub async fn reload(&self) -> Result<CustomizationsReloadResult, Error> => "session.customizations.reload";
 
     }
-}
 
-impl<'a> SessionRpcDebug<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcDebug {
         /// Collects a session debug log bundle into a local archive or staging directory. Logs are redacted by default; redaction can be configured per caller-provided diagnostic entry. The runtime includes session-owned logs by default and accepts caller-provided diagnostic entries so host applications can add their own files without changing this API shape.
         params "Options for collecting a session debug bundle with configurable redaction."
         returns "Result of collecting a session debug bundle."
         experimental(rpc) pub async fn collect_logs(&self, params: DebugCollectLogsRequest) -> Result<DebugCollectLogsResult, Error> => "session.debug.collectLogs";
 
     }
-}
 
-rpc_children! { SessionRpcDiagnostics<'a>, session: dyn SessionRpcTarget;
-    pub(crate) fn lifecycle(&self) -> SessionRpcDiagnosticsLifecycle<'a> = "session.diagnostics.lifecycle.*";
-}
-
-impl<'a> SessionRpcDiagnostics<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcDiagnostics {
         /// Patches configured session diagnostic sources without restarting their producers. Setting a source level to off clears its retained diagnostics and invalidates cursors selecting that source.
         params "Patch session diagnostic thresholds for explicitly supplied sources."
         returns "Per-source session diagnostics configuration."
@@ -4611,20 +4434,16 @@ impl<'a> SessionRpcDiagnostics<'a> {
         experimental(rpc) pub async fn read(&self, params: DiagnosticsReadRequest) -> Result<DiagnosticsReadResult, Error> => "session.diagnostics.read";
 
     }
-}
 
-impl<'a> SessionRpcDiagnosticsLifecycle<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcDiagnosticsLifecycle {
         /// Reads a bounded page of retained experimental runtime lifecycle diagnostic events. The read is passive and never prepares conversation history or starts subsystem work.
         params "Cursor-based request for experimental runtime lifecycle diagnostic events. The default max is 100 (maximum 500); the default waitMs is zero (maximum 30000)."
         returns "One cursor-addressed page of retained experimental runtime lifecycle diagnostic events."
         experimental(rpc) pub(crate) async fn read(&self, params: LifecycleDiagnosticsReadRequest) -> Result<LifecycleDiagnosticsReadResult, Error> => "session.diagnostics.lifecycle.read";
 
     }
-}
 
-impl<'a> SessionRpcDynamicContext<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcDynamicContext {
         /// Reads this session's context-board metadata, or null when absent or incomplete. Metadata is not a store capability.
         returns "Current context-board metadata, with an explicit null when absent or incomplete."
         experimental(rpc) pub async fn get_config(&self) -> Result<SessionDynamicContextGetConfigResponse, Error> => "session.dynamicContext.getConfig";
@@ -4634,10 +4453,8 @@ impl<'a> SessionRpcDynamicContext<'a> {
         experimental(rpc) pub async fn set_config(&self, params: SessionDynamicContextSetConfigRequest) -> Result<(), Error> => "session.dynamicContext.setConfig", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcEventLog<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcEventLog {
         /// Publishes an existing event type for an admitted controller. The runtime validates, timestamps, orders, projects, and stores the event.
         params "Publishes a controller event through the runtime-owned session log."
         returns "Runtime acceptance of a controller event."
@@ -4675,10 +4492,8 @@ impl<'a> SessionRpcEventLog<'a> {
         experimental(rpc) pub async fn release_interest(&self, params: ReleaseEventInterestParams) -> Result<EventLogReleaseInterestResult, Error> => "session.eventLog.releaseInterest";
 
     }
-}
 
-impl<'a> SessionRpcExtensions<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcExtensions {
         /// Updates the original host's live extension management-tool gate. Returns false when no service is configured.
         params "Updates the original host's live management-tool gate without reinstalling its extension service."
         experimental(rpc) pub(crate) async fn set_management_tools_enabled(&self, params: SessionExtensionsSetManagementToolsEnabledRequest) -> Result<SessionExtensionsSetManagementToolsEnabledResult, Error> => "session.extensions.setManagementToolsEnabled";
@@ -4740,10 +4555,8 @@ impl<'a> SessionRpcExtensions<'a> {
         experimental(rpc) pub async fn send_attachments_to_message(&self, params: SendAttachmentsToMessageParams) -> Result<(), Error> => "session.extensions.sendAttachmentsToMessage", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcFeatureFlags<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcFeatureFlags {
         /// Configures the bound session's original feature service without changing its owner or assignment account. Explicit assignments disable online fetching. Configuration does not write user settings. Extensions and unrelated external peers cannot access this service.
         params "Evaluation inputs for the bound session's feature service, not authentication claims."
         returns "Current service state, without configuration documents or credentials."
@@ -4760,20 +4573,16 @@ impl<'a> SessionRpcFeatureFlags<'a> {
         experimental(rpc) pub async fn update(&self, params: SessionFeatureFlagsUpdateParams) -> Result<SessionFeatureFlagsUpdateResult, Error> => "session.featureFlags.update";
 
     }
-}
 
-impl<'a> SessionRpcFleet<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcFleet {
         /// Starts fleet mode by submitting the fleet orchestration prompt to the session.
         params "Parameters for starting fleet orchestration: an optional user prompt combined with the fleet instructions, plus the send options forwarded to the resulting turn."
         returns "Indicates whether fleet mode was successfully activated."
         experimental(rpc) pub async fn start(&self, params: FleetStartRequest) -> Result<FleetStartResult, Error> => "session.fleet.start";
 
     }
-}
 
-impl<'a> SessionRpcGitHubAuth<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcGitHubAuth {
         /// Gets authentication status and account metadata for the session.
         returns "Authentication status and account metadata for the session."
         experimental(rpc) pub async fn get_status(&self) -> Result<SessionAuthStatus, Error> => "session.gitHubAuth.getStatus";
@@ -4844,20 +4653,16 @@ impl<'a> SessionRpcGitHubAuth<'a> {
         experimental(rpc) pub(crate) async fn wait_for_staff_mode_activation(&self) -> Result<SessionGitHubAuthWaitForStaffModeActivationResult, Error> => "session.gitHubAuth.waitForStaffModeActivation";
 
     }
-}
 
-impl<'a> SessionRpcGitHub<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcGitHub {
         /// Creates a secret GitHub gist with the bound session's renewable credential owner and existing account restrictions. Preserves session, research, debug, and prompt-mode export errors without returning credentials.
         params "Creates a secret gist through the bound session's original credential owner."
         returns "The URL returned by GitHub after it creates the secret gist."
         experimental(rpc) pub(crate) async fn create_secret_gist(&self, params: GitHubCreateSecretGistRequest) -> Result<GitHubCreateSecretGistResult, Error> => "session.github.createSecretGist";
 
     }
-}
 
-impl<'a> SessionRpcHistory<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcHistory {
         /// Appends imported user messages, assistant messages, tool invocations, and tool results without running a model or executing tools. Validates the batch before appending, generates native event IDs and timestamps, and flushes the configured event writer before returning. Call before sending new prompts.
         params "Conversation history to append through the session's canonical event writer."
         experimental(rpc) pub async fn import_conversation(&self, params: SessionHistoryImportConversationParams) -> Result<(), Error> => "session.history.importConversation", discard serde::de::IgnoredAny;
@@ -4927,10 +4732,8 @@ impl<'a> SessionRpcHistory<'a> {
         experimental(rpc) pub async fn clear_context(&self, params: HistoryClearContextRequest) -> Result<HistoryClearContextResult, Error> => "session.history.clearContext";
 
     }
-}
 
-impl<'a> SessionRpcHost<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcHost {
         /// Updates transient callback and queue controls owned by the original private embedding host. Foreign and extension connections cannot update these controls.
         params "Transient controls owned by the original embedding host."
         returns "Queue scheduling work released by a host control update."
@@ -4944,20 +4747,16 @@ impl<'a> SessionRpcHost<'a> {
         experimental(rpc) pub(crate) async fn watch_close(&self) -> Result<(), Error> => "session.host.watchClose", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcIndex<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcIndex {
         /// Requests an index of the session's repository, as an explicit user request. For the remote index, asks the forge that hosts the repository to index it for code search: checks the index status first and requests nothing when the repository is already indexed or being indexed. Independent of automatic remote indexing, which only a code search miss triggers.
         params "Which of the session's repository indexes to request."
         returns "Result of asking for the session's repository to be indexed. Describes the\nrepository as a whole."
         experimental(rpc) pub async fn request(&self, params: SessionIndexRequestParams) -> Result<IndexRequestResult, Error> => "session.index.request";
 
     }
-}
 
-impl<'a> SessionRpcInstructions<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcInstructions {
         /// Gets instruction sources loaded for the session.
         returns "Instruction sources loaded for the session, in merge order."
         experimental(rpc) pub async fn get_sources(&self) -> Result<InstructionsGetSourcesResult, Error> => "session.instructions.getSources";
@@ -4967,10 +4766,8 @@ impl<'a> SessionRpcInstructions<'a> {
         experimental(rpc) pub async fn reload(&self) -> Result<InstructionsGetSourcesResult, Error> => "session.instructions.reload";
 
     }
-}
 
-impl<'a> SessionRpcLimitPrediction<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcLimitPrediction {
         /// Predicts an AI-credit session limit for the session's resolved model. Returns an unavailable result instead of falling back when the current model is unresolved auto.
         returns "Prediction result. Available results include prediction details; unavailable results include an explicit reason."
         experimental(rpc) pub async fn predict(&self) -> Result<SessionLimitPredictionResult, Error> => "session.limitPrediction.predict";
@@ -4981,10 +4778,8 @@ impl<'a> SessionRpcLimitPrediction<'a> {
         experimental(rpc) pub async fn predict_with_params(&self, params: SessionLimitPredictionRequest) -> Result<SessionLimitPredictionResult, Error> => "session.limitPrediction.predict";
 
     }
-}
 
-impl<'a> SessionRpcLsp<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcLsp {
         /// Loads the merged LSP configuration set for the session's working directory.
         params "Parameters for (re)loading the merged LSP configuration set."
         experimental(rpc) pub async fn initialize(&self, params: LspInitializeRequest) -> Result<(), Error> => "session.lsp.initialize", discard serde::de::IgnoredAny;
@@ -5012,10 +4807,8 @@ impl<'a> SessionRpcLsp<'a> {
         experimental(rpc) pub async fn set(&self, params: SessionLspSetParams) -> Result<(), Error> => "session.lsp.set", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcManagedSettings<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcManagedSettings {
         /// Reads the current retained managed-settings event payload without waiting for application or publication. Returns null when no snapshot exists. It does not fetch policy or alter startup ordering.
         returns "Current retained policy event payload, or null before policy resolution."
         experimental(rpc) pub async fn get_current_snapshot(&self) -> Result<ManagedSettingsCurrentSnapshotResult, Error> => "session.managedSettings.getCurrentSnapshot";
@@ -5042,10 +4835,8 @@ impl<'a> SessionRpcManagedSettings<'a> {
         experimental(rpc) pub async fn recheck_policy_helper(&self) -> Result<ManagedSettingsResolvedData, Error> => "session.managedSettings.recheckPolicyHelper";
 
     }
-}
 
-impl<'a> SessionRpcManagement<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcManagement {
         /// Updates opt-in session management policy live. Enabling the master enables all tools before applying individual overrides. Opt-in is scoped to the session's configuration directory.
         params "Updates the session's live policy without changing persistent host settings."
         returns "Opt-in policy for local session management."
@@ -5072,20 +4863,8 @@ impl<'a> SessionRpcManagement<'a> {
         experimental(rpc) pub async fn close(&self, params: SessionManagementCloseRequest) -> Result<SessionManagementCloseResult, Error> => "session.management.close";
 
     }
-}
 
-rpc_children! { SessionRpcMcp<'a>, session: dyn SessionRpcTarget;
-    pub fn apps(&self) -> SessionRpcMcpApps<'a> = "session.mcp.apps.*";
-    pub(crate) fn external_client(&self) -> SessionRpcMcpExternalClient<'a> = "session.mcp.externalClient.*";
-    pub fn headers(&self) -> SessionRpcMcpHeaders<'a> = "session.mcp.headers.*";
-    pub fn ide(&self) -> SessionRpcMcpIde<'a> = "session.mcp.ide.*";
-    pub fn oauth(&self) -> SessionRpcMcpOauth<'a> = "session.mcp.oauth.*";
-    pub fn prompts(&self) -> SessionRpcMcpPrompts<'a> = "session.mcp.prompts.*";
-    pub fn resources(&self) -> SessionRpcMcpResources<'a> = "session.mcp.resources.*";
-}
-
-impl<'a> SessionRpcMcp<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcp {
         /// Calls a session MCP tool with the existing server admission and tool permission checks. IDE calls require local host authority, including programmatic tools not exposed to the model. Returns null only when the IDE is disconnected. IDE open_diff waits for user action; other IDE calls use a 60-second timeout.
         params "Invokes a tool on a session MCP server through the server's permission policy."
         returns "A standard MCP tool result, or null when the IDE is disconnected."
@@ -5205,10 +4984,8 @@ impl<'a> SessionRpcMcp<'a> {
         experimental(rpc) pub async fn get_third_party_policy(&self) -> Result<SessionMcpGetThirdPartyPolicyResult, Error> => "session.mcp.getThirdPartyPolicy";
 
     }
-}
 
-impl<'a> SessionRpcMcpApps<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpApps {
         /// Fetch an MCP resource (typically a `ui://` MCP App bundle, per SEP-1865) from a connected server. Requires the `mcp-apps` session capability.
         params "MCP server and resource URI to fetch."
         returns "Resource contents returned by the MCP server."
@@ -5238,39 +5015,31 @@ impl<'a> SessionRpcMcpApps<'a> {
         experimental(rpc) pub async fn diagnose(&self, params: McpAppsDiagnoseRequest) -> Result<McpAppsDiagnoseResult, Error> => "session.mcp.apps.diagnose";
 
     }
-}
 
-impl<'a> SessionRpcMcpExternalClient<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpExternalClient {
         /// Private trusted CLI transport for a caller-owned live MCP client. Exchanges serializable advertisements, correlated tool and protocol callbacks, progress, reverse requests, cancellation, and catalog notifications. The caller retains the client and transport.
         params "Object envelope for one trusted live-client transport operation."
         returns "Operation-specific reply or a complete live-client callback frame."
         experimental(rpc) pub(crate) async fn exchange(&self, params: SessionMcpExternalClientExchangeParams) -> Result<McpExternalClientResult, Error> => "session.mcp.externalClient.exchange";
 
     }
-}
 
-impl<'a> SessionRpcMcpHeaders<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpHeaders {
         /// Responds to a pending MCP dynamic headers refresh request. Hosts that subscribe to `mcp.headers_refresh_required` use this to provide short-lived per-server headers or to indicate that no dynamic headers are available for this refresh.
         params "MCP headers refresh request id and the host response."
         returns "Indicates whether the pending MCP headers refresh response was accepted."
         experimental(rpc) pub async fn handle_pending_headers_refresh_request(&self, params: McpHeadersHandlePendingHeadersRefreshRequestRequest) -> Result<McpHeadersHandlePendingHeadersRefreshRequestResult, Error> => "session.mcp.headers.handlePendingHeadersRefreshRequest";
 
     }
-}
 
-impl<'a> SessionRpcMcpIde<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpIde {
         /// Returns the session-owned live IDE state, retained identity, and latest observed selection. It does not scan for IDEs or start a connection.
         returns "Live IDE state. This state never restores a connection from session history."
         experimental(rpc) pub async fn state(&self) -> Result<IdeConnectionState, Error> => "session.mcp.ide.state";
 
     }
-}
 
-impl<'a> SessionRpcMcpOauth<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpOauth {
         /// Resolves a pending MCP OAuth request with a host-provided token, cancellation, or a noninteractive runtime refresh handoff when the request advertises runtimeRefreshSupported. Acceptance resolves the host response, not credential installation, reconnect, or the original tool invocation.
         params "Pending MCP OAuth request ID and host token, cancellation, or advertised runtime refresh response."
         returns "Indicates whether the pending MCP OAuth response was accepted."
@@ -5351,10 +5120,8 @@ impl<'a> SessionRpcMcpOauth<'a> {
         experimental(rpc) pub async fn respond(&self, params: McpOauthRespondRequest) -> Result<McpOauthRespondResult, Error> => "session.mcp.oauth.respond";
 
     }
-}
 
-impl<'a> SessionRpcMcpPrompts<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpPrompts {
         /// Enumerate one page of prompts a connected MCP server exposes (proxies MCP `prompts/list`). Pass `cursor` to continue from a prior result's `nextCursor`.
         params "MCP server whose prompts to enumerate."
         returns "One page of prompts advertised by the named MCP server."
@@ -5366,10 +5133,8 @@ impl<'a> SessionRpcMcpPrompts<'a> {
         experimental(rpc) pub async fn get(&self, params: McpPromptsGetRequest) -> Result<McpPromptsGetResult, Error> => "session.mcp.prompts.get";
 
     }
-}
 
-impl<'a> SessionRpcMcpResources<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpResources {
         /// Fetch an MCP resource from a connected server by URI (proxies MCP `resources/read`).
         params "MCP server and resource URI to fetch."
         returns "Resource contents returned by the MCP server."
@@ -5386,30 +5151,24 @@ impl<'a> SessionRpcMcpResources<'a> {
         experimental(rpc) pub async fn list_templates(&self, params: McpResourcesListTemplatesRequest) -> Result<McpResourcesListTemplatesResult, Error> => "session.mcp.resources.listTemplates";
 
     }
-}
 
-impl<'a> SessionRpcMcpSource<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMcpSource {
         /// Manages the original trusted CLI host's live IDE client on the canonical session graph. Requires the private host capability and original session ownership; remote peers cannot confer first-party trust.
         params "Original-host request for a session-owned IDE bridge."
         returns "Result of an original-host IDE operation."
         experimental(rpc) pub(crate) async fn ide_client(&self, params: SessionMcpSourceIdeClientParams) -> Result<McpIdeClientResult, Error> => "session.mcpSource.ideClient";
 
     }
-}
 
-impl<'a> SessionRpcMemory<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMemory {
         /// Imports one user-requested memory through the session's cloud memory service. Uses the session's credentials, repository, memory policy, permission checks, secret filtering, and telemetry. Returns conflicts and service failures without a local or host-store fallback.
         params "One memory to import through the session's cloud memory service."
         returns "Result from the session's cloud memory service, without a local fallback."
         experimental(rpc) pub async fn import_record(&self, params: SessionMemoryImportRecordParams) -> Result<MemoryImportRecordResult, Error> => "session.memory.importRecord";
 
     }
-}
 
-impl<'a> SessionRpcMetadata<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMetadata {
         /// Reads repository context only when the session host permits local Git operations.
         params "Working directory context options. Git access follows the original session host's authority."
         returns "Session host's working directory and optional repository context."
@@ -5478,10 +5237,8 @@ impl<'a> SessionRpcMetadata<'a> {
         experimental(rpc) pub async fn recompute_context_tokens(&self, params: MetadataRecomputeContextTokensRequest) -> Result<MetadataRecomputeContextTokensResult, Error> => "session.metadata.recomputeContextTokens";
 
     }
-}
 
-impl<'a> SessionRpcMode<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcMode {
         /// Gets the current agent interaction mode.
         returns "The session mode the agent is operating in"
         experimental(rpc) pub async fn get(&self) -> Result<SessionMode, Error> => "session.mode.get";
@@ -5492,14 +5249,8 @@ impl<'a> SessionRpcMode<'a> {
         experimental(rpc) pub async fn set(&self, params: ModeSetRequest) -> Result<ModeSetResult, Error> => "session.mode.set";
 
     }
-}
 
-rpc_children! { SessionRpcModel<'a>, session: dyn SessionRpcTarget;
-    pub(crate) fn list_watch(&self) -> SessionRpcModelListWatch<'a> = "session.model.listWatch.*";
-}
-
-impl<'a> SessionRpcModel<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcModel {
         /// Refines draft text with the original session's utility-model policy and renewable credentials. Does not send a conversation turn, run tools, or change history.
         params "Input for utility-model prompt refinement without a conversation turn."
         returns "Utility generation outcome under the session's model and credential policy."
@@ -5660,10 +5411,8 @@ impl<'a> SessionRpcModel<'a> {
         experimental(rpc) pub async fn list_with_params(&self, params: ModelListRequest) -> Result<SessionModelList, Error> => "session.model.list";
 
     }
-}
 
-impl<'a> SessionRpcModelListWatch<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcModelListWatch {
         /// Opens a model-list watch for the calling connection. The runtime keeps the watch's refresh generation, account ownership, retries, and Copilot Free activation, and refreshes the catalog when the session's credentials, providers, or settings change. Only the connection that opened a watch can use it, and the watch ends when that connection closes. Extensions cannot open a watch.
         returns "A new model-list watch."
         experimental(rpc) pub(crate) async fn open(&self) -> Result<ModelListWatchOpenResult, Error> => "session.model.listWatch.open";
@@ -5697,10 +5446,8 @@ impl<'a> SessionRpcModelListWatch<'a> {
         experimental(rpc) pub(crate) async fn close(&self, params: SessionModelListWatchCloseParams) -> Result<(), Error> => "session.model.listWatch.close", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcName<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcName {
         /// Generates a friendly session name with the original session's utility-model policy and renewable credentials. Does not change the stored name.
         params "Input for utility-model session name generation."
         returns "Utility generation outcome under the session's model and credential policy."
@@ -5720,10 +5467,8 @@ impl<'a> SessionRpcName<'a> {
         experimental(rpc) pub async fn set_auto(&self, params: NameSetAutoRequest) -> Result<NameSetAutoResult, Error> => "session.name.setAuto";
 
     }
-}
 
-impl<'a> SessionRpcNextActionPrediction<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcNextActionPrediction {
         /// Reports what the user did with a Next Action Prediction suggestion.
         params "What the user did with a Next Action Prediction suggestion."
         experimental(rpc) pub async fn report_interaction(&self, params: NextActionPredictionReportInteractionRequest) -> Result<(), Error> => "session.nextActionPrediction.reportInteraction", discard serde::de::IgnoredAny;
@@ -5741,28 +5486,16 @@ impl<'a> SessionRpcNextActionPrediction<'a> {
         experimental(rpc) pub async fn report_sessions(&self, params: NextActionPredictionReportSessionsRequest) -> Result<(), Error> => "session.nextActionPrediction.reportSessions", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcOptions<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcOptions {
         /// Patches the genuinely-mutable subset of session options.
         params "Patch of mutable session options to apply to the running session."
         returns "Indicates whether the session options patch was applied successfully."
         experimental(rpc) pub async fn update(&self, params: SessionUpdateOptionsParams) -> Result<SessionUpdateOptionsResult, Error> => "session.options.update";
 
     }
-}
 
-rpc_children! { SessionRpcPermissions<'a>, session: dyn SessionRpcTarget;
-    pub fn additional_directories(&self) -> SessionRpcPermissionsAdditionalDirectories<'a> = "session.permissions.additionalDirectories.*";
-    pub fn folder_trust(&self) -> SessionRpcPermissionsFolderTrust<'a> = "session.permissions.folderTrust.*";
-    pub fn locations(&self) -> SessionRpcPermissionsLocations<'a> = "session.permissions.locations.*";
-    pub fn paths(&self) -> SessionRpcPermissionsPaths<'a> = "session.permissions.paths.*";
-    pub fn urls(&self) -> SessionRpcPermissionsUrls<'a> = "session.permissions.urls.*";
-}
-
-impl<'a> SessionRpcPermissions<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPermissions {
         /// Replaces selected session permission fields, including rules, paths, URLs, exclusions, allow-all flags, user-authored judge instructions, bounded host-supplied advisory judge context, owner-authenticated session authority, host-bound targets, delegated user messages, typed ephemeral authority grants, and the owner's host-policy declaration for its own tools.
         params "Patch of permission policy fields to apply (omit a field to leave it unchanged)."
         returns "Indicates whether the operation succeeded."
@@ -5861,19 +5594,15 @@ impl<'a> SessionRpcPermissions<'a> {
         experimental(rpc) pub(crate) async fn repository_disabled_names(&self, params: SessionRepositoryDisabledNamesRequest) -> Result<RepositoryDisabledNamesResult, Error> => "session.permissions.repositoryDisabledNames";
 
     }
-}
 
-impl<'a> SessionRpcPermissionsAdditionalDirectories<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPermissionsAdditionalDirectories {
         /// Returns the session's model-facing additional directory ledger, separate from its tool-access grants.
         returns "The session's model-facing additional directory ledger, separate from its tool-access grants."
         experimental(rpc) pub async fn list(&self) -> Result<PermissionsAdditionalDirectoriesListResult, Error> => "session.permissions.additionalDirectories.list";
 
     }
-}
 
-impl<'a> SessionRpcPermissionsFolderTrust<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPermissionsFolderTrust {
         /// Reports whether a folder is trusted according to the user's folder trust state.
         params "Folder path to check for trust."
         returns "Folder trust check result."
@@ -5890,10 +5619,8 @@ impl<'a> SessionRpcPermissionsFolderTrust<'a> {
         experimental(rpc) pub async fn add_trusted(&self, params: FolderTrustAddParams) -> Result<PermissionsFolderTrustAddTrustedResult, Error> => "session.permissions.folderTrust.addTrusted";
 
     }
-}
 
-impl<'a> SessionRpcPermissionsLocations<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPermissionsLocations {
         /// Resolves the permission location key and type for a working directory. Sessions sharing another session's permission service use that owner's working directory.
         params "Working directory to resolve into a location-permissions key."
         returns "Resolved location-permissions key and type."
@@ -5915,10 +5642,8 @@ impl<'a> SessionRpcPermissionsLocations<'a> {
         experimental(rpc) pub async fn add_tool_approval(&self, params: PermissionLocationAddToolApprovalParams) -> Result<PermissionsLocationsAddToolApprovalResult, Error> => "session.permissions.locations.addToolApproval";
 
     }
-}
 
-impl<'a> SessionRpcPermissionsPaths<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPermissionsPaths {
         /// Returns the session's recursive directory grants, exact session-approved paths, and primary working directory.
         returns "Snapshot of the session's recursive directory grants, exact session-approved paths, and primary working directory."
         experimental(rpc) pub async fn list(&self) -> Result<PermissionPathsList, Error> => "session.permissions.paths.list";
@@ -5944,29 +5669,23 @@ impl<'a> SessionRpcPermissionsPaths<'a> {
         experimental(rpc) pub async fn is_path_within_workspace(&self, params: PermissionPathsWorkspaceCheckParams) -> Result<PermissionPathsWorkspaceCheckResult, Error> => "session.permissions.paths.isPathWithinWorkspace";
 
     }
-}
 
-impl<'a> SessionRpcPermissionsUrls<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPermissionsUrls {
         /// Toggles the runtime's URL-permission policy between unrestricted and restricted modes.
         params "Whether the URL-permission policy should run in unrestricted mode."
         returns "Indicates whether the operation succeeded."
         experimental(rpc) pub async fn set_unrestricted_mode(&self, params: PermissionUrlsSetUnrestrictedModeParams) -> Result<PermissionsUrlsSetUnrestrictedModeResult, Error> => "session.permissions.urls.setUnrestrictedMode";
 
     }
-}
 
-impl<'a> SessionRpcPersistence<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPersistence {
         /// Flushes durable state through the original session writer, metadata, callback, and tracking owners.
         params "Flushes durable session state through its original runtime and client owners."
         experimental(rpc) pub(crate) async fn flush(&self, params: SessionPersistenceFlushParams) -> Result<(), Error> => "session.persistence.flush", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcPlan<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPlan {
         /// Reads the session plan file from the workspace.
         returns "Existence, contents, and resolved path of the session plan file."
         experimental(rpc) pub async fn read(&self) -> Result<PlanReadResult, Error> => "session.plan.read";
@@ -5987,14 +5706,8 @@ impl<'a> SessionRpcPlan<'a> {
         experimental(rpc) pub async fn read_sql_todos_with_dependencies(&self) -> Result<PlanReadSqlTodosWithDependenciesResult, Error> => "session.plan.readSqlTodosWithDependencies";
 
     }
-}
 
-rpc_children! { SessionRpcPlugins<'a>, session: dyn SessionRpcTarget;
-    pub fn marketplaces(&self) -> SessionRpcPluginsMarketplaces<'a> = "session.plugins.marketplaces.*";
-}
-
-impl<'a> SessionRpcPlugins<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPlugins {
         /// Inspects extension contributions for a changed plugin under the selected session's activation policy and installation root.
         params "Inspects extension directories contributed by a changed plugin under the selected session's activation and profile."
         returns "Whether a changed active plugin contributes extension directories, including empty directories."
@@ -6060,10 +5773,8 @@ impl<'a> SessionRpcPlugins<'a> {
         experimental(rpc) pub(crate) async fn inspect_inventory(&self) -> Result<SessionPluginInventoryResult, Error> => "session.plugins.inspectInventory";
 
     }
-}
 
-impl<'a> SessionRpcPluginsMarketplaces<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPluginsMarketplaces {
         /// Lists registered and enterprise-managed desired marketplaces using the live session's retained policy.
         returns "All registered marketplaces, including built-in defaults."
         experimental(rpc) pub async fn list(&self) -> Result<MarketplaceListResult, Error> => "session.plugins.marketplaces.list";
@@ -6103,10 +5814,8 @@ impl<'a> SessionRpcPluginsMarketplaces<'a> {
         experimental(rpc) pub async fn check_update(&self, params: PluginMarketplaceCheckUpdateRequest) -> Result<PluginUpdateCheckResult, Error> => "session.plugins.marketplaces.checkUpdate";
 
     }
-}
 
-impl<'a> SessionRpcPrAuto<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcPrAuto {
         /// Starts or replaces the runtime-owned pull request automation controller for the session.
         params "Start or replace the runtime-owned pull request automation controller for the session."
         returns "Current status of the session's runtime-owned pull request automation controller."
@@ -6126,10 +5835,8 @@ impl<'a> SessionRpcPrAuto<'a> {
         experimental(rpc) pub(crate) async fn stop_with_params(&self, params: PrAutoStopRequest) -> Result<PrAutoStopResult, Error> => "session.prAuto.stop";
 
     }
-}
 
-impl<'a> SessionRpcProvider<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcProvider {
         /// Returns the provider endpoint and credentials the session is currently configured to talk to, so the caller can make inference calls directly against the same backend the session uses.
         returns "A snapshot of the provider endpoint the session is currently configured to talk to."
         experimental(rpc) pub async fn get_endpoint(&self) -> Result<ProviderEndpoint, Error> => "session.provider.getEndpoint";
@@ -6171,14 +5878,8 @@ impl<'a> SessionRpcProvider<'a> {
         experimental(rpc) pub async fn withdraw(&self, params: ProviderWithdrawRequest) -> Result<ProviderWithdrawResult, Error> => "session.provider.withdraw";
 
     }
-}
 
-rpc_children! { SessionRpcProviders<'a>, session: dyn SessionRpcTarget;
-    pub fn models(&self) -> SessionRpcProvidersModels<'a> = "session.providers.models.*";
-}
-
-impl<'a> SessionRpcProviders<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcProviders {
         /// Returns adapter definitions and supported operations in this session's effective provider catalog, without running discovery. Does not list provider instances or select inference models.
         returns "Normalized model-provider adapter definitions available to the session, not discovered instances."
         experimental(rpc) pub async fn get_catalog(&self) -> Result<ModelProviderAdapterCatalog, Error> => "session.providers.getCatalog";
@@ -6194,10 +5895,8 @@ impl<'a> SessionRpcProviders<'a> {
         experimental(rpc) pub async fn get_status(&self, params: ModelProviderGetStatusRequest) -> Result<ModelProviderStatus, Error> => "session.providers.getStatus";
 
     }
-}
 
-impl<'a> SessionRpcProvidersModels<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcProvidersModels {
         /// Lists models installed or otherwise available from a discovered model-provider instance.
         params "Provider model inventory request parameters."
         returns "Models offered for agent conversations by one provider instance. Adapters exclude known-incompatible models, but retain candidates with unknown capabilities. Listing does not guarantee compatibility."
@@ -6218,10 +5917,8 @@ impl<'a> SessionRpcProvidersModels<'a> {
         experimental(rpc) pub async fn diagnose(&self, params: SessionProvidersModelsDiagnoseParams) -> Result<ModelProviderAvailabilityResult, Error> => "session.providers.models.diagnose";
 
     }
-}
 
-impl<'a> SessionRpcQueue<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcQueue {
         /// Returns the local session's pending user-facing queued items and steering messages.
         returns "Snapshot of the session's pending queued items and immediate-steering messages."
         experimental(rpc) pub async fn pending_items(&self) -> Result<QueuePendingItemsResult, Error> => "session.queue.pendingItems";
@@ -6312,10 +6009,8 @@ impl<'a> SessionRpcQueue<'a> {
         experimental(rpc) pub(crate) async fn process(&self) -> Result<(), Error> => "session.queue.process", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcRemote<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcRemote {
         /// Replaces an owned session subscription in release and restore phases. Release returns a generation so the caller can check cancellation before restore. Restore requires the same lease and generation and waits for the authoritative snapshot to apply.
         params "Request for one phase of replacing an attached session's transport subscription."
         returns "Runtime generation that fences the two subscription replacement phases."
@@ -6368,19 +6063,15 @@ impl<'a> SessionRpcRemote<'a> {
         experimental(rpc) pub async fn notify_steerable_changed(&self, params: RemoteNotifySteerableChangedRequest) -> Result<RemoteNotifySteerableChangedResult, Error> => "session.remote.notifySteerableChanged";
 
     }
-}
 
-impl<'a> SessionRpcResearch<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcResearch {
         /// Lists stored Markdown research reports from the bound session's authoritative state path. Preserves missing-directory, file-stat, timestamp, and stable ordering behavior without accepting a caller path or configuration.
         returns "Stored Markdown reports, newest first, from the selected session."
         experimental(rpc) pub(crate) async fn list_reports(&self) -> Result<ResearchListReportsResult, Error> => "session.research.listReports";
 
     }
-}
 
-impl<'a> SessionRpcSandbox<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcSandbox {
         /// Returns whether managed policy requires sandbox enforcement and whether an enforcement failure has permanently blocked the session.
         returns "Managed sandbox enforcement state for a session."
         experimental(rpc) pub async fn get_enforcement_status(&self) -> Result<SandboxEnforcementStatus, Error> => "session.sandbox.getEnforcementStatus";
@@ -6461,10 +6152,8 @@ impl<'a> SessionRpcSandbox<'a> {
         experimental(rpc) pub async fn get_remote_mcp_egress(&self, params: SessionSandboxGetRemoteMcpEgressParams) -> Result<SessionSandboxGetRemoteMcpEgressResult, Error> => "session.sandbox.getRemoteMcpEgress";
 
     }
-}
 
-impl<'a> SessionRpcSchedule<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcSchedule {
         /// Lists the session's currently active scheduled prompts.
         returns "Snapshot of the currently active recurring prompts for this session."
         experimental(rpc) pub async fn list(&self) -> Result<ScheduleList, Error> => "session.schedule.list";
@@ -6507,10 +6196,8 @@ impl<'a> SessionRpcSchedule<'a> {
         experimental(rpc) pub async fn stop(&self, params: ScheduleStopRequest) -> Result<ScheduleStopResult, Error> => "session.schedule.stop";
 
     }
-}
 
-impl<'a> SessionRpcSettings<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcSettings {
         /// Returns a redacted snapshot of session runtime settings, with secrets and raw feature flags excluded. Internal: the runtime settings shape is a runtime-internal surface and is deliberately kept out of the public SDK, because consumers should not depend on the runtime's internal settings layout. It remains callable in-process and is expected to be reworked as the runtime internals are consolidated.
         returns "Redacted, serializable view of session runtime settings for SDK boundary consumers. Secrets and raw feature flags are intentionally excluded."
         experimental(rpc) pub(crate) async fn snapshot(&self) -> Result<SessionSettingsSnapshot, Error> => "session.settings.snapshot";
@@ -6521,10 +6208,8 @@ impl<'a> SessionRpcSettings<'a> {
         experimental(rpc) pub(crate) async fn evaluate_predicate(&self, params: SessionSettingsEvaluatePredicateRequest) -> Result<SessionSettingsEvaluatePredicateResult, Error> => "session.settings.evaluatePredicate";
 
     }
-}
 
-impl<'a> SessionRpcShell<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcShell {
         /// Starts a shell command, returning an RPC error if it cannot be spawned. The command runs as the leader of its own process group (POSIX) or in a dedicated job object (Windows), so a forced termination — via "shell.kill", the request timeout, or session disposal — signals that whole group/job rather than only the direct child. Two gaps are worth planning for: a command that exits on its own does not trigger that teardown, and on POSIX a descendant that moves itself into a new session or process group (for example via "setsid") leaves the signalled group, so either can leave a background process running.
         params "Shell command to run, with optional working directory and timeout in milliseconds. Spawn failures return an RPC error."
         returns "Identifier of the spawned shell process, usable with shell.kill while the process is running."
@@ -6546,14 +6231,8 @@ impl<'a> SessionRpcShell<'a> {
         experimental(rpc) pub async fn cancel_user_requested(&self, params: ShellCancelUserRequestedRequest) -> Result<CancelUserRequestedShellCommandResult, Error> => "session.shell.cancelUserRequested";
 
     }
-}
 
-rpc_children! { SessionRpcSkills<'a>, session: dyn SessionRpcTarget;
-    pub(crate) fn resources(&self) -> SessionRpcSkillsResources<'a> = "session.skills.resources.*";
-}
-
-impl<'a> SessionRpcSkills<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcSkills {
         /// Lists skills available to the session.
         returns "Skills available to the session, with their enabled state."
         experimental(rpc) pub async fn list(&self) -> Result<SkillList, Error> => "session.skills.list";
@@ -6594,10 +6273,8 @@ impl<'a> SessionRpcSkills<'a> {
         experimental(rpc) pub(crate) async fn inspect_inventory(&self) -> Result<SessionSkillsInspectInventoryResult, Error> => "session.skills.inspectInventory";
 
     }
-}
 
-impl<'a> SessionRpcSkillsResources<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcSkillsResources {
         /// Installs a local or HTTPS skill definition or registers a skill directory under the selected session's profile and working directory. Reuses the canonical installer and refreshes the session-owned catalog.
         params "Install a skill with the selected session's profile and working directory."
         returns "The persisted result of a skill source installation."
@@ -6609,18 +6286,14 @@ impl<'a> SessionRpcSkillsResources<'a> {
         experimental(rpc) pub(crate) async fn remove(&self, params: SessionSkillResourceRemoveRequest) -> Result<SkillResourceRemoveResult, Error> => "session.skills.resources.remove";
 
     }
-}
 
-impl<'a> SessionRpcTaskAnalytics<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcTaskAnalytics {
         /// Judges an offline eval run's final task analytics unit before the host starts its process shutdown, and records how long that held the exit. A no-op unless the process opted in to offline eval capture. Requires the trusted in-process CLI host.
         experimental(rpc) pub(crate) async fn flush_before_exit(&self) -> Result<(), Error> => "session.taskAnalytics.flushBeforeExit", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcTasks<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcTasks {
         /// Starts a background agent task in the session.
         params "Agent type, prompt, name, and optional description and model override for the new task."
         returns "Identifier assigned to the newly started background agent task."
@@ -6687,10 +6360,8 @@ impl<'a> SessionRpcTasks<'a> {
         experimental(rpc) pub async fn send_message(&self, params: TasksSendMessageRequest) -> Result<TasksSendMessageResult, Error> => "session.tasks.sendMessage";
 
     }
-}
 
-impl<'a> SessionRpcTelemetry<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcTelemetry {
         /// Gets the telemetry engagement ID currently associated with the session, when available.
         returns "Telemetry engagement ID for the session, when available."
         experimental(rpc) pub async fn get_engagement_id(&self) -> Result<SessionTelemetryEngagement, Error> => "session.telemetry.getEngagementId";
@@ -6703,10 +6374,8 @@ impl<'a> SessionRpcTelemetry<'a> {
         experimental(rpc) pub async fn set_feature_overrides(&self, params: TelemetrySetFeatureOverridesRequest) -> Result<(), Error> => "session.telemetry.setFeatureOverrides", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcTools<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcTools {
         /// Executes one tool from the session's currently offered tool set through the native invocation pipeline.
         params "A tool name and arguments to execute through the session's native invocation pipeline."
         returns "Canonical result returned by a session tool."
@@ -6758,10 +6427,8 @@ impl<'a> SessionRpcTools<'a> {
         experimental(rpc) pub async fn update_subagent_settings(&self, params: UpdateSubagentSettingsRequest) -> Result<ToolsUpdateSubagentSettingsResult, Error> => "session.tools.updateSubagentSettings";
 
     }
-}
 
-impl<'a> SessionRpcUi<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcUi {
         /// Reads transient prompts and native service state for an attached conversation view.
         returns "Current transient prompts and native service state for an attached conversation view."
         experimental(rpc) pub async fn snapshot(&self) -> Result<UISnapshot, Error> => "session.ui.snapshot";
@@ -6862,10 +6529,8 @@ impl<'a> SessionRpcUi<'a> {
         experimental(rpc) pub async fn unregister_direct_auto_mode_switch_handler(&self, params: UIUnregisterDirectAutoModeSwitchHandlerRequest) -> Result<UIUnregisterDirectAutoModeSwitchHandlerResult, Error> => "session.ui.unregisterDirectAutoModeSwitchHandler";
 
     }
-}
 
-impl<'a> SessionRpcUsage<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcUsage {
         /// Gets accumulated usage metrics for the session.
         returns "Accumulated session usage metrics, including premium request cost, token counts, model breakdown, and code-change totals."
         experimental(rpc) pub async fn get_metrics(&self) -> Result<UsageGetMetricsResult, Error> => "session.usage.getMetrics";
@@ -6875,10 +6540,8 @@ impl<'a> SessionRpcUsage<'a> {
         experimental(rpc) pub(crate) async fn set_code_changes(&self, params: SessionUsageSetCodeChangesParams) -> Result<(), Error> => "session.usage.setCodeChanges", discard serde::de::IgnoredAny;
 
     }
-}
 
-impl<'a> SessionRpcVisibility<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcVisibility {
         /// Returns the session's current Mission Control sharing status and shareable GitHub URL. Reflects whether the synced session is visible to repository readers ("repo") or restricted to its creator and collaborators ("unshared").
         returns "Current sharing status and shareable GitHub URL for a session."
         experimental(rpc) pub async fn get(&self) -> Result<VisibilityGetResult, Error> => "session.visibility.get";
@@ -6889,14 +6552,8 @@ impl<'a> SessionRpcVisibility<'a> {
         experimental(rpc) pub async fn set(&self, params: VisibilitySetRequest) -> Result<VisibilitySetResult, Error> => "session.visibility.set";
 
     }
-}
 
-rpc_children! { SessionRpcWorkflow<'a>, session: dyn SessionRpcTarget;
-    pub fn journal(&self) -> SessionRpcWorkflowJournal<'a> = "session.workflow.journal.*";
-}
-
-impl<'a> SessionRpcWorkflow<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcWorkflow {
         /// Runs a registered dynamic workflow by name at the top level.
         params "Parameters for invoking a registered workflow."
         returns "Complete current or terminal workflow run envelope."
@@ -6962,10 +6619,8 @@ impl<'a> SessionRpcWorkflow<'a> {
         experimental(rpc) pub async fn agent(&self, params: WorkflowAgentRequest) -> Result<WorkflowAgentResult, Error> => "session.workflow.agent";
 
     }
-}
 
-impl<'a> SessionRpcWorkflowJournal<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcWorkflowJournal {
         /// Reads a memoized dynamic workflow journal entry.
         params "Parameters for reading a workflow journal entry."
         returns "Result of reading a workflow journal entry."
@@ -6977,10 +6632,8 @@ impl<'a> SessionRpcWorkflowJournal<'a> {
         experimental(rpc) pub async fn put(&self, params: WorkflowJournalPutRequest) -> Result<WorkflowAckResult, Error> => "session.workflow.journal.put";
 
     }
-}
 
-impl<'a> SessionRpcWorkspaces<'a> {
-    rpc_methods! { call_session(session);
+    SessionRpcWorkspaces {
         /// Gets current workspace metadata for the session.
         returns "Current workspace metadata for the session, including its absolute filesystem path when available."
         experimental(rpc) pub async fn get_workspace(&self) -> Result<WorkspacesGetWorkspaceResult, Error> => "session.workspaces.getWorkspace";
@@ -7072,4 +6725,5 @@ impl<'a> SessionRpcWorkspaces<'a> {
         experimental(rpc) pub async fn diff(&self, params: WorkspacesDiffRequest) -> Result<WorkspaceDiffResult, Error> => "session.workspaces.diff";
 
     }
+
 }

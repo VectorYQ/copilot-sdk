@@ -1795,28 +1795,40 @@ def _cancelled_handler(cancel_own_task: bool) -> Callable[..., Any]:
     return await_cancelled_future_handler
 
 
-@pytest.mark.parametrize("cancel_own_task", CANCELLED_HANDLER_SHAPES)
-async def test_cancelled_tool_handler_answers_the_call_with_an_error(cancel_own_task: bool):
+async def _base_exception_handler(*_args: Any) -> Any:
+    """A handler that fails with a BaseException that is not an Exception (pytest's ``Failed``)."""
+    pytest.fail("handler assertion failed")
+
+
+HANDLER_FAILURES = [
+    pytest.param(
+        lambda: _cancelled_handler(False), "CancelledError", id="awaits-a-cancelled-future"
+    ),
+    pytest.param(lambda: _cancelled_handler(True), "CancelledError", id="cancels-its-own-task"),
+    pytest.param(lambda: _base_exception_handler, "handler assertion failed", id="base-exception"),
+]
+
+
+@pytest.mark.parametrize(("make_handler", "error"), HANDLER_FAILURES)
+async def test_failed_tool_handler_answers_the_call_with_an_error(make_handler, error):
     client = Mock(request=AsyncMock(return_value={"success": True}))
     session = CopilotSession("session-1", client)
-    session._register_tools([Tool("fetch_data", "Fetches", _cancelled_handler(cancel_own_task))])
+    session._register_tools([Tool("fetch_data", "Fetches", make_handler())])
 
     session._dispatch_event(_external_tool_request("fetch_data"))
 
     assert await _wait_for_tool_result(session, client, "request-1") == {
         "sessionId": "session-1",
         "requestId": "request-1",
-        "error": "CancelledError",
+        "error": error,
     }
 
 
-@pytest.mark.parametrize("cancel_own_task", CANCELLED_HANDLER_SHAPES)
-async def test_cancelled_command_handler_answers_the_command_with_an_error(cancel_own_task: bool):
+@pytest.mark.parametrize(("make_handler", "error"), HANDLER_FAILURES)
+async def test_failed_command_handler_answers_the_command_with_an_error(make_handler, error):
     client = Mock(request=AsyncMock(return_value={"success": True}))
     session = CopilotSession("session-1", client)
-    session._register_commands(
-        [CommandDefinition(name="deploy", handler=_cancelled_handler(cancel_own_task))]
-    )
+    session._register_commands([CommandDefinition(name="deploy", handler=make_handler())])
 
     await asyncio.create_task(
         session._execute_command_and_respond("command-1", "deploy", "/deploy prod", "prod")
@@ -1824,37 +1836,8 @@ async def test_cancelled_command_handler_answers_the_command_with_an_error(cance
 
     client.request.assert_awaited_once_with(
         "session.commands.handlePendingCommand",
-        {"sessionId": "session-1", "requestId": "command-1", "error": "CancelledError"},
+        {"sessionId": "session-1", "requestId": "command-1", "error": error},
     )
-
-
-async def test_cancelling_a_command_dispatch_cancels_the_handler_without_an_answer():
-    client = Mock(request=AsyncMock())
-    session = CopilotSession("session-1", client)
-    started = asyncio.Event()
-    stopped = asyncio.Event()
-
-    async def handler(_context: Any) -> None:
-        started.set()
-        try:
-            await asyncio.Event().wait()
-        finally:
-            stopped.set()
-
-    session._register_commands([CommandDefinition(name="deploy", handler=handler)])
-    dispatch = asyncio.create_task(
-        session._execute_command_and_respond("command-1", "deploy", "/deploy prod", "prod")
-    )
-    try:
-        await started.wait()
-        dispatch.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await dispatch
-        assert stopped.is_set()
-        client.request.assert_not_awaited()
-    finally:
-        dispatch.cancel()
-        await asyncio.gather(dispatch, return_exceptions=True)
 
 
 async def test_decorated_tool_with_empty_exception_answers_with_nonempty_error():
@@ -1875,8 +1858,11 @@ async def test_decorated_tool_with_empty_exception_answers_with_nonempty_error()
     }
 
 
-async def _dispatch_permission_or_mcp_auth(session, kind, handler):
-    if kind == "permission":
+async def _dispatch_handler_request(session, kind, handler):
+    if kind == "command":
+        session._register_commands([CommandDefinition(name="deploy", handler=handler)])
+        await session._execute_command_and_respond("command-1", "deploy", "/deploy prod", "prod")
+    elif kind == "permission":
         await session._execute_permission_and_respond(
             "request-1", PermissionRequestRead(intention="Read", path="/file.txt"), handler
         )
@@ -1900,7 +1886,7 @@ async def test_cancelled_permission_or_mcp_auth_handler_answers(kind, cancel_own
     session = CopilotSession("session-1", client)
 
     await asyncio.create_task(
-        _dispatch_permission_or_mcp_auth(session, kind, _cancelled_handler(cancel_own_task))
+        _dispatch_handler_request(session, kind, _cancelled_handler(cancel_own_task))
     )
 
     client.request.assert_awaited_once_with(
@@ -1915,8 +1901,8 @@ async def test_cancelled_permission_or_mcp_auth_handler_answers(kind, cancel_own
     )
 
 
-@pytest.mark.parametrize("kind", ["permission", "mcp-auth"])
-async def test_cancelling_permission_or_mcp_auth_dispatch_cancels_handler_without_answer(kind):
+@pytest.mark.parametrize("kind", ["command", "permission", "mcp-auth"])
+async def test_cancelling_handler_dispatch_cancels_handler_without_answer(kind):
     client = Mock(request=AsyncMock())
     session = CopilotSession("session-1", client)
     started = asyncio.Event()
@@ -1929,7 +1915,7 @@ async def test_cancelling_permission_or_mcp_auth_dispatch_cancels_handler_withou
         finally:
             stopped.set()
 
-    dispatch = asyncio.create_task(_dispatch_permission_or_mcp_auth(session, kind, handler))
+    dispatch = asyncio.create_task(_dispatch_handler_request(session, kind, handler))
     try:
         await started.wait()
         dispatch.cancel()
@@ -1940,40 +1926,6 @@ async def test_cancelling_permission_or_mcp_auth_dispatch_cancels_handler_withou
     finally:
         dispatch.cancel()
         await asyncio.gather(dispatch, return_exceptions=True)
-
-
-async def _base_exception_handler(*_args: Any) -> Any:
-    """A handler that fails with a BaseException that is not an Exception (pytest's ``Failed``)."""
-    pytest.fail("handler assertion failed")
-
-
-async def test_tool_handler_raising_base_exception_answers_the_call_with_an_error():
-    client = Mock(request=AsyncMock(return_value={"success": True}))
-    session = CopilotSession("session-1", client)
-    session._register_tools([Tool("fetch_data", "Fetches", _base_exception_handler)])
-
-    session._dispatch_event(_external_tool_request("fetch_data"))
-
-    assert await _wait_for_tool_result(session, client, "request-1") == {
-        "sessionId": "session-1",
-        "requestId": "request-1",
-        "error": "handler assertion failed",
-    }
-
-
-async def test_command_handler_raising_base_exception_answers_the_command():
-    client = Mock(request=AsyncMock(return_value={"success": True}))
-    session = CopilotSession("session-1", client)
-    session._register_commands([CommandDefinition(name="deploy", handler=_base_exception_handler)])
-
-    await asyncio.create_task(
-        session._execute_command_and_respond("command-1", "deploy", "/deploy prod", "prod")
-    )
-
-    client.request.assert_awaited_once_with(
-        "session.commands.handlePendingCommand",
-        {"sessionId": "session-1", "requestId": "command-1", "error": "handler assertion failed"},
-    )
 
 
 async def test_elicitation_handler_raising_base_exception_sends_cancel():
@@ -2417,7 +2369,7 @@ async def test_gather_failing_during_unsuccessful_detach_cancels_independent_han
         dispatch = handler_session._pending_external_tools["shutdown-request"]
     elif callback_kind == "permission":
         dispatch = asyncio.create_task(
-            _dispatch_permission_or_mcp_auth(handler_session, "permission", handler)
+            _dispatch_handler_request(handler_session, "permission", handler)
         )
     elif callback_kind == "bearer-token":
         handler_session._register_bearer_token_providers({"provider": handler})

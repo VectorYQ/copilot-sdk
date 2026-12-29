@@ -26683,7 +26683,7 @@ export interface HostGitHubEnvironmentOptions {
   requireConnectionBinding?: boolean;
 }
 /**
- * Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol.
+ * Private host protocol for one runtime-owned credential transaction. Only an in-process SDK embedder connection can use this protocol.
  */
 /** @experimental */
 export interface HostCredentialLifecycleRequest {
@@ -63716,9 +63716,9 @@ export function createInternalServerRpc(connection: MessageConnection) {
             getOrCreateComputeId: async (params: HostGetOrCreateComputeIdRequest): Promise<HostGetOrCreateComputeIdResult> =>
                 connection.sendRequest("host.getOrCreateComputeId", params),
             /**
-             * Runs the admitted CLI host's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.
+             * Runs an in-process SDK embedder's private credential lifecycle protocol. The runtime retains each transaction and its displaced registration. Callback admission uses the original connection in this same engine. This is host migration plumbing, not a public credential API.
              *
-             * @param params Private host protocol for one runtime-owned credential transaction. Only the admitted in-process CLI host can use this protocol.
+             * @param params Private host protocol for one runtime-owned credential transaction. Only an in-process SDK embedder connection can use this protocol.
              *
              * @returns Projection of the authoritative runtime credential transaction.
              */
@@ -64081,7 +64081,7 @@ export function createInternalServerRpc(connection: MessageConnection) {
             loginProcess: async (params: AccountLoginProcessRequest): Promise<AccountLoginProcessResult> =>
                 connection.sendRequest("account.loginProcess", params),
             /**
-             * Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only the CLI host connection may call it; it passes the selection identity to session creation and resume so the session uses the credential that it validated.
+             * Resolves the connection's current credential and returns its exact credential-source selection identity and credential-free metadata together, or null when no account is available. Only an in-process SDK embedder connection may call it; the embedder passes the selection identity to session creation and resume so the session uses the credential that it validated.
              *
              * @returns The resolved credential-owner state, or null when no account is available.
              */

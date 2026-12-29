@@ -97,18 +97,6 @@ experimental_wire! { wire_struct;
         "waitForExpResponse" if is_none => pub wait_for_exp_response: Option<bool>,
     }
 
-    /// One authoritative snapshot and the requested evaluations.
-    pub struct FeatureFlagServiceReadResult {
-        /// Redacted runtime decisions for UI presentation, present only for an available display read.
-        "displayState" if is_none => pub display_state: Option<serde_json::Value>,
-        /// Requested feature values. Unknown or unset values are absent.
-        "flags" => pub flags: HashMap<String, bool>,
-        /// Explicit override results; null means neither source supplies a boolean.
-        "overrides" => pub overrides: Vec<Option<bool>>,
-        /// The state used by these evaluations.
-        "snapshot" => pub snapshot: FeatureFlagServiceSnapshot,
-    }
-
     /// Changes apply in field order: config, preference, assignments, secondary context.
     pub struct FeatureFlagServiceUpdateParams {
         /// Replace or clear delivered assignments.
@@ -748,20 +736,6 @@ experimental_wire! { wire_struct;
         "valid" => pub valid: bool,
     }
 
-    /// Result of a user-requested shell command.
-    pub struct UserRequestedShellCommandResult {
-        /// Error output when the execution failed
-        "error" if is_none => pub error: Option<String>,
-        /// Process exit code, when available
-        "exitCode" if is_none => pub exit_code: Option<i64>,
-        /// Captured command output
-        "output" => pub output: String,
-        /// Whether the command completed successfully
-        "success" => pub success: bool,
-        /// Tool call id emitted for the shell execution
-        "toolCallId" => pub tool_call_id: String,
-    }
-
     /// A single user setting's effective value alongside its default, so consumers can render settings left at their default.
     pub struct UserSettingMetadata {
         /// The centrally-known default for this setting (null when no default is registered).
@@ -1206,122 +1180,39 @@ experimental_wire! { wire_struct;
         /// Either ok, or invalid when no safe document could be read and nothing changed.
         "status" => pub status: String,
     }
-
-    /// Outcome of an atomic user or repository settings edit.
-    pub(crate) struct UserSettingsEditResult {
-        /// Changed, unchanged or invalid existing file. Rejected input, validation failures and I/O errors remain RPC errors.
-        #[doc(hidden)]
-        "status" => pub(crate) status: SettingsEditStatus,
-    }
-
-    /// The advisory repository disable list. A read failure returns no names and a diagnostic, rather than blocking a listing or mutation.
-    pub struct UserSettingsRepositoryDisabledNamesResult {
-        /// Repository-owned names, excluding the user contribution.
-        "names" => pub names: Vec<String>,
-        /// Debug diagnostic for a repository that could not be inspected.
-        "warning" if is_none => pub warning: Option<String>,
-    }
-
-    /// The verdict of the `forceLoginOrgs` enterprise sign-in pin for one credential. A managed device may pin Copilot to an approved set of GitHub organizations so a developer cannot sign in with a personal — or another enterprise's — account and escape every control that keys off the signed-in identity. A host must refuse to proceed when `allowed` is false; the remaining fields explain the refusal rather than qualifying it.
-    pub(crate) struct ManagedSettingsResolveDeviceForceLoginOrgsGateResult {
-        /// Whether the client may proceed. True whenever no pin is in force, so an unmanaged host is never blocked.
-        "allowed" => pub allowed: bool,
-        /// A stable kebab-case reason code when refused: `org-not-approved`, `unverifiable-credential`, `policy-undetermined`, `policy-invalid`, `not-signed-in`, or `membership-unknown`. Omitted when allowed. Treat an unrecognized code as a refusal rather than mapping it to an allow: a code this host has not been taught about still denied the credential.
-        "denial" if is_none => pub denial: Option<String>,
-        /// Whether a pin applies at all. Distinguishes "allowed because unmanaged" from "allowed because the account is approved", which a diagnostics surface needs and which also decides whether a bring-your-own-key provider may serve inference.
-        "enforced" => pub enforced: bool,
-        /// The approved organization the account matched, when allowed under a pin.
-        "matchedOrg" if is_none => pub matched_org: Option<String>,
-        /// A developer-facing explanation of the refusal. Omitted when allowed.
-        "message" if is_none => pub message: Option<String>,
-        /// Error-level detail from managed-policy discovery — which file failed to load, which field failed validation. Carried on the decision rather than left to the log because a refusal can exit the process before a log sink exists, which would discard the only actionable diagnostic a misconfigured managed device produces.
-        "policyDiagnostics" => pub policy_diagnostics: Vec<String>,
-        /// The approved organization logins, as configured. Enterprise configuration rather than user data, so it is safe to name in a message or a log line.
-        "requiredOrgs" => pub required_orgs: Vec<String>,
-    }
 }
 
-/// Extensible [`UserSettingsEditRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`UserSettingsEditOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct UserSettingsEditOptions {
-    #[serde(flatten)]
-    legacy: UserSettingsEditRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    context: Option<UserSettingsHostContext>,
-}
-
-impl UserSettingsEditOptions {
-    /// Creates options with the required inputs.
-    pub(crate) fn new(canonical_path: Vec<String>, operation: SettingsEditOperation) -> Self {
-        Self {
-            legacy: UserSettingsEditRequest {
-                canonical_path,
-                operation,
-                config_dir: None,
-                value: None,
-            },
-            context: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub(crate) struct UserSettingsEditOptions {
+        legacy: UserSettingsEditRequest,
+        new(canonical_path: Vec<String>, operation: SettingsEditOperation);
+        optional {
+            /// Configuration directory to edit. Omitted or empty resolves the server's own home, as in `user.settings.loadForConfigDir`.
+            config_dir => pub(crate) fn(impl Into<String> => into),
+            /// Required boolean, string or number for set, required string for add-item and remove-item, and forbidden for remove. The runtime rejects all other JSON values.
+            value => pub(crate) fn(serde_json::Value),
+        }
+        added {
+            /// Optional trusted-host paths and hook environment. Cannot be combined with configDir.
+            context: Option<UserSettingsHostContext> => pub(crate) fn(UserSettingsHostContext),
         }
     }
-
-    /// Configuration directory to edit. Omitted or empty resolves the server's own home, as in `user.settings.loadForConfigDir`.
-    pub(crate) fn config_dir(mut self, value: impl Into<String>) -> Self {
-        self.legacy.config_dir = Some(value.into());
-        self
-    }
-
-    /// Required boolean, string or number for set, required string for add-item and remove-item, and forbidden for remove. The runtime rejects all other JSON values.
-    pub(crate) fn value(mut self, value: serde_json::Value) -> Self {
-        self.legacy.value = Some(value);
-        self
-    }
-
-    /// Optional trusted-host paths and hook environment. Cannot be combined with configDir.
-    pub(crate) fn context(mut self, value: UserSettingsHostContext) -> Self {
-        self.context = Some(value);
-        self
-    }
 }
 
-/// Extensible [`UserSettingsLoadRepoRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`UserSettingsLoadRepoOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UserSettingsLoadRepoOptions {
-    #[serde(flatten)]
-    legacy: UserSettingsLoadRepoRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    hook_sources_only: Option<bool>,
-}
-
-impl UserSettingsLoadRepoOptions {
-    /// Creates options with the required inputs.
-    pub fn new(repo_root: impl Into<String>) -> Self {
-        Self {
-            legacy: UserSettingsLoadRepoRequest {
-                repo_root: repo_root.into(),
-                context: None,
-            },
-            hook_sources_only: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct UserSettingsLoadRepoOptions {
+        legacy: UserSettingsLoadRepoRequest,
+        new(repo_root: impl Into<String> => into);
+        optional {
+            /// Host home directory and hook environment to resolve the repository settings with. Omit it to use the server's home directory and startup environment.
+            context => pub fn(UserSettingsHostContext),
         }
-    }
-
-    /// Host home directory and hook environment to resolve the repository settings with. Omit it to use the server's home directory and startup environment.
-    pub fn context(mut self, value: UserSettingsHostContext) -> Self {
-        self.legacy.context = Some(value);
-        self
-    }
-
-    /// When true, report only where the repository's hooks would load from once the folder is trusted, in `hookSources`, and omit `settings` and `warning`. This probe reads the repository settings with bounded, non-blocking reads, so it is safe on an untrusted checkout whose settings file is a FIFO or another special file.
-    pub fn hook_sources_only(mut self, value: bool) -> Self {
-        self.hook_sources_only = Some(value);
-        self
+        added {
+            /// When true, report only where the repository's hooks would load from once the folder is trusted, in `hookSources`, and omit `settings` and `warning`. This probe reads the repository settings with bounded, non-blocking reads, so it is safe on an untrusted checkout whose settings file is a FIFO or another special file.
+            hook_sources_only: Option<bool> => pub fn(bool),
+        }
     }
 }
 
@@ -1349,98 +1240,39 @@ wire_struct! {
     }
 }
 
-/// Extensible [`UserSettingsProblemsRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`UserSettingsProblemsOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UserSettingsProblemsOptions {
-    #[serde(flatten)]
-    legacy: UserSettingsProblemsRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    allow_http_auth_hooks: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    allow_localhost_hooks: Option<bool>,
-}
-
-impl UserSettingsProblemsOptions {
-    /// Creates options with the required inputs.
-    pub fn new() -> Self {
-        Self {
-            legacy: UserSettingsProblemsRequest { sources: None },
-            allow_http_auth_hooks: None,
-            allow_localhost_hooks: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct UserSettingsProblemsOptions {
+        legacy: UserSettingsProblemsRequest,
+        new();
+        optional {
+            /// Layers to diagnose, in the precedence order the caller applies them.
+            sources => pub fn(Vec<UserSettingsProblemSource>),
+        }
+        added {
+            /// Whether the caller's own settings loader allows authorization-affecting HTTP hooks. `false` reports those hooks as problems even when the server's environment allows them. `true` or absent leaves the server's environment in charge; it never allows a hook the server rejects.
+            allow_http_auth_hooks: Option<bool> => pub fn(bool),
+            /// Whether the caller's own settings loader allows localhost and plaintext-HTTP hooks. `false` reports those hooks as problems even when the server's environment allows them. `true` or absent leaves the server's environment in charge; it never allows a hook the server rejects.
+            allow_localhost_hooks: Option<bool> => pub fn(bool),
         }
     }
-
-    /// Layers to diagnose, in the precedence order the caller applies them.
-    pub fn sources(mut self, value: Vec<UserSettingsProblemSource>) -> Self {
-        self.legacy.sources = Some(value);
-        self
-    }
-
-    /// Whether the caller's own settings loader allows authorization-affecting HTTP hooks. `false` reports those hooks as problems even when the server's environment allows them. `true` or absent leaves the server's environment in charge; it never allows a hook the server rejects.
-    pub fn allow_http_auth_hooks(mut self, value: bool) -> Self {
-        self.allow_http_auth_hooks = Some(value);
-        self
-    }
-
-    /// Whether the caller's own settings loader allows localhost and plaintext-HTTP hooks. `false` reports those hooks as problems even when the server's environment allows them. `true` or absent leaves the server's environment in charge; it never allows a hook the server rejects.
-    pub fn allow_localhost_hooks(mut self, value: bool) -> Self {
-        self.allow_localhost_hooks = Some(value);
-        self
-    }
 }
 
-impl Default for UserSettingsProblemsOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Extensible [`UserSettingsValidateRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`UserSettingsValidateOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UserSettingsValidateOptions {
-    #[serde(flatten)]
-    legacy: UserSettingsValidateRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    context: Option<UserSettingsHostContext>,
-}
-
-impl UserSettingsValidateOptions {
-    /// Creates options with the required inputs.
-    pub fn new(top_key: impl Into<String>) -> Self {
-        Self {
-            legacy: UserSettingsValidateRequest {
-                top_key: top_key.into(),
-                value: None,
-                delete: None,
-            },
-            context: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct UserSettingsValidateOptions {
+        legacy: UserSettingsValidateRequest,
+        new(top_key: impl Into<String> => into);
+        optional {
+            /// Value to validate. Omitted when `delete` is true.
+            value => pub fn(serde_json::Value),
+            /// True to validate a removal of this key. The current settings file is not read.
+            delete => pub fn(bool),
         }
-    }
-
-    /// Value to validate. Omitted when `delete` is true.
-    pub fn value(mut self, value: serde_json::Value) -> Self {
-        self.legacy.value = Some(value);
-        self
-    }
-
-    /// True to validate a removal of this key. The current settings file is not read.
-    pub fn delete(mut self, value: bool) -> Self {
-        self.legacy.delete = Some(value);
-        self
-    }
-
-    /// Optional trusted-host context whose environment controls hook validation.
-    pub fn context(mut self, value: UserSettingsHostContext) -> Self {
-        self.context = Some(value);
-        self
+        added {
+            /// Optional trusted-host context whose environment controls hook validation.
+            context: Option<UserSettingsHostContext> => pub fn(UserSettingsHostContext),
+        }
     }
 }
 
@@ -1680,9 +1512,8 @@ constant_enum! {
     pub(crate) enum UserToolSessionApprovalExtensionPermissionAccessKind { ExtensionPermissionAccess => "extension-permission-access" }
 }
 
-shared_wire_struct! {
+experimental_wire! { shared_wire_struct;
     /// Every feature flag this runtime declares, with the shape each one was declared with.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct FeatureFlagsMetadataResult,
     pub(crate) struct FeatureFlagsListMetadataResult {
         /// Declared feature flags keyed by flag name.
@@ -1691,7 +1522,6 @@ shared_wire_struct! {
     }
 
     /// Ordered managed permission verdicts and the supplied policy's fail-closed posture.
-    #[doc = experimental_type_docs!()]
     pub struct ManagedPermissionsEvaluateResult,
     pub struct ManagedSettingsPermissionsEvaluateResult {
         /// Managed permission policy could not be determined; every operation is denied.
@@ -1701,7 +1531,6 @@ shared_wire_struct! {
     }
 
     /// Top-level user-setting keys grouped by who may govern them.
-    #[doc = experimental_type_docs!()]
     pub struct UserSettingsGovernanceKeysResult,
     pub struct UserSettingsListGovernanceKeysResult {
         /// Top-level keys a repository may override through a Claude-compatible repository config.
@@ -1713,7 +1542,6 @@ shared_wire_struct! {
     }
 
     /// The on-disk location of the user's settings document.
-    #[doc = experimental_type_docs!()]
     pub struct UserSettingsPathResult,
     pub struct UserSettingsGetPathResult {
         /// Absolute path to the settings file this runtime reads and writes. Normally `settings.json` under the Copilot configuration directory; an extensionless legacy `settings` file is reported instead when it exists and `settings.json` does not.
@@ -1721,7 +1549,6 @@ shared_wire_struct! {
     }
 
     /// The settings that will not take effect across the given layers.
-    #[doc = experimental_type_docs!()]
     pub struct UserSettingsProblemsResult,
     pub struct UserSettingsDiagnoseProblemsResult {
         /// Each setting that will not take effect, and why. Empty when every layer is healthy.
@@ -1729,7 +1556,6 @@ shared_wire_struct! {
     }
 
     /// The unrecognized top-level keys found in the user settings document, already phrased for display.
-    #[doc = experimental_type_docs!()]
     pub(crate) struct UserSettingsUnknownKeysWarningResult,
     pub(crate) struct UserSettingsGetUnknownKeysWarningResult {
         /// The warning to show the user, naming the unrecognized keys and the file they were found in. Absent when every top-level key is recognized, and also when the document is missing or could not be read, because an unknown-key list taken from a document the runtime could not load would name keys that may not be there.

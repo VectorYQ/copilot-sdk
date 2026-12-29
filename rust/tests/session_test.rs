@@ -369,6 +369,10 @@ async fn write_framed(writer: &mut (impl AsyncWrite + Unpin), body: &[u8]) {
     writer.flush().await.unwrap();
 }
 
+async fn write_json(writer: &mut (impl AsyncWrite + Unpin), value: Value) {
+    write_framed(writer, &serde_json::to_vec(&value).unwrap()).await;
+}
+
 async fn read_framed(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Value {
     serde_json::from_slice(&read_framed_bytes(reader).await).unwrap()
 }
@@ -432,8 +436,11 @@ impl FakeServer {
 
     async fn respond(&mut self, request: &Value, result: Value) {
         let id = request["id"].as_u64().unwrap();
-        let response = serde_json::json!({ "jsonrpc": "2.0", "id": id, "result": result });
-        write_framed(&mut self.write, &serde_json::to_vec(&response).unwrap()).await;
+        write_json(
+            &mut self.write,
+            serde_json::json!({ "jsonrpc": "2.0", "id": id, "result": result }),
+        )
+        .await;
     }
 
     async fn acknowledge_user_message(&mut self, request: &Value) {
@@ -466,64 +473,119 @@ impl FakeServer {
         if let Some(data) = data {
             error["data"] = data;
         }
-        let response = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "error": error,
-        });
-        write_framed(&mut self.write, &serde_json::to_vec(&response).unwrap()).await;
+        write_json(
+            &mut self.write,
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "error": error,
+            }),
+        )
+        .await;
     }
 
     async fn send_notification(&mut self, method: &str, params: Value) {
-        let notification = serde_json::json!({
-            "jsonrpc": "2.0",
-            "method": method,
-            "params": params,
-        });
-        write_framed(&mut self.write, &serde_json::to_vec(&notification).unwrap()).await;
+        write_json(
+            &mut self.write,
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "method": method,
+                "params": params,
+            }),
+        )
+        .await;
     }
 
     async fn send_event(&mut self, event_type: &str, data: Value) {
-        self.send_notification(
-            "session.event",
-            serde_json::json!({
-                "sessionId": self.session_id,
-                "event": {
-                    "id": format!("evt-{}", rand_id()),
-                    "timestamp": "2025-01-01T00:00:00Z",
-                    "type": event_type,
-                    "data": data,
-                },
-            }),
-        )
-        .await;
+        self.send_event_with_agent(event_type, data, None).await;
     }
 
     async fn send_event_from_agent(&mut self, event_type: &str, data: Value, agent_id: &str) {
+        self.send_event_with_agent(event_type, data, Some(agent_id))
+            .await;
+    }
+
+    async fn send_event_with_agent(
+        &mut self,
+        event_type: &str,
+        data: Value,
+        agent_id: Option<&str>,
+    ) {
+        let mut event = serde_json::json!({
+            "id": format!("evt-{}", rand_id()),
+            "timestamp": "2025-01-01T00:00:00Z",
+            "type": event_type,
+            "data": data,
+        });
+        if let Some(agent_id) = agent_id {
+            event["agentId"] = agent_id.into();
+        }
         self.send_notification(
             "session.event",
-            serde_json::json!({
-                "sessionId": self.session_id,
-                "event": {
-                    "id": format!("evt-{}", rand_id()),
-                    "timestamp": "2025-01-01T00:00:00Z",
-                    "agentId": agent_id,
-                    "type": event_type,
-                    "data": data,
-                },
-            }),
+            serde_json::json!({ "sessionId": self.session_id, "event": event }),
         )
         .await;
     }
 
-    async fn send_request(&mut self, id: u64, method: &str, params: Value) {
-        let request = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "method": method,
-            "params": params,
+    async fn send_command_execute(&mut self, request_id: &str, name: &str, args: &str) {
+        let command = if args.is_empty() {
+            format!("/{name}")
+        } else {
+            format!("/{name} {args}")
+        };
+        let data = serde_json::json!({
+            "requestId": request_id,
+            "command": command,
+            "commandName": name,
+            "args": args,
         });
-        write_framed(&mut self.write, &serde_json::to_vec(&request).unwrap()).await;
+        self.send_event("command.execute", data).await;
+    }
+
+    async fn send_assistant_answer(
+        &mut self,
+        message_id: &str,
+        originating_message_id: &str,
+        content: impl Into<Value>,
+    ) {
+        let content: Value = content.into();
+        let data = serde_json::json!({
+            "messageId": message_id,
+            "originatingMessageId": originating_message_id,
+            "content": content,
+        });
+        self.send_event("assistant.message", data).await;
+    }
+
+    async fn send_task_complete(&mut self, request_id: &str) {
+        let data = serde_json::json!({ "reason": "task_complete", "requestId": request_id });
+        self.send_event("session.autopilot_stopped", data).await;
+    }
+
+    async fn send_idle(&mut self) {
+        self.send_event("session.idle", serde_json::json!({})).await;
+    }
+
+    async fn send_shell_permission_request(&mut self, request_id: &str) {
+        let data = serde_json::json!({
+            "requestId": request_id,
+            "sessionId": self.session_id,
+            "permissionRequest": { "kind": "shell" },
+        });
+        self.send_event("permission.requested", data).await;
+    }
+
+    async fn send_request(&mut self, id: u64, method: &str, params: Value) {
+        write_json(
+            &mut self.write,
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "method": method,
+                "params": params,
+            }),
+        )
+        .await;
     }
 
     async fn read_response(&mut self) -> Value {
@@ -1032,12 +1094,15 @@ async fn github_token_provider_is_mutually_exclusive_and_rolls_back_failed_creat
         .as_str()
         .unwrap()
         .to_string();
-    let response = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": create_request["id"],
-        "error": {"code": -32603, "message": "create failed"}
-    });
-    write_framed(&mut server.write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server.write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": create_request["id"],
+            "error": {"code": -32603, "message": "create failed"}
+        }),
+    )
+    .await;
     assert!(
         timeout(TIMEOUT, create_handle)
             .await
@@ -1427,35 +1492,41 @@ async fn create_session_mcp_auth_registration_failure_cancels_external_tools() {
     let interest_req = read_framed(&mut server_read).await;
     assert_eq!(interest_req["method"], "session.eventLog.registerInterest");
 
-    let event = serde_json::json!({
-        "jsonrpc": "2.0",
-        "method": "session.event",
-        "params": {
-            "sessionId": session_id,
-            "event": {
-                "id": "evt-registration-failure",
-                "timestamp": "2025-01-01T00:00:00Z",
-                "type": "external_tool.requested",
-                "data": {
-                    "requestId": "request-registration-failure",
-                    "sessionId": session_id,
-                    "toolCallId": "tool-call-registration-failure",
-                    "toolName": "blocked_tool",
-                    "arguments": {},
+    write_json(
+        &mut server_write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "method": "session.event",
+            "params": {
+                "sessionId": session_id,
+                "event": {
+                    "id": "evt-registration-failure",
+                    "timestamp": "2025-01-01T00:00:00Z",
+                    "type": "external_tool.requested",
+                    "data": {
+                        "requestId": "request-registration-failure",
+                        "sessionId": session_id,
+                        "toolCallId": "tool-call-registration-failure",
+                        "toolName": "blocked_tool",
+                        "arguments": {},
+                    },
                 },
             },
-        },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&event).unwrap()).await;
+        }),
+    )
+    .await;
     timeout(TIMEOUT, started_rx).await.unwrap().unwrap();
 
     let interest_id = interest_req["id"].as_u64().unwrap();
-    let error = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": interest_id,
-        "error": { "code": -32603, "message": "registration failed" },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&error).unwrap()).await;
+    write_json(
+        &mut server_write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": interest_id,
+            "error": { "code": -32603, "message": "registration failed" },
+        }),
+    )
+    .await;
 
     assert!(
         timeout(TIMEOUT, create_handle)
@@ -1504,12 +1575,15 @@ async fn create_session_forwards_refresh_custom_instructions_only_when_set() {
                 "refresh_custom_instructions = {refresh:?}"
             );
             let session_id = requested_session_id(&request);
-            let response = serde_json::json!({
-                "jsonrpc": "2.0",
-                "id": request["id"],
-                "result": { "sessionId": session_id },
-            });
-            write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+            write_json(
+                &mut server_write,
+                serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": request["id"],
+                    "result": { "sessionId": session_id },
+                }),
+            )
+            .await;
         });
 
         let (session, ()) = timeout(TIMEOUT, Box::pin(async { tokio::join!(create, server) }))
@@ -1559,12 +1633,15 @@ async fn create_and_resume_forward_permission_mode_and_surface_the_result() {
                 if let Some(result) = &result {
                     body["permissionModeResult"] = result.clone();
                 }
-                let response = serde_json::json!({
-                    "jsonrpc": "2.0",
-                    "id": request["id"],
-                    "result": body,
-                });
-                write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+                write_json(
+                    &mut server_write,
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": request["id"],
+                        "result": body,
+                    }),
+                )
+                .await;
             });
 
             let (session, ()) = timeout(TIMEOUT, Box::pin(async { tokio::join!(open, server) }))
@@ -1611,12 +1688,15 @@ async fn resume_reports_created_from_events_and_create_reports_none() {
             if let Some(created) = reported {
                 body["createdFromEvents"] = Value::Bool(created);
             }
-            let response = serde_json::json!({
-                "jsonrpc": "2.0",
-                "id": request["id"],
-                "result": body,
-            });
-            write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+            write_json(
+                &mut server_write,
+                serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": request["id"],
+                    "result": body,
+                }),
+            )
+            .await;
         });
 
         let (session, ()) = timeout(TIMEOUT, Box::pin(async { tokio::join!(open, server) }))
@@ -1776,12 +1856,15 @@ async fn connect_sends_github_telemetry_forwarding_only_with_callback() {
         );
 
         let id = request["id"].as_u64().unwrap();
-        let response = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "result": { "ok": true, "protocolVersion": 4, "version": "test" },
-        });
-        write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+        write_json(
+            &mut server_write,
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": { "ok": true, "protocolVersion": 4, "version": "test" },
+            }),
+        )
+        .await;
         timeout(TIMEOUT, handle).await.unwrap().unwrap();
     }
 }
@@ -1800,12 +1883,15 @@ async fn connect_rejects_invalid_protocol_version_values() {
         assert_eq!(request["method"], "connect");
 
         let id = request["id"].as_u64().unwrap();
-        let response = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "result": { "ok": true, "protocolVersion": protocol_version, "version": "test" },
-        });
-        write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+        write_json(
+            &mut server_write,
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": { "ok": true, "protocolVersion": protocol_version, "version": "test" },
+            }),
+        )
+        .await;
 
         let err = timeout(TIMEOUT, handle)
             .await
@@ -1845,12 +1931,15 @@ async fn github_telemetry_event_dispatches_to_callback() {
     let request = read_framed(&mut server_read).await;
     let id = request["id"].as_u64().unwrap();
     let session_id = requested_session_id(&request).to_string();
-    let response = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": id,
-        "result": { "sessionId": session_id.clone() },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server_write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": { "sessionId": session_id.clone() },
+        }),
+    )
+    .await;
     timeout(TIMEOUT, create_handle).await.unwrap().unwrap();
 
     let notification = serde_json::json!({
@@ -1922,10 +2011,17 @@ async fn provider_canvas_dispatch_routes_direct_canvas_action_requests() {
 }
 
 #[test]
-fn agent_source_preserves_opaque_ids() {
-    for id in ["", "agent-sender", "Sender / \"review\""] {
-        let source = MessageSource::Agent(id.into());
-        let wire = format!("agent-{id}");
+fn agent_and_automation_sources_preserve_opaque_ids() {
+    let cases = ["", "agent-sender", "Sender / \"review\""]
+        .map(|id| (MessageSource::Agent(id.into()), format!("agent-{id}")))
+        .into_iter()
+        .chain(["merge-check", "automation-check"].map(|id| {
+            (
+                MessageSource::Automation(id.into()),
+                format!("automation-{id}"),
+            )
+        }));
+    for (source, wire) in cases {
         assert_eq!(serde_json::to_value(&source).unwrap(), wire);
         assert_eq!(
             serde_json::from_value::<MessageSource>(serde_json::json!(wire)).unwrap(),
@@ -1938,23 +2034,6 @@ fn agent_source_preserves_opaque_ids() {
     }
     for invalid in ["unknown", "USER", "Agent-sender", "Automation-check"] {
         assert!(serde_json::from_value::<MessageSource>(serde_json::json!(invalid)).is_err());
-    }
-}
-
-#[test]
-fn automation_source_preserves_opaque_ids() {
-    for id in ["merge-check", "automation-check"] {
-        let source = MessageSource::Automation(id.into());
-        let wire = format!("automation-{id}");
-        assert_eq!(serde_json::to_value(&source).unwrap(), wire);
-        assert_eq!(
-            serde_json::from_value::<MessageSource>(serde_json::json!(wire)).unwrap(),
-            source
-        );
-        assert_eq!(
-            serde_json::to_value(SendRequest::default().with_source(source.clone())).unwrap()["source"],
-            wire
-        );
     }
 }
 
@@ -2036,139 +2115,68 @@ async fn send_preserves_extension_context_sensitivity_label() {
 }
 
 #[tokio::test]
-async fn send_serializes_request_headers() {
+async fn send_forwards_optional_message_fields_only_when_set() {
     use std::collections::HashMap;
 
+    let headers = HashMap::from([
+        ("X-Custom-Tag".to_string(), "value-1".to_string()),
+        ("Authorization".to_string(), "Bearer abc".to_string()),
+    ]);
+    let mut agent_authored = MessageOptions::new("relayed");
+    agent_authored.agent_authored = Some(true);
+    let cases = [
+        (
+            "request headers",
+            MessageOptions::new("hi").with_request_headers(headers),
+            serde_json::json!({
+                "prompt": "hi",
+                "requestHeaders": { "X-Custom-Tag": "value-1", "Authorization": "Bearer abc" },
+            }),
+        ),
+        (
+            "empty request headers",
+            MessageOptions::new("plain").with_request_headers(HashMap::new()),
+            serde_json::json!({ "prompt": "plain" }),
+        ),
+        (
+            "client turn id",
+            MessageOptions::new("hi").with_client_turn_id("host-turn-1"),
+            serde_json::json!({ "prompt": "hi", "clientTurnId": "host-turn-1" }),
+        ),
+        (
+            "agent authored",
+            agent_authored,
+            serde_json::json!({ "prompt": "relayed", "agentAuthored": true }),
+        ),
+        (
+            "unset",
+            MessageOptions::new("plain"),
+            serde_json::json!({ "prompt": "plain" }),
+        ),
+    ];
+
     let (session, mut server) = create_session_pair().await;
     let session = Arc::new(session);
-
-    let handle = tokio::spawn({
-        let session = session.clone();
-        async move {
-            let mut headers = HashMap::new();
-            headers.insert("X-Custom-Tag".to_string(), "value-1".to_string());
-            headers.insert("Authorization".to_string(), "Bearer abc".to_string());
-            session
-                .send(MessageOptions::new("hi").with_request_headers(headers))
-                .await
+    for (label, options, expected) in cases {
+        let handle = tokio::spawn({
+            let session = session.clone();
+            async move { session.send(options).await }
+        });
+        let request = server.read_request().await;
+        assert_eq!(request["method"], "session.send", "{label}");
+        let params = &request["params"];
+        for (key, value) in expected.as_object().unwrap() {
+            assert_eq!(&params[key], value, "{label}: {key}");
         }
-    });
-
-    let request = server.read_request().await;
-    assert_eq!(request["method"], "session.send");
-    assert_eq!(request["params"]["prompt"], "hi");
-    let headers = request["params"]["requestHeaders"]
-        .as_object()
-        .expect("requestHeaders should be an object");
-    assert_eq!(headers["X-Custom-Tag"], "value-1");
-    assert_eq!(headers["Authorization"], "Bearer abc");
-    assert_eq!(headers.len(), 2);
-
-    server.respond(&request, serde_json::json!({})).await;
-    timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
-}
-
-#[tokio::test]
-async fn send_omits_request_headers_when_unset_or_empty() {
-    use std::collections::HashMap;
-
-    let (session, mut server) = create_session_pair().await;
-    let session = Arc::new(session);
-
-    let handle = tokio::spawn({
-        let session = session.clone();
-        async move { session.send(MessageOptions::new("plain")).await }
-    });
-    let request = server.read_request().await;
-    assert!(
-        request["params"].get("requestHeaders").is_none(),
-        "requestHeaders should be omitted when unset, got: {}",
-        request["params"]
-    );
-    server.respond(&request, serde_json::json!({})).await;
-    timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
-
-    let handle = tokio::spawn({
-        let session = session.clone();
-        async move {
-            session
-                .send(MessageOptions::new("plain").with_request_headers(HashMap::new()))
-                .await
+        for key in ["requestHeaders", "clientTurnId", "agentAuthored"] {
+            assert!(
+                expected.get(key).is_some() || params.get(key).is_none(),
+                "{label}: {key} should be omitted, got: {params}"
+            );
         }
-    });
-    let request = server.read_request().await;
-    assert!(
-        request["params"].get("requestHeaders").is_none(),
-        "requestHeaders should be omitted for empty map, got: {}",
-        request["params"]
-    );
-    server.respond(&request, serde_json::json!({})).await;
-    timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
-}
-
-#[tokio::test]
-async fn send_forwards_client_turn_id_only_when_set() {
-    let (session, mut server) = create_session_pair().await;
-    let session = Arc::new(session);
-
-    let handle = tokio::spawn({
-        let session = session.clone();
-        async move {
-            session
-                .send(MessageOptions::new("hi").with_client_turn_id("host-turn-1"))
-                .await
-        }
-    });
-    let request = server.read_request().await;
-    assert_eq!(request["method"], "session.send");
-    assert_eq!(request["params"]["clientTurnId"], "host-turn-1");
-    server.respond(&request, serde_json::json!({})).await;
-    timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
-
-    let handle = tokio::spawn({
-        let session = session.clone();
-        async move { session.send(MessageOptions::new("plain")).await }
-    });
-    let request = server.read_request().await;
-    assert!(
-        request["params"].get("clientTurnId").is_none(),
-        "clientTurnId should be omitted when unset, got: {}",
-        request["params"]
-    );
-    server.respond(&request, serde_json::json!({})).await;
-    timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
-}
-
-#[tokio::test]
-async fn send_forwards_agent_authored_only_when_marked() {
-    let (session, mut server) = create_session_pair().await;
-    let session = Arc::new(session);
-
-    let handle = tokio::spawn({
-        let session = session.clone();
-        async move {
-            let mut options = MessageOptions::new("relayed");
-            options.agent_authored = Some(true);
-            session.send(options).await
-        }
-    });
-    let request = server.read_request().await;
-    assert_eq!(request["params"]["agentAuthored"], true);
-    server.respond(&request, serde_json::json!({})).await;
-    timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
-
-    let handle = tokio::spawn({
-        let session = session.clone();
-        async move { session.send(MessageOptions::new("plain")).await }
-    });
-    let request = server.read_request().await;
-    assert!(
-        request["params"].get("agentAuthored").is_none(),
-        "agentAuthored should be omitted when unmarked, got: {}",
-        request["params"]
-    );
-    server.respond(&request, serde_json::json!({})).await;
-    timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
+        server.respond(&request, serde_json::json!({})).await;
+        timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
+    }
 }
 
 #[tokio::test]
@@ -2387,20 +2395,23 @@ async fn list_sessions_returns_typed_metadata() {
     let request = read_framed(&mut server_read).await;
     assert_eq!(request["method"], "session.list");
     let id = request["id"].as_u64().unwrap();
-    let response = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": id,
-        "result": {
-            "sessions": [{
-                "sessionId": "s1",
-                "startTime": "2025-01-01T00:00:00Z",
-                "modifiedTime": "2025-01-01T01:00:00Z",
-                "summary": "test session",
-                "isRemote": false,
-            }]
-        },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server_write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {
+                "sessions": [{
+                    "sessionId": "s1",
+                    "startTime": "2025-01-01T00:00:00Z",
+                    "modifiedTime": "2025-01-01T01:00:00Z",
+                    "summary": "test session",
+                    "isRemote": false,
+                }]
+            },
+        }),
+    )
+    .await;
 
     let sessions = timeout(TIMEOUT, handle).await.unwrap().unwrap();
     assert_eq!(sessions.len(), 1);
@@ -2444,12 +2455,15 @@ async fn list_sessions_serializes_typed_filter() {
     );
 
     let id = request["id"].as_u64().unwrap();
-    let response = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": id,
-        "result": { "sessions": [] },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server_write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": { "sessions": [] },
+        }),
+    )
+    .await;
 
     timeout(TIMEOUT, handle).await.unwrap().unwrap();
 }
@@ -2681,9 +2695,7 @@ async fn events_written_just_before_transport_eof_reach_subscribers() {
             )
             .await;
     }
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     drop(server);
 
     for n in 0..BURST {
@@ -2857,22 +2869,25 @@ async fn get_session_metadata_returns_typed_metadata() {
     assert_eq!(request["params"]["sessionId"], "s1");
 
     let id = request["id"].as_u64().unwrap();
-    let response = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": id,
-        "result": {
-            "session": {
-                "sessionId": "s1",
-                "startTime": "2025-01-01T00:00:00Z",
-                "modifiedTime": "2025-01-01T01:00:00Z",
-                "summary": "loaded session",
-                "isRemote": false,
-                "clientName": "github/cli",
-                "lastClientName": "vscode-agent-host",
-            }
-        },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server_write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {
+                "session": {
+                    "sessionId": "s1",
+                    "startTime": "2025-01-01T00:00:00Z",
+                    "modifiedTime": "2025-01-01T01:00:00Z",
+                    "summary": "loaded session",
+                    "isRemote": false,
+                    "clientName": "github/cli",
+                    "lastClientName": "vscode-agent-host",
+                }
+            },
+        }),
+    )
+    .await;
 
     let metadata = timeout(TIMEOUT, handle).await.unwrap().unwrap();
     let metadata = metadata.expect("server returned a session");
@@ -4028,14 +4043,7 @@ async fn request_permission_after_session_start_in_app_span(resume: bool) {
     let _session = timeout(TIMEOUT, start_handle).await.unwrap().unwrap();
 
     server
-        .send_event(
-            "permission.requested",
-            serde_json::json!({
-                "requestId": "perm-after-app-span",
-                "sessionId": server.session_id,
-                "permissionRequest": { "kind": "shell" },
-            }),
-        )
+        .send_shell_permission_request("perm-after-app-span")
         .await;
     let request = timeout(TIMEOUT, server.read_request()).await.unwrap();
     assert_eq!(request["method"], PERMISSION_CONFIRMATION_METHOD);
@@ -4085,16 +4093,7 @@ async fn permission_confirmation_json_rpc_error_is_observable_and_connection_sta
     .await;
     let session = Arc::new(session);
 
-    server
-        .send_event(
-            "permission.requested",
-            serde_json::json!({
-                "requestId": "perm-rpc-error",
-                "sessionId": server.session_id,
-                "permissionRequest": { "kind": "shell" },
-            }),
-        )
-        .await;
+    server.send_shell_permission_request("perm-rpc-error").await;
 
     let confirmation = timeout(TIMEOUT, server.read_request()).await.unwrap();
     assert_eq!(confirmation["method"], PERMISSION_CONFIRMATION_METHOD);
@@ -4136,14 +4135,7 @@ async fn permission_confirmation_write_failure_is_observable_and_events_stay_res
     let mut subscription = session.subscribe();
 
     server
-        .send_event(
-            "permission.requested",
-            serde_json::json!({
-                "requestId": "perm-write-error",
-                "sessionId": server.session_id,
-                "permissionRequest": { "kind": "shell" },
-            }),
-        )
+        .send_shell_permission_request("perm-write-error")
         .await;
     let permission_event = timeout(TIMEOUT, subscription.recv())
         .await
@@ -4160,20 +4152,23 @@ async fn permission_confirmation_write_failure_is_observable_and_events_stay_res
     drop(read);
     release.notify_one();
 
-    let idle_event = serde_json::json!({
-        "jsonrpc": "2.0",
-        "method": "session.event",
-        "params": {
-            "sessionId": session_id,
-            "event": {
-                "id": "evt-after-write-error",
-                "timestamp": "2025-01-01T00:00:00Z",
-                "type": "session.idle",
-                "data": {},
+    write_json(
+        &mut write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "method": "session.event",
+            "params": {
+                "sessionId": session_id,
+                "event": {
+                    "id": "evt-after-write-error",
+                    "timestamp": "2025-01-01T00:00:00Z",
+                    "type": "session.idle",
+                    "data": {},
+                },
             },
-        },
-    });
-    write_framed(&mut write, &serde_json::to_vec(&idle_event).unwrap()).await;
+        }),
+    )
+    .await;
     let event = timeout(TIMEOUT, subscription.recv())
         .await
         .unwrap()
@@ -4200,14 +4195,7 @@ async fn permission_confirmation_without_response_does_not_block_events_or_other
     let mut subscription = session.subscribe();
 
     server
-        .send_event(
-            "permission.requested",
-            serde_json::json!({
-                "requestId": "perm-no-response",
-                "sessionId": server.session_id,
-                "permissionRequest": { "kind": "shell" },
-            }),
-        )
+        .send_shell_permission_request("perm-no-response")
         .await;
     let permission_event = timeout(TIMEOUT, subscription.recv())
         .await
@@ -4217,9 +4205,7 @@ async fn permission_confirmation_without_response_does_not_block_events_or_other
     let confirmation = timeout(TIMEOUT, server.read_request()).await.unwrap();
     assert_eq!(confirmation["method"], PERMISSION_CONFIRMATION_METHOD);
 
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     let event = timeout(TIMEOUT, subscription.recv())
         .await
         .unwrap()
@@ -4251,16 +4237,7 @@ async fn permission_confirmation_wait_is_cancelled_on_session_teardown() {
     .await;
     let session_id = server.session_id.clone();
 
-    server
-        .send_event(
-            "permission.requested",
-            serde_json::json!({
-                "requestId": "perm-teardown",
-                "sessionId": server.session_id,
-                "permissionRequest": { "kind": "shell" },
-            }),
-        )
-        .await;
+    server.send_shell_permission_request("perm-teardown").await;
     let confirmation = timeout(TIMEOUT, server.read_request()).await.unwrap();
     assert_eq!(confirmation["method"], PERMISSION_CONFIRMATION_METHOD);
 
@@ -4281,14 +4258,7 @@ async fn permission_result_forwards_context_beside_result() {
     .await;
 
     server
-        .send_event(
-            "permission.requested",
-            serde_json::json!({
-                "requestId": "perm-attributed",
-                "sessionId": server.session_id,
-                "permissionRequest": { "kind": "shell" },
-            }),
-        )
+        .send_shell_permission_request("perm-attributed")
         .await;
 
     let request = timeout(TIMEOUT, server.read_request()).await.unwrap();
@@ -4386,11 +4356,14 @@ async fn router_routes_to_correct_session() {
         let req = read_framed(&mut server_read).await;
         let id = req["id"].as_u64().unwrap();
         let session_id = requested_session_id(&req).to_string();
-        let resp = serde_json::json!({
-            "jsonrpc": "2.0", "id": id,
-            "result": { "sessionId": session_id.clone() },
-        });
-        write_framed(&mut server_write, &serde_json::to_vec(&resp).unwrap()).await;
+        write_json(
+            &mut server_write,
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": id,
+                "result": { "sessionId": session_id.clone() },
+            }),
+        )
+        .await;
         session_ids.push(session_id);
         sessions.push(timeout(TIMEOUT, h).await.unwrap().unwrap());
     }
@@ -4399,15 +4372,14 @@ async fn router_routes_to_correct_session() {
     let mut sub2 = sessions[1].subscribe();
 
     // Event for s-two should only reach sub2
-    let notif = serde_json::json!({
+    write_json(&mut server_write, serde_json::json!({
         "jsonrpc": "2.0",
         "method": "session.event",
         "params": {
             "sessionId": session_ids[1].clone(),
             "event": { "id": "e1", "timestamp": "2025-01-01T00:00:00Z", "type": "assistant.message", "data": {} },
         },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&notif).unwrap()).await;
+    })).await;
     assert_eq!(
         timeout(TIMEOUT, sub2.recv())
             .await
@@ -4423,15 +4395,14 @@ async fn router_routes_to_correct_session() {
     );
 
     // Event for s-one should only reach sub1
-    let notif = serde_json::json!({
+    write_json(&mut server_write, serde_json::json!({
         "jsonrpc": "2.0",
         "method": "session.event",
         "params": {
             "sessionId": session_ids[0].clone(),
             "event": { "id": "e2", "timestamp": "2025-01-01T00:00:00Z", "type": "session.idle", "data": {} },
         },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&notif).unwrap()).await;
+    })).await;
     assert_eq!(
         timeout(TIMEOUT, sub1.recv())
             .await
@@ -4474,9 +4445,7 @@ async fn send_and_wait_completion_is_independent_of_the_public_event_buffer() {
         )
         .await;
     for _ in 0..3 {
-        server
-            .send_event("session.idle", serde_json::json!({}))
-            .await;
+        server.send_idle().await;
     }
     server
         .send_event(
@@ -4545,9 +4514,7 @@ async fn send_and_wait_uses_the_completion_rpc_instead_of_delayed_idle_or_errors
         .await
         .unwrap();
     assert_eq!(request["method"], "session.sendAndWait");
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     server
         .send_event(
             "session.error",
@@ -4728,9 +4695,7 @@ async fn send_and_wait_returns_last_assistant_message_on_idle() {
             serde_json::json!({ "message": "Hello back!" }),
         )
         .await;
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
 
     let result = timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
     let event = result.expect("should have captured assistant.message");
@@ -4805,9 +4770,7 @@ async fn send_and_wait_ignores_idle_from_an_earlier_request_during_trace_resolut
             }),
         )
         .await;
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     for _ in 0..2 {
         timeout(TIMEOUT, observed.recv()).await.unwrap().unwrap();
     }
@@ -4820,9 +4783,7 @@ async fn send_and_wait_ignores_idle_from_an_earlier_request_during_trace_resolut
             serde_json::json!({"messageId":"second-id"}),
         )
         .await;
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     timeout(TIMEOUT, observed.recv()).await.unwrap().unwrap();
     server
         .send_event(
@@ -4839,9 +4800,7 @@ async fn send_and_wait_ignores_idle_from_an_earlier_request_during_trace_resolut
             }),
         )
         .await;
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
 
     let result = timeout(TIMEOUT, second_wait)
         .await
@@ -4922,12 +4881,7 @@ async fn autopilot_terminal_preserves_pre_ack_outcome_through_retirement() {
         };
         let request = timeout(TIMEOUT, server.read_request()).await.unwrap();
         server
-            .send_event(
-                "assistant.message",
-                serde_json::json!({
-                    "messageId":"final", "originatingMessageId":"user-1", "content":"finished"
-                }),
-            )
+            .send_assistant_answer("final", "user-1", "finished")
             .await;
         server
             .send_event(
@@ -4970,12 +4924,7 @@ async fn autopilot_terminal_correlates_without_idle_before_or_after_ack() {
                 server.acknowledge_user_message(&request).await;
             }
             server
-                .send_event(
-                    "assistant.message",
-                    serde_json::json!({
-                        "messageId":"early", "originatingMessageId":"user-1", "content":"early"
-                    }),
-                )
+                .send_assistant_answer("early", "user-1", "early")
                 .await;
             server
                 .send_event(
@@ -4986,14 +4935,7 @@ async fn autopilot_terminal_correlates_without_idle_before_or_after_ack() {
                     }),
                 )
                 .await;
-            server
-                .send_event(
-                    "session.autopilot_stopped",
-                    serde_json::json!({
-                        "reason":"task_complete", "requestId":"other"
-                    }),
-                )
-                .await;
+            server.send_task_complete("other").await;
             server
                 .send_event(
                     "session.autopilot_stopped",
@@ -5015,21 +4957,9 @@ async fn autopilot_terminal_correlates_without_idle_before_or_after_ack() {
                 .send_event("session.idle", serde_json::json!({"mode":"autopilot"}))
                 .await;
             server
-                .send_event(
-                    "assistant.message",
-                    serde_json::json!({
-                        "messageId":"final", "originatingMessageId":"user-1", "content":"final"
-                    }),
-                )
+                .send_assistant_answer("final", "user-1", "final")
                 .await;
-            server
-                .send_event(
-                    "session.autopilot_stopped",
-                    serde_json::json!({
-                        "reason":"task_complete", "requestId":"user-1"
-                    }),
-                )
-                .await;
+            server.send_task_complete("user-1").await;
             // The event loop has processed every notification before admission is released.
             for _ in 0..8 {
                 timeout(TIMEOUT, observed.recv()).await.unwrap().unwrap();
@@ -5109,16 +5039,9 @@ async fn send_during_plain_wait_preserves_request_isolation() {
                 .await;
         }
         server
-            .send_event(
-                "assistant.message",
-                serde_json::json!({
-                    "messageId":"waited-answer", "originatingMessageId":"waited", "content":"waited"
-                }),
-            )
+            .send_assistant_answer("waited-answer", "waited", "waited")
             .await;
-        server
-            .send_event("session.idle", serde_json::json!({}))
-            .await;
+        server.send_idle().await;
         let result = timeout(TIMEOUT, waiting)
             .await
             .unwrap()
@@ -5192,9 +5115,7 @@ async fn queued_send_error_does_not_fail_another_request_wait() {
                     .respond(&waited_request, serde_json::json!({"messageId":"waited"}))
                     .await;
             }
-            server
-                .send_event("session.idle", serde_json::json!({}))
-                .await;
+            server.send_idle().await;
             let result = timeout(TIMEOUT, waiting)
                 .await
                 .unwrap()
@@ -5306,21 +5227,9 @@ async fn autopilot_terminal_isolates_concurrent_structured_waits() {
     }
     for id in ["first", "second"] {
         server
-            .send_event(
-                "assistant.message",
-                serde_json::json!({
-                    "messageId":format!("{id}-assistant"), "originatingMessageId":id, "content":id
-                }),
-            )
+            .send_assistant_answer(&format!("{id}-assistant"), id, id)
             .await;
-        server
-            .send_event(
-                "session.autopilot_stopped",
-                serde_json::json!({
-                    "reason":"task_complete", "requestId":id
-                }),
-            )
-            .await;
+        server.send_task_complete(id).await;
     }
     for (id, wait) in ["first", "second"].into_iter().zip(waiting) {
         let result = timeout(TIMEOUT, wait)
@@ -5385,19 +5294,9 @@ async fn autopilot_terminal_isolates_concurrent_plain_and_structured_waits() {
         .await;
 
     server
-        .send_event(
-            "assistant.message",
-            serde_json::json!({
-                "messageId":"second-answer", "originatingMessageId":"second", "content":"second"
-            }),
-        )
+        .send_assistant_answer("second-answer", "second", "second")
         .await;
-    server
-        .send_event(
-            "session.autopilot_stopped",
-            serde_json::json!({"reason":"task_complete", "requestId":"second"}),
-        )
-        .await;
+    server.send_task_complete("second").await;
     let second_result = timeout(TIMEOUT, second)
         .await
         .unwrap()
@@ -5415,21 +5314,9 @@ async fn autopilot_terminal_isolates_concurrent_plain_and_structured_waits() {
     );
 
     server
-        .send_event(
-            "assistant.message",
-            serde_json::json!({
-                "messageId":"structured-answer",
-                "originatingMessageId":"structured",
-                "content":"{}"
-            }),
-        )
+        .send_assistant_answer("structured-answer", "structured", "{}")
         .await;
-    server
-        .send_event(
-            "session.autopilot_stopped",
-            serde_json::json!({"reason":"task_complete", "requestId":"structured"}),
-        )
-        .await;
+    server.send_task_complete("structured").await;
     let structured_result = timeout(TIMEOUT, structured)
         .await
         .unwrap()
@@ -5443,19 +5330,9 @@ async fn autopilot_terminal_isolates_concurrent_plain_and_structured_waits() {
     );
 
     server
-        .send_event(
-            "assistant.message",
-            serde_json::json!({
-                "messageId":"first-answer", "originatingMessageId":"first", "content":"first"
-            }),
-        )
+        .send_assistant_answer("first-answer", "first", "first")
         .await;
-    server
-        .send_event(
-            "session.autopilot_stopped",
-            serde_json::json!({"reason":"task_complete", "requestId":"first"}),
-        )
-        .await;
+    server.send_task_complete("first").await;
     let first_result = timeout(TIMEOUT, first)
         .await
         .unwrap()
@@ -5511,9 +5388,7 @@ async fn structured_output_infers_schema_and_buffers_pre_ack_corrections() {
     let schema = &request["params"]["responseFormat"]["jsonSchema"]["schema"];
     assert_eq!(schema["properties"]["count"]["type"], "integer");
     assert_eq!(schema["additionalProperties"], false);
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     for (origin, count) in [("user-1", 42), ("user-1", 99), ("other", 123)] {
         server
             .send_event(
@@ -5530,9 +5405,7 @@ async fn structured_output_infers_schema_and_buffers_pre_ack_corrections() {
                 .await;
         }
     }
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     server.acknowledge_user_message(&request).await;
     assert_eq!(
         timeout(TIMEOUT, waiting).await.unwrap().unwrap().unwrap(),
@@ -5563,16 +5436,9 @@ async fn structured_output_preserves_wide_integers() {
         let content = format!(r#"{{"signed":{signed},"unsigned":{}}}"#, u128::MAX);
         server.acknowledge_user_message(&request).await;
         server
-            .send_event(
-                "assistant.message",
-                serde_json::json!({
-                    "messageId":"assistant", "originatingMessageId":"user-1", "content":content
-                }),
-            )
+            .send_assistant_answer("assistant", "user-1", content)
             .await;
-        server
-            .send_event("session.idle", serde_json::json!({}))
-            .await;
+        server.send_idle().await;
         assert_eq!(
             timeout(TIMEOUT, waiting).await.unwrap().unwrap().unwrap(),
             WideIntegers {
@@ -5595,16 +5461,9 @@ async fn structured_output_rejects_null_even_for_optional_results() {
     let request = server.read_request().await;
     server.acknowledge_user_message(&request).await;
     server
-        .send_event(
-            "assistant.message",
-            serde_json::json!({
-                "messageId":"assistant", "originatingMessageId":"user-1", "content":" \nnull\t "
-            }),
-        )
+        .send_assistant_answer("assistant", "user-1", " \nnull\t ")
         .await;
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     let error = timeout(TIMEOUT, waiting)
         .await
         .unwrap()
@@ -5631,16 +5490,9 @@ async fn structured_output_rejects_invalid_results() {
         let request = server.read_request().await;
         server.acknowledge_user_message(&request).await;
         server
-            .send_event(
-                "assistant.message",
-                serde_json::json!({
-                    "messageId":"assistant", "originatingMessageId":"user-1", "content":content
-                }),
-            )
+            .send_assistant_answer("assistant", "user-1", content)
             .await;
-        server
-            .send_event("session.idle", serde_json::json!({}))
-            .await;
+        server.send_idle().await;
         assert!(
             timeout(TIMEOUT, waiting).await.unwrap().unwrap().is_err(),
             "{content}"
@@ -5673,17 +5525,10 @@ async fn structured_output_raw_schema_and_concurrent_waits_are_independent() {
     }
     for origin in ["first", "second"] {
         server
-            .send_event(
-                "assistant.message",
-                serde_json::json!({
-                    "messageId":"assistant", "originatingMessageId":origin, "content":origin
-                }),
-            )
+            .send_assistant_answer("assistant", origin, origin)
             .await;
     }
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     for (wait, origin) in waits.into_iter().zip(["first", "second"]) {
         let event = timeout(TIMEOUT, wait)
             .await
@@ -5865,9 +5710,7 @@ async fn send_and_wait_agent_source_preserves_mode_and_optional_reply() {
                     )
                     .await;
             }
-            server
-                .send_event("session.idle", serde_json::json!({}))
-                .await;
+            server.send_idle().await;
             let reply = timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
             assert_eq!(reply.is_some(), has_reply);
             if let Some(reply) = reply {
@@ -5906,9 +5749,7 @@ async fn send_and_wait_system_source_returns_none_on_idle_without_assistant() {
             serde_json::json!({"content":"Context updated","messageId":"system-message"}),
         )
         .await;
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     assert!(
         timeout(TIMEOUT, handle)
             .await
@@ -5960,9 +5801,7 @@ async fn send_and_wait_correlates_blocked_prompts_without_user_messages() {
         server
             .send_event_from_agent("session.warning", correlated.clone(), "child")
             .await;
-        server
-            .send_event("session.idle", serde_json::json!({}))
-            .await;
+        server.send_idle().await;
         for expected in ["session.warning", "session.warning", "session.idle"] {
             let event = timeout(TIMEOUT, events.recv()).await.unwrap().unwrap();
             assert_eq!(event.event_type, expected);
@@ -5975,9 +5814,7 @@ async fn send_and_wait_correlates_blocked_prompts_without_user_messages() {
         );
 
         server.send_event("session.warning", correlated).await;
-        server
-            .send_event("session.idle", serde_json::json!({}))
-            .await;
+        server.send_idle().await;
         if before_ack {
             server
                 .respond(
@@ -6111,8 +5948,7 @@ async fn send_and_wait_queues_terminal_event_before_waking_caller() {
                         )
                         .await;
                     server
-                        .send_event("session.idle", serde_json::json!({}))
-                        .await;
+                        .send_idle().await;
                 }
             )
         })
@@ -6257,9 +6093,7 @@ async fn send_and_wait_ignores_child_events_even_when_child_was_not_announced() 
         "child events must not end the parent wait"
     );
 
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     let result = timeout(TIMEOUT, handle).await.unwrap().unwrap().unwrap();
     assert!(
         result.is_none(),
@@ -7079,12 +6913,15 @@ async fn backed_up_notifications_still_deliver_every_external_tool_request() {
             .unwrap();
         assert_eq!(request["method"], "session.create");
         let session_id = requested_session_id(&request).to_string();
-        let response = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": request["id"],
-            "result": { "sessionId": session_id, "workspacePath": "/tmp/workspace" },
-        });
-        write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+        write_json(
+            &mut server_write,
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": request["id"],
+                "result": { "sessionId": session_id, "workspacePath": "/tmp/workspace" },
+            }),
+        )
+        .await;
         sessions.push(timeout(TIMEOUT, create).await.unwrap().unwrap());
         session_ids.push(session_id);
     }
@@ -7191,8 +7028,11 @@ async fn backed_up_notifications_still_deliver_every_external_tool_request() {
         }
         answer(&mut server_write, request, &mut answered).await;
     };
-    let response = serde_json::json!({ "jsonrpc": "2.0", "id": sync["id"], "result": {} });
-    write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server_write,
+        serde_json::json!({ "jsonrpc": "2.0", "id": sync["id"], "result": {} }),
+    )
+    .await;
     timeout(TIMEOUT, synced).await.unwrap().unwrap().unwrap();
 
     gate_tx.send(()).unwrap();
@@ -8293,21 +8133,23 @@ async fn request_read_right_after_the_detach_reply_reaches_the_resumed_handler()
     rejoined_request_reaches_its_handler(true).await;
 }
 
-async fn rejoined_request_reaches_its_handler(before_disconnect_returns: bool) {
-    struct RecordingHandler(tokio::sync::mpsc::UnboundedSender<String>);
-    #[async_trait]
-    impl PermissionHandler for RecordingHandler {
-        async fn handle(
-            &self,
-            _session_id: SessionId,
-            request_id: RequestId,
-            _data: copilot_sdk::PermissionRequestData,
-        ) -> PermissionResult {
-            let _ = self.0.send(request_id.to_string());
-            PermissionResult::approve_once()
-        }
-    }
+/// Approves each permission request and reports its id.
+struct RecordingPermissionHandler(tokio::sync::mpsc::UnboundedSender<String>);
 
+#[async_trait]
+impl PermissionHandler for RecordingPermissionHandler {
+    async fn handle(
+        &self,
+        _session_id: SessionId,
+        request_id: RequestId,
+        _data: copilot_sdk::PermissionRequestData,
+    ) -> PermissionResult {
+        let _ = self.0.send(request_id.to_string());
+        PermissionResult::approve_once()
+    }
+}
+
+async fn rejoined_request_reaches_its_handler(before_disconnect_returns: bool) {
     let (client, server_read, server_write) = make_client();
     let mut server = FakeServer {
         read: server_read,
@@ -8368,7 +8210,7 @@ async fn rejoined_request_reaches_its_handler(before_disconnect_returns: bool) {
                 .resume_session(
                     copilot_sdk::ResumeSessionOptions::new(SessionId::new("rejoined"))
                         .with_permissions(|group| {
-                            group.with_on_request(Arc::new(RecordingHandler(handled_tx)))
+                            group.with_on_request(Arc::new(RecordingPermissionHandler(handled_tx)))
                         }),
                 )
                 .await
@@ -8580,20 +8422,6 @@ async fn deleting_a_disconnected_session_discards_its_held_requests() {
 /// requests still reach its handler.
 #[tokio::test]
 async fn resume_during_a_disconnect_keeps_its_registration() {
-    struct RecordingHandler(tokio::sync::mpsc::UnboundedSender<String>);
-    #[async_trait]
-    impl PermissionHandler for RecordingHandler {
-        async fn handle(
-            &self,
-            _session_id: SessionId,
-            request_id: RequestId,
-            _data: copilot_sdk::PermissionRequestData,
-        ) -> PermissionResult {
-            let _ = self.0.send(request_id.to_string());
-            PermissionResult::approve_once()
-        }
-    }
-
     let (client, server_read, server_write) = make_client();
     let mut server = FakeServer {
         read: server_read,
@@ -8630,7 +8458,7 @@ async fn resume_during_a_disconnect_keeps_its_registration() {
                 .resume_session(
                     copilot_sdk::ResumeSessionOptions::new(SessionId::new("shared"))
                         .with_permissions(|group| {
-                            group.with_on_request(Arc::new(RecordingHandler(handled_tx)))
+                            group.with_on_request(Arc::new(RecordingPermissionHandler(handled_tx)))
                         }),
                 )
                 .await
@@ -8680,20 +8508,6 @@ async fn resume_during_a_disconnect_keeps_its_registration() {
 /// never this client's handler: answering it would raise an obsolete prompt.
 #[tokio::test]
 async fn request_answered_before_its_session_registers_is_observed_not_handled() {
-    struct RecordingHandler(tokio::sync::mpsc::UnboundedSender<String>);
-    #[async_trait]
-    impl PermissionHandler for RecordingHandler {
-        async fn handle(
-            &self,
-            _session_id: SessionId,
-            request_id: RequestId,
-            _data: copilot_sdk::PermissionRequestData,
-        ) -> PermissionResult {
-            let _ = self.0.send(request_id.to_string());
-            PermissionResult::approve_once()
-        }
-    }
-
     let (client, mut server) = make_client_and_server("joined");
     let mut lifecycle = client.subscribe_lifecycle();
     let requested = |request_id: &str| serde_json::json!({ "requestId": request_id, "permissionRequest": { "kind": "shell" } });
@@ -8718,7 +8532,7 @@ async fn request_answered_before_its_session_registers_is_observed_not_handled()
             CreateSessionOptions::default()
                 .with_session_id("joined")
                 .with_permissions(|group| {
-                    group.with_on_request(Arc::new(RecordingHandler(handled_tx)))
+                    group.with_on_request(Arc::new(RecordingPermissionHandler(handled_tx)))
                 }),
         )
         .unwrap();
@@ -8770,20 +8584,6 @@ async fn request_answered_before_its_session_registers_is_observed_not_handled()
 /// request must still be treated as answered elsewhere.
 #[tokio::test]
 async fn request_answered_before_registration_but_not_yet_routed_is_not_handled() {
-    struct RecordingHandler(tokio::sync::mpsc::UnboundedSender<String>);
-    #[async_trait]
-    impl PermissionHandler for RecordingHandler {
-        async fn handle(
-            &self,
-            _session_id: SessionId,
-            request_id: RequestId,
-            _data: copilot_sdk::PermissionRequestData,
-        ) -> PermissionResult {
-            let _ = self.0.send(request_id.to_string());
-            PermissionResult::approve_once()
-        }
-    }
-
     let (client, mut server) = make_client_and_server("cloud-assigned");
     let (handled_tx, mut handled) = tokio::sync::mpsc::unbounded_channel();
     let create = tokio::spawn({
@@ -8793,7 +8593,7 @@ async fn request_answered_before_registration_but_not_yet_routed_is_not_handled(
                 .create_session(
                     CreateSessionOptions::default()
                         .with_permissions(|group| {
-                            group.with_on_request(Arc::new(RecordingHandler(handled_tx)))
+                            group.with_on_request(Arc::new(RecordingPermissionHandler(handled_tx)))
                         })
                         .with_cloud(CloudSessionOptions::with_repository(
                             CloudSessionRepository::new("github", "copilot-sdk"),
@@ -9074,23 +8874,26 @@ async fn resume_session_sends_canvas_fields_and_captures_open_canvases() {
     );
 
     let id = request["id"].as_u64().unwrap();
-    let response = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": id,
-        "result": {
-            "sessionId": "canvas-resume",
-            "openCanvases": [{
-                "extensionId": "project:counter",
-                "canvasId": "counter",
-                "instanceId": "counter-1",
-                "url": "https://example.test/counter"
-            }],
-            "capabilities": {
-                "ui": { "canvases": true }
-            }
-        },
-    });
-    write_framed(&mut server_write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server_write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {
+                "sessionId": "canvas-resume",
+                "openCanvases": [{
+                    "extensionId": "project:counter",
+                    "canvasId": "counter",
+                    "instanceId": "counter-1",
+                    "url": "https://example.test/counter"
+                }],
+                "capabilities": {
+                    "ui": { "canvases": true }
+                }
+            },
+        }),
+    )
+    .await;
 
     let session = timeout(TIMEOUT, resume_handle).await.unwrap().unwrap();
     let open = session.open_canvases();
@@ -9603,33 +9406,8 @@ async fn system_message_transform_dispatches_to_transform() {
         response["result"]["sections"]["instructions"]["content"],
         "You are helpful.\nAlways be concise."
     );
-}
 
-#[tokio::test]
-async fn system_message_transform_returns_error_for_missing_sections() {
-    use copilot_sdk::transforms::{SystemMessageTransform, TransformContext};
-
-    struct DummyTransform;
-    #[async_trait]
-    impl SystemMessageTransform for DummyTransform {
-        fn section_ids(&self) -> Vec<String> {
-            vec!["instructions".to_string()]
-        }
-
-        async fn transform_section(
-            &self,
-            _section_id: &str,
-            _content: &str,
-            _ctx: TransformContext,
-        ) -> Option<String> {
-            None
-        }
-    }
-
-    let (_session, mut server) =
-        create_session_pair_with_system_message_transforms(Arc::new(DummyTransform)).await;
-
-    // Send request with no sections parameter
+    // A request without a sections parameter is rejected as invalid params.
     server
         .send_request(
             401,
@@ -9700,12 +9478,15 @@ async fn client_stop_aggregates_session_detach_errors() {
     let req = server.read_request().await;
     assert_eq!(req["method"], "session.detach");
     let id = req["id"].as_u64().unwrap();
-    let response = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": id,
-        "error": { "code": -32000, "message": "session gone" },
-    });
-    write_framed(&mut server.write, &serde_json::to_vec(&response).unwrap()).await;
+    write_json(
+        &mut server.write,
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "error": { "code": -32000, "message": "session gone" },
+        }),
+    )
+    .await;
 
     let stop_result = timeout(TIMEOUT, stop_handle).await.unwrap().unwrap();
     let errors = stop_result.expect_err("expected aggregated errors");
@@ -9822,19 +9603,9 @@ async fn command_execute_drained_after_transport_eof_does_not_start_its_handler(
     let mut events = session.subscribe();
 
     server
-        .send_event(
-            "command.execute",
-            serde_json::json!({
-                "requestId": "req-deploy-eof",
-                "command": "/deploy production",
-                "commandName": "deploy",
-                "args": "production",
-            }),
-        )
+        .send_command_execute("req-deploy-eof", "deploy", "production")
         .await;
-    server
-        .send_event("session.idle", serde_json::json!({}))
-        .await;
+    server.send_idle().await;
     drop(server);
 
     let command = timeout(TIMEOUT, events.recv())
@@ -9866,15 +9637,7 @@ async fn command_execute_unknown_command_acks_with_error() {
     let (session, mut server, _) = create_session_pair_with_commands(vec![]).await;
 
     server
-        .send_event(
-            "command.execute",
-            serde_json::json!({
-                "requestId": "req-unknown-1",
-                "command": "/missing",
-                "commandName": "missing",
-                "args": "",
-            }),
-        )
+        .send_command_execute("req-unknown-1", "missing", "")
         .await;
 
     let ack = timeout(TIMEOUT, server.read_request()).await.unwrap();
@@ -9903,17 +9666,7 @@ async fn command_execute_handler_error_propagates_to_ack() {
 
     let (_session, mut server, _) = create_session_pair_with_commands(commands).await;
 
-    server
-        .send_event(
-            "command.execute",
-            serde_json::json!({
-                "requestId": "req-fail-1",
-                "command": "/fail",
-                "commandName": "fail",
-                "args": "",
-            }),
-        )
-        .await;
+    server.send_command_execute("req-fail-1", "fail", "").await;
 
     let ack = timeout(TIMEOUT, server.read_request()).await.unwrap();
     assert_eq!(ack["method"], "session.commands.handlePendingCommand");
@@ -9990,17 +9743,7 @@ async fn assert_command_handler_panic_acks_with_error(phase: CommandPanicPhase) 
 
     let (_session, mut server, _) = create_session_pair_with_commands(commands).await;
 
-    server
-        .send_event(
-            "command.execute",
-            serde_json::json!({
-                "requestId": "req-panic-1",
-                "command": "/boom",
-                "commandName": "boom",
-                "args": "",
-            }),
-        )
-        .await;
+    server.send_command_execute("req-panic-1", "boom", "").await;
 
     let ack = timeout(TIMEOUT, server.read_request())
         .await
@@ -10347,16 +10090,7 @@ async fn ended_create_cancels_pre_response_callbacks() {
             } else {
                 "during-create"
             };
-            server
-                .send_event(
-                    "permission.requested",
-                    serde_json::json!({
-                        "requestId": request_id,
-                        "sessionId": server.session_id,
-                        "permissionRequest": { "kind": "shell" },
-                    }),
-                )
-                .await;
+            server.send_shell_permission_request(request_id).await;
         }
         timeout(TIMEOUT, entered.notified())
             .await

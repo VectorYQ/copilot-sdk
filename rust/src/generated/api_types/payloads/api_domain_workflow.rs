@@ -53,12 +53,6 @@ experimental_wire! { wire_struct;
         "workflowRunId" => pub workflow_run_id: String,
     }
 
-    /// Result of one workflow-scoped subagent call.
-    pub struct WorkflowAgentResult {
-        /// Agent result, omitted when the agent produced no result.
-        "result" if is_none => pub result: Option<serde_json::Value>,
-    }
-
     /// Parameters for cancelling a workflow run.
     pub struct WorkflowCancelRequest {
         /// Workflow run identifier.
@@ -115,14 +109,6 @@ experimental_wire! { wire_struct;
         "runId" => pub run_id: String,
     }
 
-    /// Result of reading a workflow journal entry.
-    pub struct WorkflowJournalGetResult {
-        /// Whether the journal contained the requested key.
-        "hit" => pub hit: bool,
-        /// Cached JSON result. The hit field distinguishes a cached JSON null from a miss.
-        "resultJson" if is_none => pub result_json: Option<serde_json::Value>,
-    }
-
     /// Parameters for storing a workflow journal entry.
     pub struct WorkflowJournalPutRequest {
         /// Opaque token identifying the current workflow execution attempt.
@@ -143,20 +129,6 @@ experimental_wire! { wire_struct;
         "beforeSeq" if is_none => pub before_seq: Option<i64>,
         /// Maximum terminal runs to return. Defaults to 200 and is capped at 500.
         "limit" if is_none => pub limit: Option<i32>,
-    }
-
-    /// A page of workflow runs in durable creation order.
-    pub struct WorkflowListRunsResult {
-        /// Whether terminal runs newer than this page exist.
-        "hasMoreNewer" if is_none => pub has_more_newer: Option<bool>,
-        /// Newest terminal-run cursor in this page, or null when the terminal window is empty.
-        "newestSeq" if is_none => pub newest_seq: Option<i64>,
-        /// Oldest terminal-run cursor in this page, or null when the terminal window is empty.
-        "oldestSeq" if is_none => pub oldest_seq: Option<i64>,
-        /// Number of terminal runs older than this page.
-        "omittedOlder" if is_none => pub omitted_older: Option<i64>,
-        /// Workflow run summaries in durable creation order.
-        "runs" => pub runs: Vec<WorkflowRunSummary>,
     }
 
     /// One ordered workflow progress line.
@@ -189,11 +161,6 @@ experimental_wire! { wire_struct;
         "runId" => pub run_id: String,
     }
 
-    pub struct WorkflowPauseCheckpointResult {
-        /// Whether this execution attempt must pause or may continue.
-        "action" => pub action: WorkflowPauseCheckpointAction,
-    }
-
     /// Parameters for pausing a running workflow.
     pub struct WorkflowPauseRequest {
         /// Workflow run identifier.
@@ -222,64 +189,6 @@ experimental_wire! { wire_struct;
         "notifyOnComplete" if is_none => pub notify_on_complete: Option<bool>,
         /// Workflow run identifier.
         "runId" => pub run_id: String,
-    }
-
-    /// Resolved persisted workflow identity and resumed run envelope.
-    pub struct WorkflowResumeResult {
-        /// Terminal resumed run envelope.
-        "run" => pub run: WorkflowRunResult,
-        /// Persisted workflow name resolved for the resumed run.
-        "workflowName" => pub workflow_name: String,
-    }
-
-    /// Full workflow run observability detail.
-    pub struct WorkflowRunDetail {
-        /// Epoch milliseconds when the current active segment started, or null while inactive.
-        "activeSegmentStartedAt" => pub active_segment_started_at: Option<i64>,
-        /// Durable identities and live statuses for direct workflow agents.
-        "agents" => pub agents: Vec<WorkflowAgentSummary>,
-        /// Approved effective resource ceilings, or null until approved.
-        "approved" => pub approved: Option<WorkflowDeclaredLimits>,
-        /// Whether the durable run state currently passes runtime resume eligibility checks.
-        "canResume" => pub can_resume: bool,
-        /// Epoch milliseconds when the run completed, or null while nonterminal.
-        "completedAt" => pub completed_at: Option<i64>,
-        /// Durable resource consumption.
-        "consumed" => pub consumed: WorkflowRunConsumed,
-        /// Epoch milliseconds when the run was created.
-        "createdAt" => pub created_at: i64,
-        /// Current phase identity, or null before any phase is entered.
-        "currentPhase" => pub current_phase: Option<WorkflowCurrentPhase>,
-        /// Resource ceilings declared by the workflow.
-        "declaredLimits" => pub declared_limits: WorkflowDeclaredLimits,
-        /// Number of phases declared by the workflow.
-        "declaredPhaseCount" => pub declared_phase_count: i64,
-        /// Human-readable workflow description.
-        "description" => pub description: String,
-        /// Number of direct workflow agents currently live.
-        "liveAgentCount" => pub live_agent_count: i64,
-        /// Epoch milliseconds when this live-overlay snapshot was observed.
-        "observedAt" => pub observed_at: i64,
-        /// Lifecycle and timing observations for each workflow phase.
-        "phases" => pub phases: Vec<WorkflowPhaseObservation>,
-        /// Bidirectional page of durable workflow progress.
-        "progress" => pub progress: WorkflowProgressPage,
-        /// Monotonic durable run revision.
-        "revision" => pub revision: i64,
-        /// Workflow run identifier.
-        "runId" => pub run_id: String,
-        /// Epoch milliseconds when execution first started, or null before start.
-        "startedAt" => pub started_at: Option<i64>,
-        /// Current workflow run status.
-        "status" => pub status: WorkflowRunStatus,
-        /// Terminal run outcome, or null while nonterminal.
-        "terminal" => pub terminal: Option<WorkflowRunTerminal>,
-        /// Total direct workflow agents spawned across all attempts.
-        "totalSpawnedAgentCount" => pub total_spawned_agent_count: i64,
-        /// Epoch milliseconds when the durable run was last updated.
-        "updatedAt" => pub updated_at: i64,
-        /// Registered workflow name.
-        "workflowName" => pub workflow_name: String,
     }
 
     /// Options controlling workflow invocation.
@@ -336,17 +245,13 @@ experimental_wire! { wire_struct;
     }
 }
 
-/// Acknowledgement that a workflow request was accepted.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WorkflowAckResult {}
+experimental_wire! { empty_record;
+    /// Acknowledgement that a workflow request was accepted.
+    pub struct WorkflowAckResult {}
 
-/// Acknowledgement that a workflow request was accepted.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WorkflowAbortResult {}
+    /// Acknowledgement that a workflow request was accepted.
+    pub struct WorkflowAbortResult {}
+}
 
 experimental_wire! { closed_enum;
     /// Execution-critical workflow storage operation.

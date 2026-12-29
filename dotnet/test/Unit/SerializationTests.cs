@@ -591,123 +591,103 @@ public class SerializationTests
     }
 
     [Fact]
-    public void CreateSessionRequest_CanSerializeInstructionDirectories_WithSdkOptions()
+    public void SessionRequests_CanSerializeInstructionDirectories_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var request = CreateInternalRequest(
-            requestType,
+        var create = SerializeClientRequest(
+            "CreateSessionRequest",
             ("SessionId", "session-id"),
             ("Instructions.Directories", new List<string> { "C:\\extra-instructions", "C:\\more-instructions" }));
+        var createDirectories = create.GetProperty("instructions").GetProperty("directories");
+        Assert.Equal("C:\\extra-instructions", createDirectories[0].GetString());
+        Assert.Equal("C:\\more-instructions", createDirectories[1].GetString());
 
-        var json = JsonSerializer.Serialize(request, requestType, options);
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-        Assert.Equal("C:\\extra-instructions", root.GetProperty("instructions").GetProperty("directories")[0].GetString());
-        Assert.Equal("C:\\more-instructions", root.GetProperty("instructions").GetProperty("directories")[1].GetString());
+        var resume = SerializeClientRequest(
+            "ResumeSessionRequest",
+            ("SessionId", "session-id"),
+            ("Instructions.Directories", new List<string> { "C:\\resume-instructions" }));
+        Assert.Equal("C:\\resume-instructions", resume.GetProperty("instructions").GetProperty("directories")[0].GetString());
     }
 
     [Fact]
     public void CreateSessionRequest_CanSerializeCloudOptions_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var request = CreateInternalRequest(
-            requestType,
+        var root = SerializeClientRequest(
+            "CreateSessionRequest",
             ("Cloud", new CloudSessionOptions
             {
-                Repository = new CloudSessionRepository
-                {
-                    Owner = "github",
-                    Name = "copilot-sdk",
-                    Branch = "main"
-                }
+                Repository = new CloudSessionRepository { Owner = "github", Name = "copilot-sdk", Branch = "main" }
             }));
 
-        var json = JsonSerializer.Serialize(request, requestType, options);
-        using var document = JsonDocument.Parse(json);
-        var repository = document.RootElement.GetProperty("cloud").GetProperty("repository");
+        var repository = root.GetProperty("cloud").GetProperty("repository");
         Assert.Equal("github", repository.GetProperty("owner").GetString());
         Assert.Equal("copilot-sdk", repository.GetProperty("name").GetString());
         Assert.Equal("main", repository.GetProperty("branch").GetString());
     }
 
+    public static IEnumerable<object[]> SessionRequestScalarOptions =>
+    [
+        new object[] { "CreateSessionRequest", "Inference.ReasoningSummary", ReasoningSummary.Detailed, "inference.reasoningSummary", "\"detailed\"" },
+        new object[] { "ResumeSessionRequest", "Inference.ReasoningSummary", ReasoningSummary.None, "inference.reasoningSummary", "\"none\"" },
+        new object[] { "CreateSessionRequest", "Inference.ContextTier", ContextTier.LongContext, "inference.contextTier", "\"long_context\"" },
+        new object[] { "ResumeSessionRequest", "Inference.ContextTier", ContextTier.Default, "inference.contextTier", "\"default\"" },
+        new object[] { "CreateSessionRequest", "Experiments.EnableExperimentalMode", false, "experiments.enableExperimentalMode", "false" },
+        new object[] { "ResumeSessionRequest", "Experiments.EnableExperimentalMode", true, "experiments.enableExperimentalMode", "true" },
+        new object[] { "CreateSessionRequest", "GitHub.TelemetryEnabled", false, "github.telemetryEnabled", "false" },
+        new object[] { "CreateSessionRequest", "Agents.LocalDiscoveryOnly", true, "agents.localDiscoveryOnly", "true" },
+        new object[] { "CreateSessionRequest", "Instructions.OnDemandDiscovery", true, "instructions.onDemandDiscovery", "true" },
+        new object[] { "CreateSessionRequest", "Instructions.OnDemandDiscovery", false, "instructions.onDemandDiscovery", "false" },
+    ];
+
+    [Theory]
+    [MemberData(nameof(SessionRequestScalarOptions))]
+    public void SessionRequests_CanSerializeScalarOptions_WithSdkOptions(
+        string requestName, string property, object value, string wirePath, string expectedJson)
+    {
+        var element = SerializeClientRequest(requestName, ("SessionId", "session-id"), (property, value));
+        foreach (var segment in wirePath.Split('.'))
+        {
+            element = element.GetProperty(segment);
+        }
+
+        Assert.Equal(expectedJson, element.GetRawText());
+    }
+
     [Fact]
     public void SessionRequests_CanSerializeModeRequestFlags_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
         foreach (var requestName in new[] { "CreateSessionRequest", "ResumeSessionRequest" })
         {
-            var requestType = GetNestedType(typeof(CopilotClient), requestName);
-            var request = CreateInternalRequest(
-                requestType,
+            var root = SerializeClientRequest(
+                requestName,
                 ("SessionId", "session-id"),
                 ("Interaction.RequestExitPlanMode", true),
                 ("Interaction.RequestAutoModeSwitch", true));
 
-            var json = JsonSerializer.Serialize(request, requestType, options);
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-            Assert.True(root.GetProperty("interaction").GetProperty("requestExitPlanMode").GetBoolean());
-            Assert.True(root.GetProperty("interaction").GetProperty("requestAutoModeSwitch").GetBoolean());
+            Assert.True(root.GetProperty("interaction").GetProperty("requestExitPlanMode").GetBoolean(), requestName);
+            Assert.True(root.GetProperty("interaction").GetProperty("requestAutoModeSwitch").GetBoolean(), requestName);
         }
-    }
-
-    [Fact]
-    public void ResumeSessionRequest_CanSerializeInstructionDirectories_WithSdkOptions()
-    {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var request = CreateInternalRequest(
-            requestType,
-            ("SessionId", "session-id"),
-            ("Instructions.Directories", new List<string> { "C:\\resume-instructions" }));
-
-        var json = JsonSerializer.Serialize(request, requestType, options);
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-        Assert.Equal("C:\\resume-instructions", root.GetProperty("instructions").GetProperty("directories")[0].GetString());
     }
 
     [Fact]
     public void SessionRequests_CanSerializeCapiOptions_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
         var capi = new CapiSessionOptions { EnableWebSocketResponses = false };
-
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("SessionId", "session-id"),
-            ("GitHub.Capi", capi));
-
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        Assert.False(createDocument.RootElement.GetProperty("github").GetProperty("capi").GetProperty("enableWebSocketResponses").GetBoolean());
-
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("GitHub.Capi", capi));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        Assert.False(resumeDocument.RootElement.GetProperty("github").GetProperty("capi").GetProperty("enableWebSocketResponses").GetBoolean());
+        foreach (var requestName in new[] { "CreateSessionRequest", "ResumeSessionRequest" })
+        {
+            var root = SerializeClientRequest(requestName, ("SessionId", "session-id"), ("GitHub.Capi", capi));
+            Assert.False(root.GetProperty("github").GetProperty("capi").GetProperty("enableWebSocketResponses").GetBoolean(), requestName);
+        }
     }
 
     [Fact]
     public void SessionRequests_OmitUnsetOptionGroups()
     {
-        var options = GetSerializerOptions();
         foreach (var requestName in new[] { "CreateSessionRequest", "ResumeSessionRequest" })
         {
-            var requestType = GetNestedType(typeof(CopilotClient), requestName);
-            var request = CreateInternalRequest(requestType, ("SessionId", "session-id"));
-            using var document = JsonDocument.Parse(JsonSerializer.Serialize(request, requestType, options));
-            foreach (var group in new[] { "github", "state", "experiments", "agents" })
+            var root = SerializeClientRequest(requestName, ("SessionId", "session-id"));
+            foreach (var group in new[] { "github", "state", "experiments", "agents", "permissions", "instructions" })
             {
-                Assert.False(document.RootElement.TryGetProperty(group, out _), $"{requestName} should omit {group}");
+                Assert.False(root.TryGetProperty(group, out _), $"{requestName} should omit {group}");
             }
         }
     }
@@ -715,7 +695,6 @@ public class SerializationTests
     [Fact]
     public void SessionRequests_CanSerializeGitHubMcpToolConfig_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
         var githubConfig = new GitHubMcpToolConfig
         {
             EnableAllTools = true,
@@ -725,100 +704,32 @@ public class SerializationTests
             DisableFormDeferral = true,
         };
 
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("GitHub.Mcp", githubConfig));
-        using var createDocument = JsonDocument.Parse(JsonSerializer.Serialize(createRequest, createRequestType, options));
-        var createConfig = createDocument.RootElement.GetProperty("github").GetProperty("mcp");
+        var createConfig = SerializeClientRequest("CreateSessionRequest", ("GitHub.Mcp", githubConfig))
+            .GetProperty("github").GetProperty("mcp");
         Assert.True(createConfig.GetProperty("enableAllTools").GetBoolean());
         Assert.Equal("repos", createConfig.GetProperty("additionalToolsets")[0].GetString());
         Assert.True(createConfig.GetProperty("disableFormDeferral").GetBoolean());
 
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("GitHub.Mcp", githubConfig));
-        using var resumeDocument = JsonDocument.Parse(JsonSerializer.Serialize(resumeRequest, resumeRequestType, options));
-        Assert.True(resumeDocument.RootElement.GetProperty("github").TryGetProperty("mcp", out _));
-    }
-
-    [Fact]
-    public void SessionRequests_CanSerializeReasoningSummary_WithSdkOptions()
-    {
-        var options = GetSerializerOptions();
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("SessionId", "session-id"),
-            ("Inference.ReasoningSummary", ReasoningSummary.Detailed));
-
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        Assert.Equal("detailed", createDocument.RootElement.GetProperty("inference").GetProperty("reasoningSummary").GetString());
-
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("Inference.ReasoningSummary", ReasoningSummary.None));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        Assert.Equal("none", resumeDocument.RootElement.GetProperty("inference").GetProperty("reasoningSummary").GetString());
-    }
-
-    [Fact]
-    public void SessionRequests_CanSerializeContextTier_WithSdkOptions()
-    {
-        var options = GetSerializerOptions();
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("SessionId", "session-id"),
-            ("Inference.ContextTier", ContextTier.LongContext));
-
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        Assert.Equal("long_context", createDocument.RootElement.GetProperty("inference").GetProperty("contextTier").GetString());
-
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("Inference.ContextTier", ContextTier.Default));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        Assert.Equal("default", resumeDocument.RootElement.GetProperty("inference").GetProperty("contextTier").GetString());
+        var resume = SerializeClientRequest("ResumeSessionRequest", ("SessionId", "session-id"), ("GitHub.Mcp", githubConfig));
+        Assert.True(resume.GetProperty("github").TryGetProperty("mcp", out _));
     }
 
     [Fact]
     public void SessionRequests_CanSerializeServiceTier_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
+        var createTier = SerializeClientRequest(
+            "CreateSessionRequest",
             ("SessionId", "session-id"),
-            ("Inference.ServiceTier", new ServiceTierOptions { Tier = ServiceTier.Flex, TimeoutSeconds = 120 }));
-
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        var createTier = createDocument.RootElement.GetProperty("inference").GetProperty("serviceTier");
+            ("Inference.ServiceTier", new ServiceTierOptions { Tier = ServiceTier.Flex, TimeoutSeconds = 120 }))
+            .GetProperty("inference").GetProperty("serviceTier");
         Assert.Equal("flex", createTier.GetProperty("tier").GetString());
         Assert.Equal(120, createTier.GetProperty("timeoutSeconds").GetInt64());
 
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
+        var resumeTier = SerializeClientRequest(
+            "ResumeSessionRequest",
             ("SessionId", "session-id"),
-            ("Inference.ServiceTier", new ServiceTierOptions { Tier = ServiceTier.Default }));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        var resumeTier = resumeDocument.RootElement.GetProperty("inference").GetProperty("serviceTier");
+            ("Inference.ServiceTier", new ServiceTierOptions { Tier = ServiceTier.Default }))
+            .GetProperty("inference").GetProperty("serviceTier");
         Assert.Equal("default", resumeTier.GetProperty("tier").GetString());
         Assert.False(resumeTier.TryGetProperty("timeoutSeconds", out _));
     }
@@ -826,7 +737,6 @@ public class SerializationTests
     [Fact]
     public void SessionRequests_CanSerializePluginDirectoriesAndLargeOutput_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
         var pluginDirs = new List<string> { "/tmp/plugins/a", "/tmp/plugins/b" };
         var largeOutput = new LargeToolOutputConfig
         {
@@ -835,75 +745,46 @@ public class SerializationTests
             OutputDirectory = "/tmp/large-output",
         };
 
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("SessionId", "session-id"),
-            ("Plugins.Directories", pluginDirs),
-            ("Mcp.DisabledServers", new List<string> { "local-files", "remote-github" }),
-            ("Tools.LargeOutput", largeOutput));
+        foreach (var requestName in new[] { "CreateSessionRequest", "ResumeSessionRequest" })
+        {
+            var root = SerializeClientRequest(
+                requestName,
+                ("SessionId", "session-id"),
+                ("Plugins.Directories", pluginDirs),
+                ("Mcp.DisabledServers", new List<string> { "local-files", "remote-github" }),
+                ("Tools.LargeOutput", largeOutput));
 
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        var createRoot = createDocument.RootElement;
-        Assert.Equal("/tmp/plugins/a", createRoot.GetProperty("plugins").GetProperty("directories")[0].GetString());
-        Assert.Equal("local-files", createRoot.GetProperty("mcp").GetProperty("disabledServers")[0].GetString());
-        Assert.Equal("/tmp/plugins/b", createRoot.GetProperty("plugins").GetProperty("directories")[1].GetString());
-        var createLargeOutput = createRoot.GetProperty("tools").GetProperty("largeOutput");
-        Assert.True(createLargeOutput.GetProperty("enabled").GetBoolean());
-        Assert.Equal(1024, createLargeOutput.GetProperty("maxSizeBytes").GetInt64());
-        Assert.Equal("/tmp/large-output", createLargeOutput.GetProperty("outputDir").GetString());
-
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("Plugins.Directories", pluginDirs),
-            ("Mcp.DisabledServers", new List<string> { "local-files", "remote-github" }),
-            ("Tools.LargeOutput", largeOutput));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        var resumeRoot = resumeDocument.RootElement;
-        Assert.Equal("/tmp/plugins/a", resumeRoot.GetProperty("plugins").GetProperty("directories")[0].GetString());
-        Assert.Equal("local-files", resumeRoot.GetProperty("mcp").GetProperty("disabledServers")[0].GetString());
-        var resumeLargeOutput = resumeRoot.GetProperty("tools").GetProperty("largeOutput");
-        Assert.True(resumeLargeOutput.GetProperty("enabled").GetBoolean());
-        Assert.Equal(1024, resumeLargeOutput.GetProperty("maxSizeBytes").GetInt64());
-        Assert.Equal("/tmp/large-output", resumeLargeOutput.GetProperty("outputDir").GetString());
+            Assert.Equal("/tmp/plugins/a", root.GetProperty("plugins").GetProperty("directories")[0].GetString());
+            Assert.Equal("/tmp/plugins/b", root.GetProperty("plugins").GetProperty("directories")[1].GetString());
+            Assert.Equal("local-files", root.GetProperty("mcp").GetProperty("disabledServers")[0].GetString());
+            var serializedLargeOutput = root.GetProperty("tools").GetProperty("largeOutput");
+            Assert.True(serializedLargeOutput.GetProperty("enabled").GetBoolean(), requestName);
+            Assert.Equal(1024, serializedLargeOutput.GetProperty("maxSizeBytes").GetInt64());
+            Assert.Equal("/tmp/large-output", serializedLargeOutput.GetProperty("outputDir").GetString());
+        }
     }
 
     [Fact]
     public void SessionRequests_CanSerializeSandboxConfig_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
         foreach (var requestName in new[] { "CreateSessionRequest", "ResumeSessionRequest" })
         {
-            var requestType = GetNestedType(typeof(CopilotClient), requestName);
             foreach (var enabled in new[] { true, false })
             {
-                var request = CreateInternalRequest(
-                    requestType,
+                var sandbox = SerializeClientRequest(
+                    requestName,
                     ("SessionId", "session-id"),
                     ("Permissions.Sandbox", new SandboxConfig
                     {
                         Enabled = enabled,
                         AddCurrentWorkingDirectory = false,
                         SandboxMcpServers = true,
-                    }));
-
-                var json = JsonSerializer.Serialize(request, requestType, options);
-                using var document = JsonDocument.Parse(json);
-                var sandbox = document.RootElement.GetProperty("permissions").GetProperty("sandbox");
+                    }))
+                    .GetProperty("permissions").GetProperty("sandbox");
                 Assert.Equal(enabled, sandbox.GetProperty("enabled").GetBoolean());
-                Assert.False(sandbox.GetProperty("addCurrentWorkingDirectory").GetBoolean());
-                Assert.True(sandbox.GetProperty("sandboxMcpServers").GetBoolean());
+                Assert.False(sandbox.GetProperty("addCurrentWorkingDirectory").GetBoolean(), requestName);
+                Assert.True(sandbox.GetProperty("sandboxMcpServers").GetBoolean(), requestName);
             }
-
-            var omitted = CreateInternalRequest(requestType, ("SessionId", "session-id"));
-            var omittedJson = JsonSerializer.Serialize(omitted, requestType, options);
-            using var omittedDocument = JsonDocument.Parse(omittedJson);
-            Assert.False(omittedDocument.RootElement.TryGetProperty("permissions", out _));
         }
     }
 
@@ -911,31 +792,20 @@ public class SerializationTests
     [Fact]
     public void SessionRequests_CanSerializeMemory_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
-
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("SessionId", "session-id"),
-            ("State.Memory", new MemoryConfiguration { Enabled = true, Mode = MemoryMode.UserPrompt }));
-
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        var createRoot = createDocument.RootElement;
-        Assert.True(createRoot.GetProperty("state").GetProperty("memory").GetProperty("enabled").GetBoolean());
-        Assert.Equal("user-prompt", createRoot.GetProperty("state").GetProperty("memory").GetProperty("mode").GetString());
-
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("State.Memory", new MemoryConfiguration { Enabled = false, Mode = MemoryMode.SystemPrompt }));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        var resumeRoot = resumeDocument.RootElement;
-        Assert.False(resumeRoot.GetProperty("state").GetProperty("memory").GetProperty("enabled").GetBoolean());
-        Assert.Equal("system-prompt", resumeRoot.GetProperty("state").GetProperty("memory").GetProperty("mode").GetString());
+        foreach (var (requestName, enabled, mode, wireMode) in new[]
+        {
+            ("CreateSessionRequest", true, MemoryMode.UserPrompt, "user-prompt"),
+            ("ResumeSessionRequest", false, MemoryMode.SystemPrompt, "system-prompt"),
+        })
+        {
+            var memory = SerializeClientRequest(
+                requestName,
+                ("SessionId", "session-id"),
+                ("State.Memory", new MemoryConfiguration { Enabled = enabled, Mode = mode }))
+                .GetProperty("state").GetProperty("memory");
+            Assert.Equal(enabled, memory.GetProperty("enabled").GetBoolean());
+            Assert.Equal(wireMode, memory.GetProperty("mode").GetString());
+        }
     }
 
     [Theory]
@@ -979,22 +849,16 @@ public class SerializationTests
     [Fact]
     public void SessionRequests_CanSerializeCitationAgentExclusionAndLimits_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
         var excludedAgents = new List<string> { "explore", "task" };
 
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
+        var createRoot = SerializeClientRequest(
+            "CreateSessionRequest",
             ("SessionId", "session-id"),
             ("Inference.EnableCitations", true),
             ("Filesystem.TrackFileChanges", true),
             ("Agents.ExcludedBuiltInAgents", excludedAgents),
             ("Execution.Limits", new SessionLimitsConfig { MaxAiCredits = 12.5 }),
             ("Execution.Autopilot", new AutopilotOptions { ContinuationEnabled = false, MaxContinues = 0 }));
-
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        var createRoot = createDocument.RootElement;
         Assert.True(createRoot.GetProperty("inference").GetProperty("enableCitations").GetBoolean());
         Assert.True(createRoot.GetProperty("filesystem").GetProperty("trackFileChanges").GetBoolean());
         Assert.Equal("explore", createRoot.GetProperty("agents").GetProperty("excludedBuiltinAgents")[0].GetString());
@@ -1002,19 +866,14 @@ public class SerializationTests
         Assert.False(createRoot.GetProperty("execution").GetProperty("autopilot").GetProperty("continuationEnabled").GetBoolean());
         Assert.Equal(0, createRoot.GetProperty("execution").GetProperty("autopilot").GetProperty("maxContinues").GetInt64());
 
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
+        var resumeRoot = SerializeClientRequest(
+            "ResumeSessionRequest",
             ("SessionId", "session-id"),
             ("Inference.EnableCitations", true),
             ("Filesystem.TrackFileChanges", true),
             ("Agents.ExcludedBuiltInAgents", excludedAgents),
             ("Execution.Limits", new SessionLimitsConfig { MaxAiCredits = 7.25 }),
             ("Execution.Autopilot", new AutopilotOptions { MaxContinues = 2 }));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        var resumeRoot = resumeDocument.RootElement;
         Assert.True(resumeRoot.GetProperty("inference").GetProperty("enableCitations").GetBoolean());
         Assert.True(resumeRoot.GetProperty("filesystem").GetProperty("trackFileChanges").GetBoolean());
         Assert.Equal("task", resumeRoot.GetProperty("agents").GetProperty("excludedBuiltinAgents")[1].GetString());
@@ -1026,21 +885,17 @@ public class SerializationTests
     [Fact]
     public void ListSessionsRequest_SerializesWorkingDirectoryFilterAsCwd_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "ListSessionsRequest");
-        var request = CreateInternalRequest(
-            requestType,
+        var filter = SerializeClientRequest(
+            "ListSessionsRequest",
             ("Filter", new SessionListFilter
             {
                 WorkingDirectory = "/work/project",
                 GitRoot = "/work",
                 Repository = "octo/demo",
                 Branch = "main",
-            }));
+            }))
+            .GetProperty("filter");
 
-        var json = JsonSerializer.Serialize(request, requestType, options);
-        using var document = JsonDocument.Parse(json);
-        var filter = document.RootElement.GetProperty("filter");
         Assert.Equal("/work/project", filter.GetProperty("cwd").GetString());
         Assert.False(filter.TryGetProperty("workingDirectory", out _));
         Assert.Equal("/work", filter.GetProperty("gitRoot").GetString());
@@ -1051,35 +906,17 @@ public class SerializationTests
     [Fact]
     public void SessionRequests_CanSerializeExpAssignments_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
-
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("SessionId", "session-id"),
-            ("Experiments.Assignments", new CopilotExpAssignmentResponse
-            {
-                Configs = new List<ExpConfigEntry> { new() { Id = "exp-create" } },
-            }));
-
-        var createJson = JsonSerializer.Serialize(createRequest, createRequestType, options);
-        using var createDocument = JsonDocument.Parse(createJson);
-        var createRoot = createDocument.RootElement;
-        Assert.Equal("exp-create", createRoot.GetProperty("experiments").GetProperty("assignments").GetProperty("Configs")[0].GetProperty("Id").GetString());
-
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("Experiments.Assignments", new CopilotExpAssignmentResponse
-            {
-                Configs = new List<ExpConfigEntry> { new() { Id = "exp-resume" } },
-            }));
-
-        var resumeJson = JsonSerializer.Serialize(resumeRequest, resumeRequestType, options);
-        using var resumeDocument = JsonDocument.Parse(resumeJson);
-        var resumeRoot = resumeDocument.RootElement;
-        Assert.Equal("exp-resume", resumeRoot.GetProperty("experiments").GetProperty("assignments").GetProperty("Configs")[0].GetProperty("Id").GetString());
+        foreach (var (requestName, id) in new[] { ("CreateSessionRequest", "exp-create"), ("ResumeSessionRequest", "exp-resume") })
+        {
+            var root = SerializeClientRequest(
+                requestName,
+                ("SessionId", "session-id"),
+                ("Experiments.Assignments", new CopilotExpAssignmentResponse
+                {
+                    Configs = new List<ExpConfigEntry> { new() { Id = id } },
+                }));
+            Assert.Equal(id, root.GetProperty("experiments").GetProperty("assignments").GetProperty("Configs")[0].GetProperty("Id").GetString());
+        }
     }
 
     [Fact]
@@ -1092,13 +929,7 @@ public class SerializationTests
             {
                 Assignments = new CopilotExpAssignmentResponse
                 {
-                    Configs = new List<ExpConfigEntry>
-            {
-                new()
-                {
-                    Id = "exp-create"
-                }
-            },
+                    Configs = new List<ExpConfigEntry> { new() { Id = "exp-create" } },
                 }
             }
         };
@@ -1112,7 +943,6 @@ public class SerializationTests
     [Fact]
     public void SessionRequests_CanSerializeFeatureFlags_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
         var flags = new Dictionary<string, bool>
         {
             ["ENABLED_TEST_FLAG"] = true,
@@ -1121,16 +951,10 @@ public class SerializationTests
 
         foreach (var requestName in new[] { "CreateSessionRequest", "ResumeSessionRequest" })
         {
-            var requestType = GetNestedType(typeof(CopilotClient), requestName);
-            var request = CreateInternalRequest(
-                requestType,
-                ("SessionId", "session-id"),
-                ("Experiments.Flags", flags));
-            using var document = JsonDocument.Parse(
-                JsonSerializer.Serialize(request, requestType, options));
-            var serializedFlags = document.RootElement.GetProperty("experiments").GetProperty("flags");
-            Assert.True(serializedFlags.GetProperty("ENABLED_TEST_FLAG").GetBoolean());
-            Assert.False(serializedFlags.GetProperty("DISABLED_TEST_FLAG").GetBoolean());
+            var serializedFlags = SerializeClientRequest(requestName, ("SessionId", "session-id"), ("Experiments.Flags", flags))
+                .GetProperty("experiments").GetProperty("flags");
+            Assert.True(serializedFlags.GetProperty("ENABLED_TEST_FLAG").GetBoolean(), requestName);
+            Assert.False(serializedFlags.GetProperty("DISABLED_TEST_FLAG").GetBoolean(), requestName);
         }
     }
 
@@ -1141,10 +965,7 @@ public class SerializationTests
         {
             Experiments = new SessionExperimentOptions
             {
-                Flags = new Dictionary<string, bool>
-                {
-                    ["TEST_FLAG"] = true
-                }
+                Flags = new Dictionary<string, bool> { ["TEST_FLAG"] = true }
             }
         };
 
@@ -1156,108 +977,15 @@ public class SerializationTests
     }
 
     [Fact]
-    public void CreateSessionRequest_CanSerializeEnableSessionTelemetry_WithSdkOptions()
-    {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var request = CreateInternalRequest(
-            requestType,
-            ("SessionId", "session-id"),
-            ("GitHub.TelemetryEnabled", false));
-
-        var json = JsonSerializer.Serialize(request, requestType, options);
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-        Assert.False(root.GetProperty("github").GetProperty("telemetryEnabled").GetBoolean());
-    }
-
-    [Fact]
-    public void CreateSessionRequest_CanSerializeCustomAgentsLocalOnly_WithSdkOptions()
-    {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var request = CreateInternalRequest(
-            requestType,
-            ("SessionId", "session-id"),
-            ("Agents.LocalDiscoveryOnly", true));
-
-        var json = JsonSerializer.Serialize(request, requestType, options);
-        using var document = JsonDocument.Parse(json);
-        Assert.True(document.RootElement.GetProperty("agents").GetProperty("localDiscoveryOnly").GetBoolean());
-    }
-
-    [Fact]
-    public void SessionRequests_CanSerializeEnableExperimentalMode_WithSdkOptions()
-    {
-        var options = GetSerializerOptions();
-
-        var createRequestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-        var createRequest = CreateInternalRequest(
-            createRequestType,
-            ("SessionId", "session-id"),
-            ("Experiments.EnableExperimentalMode", false));
-        var createRoot = JsonDocument.Parse(JsonSerializer.Serialize(createRequest, createRequestType, options)).RootElement;
-        Assert.False(createRoot.GetProperty("experiments").GetProperty("enableExperimentalMode").GetBoolean());
-
-        var resumeRequestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
-        var resumeRequest = CreateInternalRequest(
-            resumeRequestType,
-            ("SessionId", "session-id"),
-            ("Experiments.EnableExperimentalMode", true));
-        var resumeRoot = JsonDocument.Parse(JsonSerializer.Serialize(resumeRequest, resumeRequestType, options)).RootElement;
-        Assert.True(resumeRoot.GetProperty("experiments").GetProperty("enableExperimentalMode").GetBoolean());
-    }
-
-    [Fact]
-    public void CreateSessionRequest_CanSerializeEnableOnDemandInstructionDiscovery_WithSdkOptions()
-    {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "CreateSessionRequest");
-
-        var requestTrue = CreateInternalRequest(
-            requestType,
-            ("SessionId", "session-id"),
-            ("Instructions.OnDemandDiscovery", true));
-        var rootTrue = JsonDocument.Parse(JsonSerializer.Serialize(requestTrue, requestType, options)).RootElement;
-        Assert.True(rootTrue.GetProperty("instructions").GetProperty("onDemandDiscovery").GetBoolean());
-
-        var requestFalse = CreateInternalRequest(
-            requestType,
-            ("SessionId", "session-id"),
-            ("Instructions.OnDemandDiscovery", false));
-        var rootFalse = JsonDocument.Parse(JsonSerializer.Serialize(requestFalse, requestType, options)).RootElement;
-        Assert.False(rootFalse.GetProperty("instructions").GetProperty("onDemandDiscovery").GetBoolean());
-
-        var requestOmitted = CreateInternalRequest(
-            requestType,
-            ("SessionId", "session-id"));
-        var rootOmitted = JsonDocument.Parse(JsonSerializer.Serialize(requestOmitted, requestType, options)).RootElement;
-        Assert.False(rootOmitted.TryGetProperty("instructions", out _));
-    }
-
-    [Fact]
     public void ResumeSessionRequest_CanSerializeOpenCanvases_WithSdkOptions()
     {
-        var options = GetSerializerOptions();
-        var requestType = GetNestedType(typeof(CopilotClient), "ResumeSessionRequest");
         var instances = new List<OpenCanvasInstance>
         {
-            new()
-            {
-                CanvasId = "canvas-id",
-                ExtensionId = "ext-id",
-                InstanceId = "instance-1",
-            },
+            new() { CanvasId = "canvas-id", ExtensionId = "ext-id", InstanceId = "instance-1" },
         };
-        var request = CreateInternalRequest(
-            requestType,
-            ("SessionId", "session-id"),
-            ("Canvases.Open", instances));
 
-        var json = JsonSerializer.Serialize(request, requestType, options);
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-        var openCanvases = root.GetProperty("canvases").GetProperty("open");
+        var openCanvases = SerializeClientRequest("ResumeSessionRequest", ("SessionId", "session-id"), ("Canvases.Open", instances))
+            .GetProperty("canvases").GetProperty("open");
         Assert.Equal(1, openCanvases.GetArrayLength());
         Assert.Equal("canvas-id", openCanvases[0].GetProperty("canvasId").GetString());
     }
@@ -1610,6 +1338,12 @@ public class SerializationTests
         var options = (JsonSerializerOptions?)prop?.GetValue(null);
         Assert.NotNull(options);
         return options;
+    }
+
+    private static JsonElement SerializeClientRequest(string requestName, params (string Name, object? Value)[] properties)
+    {
+        var requestType = GetNestedType(typeof(CopilotClient), requestName);
+        return JsonSerializer.SerializeToElement(CreateInternalRequest(requestType, properties), requestType, GetSerializerOptions());
     }
 
     private static Type GetNestedType(Type containingType, string name)

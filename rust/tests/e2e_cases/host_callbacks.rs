@@ -74,6 +74,16 @@ impl Host {
         }
     }
 
+    async fn register_callbacks(&self, request: HostCallbacksRegisterRequest) {
+        self.owner
+            .rpc()
+            .host()
+            .callbacks()
+            .register(request)
+            .await
+            .unwrap();
+    }
+
     async fn stop(self) {
         let peer = self.peer.stop().await;
         let transport = self
@@ -100,6 +110,28 @@ fn session_config(ctx: &E2eContext) -> CreateSessionOptions {
         .with_enable_config_discovery(false)
         .with_github(|group| group.with_fetch_managed_settings(false))
         .with_permissions(|group| group.with_on_request(Arc::new(ApproveAllHandler)))
+}
+
+fn approving_resume(session_id: copilot_sdk::SessionId) -> ResumeSessionOptions {
+    ResumeSessionOptions::new(session_id)
+        .with_permissions(|group| group.with_on_request(Arc::new(ApproveAllHandler)))
+}
+
+/// Rethrows a test body's panic before any teardown panic, then returns the body's value.
+fn finish_after_teardown<T>(body: std::thread::Result<T>, stopped: std::thread::Result<()>) -> T {
+    let value = match body {
+        Ok(value) => value,
+        Err(error) => {
+            if stopped.is_err() {
+                eprintln!("Host teardown also failed: {stopped:?}");
+            }
+            std::panic::resume_unwind(error);
+        }
+    };
+    if let Err(error) = stopped {
+        std::panic::resume_unwind(error);
+    }
+    value
 }
 
 fn foreground_registration() -> HostCallbacksRegisterRequest {
@@ -196,11 +228,7 @@ async fn documentation_tool_uses_the_original_sdk_host_controller() {
                     .unwrap();
                 let observed = host
                     .peer
-                    .resume_session(
-                        ResumeSessionOptions::new(session.id().clone()).with_permissions(|group| {
-                            group.with_on_request(Arc::new(ApproveAllHandler))
-                        }),
-                    )
+                    .resume_session(approving_resume(session.id().clone()))
                     .await
                     .unwrap();
                 let updated = host
@@ -251,18 +279,7 @@ async fn documentation_tool_uses_the_original_sdk_host_controller() {
             .catch_unwind()
             .await;
             let stopped = AssertUnwindSafe(host.stop()).catch_unwind().await;
-            match result {
-                Err(error) => {
-                    if stopped.is_err() {
-                        eprintln!("Host teardown also failed: {stopped:?}");
-                    }
-                    std::panic::resume_unwind(error);
-                }
-                Ok(result) => result.expect("documentation callbacks must complete"),
-            }
-            if let Err(error) = stopped {
-                std::panic::resume_unwind(error);
-            }
+            finish_after_teardown(result, stopped).expect("documentation callbacks must complete");
         })
     })
     .await;
@@ -296,13 +313,7 @@ async fn foreground_callback_rejects_nested_selection_without_blocking_its_reply
                     },
                 )
                 .unwrap();
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(foreground_registration())
-                .await
-                .unwrap();
+            host.register_callbacks(foreground_registration()).await;
             let result = tokio::time::timeout(
                 default_event_timeout(),
                 host.peer.set_foreground_session_id(session.id()),
@@ -361,13 +372,7 @@ async fn foreground_callback_preserves_scope_on_created_and_resumed_session_clie
                                 return Ok(json!({ "success": true }));
                             }
                             let created = client.create_session(config).await?;
-                            let resumed = client
-                                .resume_session(
-                                    ResumeSessionOptions::new(cold_id).with_permissions(|group| {
-                                        group.with_on_request(Arc::new(ApproveAllHandler))
-                                    }),
-                                )
-                                .await?;
+                            let resumed = client.resume_session(approving_resume(cold_id)).await?;
                             let mut checks = Vec::new();
                             let mut accepted: Vec<
                                 futures_util::future::BoxFuture<
@@ -411,13 +416,7 @@ async fn foreground_callback_preserves_scope_on_created_and_resumed_session_clie
                     },
                 )
                 .unwrap();
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(foreground_registration())
-                .await
-                .unwrap();
+            host.register_callbacks(foreground_registration()).await;
             let body = AssertUnwindSafe(tokio::time::timeout(default_event_timeout(), async {
                 host.peer
                     .set_foreground_session_id(selected.id())
@@ -449,18 +448,8 @@ async fn foreground_callback_preserves_scope_on_created_and_resumed_session_clie
             .catch_unwind()
             .await;
             let stopped = AssertUnwindSafe(host.stop()).catch_unwind().await;
-            match body {
-                Err(error) => {
-                    if stopped.is_err() {
-                        eprintln!("Host teardown also failed: {stopped:?}");
-                    }
-                    std::panic::resume_unwind(error);
-                }
-                Ok(result) => result.expect("session-derived clients must not deadlock selection"),
-            }
-            if let Err(error) = stopped {
-                std::panic::resume_unwind(error);
-            }
+            finish_after_teardown(body, stopped)
+                .expect("session-derived clients must not deadlock selection");
         })
     })
     .await;
@@ -488,13 +477,7 @@ async fn foreground_callback_serializes_independent_selections_from_its_owner() 
                     }
                 })
                 .unwrap();
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(foreground_registration())
-                .await
-                .unwrap();
+            host.register_callbacks(foreground_registration()).await;
             let result = AssertUnwindSafe(tokio::time::timeout(default_event_timeout(), async {
                 let selecting_first = host.owner.begin_call(
                     "session.setForeground",
@@ -522,18 +505,7 @@ async fn foreground_callback_serializes_independent_selections_from_its_owner() 
             .await;
             release.add_permits(2);
             let stopped = AssertUnwindSafe(host.stop()).catch_unwind().await;
-            let result = match result {
-                Ok(result) => result,
-                Err(error) => {
-                    if stopped.is_err() {
-                        eprintln!("Host teardown also failed: {stopped:?}");
-                    }
-                    std::panic::resume_unwind(error);
-                }
-            };
-            if let Err(error) = stopped {
-                std::panic::resume_unwind(error);
-            }
+            let result = finish_after_teardown(result, stopped);
             assert_eq!(result.unwrap().unwrap().as_ref(), Some(second.id()));
         })
     })
@@ -571,8 +543,7 @@ async fn foreground_callback_preserves_sdk_lifecycle_and_caller_authority() {
                         if request.session_id.as_deref() == Some(cold_id.as_str()) {
                             let session = client
                                 .resume_session(
-                                    ResumeSessionOptions::new(cold_id)
-                                        .with_permissions(|group| group.with_on_request(Arc::new(ApproveAllHandler))),
+                                    approving_resume(cold_id),
                                 )
                                 .await?;
                             resumed.send(session).unwrap();
@@ -603,13 +574,7 @@ async fn foreground_callback_preserves_sdk_lifecycle_and_caller_authority() {
                     .contains("SDK-owned runtime controller"),
                 "{refused_registration}"
             );
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(foreground_registration())
-                .await
-                .unwrap();
+            host.register_callbacks(foreground_registration()).await;
             assert_eq!(host.peer.get_foreground_session_id().await.unwrap(), None);
             for id in [warm.id(), &cold_id] {
                 let result = host
@@ -680,13 +645,7 @@ async fn foreground_callback_preserves_sdk_lifecycle_and_caller_authority() {
                 host.peer.get_foreground_session_id().await.unwrap(),
                 Some(warm.id().clone())
             );
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(HostCallbacksRegisterRequest::default())
-                .await
-                .unwrap();
+            host.register_callbacks(HostCallbacksRegisterRequest::default()).await;
             assert_eq!(host.peer.get_foreground_session_id().await.unwrap(), None);
             restored.disconnect().await.unwrap();
             warm.disconnect().await.unwrap();
@@ -773,13 +732,7 @@ async fn foreground_callback_restores_selection_after_target_close() {
                             },
                         )
                         .unwrap();
-                    host.owner
-                        .rpc()
-                        .host()
-                        .callbacks()
-                        .register(foreground_registration())
-                        .await
-                        .unwrap();
+                    host.register_callbacks(foreground_registration()).await;
                     let expected = if with_previous {
                         host.owner
                             .set_foreground_session_id(previous.id())
@@ -803,13 +756,8 @@ async fn foreground_callback_restores_selection_after_target_close() {
                         json!(expected),
                         "the controller kept the rejected foreground selection"
                     );
-                    host.owner
-                        .rpc()
-                        .host()
-                        .callbacks()
-                        .register(HostCallbacksRegisterRequest::default())
-                        .await
-                        .unwrap();
+                    host.register_callbacks(HostCallbacksRegisterRequest::default())
+                        .await;
                     while let Ok(session) = resumed_sessions.try_recv() {
                         session.disconnect().await.unwrap();
                     }
@@ -824,15 +772,7 @@ async fn foreground_callback_restores_selection_after_target_close() {
         })
         .await;
         let (body, stopped) = result_receiver.await.unwrap();
-        if let Err(error) = body {
-            if stopped.is_err() {
-                eprintln!("Host teardown also failed: {stopped:?}");
-            }
-            std::panic::resume_unwind(error);
-        }
-        if let Err(error) = stopped {
-            std::panic::resume_unwind(error);
-        }
+        finish_after_teardown(body, stopped);
     }
 }
 
@@ -900,7 +840,7 @@ async fn foreground_restoration_after_requester_teardown(before_acknowledgment: 
                     }
                 })
                 .unwrap();
-            host.owner.rpc().host().callbacks().register(foreground_registration()).await.unwrap();
+            host.register_callbacks(foreground_registration()).await;
             let requesting_peer = host.peer.clone();
             let request = requesting_peer.set_foreground_session_id(target.id());
             tokio::pin!(request);
@@ -924,7 +864,7 @@ async fn foreground_restoration_after_requester_teardown(before_acknowledgment: 
             let next = host.owner.create_session(session_config(ctx)).await.unwrap();
             host.owner.set_foreground_session_id(next.id()).await.unwrap();
             assert_eq!(*displayed.lock().unwrap(), json!(next.id()));
-            host.owner.rpc().host().callbacks().register(HostCallbacksRegisterRequest::default()).await.unwrap();
+            host.register_callbacks(HostCallbacksRegisterRequest::default()).await;
             next.disconnect().await.unwrap();
             target.disconnect().await.unwrap();
             host.owner.stop().await.unwrap();
@@ -955,9 +895,7 @@ async fn foreground_release_reaps_detached_sessions_without_losing_other_owners_
                 let retained = host
                     .peer
                     .resume_session(
-                        ResumeSessionOptions::new(shared.id().clone()).with_permissions(|group| {
-                            group.with_on_request(Arc::new(ApproveAllHandler))
-                        }),
+                        approving_resume(shared.id().clone()),
                     )
                     .await
                     .unwrap();
@@ -996,13 +934,7 @@ async fn foreground_release_reaps_detached_sessions_without_losing_other_owners_
                         Ok(json!({ "success": true }))
                     })
                     .unwrap();
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(foreground_registration())
-                    .await
-                    .unwrap();
+                host.register_callbacks(foreground_registration()).await;
                 for (target, session) in [("shared", shared), ("first", first), ("last", last)] {
                     let result = host
                         .peer
@@ -1021,13 +953,7 @@ async fn foreground_release_reaps_detached_sessions_without_losing_other_owners_
                     assert_eq!(result["success"], true, "{result}");
                     session.disconnect().await.unwrap();
                 }
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(HostCallbacksRegisterRequest::default())
-                    .await
-                    .unwrap();
+                host.register_callbacks(HostCallbacksRegisterRequest::default()).await;
                 let released_ids = vec![first_id.to_string(), last_id.to_string()];
                 let mut remaining = released_ids.clone();
                 let cleanup = tokio::time::timeout(default_event_timeout(), async {
@@ -1075,9 +1001,7 @@ async fn foreground_release_reaps_detached_sessions_without_losing_other_owners_
                 ] {
                     let resumed = host
                         .owner
-                        .resume_session(ResumeSessionOptions::new(id).with_permissions(|group| {
-                            group.with_on_request(Arc::new(ApproveAllHandler))
-                        }))
+                        .resume_session(approving_resume(id))
                         .await
                         .unwrap();
                     assert_eq!(
@@ -1152,13 +1076,7 @@ async fn foreground_selection_refuses_busy_creation_without_waiting_for_its_call
                         Ok(json!({ "success": true }))
                     })
                     .unwrap();
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(foreground_registration())
-                    .await
-                    .unwrap();
+                host.register_callbacks(foreground_registration()).await;
                 host.owner
                     .set_foreground_session_id(previous.id())
                     .await
@@ -1209,13 +1127,8 @@ async fn foreground_selection_refuses_busy_creation_without_waiting_for_its_call
                     Some(target_id),
                     "the completed target must become selectable"
                 );
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(HostCallbacksRegisterRequest::default())
-                    .await
-                    .unwrap();
+                host.register_callbacks(HostCallbacksRegisterRequest::default())
+                    .await;
                 target.disconnect().await.unwrap();
                 previous.disconnect().await.unwrap();
             })
@@ -1227,15 +1140,7 @@ async fn foreground_selection_refuses_busy_creation_without_waiting_for_its_call
     })
     .await;
     let (body, stopped) = result_receiver.await.unwrap();
-    if let Err(error) = body {
-        if stopped.is_err() {
-            eprintln!("Host teardown also failed: {stopped:?}");
-        }
-        std::panic::resume_unwind(error);
-    }
-    if let Err(error) = stopped {
-        std::panic::resume_unwind(error);
-    }
+    finish_after_teardown(body, stopped);
 }
 
 #[tokio::test]
@@ -1323,17 +1228,12 @@ async fn assert_shutdown_admission(shutdown_method: &'static str) {
                         }
                     })
                     .unwrap();
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(HostCallbacksRegisterRequest {
-                        foreground_session_change: Some(true),
-                        agent_registry_spawn: Some(true),
-                        controller_session_id: Some(target.id().to_string()),
-                    })
-                    .await
-                    .unwrap();
+                host.register_callbacks(HostCallbacksRegisterRequest {
+                    foreground_session_change: Some(true),
+                    agent_registry_spawn: Some(true),
+                    controller_session_id: Some(target.id().to_string()),
+                })
+                .await;
                 host.owner
                     .call(
                         "session.permissions.setMode",
@@ -1409,13 +1309,8 @@ async fn assert_shutdown_admission(shutdown_method: &'static str) {
                     Some(previous.id().clone()),
                     "native close must preserve the prior foreground selection"
                 );
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(HostCallbacksRegisterRequest::default())
-                    .await
-                    .unwrap();
+                host.register_callbacks(HostCallbacksRegisterRequest::default())
+                    .await;
                 target.disconnect().await.unwrap();
                 previous.disconnect().await.unwrap();
             })
@@ -1428,15 +1323,7 @@ async fn assert_shutdown_admission(shutdown_method: &'static str) {
     })
     .await;
     let (body, stopped) = result_receiver.await.unwrap();
-    if let Err(error) = body {
-        if stopped.is_err() {
-            eprintln!("Host teardown also failed: {stopped:?}");
-        }
-        std::panic::resume_unwind(error);
-    }
-    if let Err(error) = stopped {
-        std::panic::resume_unwind(error);
-    }
+    finish_after_teardown(body, stopped);
 }
 
 struct CallbackDropped(mpsc::UnboundedSender<()>);
@@ -1478,13 +1365,7 @@ async fn foreground_callback_replacement_and_peer_close_reconcile_the_dispatched
                     }
                 })
                 .unwrap();
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(foreground_registration())
-                .await
-                .unwrap();
+            host.register_callbacks(foreground_registration()).await;
             for disconnect in [false, true] {
                 let session = host.owner.create_session(session_config(ctx)).await.unwrap();
                 let request = host.peer.call(
@@ -1499,7 +1380,7 @@ async fn foreground_callback_replacement_and_peer_close_reconcile_the_dispatched
                 if disconnect {
                     host.peer.stop().await.unwrap();
                 } else {
-                    host.owner.rpc().host().callbacks().register(foreground_registration()).await.unwrap();
+                    host.register_callbacks(foreground_registration()).await;
                 }
                 release.add_permits(1);
                 let result = request.await;
@@ -1569,11 +1450,11 @@ async fn accepted_spawn_finishes_after_owner_change(disconnect: bool) {
                     }
                 }
             }).unwrap();
-            host.owner.rpc().host().callbacks().register(HostCallbacksRegisterRequest {
+            host.register_callbacks(HostCallbacksRegisterRequest {
                 agent_registry_spawn: Some(true),
                 controller_session_id: Some(controller.id().to_string()),
                 ..Default::default()
-            }).await.unwrap();
+            }).await;
             let request = host.peer.call("agentRegistry.spawn", Some(json!({ "cwd": ctx.work_dir() })));
             tokio::pin!(request);
             tokio::select! {
@@ -1583,11 +1464,11 @@ async fn accepted_spawn_finishes_after_owner_change(disconnect: bool) {
             if disconnect {
                 host.peer.stop().await.unwrap();
             } else {
-                host.owner.rpc().host().callbacks().register(HostCallbacksRegisterRequest {
+                host.register_callbacks(HostCallbacksRegisterRequest {
                     agent_registry_spawn: Some(true),
                     controller_session_id: Some(controller.id().to_string()),
                     ..Default::default()
-                }).await.unwrap();
+                }).await;
             }
             release.add_permits(1);
             let result = request.await;
@@ -1642,17 +1523,12 @@ async fn spawn_registration_retirement_cancels_preparation_without_launch() {
                     }
                 })
                 .unwrap();
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(HostCallbacksRegisterRequest {
-                    agent_registry_spawn: Some(true),
-                    controller_session_id: Some(controller.id().to_string()),
-                    ..Default::default()
-                })
-                .await
-                .unwrap();
+            host.register_callbacks(HostCallbacksRegisterRequest {
+                agent_registry_spawn: Some(true),
+                controller_session_id: Some(controller.id().to_string()),
+                ..Default::default()
+            })
+            .await;
             {
                 let request = host.peer.call(
                     "agentRegistry.spawn",
@@ -1663,13 +1539,8 @@ async fn spawn_registration_retirement_cancels_preparation_without_launch() {
                     entered = started.recv() => entered.unwrap(),
                     result = &mut request => panic!("spawn ended before preparation: {result:?}"),
                 }
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(HostCallbacksRegisterRequest::default())
-                    .await
-                    .unwrap();
+                host.register_callbacks(HostCallbacksRegisterRequest::default())
+                    .await;
                 assert!(request.await.is_err());
                 tokio::time::timeout(default_event_timeout(), cancelled.recv())
                     .await
@@ -1706,19 +1577,14 @@ async fn controller_spawn_rejects_yolo_revoked_during_host_preparation() {
             let controller = host
                 .owner
                 .resume_session(
-                    ResumeSessionOptions::new(created["sessionId"].as_str().unwrap().to_string().into())
-                        .with_permissions(|group| {
-                            group.with_on_request(Arc::new(ApproveAllHandler))
-                        }),
+                    approving_resume(created["sessionId"].as_str().unwrap().to_string().into()),
                 )
                 .await
                 .unwrap();
             let observer = host
                 .peer
                 .resume_session(
-                    ResumeSessionOptions::new(controller.id().clone()).with_permissions(|group| {
-                        group.with_on_request(Arc::new(ApproveAllHandler))
-                    }),
+                    approving_resume(controller.id().clone()),
                 )
                 .await
                 .unwrap();
@@ -1790,17 +1656,12 @@ async fn controller_spawn_rejects_yolo_revoked_during_host_preparation() {
                     }
                 })
                 .unwrap();
-            host.owner
-                .rpc()
-                .host()
-                .callbacks()
-                .register(HostCallbacksRegisterRequest {
-                    agent_registry_spawn: Some(true),
-                    controller_session_id: Some(controller.id().to_string()),
-                    ..Default::default()
-                })
-                .await
-                .unwrap();
+            host.register_callbacks(HostCallbacksRegisterRequest {
+                agent_registry_spawn: Some(true),
+                controller_session_id: Some(controller.id().to_string()),
+                ..Default::default()
+            })
+            .await;
             let before = host
                 .owner
                 .call(
@@ -1960,17 +1821,12 @@ async fn controller_spawn_preserves_gates_permission_policy_and_callback_results
                         }
                     })
                     .unwrap();
-                host.owner
-                    .rpc()
-                    .host()
-                    .callbacks()
-                    .register(HostCallbacksRegisterRequest {
-                        agent_registry_spawn: Some(enabled),
-                        controller_session_id: Some(controller.id().to_string()),
-                        ..Default::default()
-                    })
-                    .await
-                    .unwrap();
+                host.register_callbacks(HostCallbacksRegisterRequest {
+                    agent_registry_spawn: Some(enabled),
+                    controller_session_id: Some(controller.id().to_string()),
+                    ..Default::default()
+                })
+                .await;
                 let request = json!({
                     "cwd": ctx.work_dir(),
                     "model": "gpt-4.1",

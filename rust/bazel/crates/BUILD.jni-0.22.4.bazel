@@ -30,7 +30,7 @@ vendored_crate(
         "@sdk_vendor__jni-sys-0.4.1//:jni_sys",
         "@sdk_vendor__log-0.4.35//:log",
         "@sdk_vendor__simd_cesu8-1.2.1//:simd_cesu8",
-        "@sdk_vendor__thiserror-2.0.24//:thiserror",
+        "@sdk_vendor__thiserror-2.0.27//:thiserror",
     ] + select({
         "@rules_rust//rust/platform:aarch64-pc-windows-msvc": [
             "@sdk_vendor__windows-link-0.2.1//:windows_link",  # cfg(windows)

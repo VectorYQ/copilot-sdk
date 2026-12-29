@@ -727,55 +727,56 @@ func ptr[T any](value T) *T {
 	return &value
 }
 
-func TestSession_SetModelForwardsContextTier(t *testing.T) {
-	tier := ContextTierLongContext
-	params := captureSetModelRequest(t, &SetModelOptions{ContextTier: &tier})
-
-	if params["sessionId"] != "session-1" {
-		t.Fatalf("expected sessionId session-1, got %v", params["sessionId"])
+func TestSession_ModelRequestParams(t *testing.T) {
+	longContext, fast := ContextTierLongContext, AutoTierFast
+	setModel := func(model string, opts *SetModelOptions) func(*Session) error {
+		return func(session *Session) error { return session.SetModel(context.Background(), model, opts) }
 	}
-	if params["modelId"] != "gpt-4.1" {
-		t.Fatalf("expected modelId gpt-4.1, got %v", params["modelId"])
+	setAutoTier := func(tier *AutoTier) func(*Session) error {
+		return func(session *Session) error {
+			_, err := session.SetAutoTier(context.Background(), tier)
+			return err
+		}
 	}
-	if params["contextTier"] != "long_context" {
-		t.Fatalf("expected contextTier long_context, got %v", params["contextTier"])
+	const switchTo, switchAutoTier = "session.model.switchTo", "session.model.switchAutoTier"
+	cases := []struct {
+		name    string
+		method  string
+		invoke  func(*Session) error
+		want    map[string]any // each key must be present; a nil value means an explicit null
+		omitted []string
+	}{
+		{"SetModel forwards context tier", switchTo, setModel("gpt-4.1", &SetModelOptions{ContextTier: &longContext}),
+			map[string]any{"sessionId": "session-1", "modelId": "gpt-4.1", "contextTier": "long_context"}, nil},
+		{"SetModel omits tiers when unset", switchTo, setModel("gpt-4.1", nil), nil, []string{"contextTier", "autoTier"}},
+		{"SetModel forwards auto tier", switchTo, setModel("auto", &SetModelOptions{AutoTier: &fast}),
+			map[string]any{"modelId": "auto", "autoTier": "fast"}, nil},
+		// An explicit null must survive to the wire. Omitting it would mean "leave
+		// the preference alone" rather than "use provider-default routing".
+		{"SetModel sends explicit null auto tier when cleared", switchTo, setModel("auto", &SetModelOptions{ResetAutoTier: true}),
+			map[string]any{"autoTier": nil}, nil},
+		{"SetAutoTier forwards tier", switchAutoTier, setAutoTier(&fast),
+			map[string]any{"sessionId": "session-1", "autoTier": "fast"}, nil},
+		{"SetAutoTier sends explicit null", switchAutoTier, setAutoTier(nil), map[string]any{"autoTier": nil}, nil},
 	}
-}
-
-func TestSession_SetModelOmitsContextTierWhenUnset(t *testing.T) {
-	params := captureSetModelRequest(t, nil)
-
-	if _, ok := params["contextTier"]; ok {
-		t.Fatalf("expected contextTier to be omitted, got %v", params["contextTier"])
-	}
-	if _, ok := params["autoTier"]; ok {
-		t.Fatalf("expected autoTier to be omitted, got %v", params["autoTier"])
-	}
-}
-
-func TestSession_SetModelForwardsAutoTier(t *testing.T) {
-	tier := AutoTierFast
-	params := captureSetModelRequestForModel(t, "auto", &SetModelOptions{AutoTier: &tier})
-
-	if params["modelId"] != "auto" {
-		t.Fatalf("expected modelId auto, got %v", params["modelId"])
-	}
-	if params["autoTier"] != "fast" {
-		t.Fatalf("expected autoTier fast, got %v", params["autoTier"])
-	}
-}
-
-func TestSession_SetModelSendsExplicitNullAutoTierWhenCleared(t *testing.T) {
-	params := captureSetModelRequestForModel(t, "auto", &SetModelOptions{ResetAutoTier: true})
-
-	// An explicit null must survive to the wire. Omitting it would mean "leave
-	// the preference alone" rather than "use provider-default routing".
-	value, ok := params["autoTier"]
-	if !ok {
-		t.Fatal("expected autoTier to be present")
-	}
-	if value != nil {
-		t.Fatalf("expected autoTier to be null, got %v", value)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			params := captureModelRequest(t, tc.method, tc.invoke)
+			for key, want := range tc.want {
+				got, ok := params[key]
+				if !ok {
+					t.Fatalf("%s: expected %s to be present", tc.name, key)
+				}
+				if got != want {
+					t.Fatalf("%s: expected %s %v, got %v", tc.name, key, want, got)
+				}
+			}
+			for _, key := range tc.omitted {
+				if value, ok := params[key]; ok {
+					t.Fatalf("%s: expected %s to be omitted, got %v", tc.name, key, value)
+				}
+			}
+		})
 	}
 }
 
@@ -789,30 +790,6 @@ func TestSession_SetModelRejectsConflictingAutoTierOptions(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected an error when AutoTier and ResetAutoTier are both set")
-	}
-}
-
-func TestSession_SetAutoTierForwardsTier(t *testing.T) {
-	tier := AutoTierFast
-	params := captureSetAutoTierRequest(t, &tier)
-
-	if params["sessionId"] != "session-1" {
-		t.Fatalf("expected sessionId session-1, got %v", params["sessionId"])
-	}
-	if params["autoTier"] != "fast" {
-		t.Fatalf("expected autoTier fast, got %v", params["autoTier"])
-	}
-}
-
-func TestSession_SetAutoTierSendsExplicitNull(t *testing.T) {
-	params := captureSetAutoTierRequest(t, nil)
-
-	value, ok := params["autoTier"]
-	if !ok {
-		t.Fatal("expected autoTier to be present")
-	}
-	if value != nil {
-		t.Fatalf("expected autoTier to be null, got %v", value)
 	}
 }
 
@@ -1545,28 +1522,6 @@ func captureMCPAuthPendingResult(t *testing.T, data *MCPOauthRequiredData, handl
 		t.Fatal("timed out waiting for MCP OAuth response")
 	}
 	return nil
-}
-
-func captureSetModelRequest(t *testing.T, opts *SetModelOptions) map[string]any {
-	t.Helper()
-	return captureModelRequest(t, "session.model.switchTo", func(session *Session) error {
-		return session.SetModel(context.Background(), "gpt-4.1", opts)
-	})
-}
-
-func captureSetModelRequestForModel(t *testing.T, model string, opts *SetModelOptions) map[string]any {
-	t.Helper()
-	return captureModelRequest(t, "session.model.switchTo", func(session *Session) error {
-		return session.SetModel(context.Background(), model, opts)
-	})
-}
-
-func captureSetAutoTierRequest(t *testing.T, autoTier *AutoTier) map[string]any {
-	t.Helper()
-	return captureModelRequest(t, "session.model.switchAutoTier", func(session *Session) error {
-		_, err := session.SetAutoTier(context.Background(), autoTier)
-		return err
-	})
 }
 
 func captureModelRequest(t *testing.T, method string, invoke func(*Session) error) map[string]any {
@@ -2946,42 +2901,36 @@ func TestSession_PostToolUseModifiedResultResultType(t *testing.T) {
 }
 
 func TestSession_HookForwardCompatibility(t *testing.T) {
-	t.Run("unknown hook type returns nil without error when known hooks are registered", func(t *testing.T) {
-		session, cleanup := newTestSession()
-		defer cleanup()
+	// Hook types stand in for ones introduced by a newer CLI version that the
+	// SDK does not yet know about; they are ignored whether or not known hooks
+	// (whose handler does nothing) are registered.
+	for _, tc := range []struct {
+		name     string
+		hooks    *SessionHooks
+		hookType string
+		input    string
+	}{
+		{"known hooks registered", &SessionHooks{
+			OnPostToolUse: func(PostToolUseHookInput, HookInvocation) (*PostToolUseHookOutput, error) { return nil, nil },
+		}, "futureUnknownHookType", `{}`},
+		{"no hooks registered", nil, "futureHookType", `{"someField":"value"}`},
+	} {
+		t.Run("unknown hook type returns nil without error with "+tc.name, func(t *testing.T) {
+			session, cleanup := newTestSession()
+			defer cleanup()
+			if tc.hooks != nil {
+				session.registerHooks(tc.hooks)
+			}
 
-		// Register known hook handlers to simulate a real session configuration.
-		// The handler itself does nothing; it only exists to confirm that even
-		// when other hooks are active, an unknown hook type is still ignored.
-		session.registerHooks(&SessionHooks{
-			OnPostToolUse: func(input PostToolUseHookInput, invocation HookInvocation) (*PostToolUseHookOutput, error) {
-				return nil, nil
-			},
+			output, err := session.handleHooksInvoke(tc.hookType, json.RawMessage(tc.input))
+			if err != nil {
+				t.Errorf("%s: expected no error for unknown hook type, got: %v", tc.name, err)
+			}
+			if output != nil {
+				t.Errorf("%s: expected nil output for unknown hook type, got: %v", tc.name, output)
+			}
 		})
-
-		// "futureUnknownHookType" stands in for a hook type introduced by a
-		// newer CLI version that the SDK does not yet know about.
-		output, err := session.handleHooksInvoke("futureUnknownHookType", json.RawMessage(`{}`))
-		if err != nil {
-			t.Errorf("Expected no error for unknown hook type, got: %v", err)
-		}
-		if output != nil {
-			t.Errorf("Expected nil output for unknown hook type, got: %v", output)
-		}
-	})
-
-	t.Run("unknown hook type with no hooks registered returns nil without error", func(t *testing.T) {
-		session, cleanup := newTestSession()
-		defer cleanup()
-
-		output, err := session.handleHooksInvoke("futureHookType", json.RawMessage(`{"someField":"value"}`))
-		if err != nil {
-			t.Errorf("Expected no error for unknown hook type with no hooks, got: %v", err)
-		}
-		if output != nil {
-			t.Errorf("Expected nil output for unknown hook type with no hooks, got: %v", output)
-		}
-	})
+	}
 }
 
 func TestSession_ElicitationRequestSchema(t *testing.T) {

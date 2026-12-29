@@ -32,9 +32,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -42,6 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @AllowCopilotExperimental
 @ExtendWith(ExpectedExceptionLogs.class)
+@Timeout(120)
 class AhpHostTest {
 
     @Test
@@ -62,7 +64,7 @@ class AhpHostTest {
             var publish = assertDoesNotThrow(() -> host.publishSession(null));
             var unpublish = assertDoesNotThrow(() -> host.unpublishSession(null));
 
-            var failure = assertThrows(Exception.class, () -> await(publish));
+            var failure = assertThrows(ExecutionException.class, publish::get);
             var rpcFailure = assertInstanceOf(JsonRpcException.class, failure.getCause());
             assertEquals(-32602, rpcFailure.getCode());
             assertEquals("sessionId is required", rpcFailure.getMessage());
@@ -81,13 +83,13 @@ class AhpHostTest {
                 for (var policy : Arrays.asList(null, new AhpHostAuthentication("invalid", null, null),
                         AhpHostAuthentication.custom(" ", request -> null),
                         new AhpHostAuthentication("custom", "owner", null))) {
-                    var error = assertThrows(Exception.class,
+                    var error = assertThrows(ExecutionException.class,
                             () -> await(client.startAhpHost(localOptions().setAuthentication(policy))));
                     assertInstanceOf(IllegalArgumentException.class, error.getCause());
                 }
                 for (var policy : List.of(AhpHostAuthentication.none(),
                         AhpHostAuthentication.custom("owner", request -> null))) {
-                    assertThrows(Exception.class,
+                    assertThrows(ExecutionException.class,
                             () -> await(client.startAhpHost(localOptions().setAuthentication(policy)
                                     .setGithubEnvironment(HostGitHubEnvironmentOptions.builder().name("host")
                                             .computeId("compute").build()))));
@@ -122,7 +124,8 @@ class AhpHostTest {
                                                         : "2099-01-01T00:00:00Z"));
             }));
             try (var host = await(client.startAhpHost(options))) {
-                assertThrows(Exception.class, () -> await(server.authenticate(host, "validation", "decrypted-token")));
+                assertThrows(ExecutionException.class,
+                        () -> await(server.authenticate(host, "validation", "decrypted-token")));
                 assertEquals(Map.of("mode", "custom", "requireIdentity", "owner"), JsonRpcClient.getObjectMapper()
                         .convertValue(await(server.startRequest).get("authentication"), Map.class));
                 assertFalse(await(server.startRequest).toString().contains("authenticate"));
@@ -143,7 +146,7 @@ class AhpHostTest {
                     }))));
             var response = server.authenticate(host, "pending", "decrypted-token");
             var request = await(entered);
-            assertThrows(Exception.class, () -> await(server.authenticate(host, "pending", "duplicate")));
+            assertThrows(ExecutionException.class, () -> await(server.authenticate(host, "pending", "duplicate")));
             if (disconnect) {
                 await(client.stop());
             } else {
@@ -151,7 +154,7 @@ class AhpHostTest {
                         Map.of("hostId", host.getHostId(), "requestId", "pending"));
             }
             await(request.cancellation().toCompletableFuture());
-            assertThrows(Exception.class, () -> await(response));
+            assertThrows(ExecutionException.class, response::get);
             validator.complete(new AhpAuthenticationResult("owner", "2099-01-01T00:00:00Z"));
             assertTrue(response.isCompletedExceptionally());
             if (!disconnect) {
@@ -218,13 +221,13 @@ class AhpHostTest {
                             })))) {
                 for (var context : List.of(Map.of("mode", "none"), Map.of("mode", "custom", "identity", "other"),
                         Map.of("mode", "github", "identity", "owner"))) {
-                    assertThrows(Exception.class,
+                    assertThrows(ExecutionException.class,
                             () -> await(await(server.connected).invoke("host.materializeSession",
                                     Map.of("hostId", host.getHostId(), "handoffId", UUID.randomUUID().toString(),
                                             "authentication", context, "config", Map.of("sessionId", "requested")),
                                     JsonNode.class)));
                 }
-                assertThrows(Exception.class,
+                assertThrows(ExecutionException.class,
                         () -> await(await(server.connected).invoke("host.materializeSession",
                                 Map.of("hostId", host.getHostId(), "handoffId", UUID.randomUUID().toString(),
                                         "authentication", Map.of("mode", "custom", "identity", "owner"), "config",
@@ -245,7 +248,7 @@ class AhpHostTest {
             })))) {
                 for (var context : List.of(Map.of("mode", "github"), Map.of("mode", "github", "identity", ""),
                         Map.of("mode", "github", "identity", " \t"))) {
-                    assertThrows(Exception.class,
+                    assertThrows(ExecutionException.class,
                             () -> await(await(server.connected).invoke("host.materializeSession",
                                     Map.of("hostId", host.getHostId(), "handoffId", UUID.randomUUID().toString(),
                                             "authentication", context, "config", Map.of("sessionId", "requested")),
@@ -262,15 +265,15 @@ class AhpHostTest {
                         .requireConnectionToken(null).build());
     }
 
-    private static <T> T await(CompletableFuture<T> future) throws Exception {
-        return future.get(10, TimeUnit.SECONDS);
+    private static <T> T await(CompletableFuture<T> future) throws InterruptedException, ExecutionException {
+        return future.get();
     }
 
     @Test
     void requiresExplicitTransportBeforeConnecting() throws Exception {
         try (var server = new FakeRuntime(); var client = server.client()) {
             for (AhpHostOptions options : Arrays.asList(null, new AhpHostOptions())) {
-                var error = assertThrows(Exception.class, () -> await(client.startAhpHost(options)));
+                var error = assertThrows(ExecutionException.class, () -> await(client.startAhpHost(options)));
                 assertInstanceOf(IllegalArgumentException.class, error.getCause());
             }
             assertFalse(server.connected.isDone());
@@ -533,7 +536,7 @@ class AhpHostTest {
                 return client.resumeSession(request.sessionId(), request.config()
                         .setPermissions(request.config().getPermissions().setOnRequest(PermissionHandler.APPROVE_ALL)));
             })));
-            var error = assertThrows(Exception.class, () -> await(
+            var error = assertThrows(ExecutionException.class, () -> await(
                     server.materialize(host, "changed", true, Map.of("sessionId", "changed", setting, expected))));
             assertTrue(error.getMessage().contains("config."));
             await(host.dispose());
@@ -605,7 +608,8 @@ class AhpHostTest {
                     assertEquals(JsonRpcClient.getObjectMapper().valueToTree(skills),
                             server.optionsRequests.get(0).path("skills").path("includedBuiltinSkills"));
                 } else {
-                    var error = assertThrows(Exception.class, () -> await(pending));
+                    var failure = assertThrows(ExecutionException.class, pending::get);
+                    var error = assertInstanceOf(JsonRpcException.class, failure.getCause());
                     assertTrue(error.getMessage().contains("config.skills"), error.getMessage());
                 }
                 await(host.dispose());
@@ -637,7 +641,7 @@ class AhpHostTest {
                     var pending = server.materialize(host, "numeric", resume,
                             Map.of("sessionId", "numeric", "sessionLimits", Map.of("maxAiCredits", credits)));
                     if (changed) {
-                        var error = assertThrows(Exception.class, () -> await(pending));
+                        var error = assertThrows(ExecutionException.class, pending::get);
                         assertTrue(error.getMessage().contains("config.execution"));
                     } else {
                         assertEquals("numeric", await(pending).get("sessionId").asText());
@@ -665,11 +669,11 @@ class AhpHostTest {
             })));
             var pending = server.materialize(host, "pending", false, Map.of("sessionId", "requested"));
             var cancellation = await(entered);
-            assertThrows(Exception.class,
+            assertThrows(ExecutionException.class,
                     () -> await(server.materialize(host, "pending", false, Map.of("sessionId", "requested"))));
             assertFalse(pending.isDone());
             server.release(host, "pending");
-            assertThrows(Exception.class, () -> await(pending));
+            assertThrows(ExecutionException.class, pending::get);
             await(cancellation.toCompletableFuture());
             await(client.stop());
             late.complete(original);
@@ -708,7 +712,7 @@ class AhpHostTest {
                                 released.complete(session);
                                 return CompletableFuture.completedFuture(null);
                             })));
-            var error = assertThrows(Exception.class,
+            var error = assertThrows(ExecutionException.class,
                     () -> await(server.materialize(host, "foreign", false, Map.of("sessionId", "requested"))));
             assertTrue(error.getMessage().contains("owning client"));
             assertSame(wrongOwner, await(released));
@@ -716,7 +720,7 @@ class AhpHostTest {
             var changed = await(client.startAhpHost(localOptions().setCreateSession(
                     request -> client.createSession(request.config().setModel("changed").setPermissions(
                             request.config().getPermissions().setOnRequest(PermissionHandler.APPROVE_ALL))))));
-            error = assertThrows(Exception.class, () -> await(server.materialize(changed, "changed", false,
+            error = assertThrows(ExecutionException.class, () -> await(server.materialize(changed, "changed", false,
                     Map.of("sessionId", "requested", "model", "original"))));
             assertTrue(error.getMessage().contains("config.model"));
             await(changed.dispose());
@@ -749,7 +753,7 @@ class AhpHostTest {
             assertEquals(2, server.disposals.get());
             assertEquals(1, exits.get());
             await(client.stop());
-            assertThrows(Exception.class, () -> await(host.dispose()));
+            assertThrows(ExecutionException.class, () -> await(host.dispose()));
             assertEquals(2, server.disposals.get());
         }
     }

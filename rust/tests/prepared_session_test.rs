@@ -1148,321 +1148,223 @@ async fn dropping_unstarted_prepared_session_leaves_no_state() {
 // 7. Cancelling a polled startup
 // ---------------------------------------------------------------------------
 
-#[tokio::test]
-async fn cancelled_prepared_create_cleans_up_and_allows_retry() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-create-cancel");
+fn prepare_startup(client: &Client, resume: bool, session_id: &SessionId) -> PreparedSession {
+    if resume {
+        client.prepare_resume_session(ResumeSessionOptions::new(session_id.clone()))
+    } else {
+        client.prepare_session(CreateSessionOptions::default().with_session_id(session_id.clone()))
+    }
+    .unwrap()
+}
 
-    let prepared = client
-        .prepare_session(CreateSessionOptions::default().with_session_id(session_id.clone()))
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
+fn startup_method(resume: bool) -> &'static str {
+    if resume {
+        "session.resume"
+    } else {
+        "session.create"
+    }
+}
 
-    // The request is on the wire; cancel before responding.
-    let create_req = server.read_request().await;
-    assert_eq!(create_req["method"], "session.create");
-    start.abort();
-    let _ = start.await;
-
-    await_no_registrations(&client).await;
-    expect_closed(&mut events).await;
-
-    // A retry with the same session ID succeeds.
-    let retry = tokio::spawn(
-        client
-            .prepare_session(CreateSessionOptions::default().with_session_id(session_id.clone()))
-            .unwrap()
-            .start(),
-    );
-    let retry_req = server.read_request().await;
-    assert_eq!(retry_req["method"], "session.create");
-    server
-        .respond(&retry_req, create_result(session_id.as_str()))
-        .await;
-    let session = timeout(TIMEOUT, retry).await.unwrap().unwrap().unwrap();
-    assert_eq!(session.id(), &session_id);
-    drop(session);
+fn startup_result(resume: bool, session_id: &str) -> Value {
+    if resume {
+        json!({ "sessionId": session_id })
+    } else {
+        create_result(session_id)
+    }
 }
 
 #[tokio::test]
-async fn cancelled_prepared_resume_cleans_up_and_allows_retry() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-resume-cancel");
+async fn cancelled_prepared_startup_cleans_up_and_allows_retry() {
+    for (label, resume) in [
+        ("prepared-create-cancel", false),
+        ("prepared-resume-cancel", true),
+    ] {
+        let (client, mut server) = make_client();
+        let session_id = SessionId::new(label);
+        let prepared = prepare_startup(&client, resume, &session_id);
+        let mut events = prepared.subscribe();
+        let start = tokio::spawn(prepared.start());
 
-    let prepared = client
-        .prepare_resume_session(ResumeSessionOptions::new(session_id.clone()))
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
+        // The request is on the wire; cancel before responding.
+        let request = server.read_request().await;
+        assert_eq!(request["method"], startup_method(resume), "{label}");
+        start.abort();
+        let _ = start.await;
+        if resume {
+            let cancellation = server.read_request().await;
+            assert_eq!(cancellation["method"], "$/cancelRequest", "{label}");
+            assert_eq!(cancellation["params"]["id"], request["id"], "{label}");
+        }
 
-    let resume_req = server.read_request().await;
-    assert_eq!(resume_req["method"], "session.resume");
-    start.abort();
-    let _ = start.await;
-    let cancellation = server.read_request().await;
-    assert_eq!(cancellation["method"], "$/cancelRequest");
-    assert_eq!(cancellation["params"]["id"], resume_req["id"]);
+        await_no_registrations(&client).await;
+        expect_closed(&mut events).await;
 
-    await_no_registrations(&client).await;
-    expect_closed(&mut events).await;
-
-    let retry = tokio::spawn(
-        client
-            .prepare_resume_session(ResumeSessionOptions::new(session_id.clone()))
-            .unwrap()
-            .start(),
-    );
-    let retry_req = server.read_request().await;
-    assert_eq!(retry_req["method"], "session.resume");
-    server
-        .respond(&retry_req, json!({ "sessionId": session_id.as_str() }))
-        .await;
-    let session = timeout(TIMEOUT, retry).await.unwrap().unwrap().unwrap();
-    assert_eq!(session.id(), &session_id);
-    drop(session);
+        // A retry with the same session ID succeeds.
+        let retry = tokio::spawn(prepare_startup(&client, resume, &session_id).start());
+        let retry_req = server.read_request().await;
+        assert_eq!(retry_req["method"], startup_method(resume), "{label}");
+        server
+            .respond(&retry_req, startup_result(resume, session_id.as_str()))
+            .await;
+        let session = timeout(TIMEOUT, retry).await.unwrap().unwrap().unwrap();
+        assert_eq!(session.id(), &session_id, "{label}");
+        drop(session);
+    }
 }
 
 // ---------------------------------------------------------------------------
 // 8. Startup failures preserve error kinds and clean up
 // ---------------------------------------------------------------------------
 
+/// RPC errors keep their code, message and structured data; malformed and
+/// mismatched results keep their error kinds.
 #[tokio::test]
-async fn create_rpc_error_preserves_kind_and_cleans_up() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-create-rpc-error");
-    let data = json!({
-        "policyHelperFailure": policy_helper_failure_data(),
-    });
-
-    let prepared = client
-        .prepare_session(CreateSessionOptions::default().with_session_id(session_id.clone()))
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
-
-    let create_req = server.read_request().await;
-    server
-        .respond_error_with_data(
-            &create_req,
-            -32000,
-            "session create failed",
-            Some(data.clone()),
-        )
-        .await;
-
-    let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
-    assert!(
-        matches!(error.kind(), ErrorKind::Rpc { code: -32000 }),
-        "unexpected error kind: {:?}",
-        error.kind()
-    );
-    assert_eq!(error.rpc_data(), Some(&data));
-    let failure: PolicyHelperFailure =
-        serde_json::from_value(error.rpc_data().unwrap()["policyHelperFailure"].clone()).unwrap();
-    assert_eq!(failure.category, "future-category");
-    assert_eq!(failure.code.as_deref(), Some("helper.future-code"));
-    await_no_registrations(&client).await;
-    expect_closed(&mut events).await;
-}
-
-#[tokio::test]
-async fn resume_rpc_error_preserves_data_and_cleans_up() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-resume-rpc-error");
-    let data = json!({
-        "policyHelperFailure": policy_helper_failure_data(),
-    });
-
-    let prepared = client
-        .prepare_resume_session(ResumeSessionOptions::new(session_id))
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
-
-    let resume_req = server.read_request().await;
-    assert_eq!(resume_req["method"], "session.resume");
-    server
-        .respond_error_with_data(
-            &resume_req,
-            -32001,
-            "session resume failed",
-            Some(data.clone()),
-        )
-        .await;
-
-    let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
-    assert_eq!(error.kind(), &ErrorKind::Rpc { code: -32001 });
-    assert_eq!(error.message(), Some("session resume failed"));
-    assert_eq!(error.rpc_data(), Some(&data));
-    let failure: PolicyHelperFailure =
-        serde_json::from_value(error.rpc_data().unwrap()["policyHelperFailure"].clone()).unwrap();
-    assert_eq!(failure.reason, "future-reason");
-    assert_eq!(failure.authority.as_deref(), Some("future-authority"));
-    await_no_registrations(&client).await;
-    expect_closed(&mut events).await;
-}
-
-#[tokio::test]
-async fn create_result_parse_error_preserves_kind_and_cleans_up() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-create-parse-error");
-    let prepared = client
-        .prepare_session(CreateSessionOptions::default().with_session_id(session_id))
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
-
-    let create_req = server.read_request().await;
-    server
-        .respond(&create_req, json!({ "sessionId": 42 }))
-        .await;
-
-    let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
-    assert!(matches!(error.kind(), ErrorKind::Json), "{error}");
-    await_no_registrations(&client).await;
-    expect_closed(&mut events).await;
-}
-
-#[tokio::test]
-async fn create_session_id_mismatch_preserves_kind_and_cleans_up() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-mismatch");
-
-    let prepared = client
-        .prepare_session(CreateSessionOptions::default().with_session_id(session_id.clone()))
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
-
-    let create_req = server.read_request().await;
-    server
-        .respond(&create_req, create_result("some-other-id"))
-        .await;
-
-    let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
-    let ErrorKind::Session(SessionErrorKind::SessionIdMismatch {
-        requested,
-        returned,
-    }) = error.kind()
-    else {
-        panic!("unexpected error kind: {:?}", error.kind());
-    };
-    assert_eq!(requested, &session_id);
-    assert_eq!(returned.as_str(), "some-other-id");
-
-    await_no_registrations(&client).await;
-    expect_closed(&mut events).await;
-}
-
-#[tokio::test]
-async fn resume_session_id_mismatch_preserves_kind_and_cleans_up() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-resume-mismatch");
-
-    let prepared = client
-        .prepare_resume_session(ResumeSessionOptions::new(session_id.clone()))
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
-
-    let resume_req = server.read_request().await;
-    server
-        .respond(&resume_req, json!({ "sessionId": "another-session" }))
-        .await;
-
-    let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
-    assert!(
-        matches!(
-            error.kind(),
-            ErrorKind::Session(SessionErrorKind::SessionIdMismatch { .. })
+async fn startup_failures_preserve_error_and_clean_up() {
+    let data = json!({ "policyHelperFailure": policy_helper_failure_data() });
+    for (label, resume, reply) in [
+        (
+            "prepared-create-rpc-error",
+            false,
+            Err((-32000, "session create failed")),
         ),
-        "unexpected error kind: {:?}",
-        error.kind()
-    );
-    await_no_registrations(&client).await;
-    expect_closed(&mut events).await;
+        (
+            "prepared-resume-rpc-error",
+            true,
+            Err((-32001, "session resume failed")),
+        ),
+        (
+            "prepared-create-parse-error",
+            false,
+            Ok(json!({ "sessionId": 42 })),
+        ),
+        (
+            "prepared-mismatch",
+            false,
+            Ok(create_result("some-other-id")),
+        ),
+        (
+            "prepared-resume-mismatch",
+            true,
+            Ok(json!({ "sessionId": "another-session" })),
+        ),
+    ] {
+        let (client, mut server) = make_client();
+        let session_id = SessionId::new(label);
+        let prepared = prepare_startup(&client, resume, &session_id);
+        let mut events = prepared.subscribe();
+        let start = tokio::spawn(prepared.start());
+
+        let request = server.read_request().await;
+        assert_eq!(request["method"], startup_method(resume), "{label}");
+        match reply {
+            Err((code, message)) => {
+                server
+                    .respond_error_with_data(&request, i64::from(code), message, Some(data.clone()))
+                    .await;
+                let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
+                assert_eq!(error.kind(), &ErrorKind::Rpc { code }, "{label}");
+                assert_eq!(error.message(), Some(message), "{label}");
+                assert_eq!(error.rpc_data(), Some(&data), "{label}");
+                let failure: PolicyHelperFailure = serde_json::from_value(
+                    error.rpc_data().unwrap()["policyHelperFailure"].clone(),
+                )
+                .unwrap();
+                assert_eq!(failure.category, "future-category", "{label}");
+                assert_eq!(
+                    failure.code.as_deref(),
+                    Some("helper.future-code"),
+                    "{label}"
+                );
+                assert_eq!(failure.reason, "future-reason", "{label}");
+                assert_eq!(
+                    failure.authority.as_deref(),
+                    Some("future-authority"),
+                    "{label}"
+                );
+            }
+            Ok(result) => {
+                server.respond(&request, result.clone()).await;
+                let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
+                match result["sessionId"].as_str() {
+                    Some(returned_id) => {
+                        let ErrorKind::Session(SessionErrorKind::SessionIdMismatch {
+                            requested,
+                            returned,
+                        }) = error.kind()
+                        else {
+                            panic!("{label}: unexpected error kind: {:?}", error.kind());
+                        };
+                        assert_eq!(requested, &session_id, "{label}");
+                        assert_eq!(returned.as_str(), returned_id, "{label}");
+                    }
+                    None => assert!(matches!(error.kind(), ErrorKind::Json), "{label}: {error}"),
+                }
+            }
+        }
+        await_no_registrations(&client).await;
+        expect_closed(&mut events).await;
+    }
 }
 
 /// The MCP-auth interest registration that follows a successful
-/// `session.create` is the last fallible step before the session handle is
-/// handed out. When it fails, the startup must unwind exactly like any
-/// other create failure: original error kind preserved, router
-/// registration removed, and subscriptions taken before `start()` closed.
-#[tokio::test]
-async fn create_mcp_auth_interest_error_preserves_kind_and_cleans_up() {
+/// `session.create` or `session.resume` is the last fallible step before the
+/// session handle is handed out. When it fails, the startup must unwind
+/// exactly like any other startup failure: original error kind preserved,
+/// router registration removed, and subscriptions taken before `start()`
+/// closed.
+async fn check_mcp_interest_failure(resume: bool, label: &str, code: i32) {
     let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-create-interest-error");
-
-    let prepared = client
-        .prepare_session(
+    let session_id = SessionId::new(label);
+    let prepared = if resume {
+        client.prepare_resume_session(
+            ResumeSessionOptions::new(session_id.clone())
+                .with_mcp(|group| group.with_on_auth_request(Arc::new(CancelMcpAuthHandler))),
+        )
+    } else {
+        client.prepare_session(
             CreateSessionOptions::default()
                 .with_session_id(session_id.clone())
                 .with_mcp(|group| group.with_on_auth_request(Arc::new(CancelMcpAuthHandler))),
         )
-        .unwrap();
+    }
+    .unwrap();
     let mut events = prepared.subscribe();
     let start = tokio::spawn(prepared.start());
 
-    let create_req = server.read_request().await;
-    assert_eq!(create_req["method"], "session.create");
+    let request = server.read_request().await;
+    assert_eq!(request["method"], startup_method(resume));
     server
-        .respond(&create_req, create_result(session_id.as_str()))
+        .respond(&request, startup_result(resume, session_id.as_str()))
         .await;
 
     let interest_req = server.read_request().await;
     assert_eq!(interest_req["method"], "session.eventLog.registerInterest");
     assert_eq!(interest_req["params"]["eventType"], "mcp.oauth_required");
     server
-        .respond_error(&interest_req, -32003, "interest registration failed")
+        .respond_error(
+            &interest_req,
+            i64::from(code),
+            "interest registration failed",
+        )
         .await;
 
     let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
-    assert!(
-        matches!(error.kind(), ErrorKind::Rpc { code: -32003 }),
-        "unexpected error kind: {:?}",
-        error.kind()
-    );
+    assert_eq!(error.kind(), &ErrorKind::Rpc { code }, "{label}");
+    if resume {
+        server.expect_quiet().await;
+    }
     expect_closed(&mut events).await;
     await_no_registrations(&client).await;
 }
 
-/// A failed MCP interest registration also aborts resume setup.
+#[tokio::test]
+async fn create_mcp_auth_interest_error_preserves_kind_and_cleans_up() {
+    check_mcp_interest_failure(false, "prepared-create-interest-error", -32003).await;
+}
+
 #[tokio::test(start_paused = true)]
 async fn resume_mcp_auth_interest_error_preserves_kind_and_cleans_up() {
-    let (client, mut server) = make_client();
-    let session_id = SessionId::new("prepared-resume-interest-error");
-
-    let prepared = client
-        .prepare_resume_session(
-            ResumeSessionOptions::new(session_id.clone())
-                .with_mcp(|group| group.with_on_auth_request(Arc::new(CancelMcpAuthHandler))),
-        )
-        .unwrap();
-    let mut events = prepared.subscribe();
-    let start = tokio::spawn(prepared.start());
-
-    let resume_req = server.read_request().await;
-    assert_eq!(resume_req["method"], "session.resume");
-    server
-        .respond(&resume_req, json!({ "sessionId": session_id.as_str() }))
-        .await;
-
-    let interest_req = server.read_request().await;
-    assert_eq!(interest_req["method"], "session.eventLog.registerInterest");
-    server
-        .respond_error(&interest_req, -32004, "interest registration failed")
-        .await;
-
-    let error = expect_error(timeout(TIMEOUT, start).await.unwrap().unwrap());
-    assert!(
-        matches!(error.kind(), ErrorKind::Rpc { code: -32004 }),
-        "unexpected error kind: {:?}",
-        error.kind()
-    );
-    server.expect_quiet().await;
-    expect_closed(&mut events).await;
-    await_no_registrations(&client).await;
+    check_mcp_interest_failure(true, "prepared-resume-interest-error", -32004).await;
 }
 
 #[tokio::test]
@@ -1523,41 +1425,17 @@ async fn early_and_late_subscribers_share_one_event_loop() {
 
     // Once the early subscriber holds `evt-early` it has been published, so
     // the late subscriber is guaranteed to subscribe after it.
-    assert_eq!(
-        timeout(TIMEOUT, early.recv())
-            .await
-            .unwrap()
-            .unwrap()
-            .id
-            .as_str(),
-        "evt-early"
-    );
+    expect_event_id(&mut early, "evt-early").await;
     let mut late = session.subscribe();
     server
         .send_event(session_id.as_str(), "evt-late", "assistant.message", false)
         .await;
 
     // The early subscriber sees both events, once each.
-    assert_eq!(
-        timeout(TIMEOUT, early.recv())
-            .await
-            .unwrap()
-            .unwrap()
-            .id
-            .as_str(),
-        "evt-late"
-    );
+    expect_event_id(&mut early, "evt-late").await;
     // The late subscriber only sees what was emitted after it subscribed —
     // exactly once, which would be twice if a second event loop existed.
-    assert_eq!(
-        timeout(TIMEOUT, late.recv())
-            .await
-            .unwrap()
-            .unwrap()
-            .id
-            .as_str(),
-        "evt-late"
-    );
+    expect_event_id(&mut late, "evt-late").await;
     assert!(
         timeout(QUIET, late.recv()).await.is_err(),
         "duplicate delivery implies more than one event loop"
@@ -2105,8 +1983,7 @@ async fn stale_create_guard_does_not_unregister_same_id_retry() {
             false,
         )
         .await;
-    let event = timeout(TIMEOUT, events.recv()).await.unwrap().unwrap();
-    assert_eq!(event.id.as_str(), "evt-after-stale");
+    expect_event_id(&mut events, "evt-after-stale").await;
     drop(session);
 }
 
@@ -2172,8 +2049,7 @@ async fn stale_resume_guard_does_not_unregister_same_id_retry() {
             false,
         )
         .await;
-    let event = timeout(TIMEOUT, events.recv()).await.unwrap().unwrap();
-    assert_eq!(event.id.as_str(), "evt-after-stale");
+    expect_event_id(&mut events, "evt-after-stale").await;
     drop(session);
     expect_closed(&mut events).await;
     await_no_registrations(&client).await;
@@ -2229,8 +2105,7 @@ async fn dropping_superseded_session_does_not_unregister_its_replacement() {
             false,
         )
         .await;
-    let event = timeout(TIMEOUT, events.recv()).await.unwrap().unwrap();
-    assert_eq!(event.id.as_str(), "evt-survivor");
+    expect_event_id(&mut events, "evt-survivor").await;
     drop(second_session);
 }
 

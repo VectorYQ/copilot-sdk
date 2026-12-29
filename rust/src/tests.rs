@@ -29,25 +29,8 @@ fn spawned_tcp_host_selects_the_last_explicit_bind_host() {
 
 #[tokio::test]
 async fn foreground_callback_context_rejects_only_its_own_nested_selection() {
-    let directory = tempfile::tempdir().unwrap();
-    let (client_stream, server_stream) = tokio::io::duplex(8192);
-    let (client_read, client_write) = tokio::io::split(client_stream);
-    let (server_read, server_write) = tokio::io::split(server_stream);
-    let client = Client::from_streams(
-        crate::ClientMode::CodingAgent,
-        client_read,
-        client_write,
-        directory.path().to_owned(),
-    )
-    .unwrap();
-    let (notifications, _) = mpsc::unbounded_channel();
-    let (requests, mut unhandled) = mpsc::unbounded_channel();
-    let server = Arc::new(jsonrpc::JsonRpcClient::new(
-        server_write,
-        server_read,
-        notifications,
-        requests,
-    ));
+    let (_directory, client, server, mut unhandled) =
+        stream_transport(None, &ClientGitHubOptions::default());
     server
         .register_request_handler(
             "session.setForeground",
@@ -330,30 +313,64 @@ exec sleep 60"#,
     assert_eq!(port, 12345);
 }
 
-fn entra_transport(
-    options: types::EntraAuthOptions,
-) -> (tempfile::TempDir, Client, Arc<jsonrpc::JsonRpcClient>) {
+fn stream_transport(
+    entra: Option<types::EntraAuthOptions>,
+    github: &ClientGitHubOptions,
+) -> (
+    tempfile::TempDir,
+    Client,
+    Arc<jsonrpc::JsonRpcClient>,
+    mpsc::UnboundedReceiver<jsonrpc::JsonRpcRequest>,
+) {
     let temp = tempfile::tempdir().unwrap();
     let (client_stream, server_stream) = tokio::io::duplex(8192);
     let (client_read, client_write) = tokio::io::split(client_stream);
     let (server_read, server_write) = tokio::io::split(server_stream);
-    let client = Client::from_streams_with_entra_options(
+    let client = Client::from_streams_with_auth_options(
         crate::ClientMode::CodingAgent,
         client_read,
         client_write,
         temp.path().to_owned(),
-        Some(options),
+        entra,
+        github,
     )
     .unwrap();
     let (notifications, _) = mpsc::unbounded_channel();
-    let (requests, _) = tokio::sync::mpsc::unbounded_channel();
+    let (requests, unhandled) = mpsc::unbounded_channel();
     let server = Arc::new(jsonrpc::JsonRpcClient::new(
         server_write,
         server_read,
         notifications,
         requests,
     ));
+    (temp, client, server, unhandled)
+}
+
+fn entra_transport(
+    options: types::EntraAuthOptions,
+) -> (tempfile::TempDir, Client, Arc<jsonrpc::JsonRpcClient>) {
+    let (temp, client, server, _) =
+        stream_transport(Some(options), &ClientGitHubOptions::default());
     (temp, client, server)
+}
+
+/// Registers a `connect` handler that forwards its params and accepts protocol 4.
+fn capture_connect(server: &jsonrpc::JsonRpcClient) -> mpsc::UnboundedReceiver<serde_json::Value> {
+    let (captured, received) = mpsc::unbounded_channel();
+    server
+        .register_request_handler(
+            "connect",
+            Arc::new(move |params| {
+                captured.send(params).unwrap();
+                Box::pin(async {
+                    Ok(serde_json::json!({
+                        "ok": true, "protocolVersion": 4, "version": "test",
+                    }))
+                })
+            }),
+        )
+        .unwrap();
+    received
 }
 
 fn entra_identity_request() -> serde_json::Value {
@@ -621,51 +638,15 @@ async fn custom_streams_forward_optional_oauth_configuration() {
             Some(("fixture-app", None)),
         ),
     ] {
-        let temp = tempfile::tempdir().unwrap();
-        let (client_stream, server_stream) = tokio::io::duplex(8192);
-        let (client_read, client_write) = tokio::io::split(client_stream);
-        let (server_read, server_write) = tokio::io::split(server_stream);
-        let entra_options = entra.clone().map(Into::into);
-        let client = match github {
-            Some((id, secret)) => Client::from_streams_with_auth_options(
-                ClientMode::CodingAgent,
-                client_read,
-                client_write,
-                temp.path().to_owned(),
-                entra_options,
-                &ClientGitHubOptions {
-                    client_id: Some(id.into()),
-                    client_secret: secret.map(Into::into),
-                    ..Default::default()
-                },
-            ),
-            None => Client::from_streams_with_entra_options(
-                ClientMode::CodingAgent,
-                client_read,
-                client_write,
-                temp.path().to_owned(),
-                entra_options,
-            ),
-        }
-        .unwrap();
-        let (notifications, _) = mpsc::unbounded_channel();
-        let (requests, _) = tokio::sync::mpsc::unbounded_channel();
-        let server =
-            jsonrpc::JsonRpcClient::new(server_write, server_read, notifications, requests);
-        let (captured, mut received) = tokio::sync::mpsc::unbounded_channel();
-        server
-            .register_request_handler(
-                "connect",
-                Arc::new(move |params| {
-                    captured.send(params).unwrap();
-                    Box::pin(async {
-                        Ok(serde_json::json!({
-                            "ok": true, "protocolVersion": 4, "version": "test",
-                        }))
-                    })
-                }),
-            )
-            .unwrap();
+        let github = github
+            .map(|(id, secret): (&str, Option<&str>)| ClientGitHubOptions {
+                client_id: Some(id.into()),
+                client_secret: secret.map(Into::into),
+                ..Default::default()
+            })
+            .unwrap_or_default();
+        let (_temp, client, server, _) = stream_transport(entra.clone().map(Into::into), &github);
+        let mut received = capture_connect(&server);
         let result =
             tokio::time::timeout(Duration::from_secs(5), client.verify_protocol_version()).await;
         client.force_stop();
@@ -674,13 +655,11 @@ async fn custom_streams_forward_optional_oauth_configuration() {
         let params = received.try_recv().unwrap();
         assert_eq!(
             params.get("githubClientId"),
-            github.map(|(id, _)| id.into()).as_ref()
+            github.client_id.map(Into::into).as_ref()
         );
         assert_eq!(
             params.get("githubClientSecret"),
-            github
-                .and_then(|(_, secret)| secret.map(Into::into))
-                .as_ref()
+            github.client_secret.map(Into::into).as_ref()
         );
         assert_eq!(
             params.get("entra"),
@@ -710,21 +689,7 @@ async fn settings_apply_top_key_preserves_value_presence_on_wire() {
         ("value", Some(serde_json::json!("chosen")), None),
         ("delete", None, Some(true)),
     ] {
-        let temp = tempfile::tempdir().unwrap();
-        let (client_stream, server_stream) = tokio::io::duplex(8192);
-        let (client_read, client_write) = tokio::io::split(client_stream);
-        let (server_read, server_write) = tokio::io::split(server_stream);
-        let client = Client::from_streams(
-            crate::ClientMode::CodingAgent,
-            client_read,
-            client_write,
-            temp.path().to_owned(),
-        )
-        .unwrap();
-        let (notifications, _) = mpsc::unbounded_channel();
-        let (requests, _) = tokio::sync::mpsc::unbounded_channel();
-        let server =
-            jsonrpc::JsonRpcClient::new(server_write, server_read, notifications, requests);
+        let (_temp, client, server, _) = stream_transport(None, &ClientGitHubOptions::default());
         let (captured, mut received) = tokio::sync::mpsc::unbounded_channel();
         server
             .register_request_handler(
@@ -762,22 +727,20 @@ async fn settings_apply_top_key_preserves_value_presence_on_wire() {
 
 #[test]
 fn default_transport_values_resolve_without_process_state() {
-    assert!(matches!(
-        RuntimeConnection::default_for_value(None, Default::default()).unwrap(),
-        RuntimeConnection::InProcess(_)
-    ));
-    assert!(matches!(
-        RuntimeConnection::default_for_value(Some(""), Default::default()).unwrap(),
-        RuntimeConnection::InProcess(_)
-    ));
-    assert!(matches!(
-        RuntimeConnection::default_for_value(Some("stdio"), Default::default()).unwrap(),
-        RuntimeConnection::SpawnedStdio(_)
-    ));
-    assert!(matches!(
-        RuntimeConnection::default_for_value(Some("INPROCESS"), Default::default()).unwrap(),
-        RuntimeConnection::InProcess(_)
-    ));
+    for (value, in_process) in [
+        (None, true),
+        (Some(""), true),
+        (Some("stdio"), false),
+        (Some("INPROCESS"), true),
+    ] {
+        let runtime = RuntimeConnection::default_for_value(value, Default::default()).unwrap();
+        let matched = if in_process {
+            matches!(runtime, RuntimeConnection::InProcess(_))
+        } else {
+            matches!(runtime, RuntimeConnection::SpawnedStdio(_))
+        };
+        assert!(matched, "{value:?}: {runtime:?}");
+    }
     let error = RuntimeConnection::default_for_value(Some("tcp"), Default::default()).unwrap_err();
     assert!(matches!(error.kind(), ErrorKind::InvalidConfig));
     let message = error.message().expect("error message");
@@ -785,6 +748,22 @@ fn default_transport_values_resolve_without_process_state() {
         message.contains(DEFAULT_CONNECTION_ENV_VAR) && message.contains("'tcp'"),
         "{message}"
     );
+}
+
+/// Runs exactly one test of this binary in a child process, so it can own the
+/// process environment.
+#[cfg(feature = "runtime")]
+fn isolated_test_command(test: &str) -> std::process::Command {
+    let mut command =
+        std::process::Command::new(std::env::current_exe().expect("locate test executable"));
+    command.args(["--exact", test]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
 }
 
 #[cfg(feature = "runtime")]
@@ -809,14 +788,11 @@ fn default_runtime_factory_uses_platform_keys_and_last_entry() {
 
     let directory = tempfile::tempdir().unwrap();
     for case in ["casing", "duplicates"] {
-        let mut command =
-            std::process::Command::new(std::env::current_exe().expect("locate test executable"));
+        let mut command = isolated_test_command(
+            "tests::default_runtime_factory_uses_platform_keys_and_last_entry",
+        );
         command
-            .args([
-                "--exact",
-                "tests::default_runtime_factory_uses_platform_keys_and_last_entry",
-                "--nocapture",
-            ])
+            .arg("--nocapture")
             .current_dir(directory.path())
             .env(CHILD_CASE, case)
             .env(DEFAULT_CONNECTION_ENV_VAR, "stdio");
@@ -830,12 +806,6 @@ fn default_runtime_factory_uses_platform_keys_and_last_entry() {
                     .env(DEFAULT_CONNECTION_ENV_VAR, "stdio");
             }
             _ => unreachable!(),
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
         }
         let output = command.output().expect("run isolated transport selection");
         assert!(
@@ -874,21 +844,11 @@ fn default_runtime_factory_captures_environment() {
         assert!(RuntimeConnection::for_default(Default::default()).is_err());
         return;
     }
-    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    let mut command = isolated_test_command("tests::default_runtime_factory_captures_environment");
     command
-        .args([
-            "--exact",
-            "tests::default_runtime_factory_captures_environment",
-        ])
         .current_dir(std::env::current_dir().unwrap())
         .env(CHILD, "1")
         .env(DEFAULT_CONNECTION_ENV_VAR, "InPrOcEsS");
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
     let output = command.output().unwrap();
     assert!(
         output.status.success(),
@@ -1150,12 +1110,11 @@ fn build_command_supplies_typed_github_token_regardless_of_environment() {
             ..StartupOptions::default()
         };
         let cmd = build_command(Path::new("/bin/echo"), &opts, Path::new("/tmp"));
-        let value = cmd
-            .as_std()
-            .get_envs()
-            .find(|(k, _)| *k == std::ffi::OsStr::new(key))
-            .and_then(|(_, v)| v);
-        assert_eq!(value, Some(std::ffi::OsStr::new(token)));
+        assert_eq!(
+            env_value(&cmd, key),
+            Some(std::ffi::OsStr::new(token)),
+            "{token}"
+        );
     }
 }
 
@@ -1530,52 +1489,42 @@ fn build_command_typed_capture_overrides_legacy_environment_removal() {
 }
 
 #[test]
-fn build_command_sets_copilot_home_env_when_configured() {
-    let opts = ClientOptions::new(crate::ClientMode::CodingAgent)
-        .with_runtime(
+fn build_command_sets_owned_runtime_env_only_when_configured() {
+    let unconfigured = ClientOptions::new(crate::ClientMode::CodingAgent)
+        .into_startup()
+        .unwrap();
+    let unconfigured = build_command(Path::new("/bin/echo"), &unconfigured, Path::new("/tmp"));
+    for (key, value, runtime) in [
+        (
+            "COPILOT_HOME",
+            "/custom/copilot",
             RuntimeConnection::for_default(
                 OwnedRuntimeOptions::new().with_base_directory(PathBuf::from("/custom/copilot")),
             )
             .expect("valid runtime default"),
-        )
-        .into_startup()
-        .unwrap();
-    let cmd = build_command(Path::new("/bin/echo"), &opts, Path::new("/tmp"));
-    assert_eq!(
-        env_value(&cmd, "COPILOT_HOME"),
-        Some(std::ffi::OsStr::new("/custom/copilot")),
-    );
-
-    let opts = ClientOptions::new(crate::ClientMode::CodingAgent)
-        .into_startup()
-        .unwrap();
-    let cmd = build_command(Path::new("/bin/echo"), &opts, Path::new("/tmp"));
-    assert!(env_value(&cmd, "COPILOT_HOME").is_none());
-}
-
-#[test]
-fn build_command_sets_connection_token_env_when_configured() {
-    let opts = ClientOptions::new(crate::ClientMode::CodingAgent)
-        .with_runtime(RuntimeConnection::for_spawned_tcp(
-            SpawnedTcpRuntimeOptions {
+        ),
+        (
+            "COPILOT_CONNECTION_TOKEN",
+            "secret-token",
+            RuntimeConnection::for_spawned_tcp(SpawnedTcpRuntimeOptions {
                 process: SpawnedProcessOptions::new(),
                 port: 0,
                 connection_token: Some("secret-token".to_string()),
-            },
-        ))
-        .into_startup()
-        .unwrap();
-    let cmd = build_command(Path::new("/bin/echo"), &opts, Path::new("/tmp"));
-    assert_eq!(
-        env_value(&cmd, "COPILOT_CONNECTION_TOKEN"),
-        Some(std::ffi::OsStr::new("secret-token")),
-    );
-
-    let opts = ClientOptions::new(crate::ClientMode::CodingAgent)
-        .into_startup()
-        .unwrap();
-    let cmd = build_command(Path::new("/bin/echo"), &opts, Path::new("/tmp"));
-    assert!(env_value(&cmd, "COPILOT_CONNECTION_TOKEN").is_none());
+            }),
+        ),
+    ] {
+        let opts = ClientOptions::new(crate::ClientMode::CodingAgent)
+            .with_runtime(runtime)
+            .into_startup()
+            .unwrap();
+        let cmd = build_command(Path::new("/bin/echo"), &opts, Path::new("/tmp"));
+        assert_eq!(
+            env_value(&cmd, key),
+            Some(std::ffi::OsStr::new(value)),
+            "{key}"
+        );
+        assert!(env_value(&unconfigured, key).is_none(), "{key}");
+    }
 }
 
 #[tokio::test]
@@ -1806,13 +1755,8 @@ fn cli_mode_opts_into_process_logging_without_changing_empty_mode_environment() 
             .into_startup()
             .unwrap();
         let command = build_command(Path::new("copilot-runtime"), &options, Path::new("."));
-        let actual = command
-            .as_std()
-            .get_envs()
-            .find(|(key, _)| *key == std::ffi::OsStr::new("COPILOT_RUNTIME_PROCESS_FILE_LOGGING"))
-            .and_then(|(_, value)| value);
         assert_eq!(
-            actual,
+            env_value(&command, "COPILOT_RUNTIME_PROCESS_FILE_LOGGING"),
             Some(std::ffi::OsStr::new(expected.unwrap_or("opposite"))),
             "mode: {mode:?}"
         );

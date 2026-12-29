@@ -220,48 +220,21 @@ pub struct AhpConnectionCreateRequest {
     pub transport: AhpConnectionTransport,
 }
 
-/// Extensible [`AhpConnectionCreateRequest`], including inputs added after it was published.
-///
-/// Required inputs are [`AhpConnectionCreateOptions::new`] arguments; optional inputs have fluent setters.
-#[doc = experimental_type_docs!()]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AhpConnectionCreateOptions {
-    #[serde(flatten)]
-    legacy: AhpConnectionCreateRequest,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    session_id: Option<SessionId>,
-}
-
-impl AhpConnectionCreateOptions {
-    /// Creates options with the required inputs.
-    pub fn new(transport: AhpConnectionTransport) -> Self {
-        Self {
-            legacy: AhpConnectionCreateRequest {
-                transport,
-                client_id: None,
-                log_id: None,
-            },
-            session_id: None,
+request_options! {
+    #[doc = experimental_type_docs!()]
+    pub struct AhpConnectionCreateOptions {
+        legacy: AhpConnectionCreateRequest,
+        new(transport: AhpConnectionTransport);
+        optional {
+            /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
+            client_id => pub fn(impl Into<String> => into),
+            /// Optional connection-owned diagnostic log created before authentication.
+            log_id => pub fn(impl Into<String> => into),
         }
-    }
-
-    /// Optional stable client identity. Omission uses Mission Control's assigned identity or the engine default.
-    pub fn client_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.client_id = Some(value.into());
-        self
-    }
-
-    /// Optional connection-owned diagnostic log created before authentication.
-    pub fn log_id(mut self, value: impl Into<String>) -> Self {
-        self.legacy.log_id = Some(value.into());
-        self
-    }
-
-    /// A session this SDK connection owns. Its account supplies the GitHub credential. Omission selects the original owner or server auth context.
-    pub fn session_id(mut self, value: SessionId) -> Self {
-        self.session_id = Some(value);
-        self
+        added {
+            /// A session this SDK connection owns. Its account supplies the GitHub credential. Omission selects the original owner or server auth context.
+            session_id: Option<SessionId> => pub fn(SessionId),
+        }
     }
 }
 

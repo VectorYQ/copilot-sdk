@@ -201,12 +201,7 @@ impl IncomingMessage {
     /// payload nested past [`PEER_MAX_NESTING`] does not hide its envelope.
     fn invalid(body: &[u8], error: serde_json::Error) -> Result<Self, serde_json::Error> {
         // A struct also deserializes from an array, which is no envelope.
-        if body
-            .iter()
-            .copied()
-            .find(|byte| !byte.is_ascii_whitespace())
-            != Some(b'{')
-        {
+        if body.trim_ascii_start().first() != Some(&b'{') {
             return Err(error);
         }
         let Ok(UnreadableEnvelope { id, method, .. }) = serde_json::from_slice(body) else {
@@ -295,11 +290,7 @@ impl JsonRpcMessage {
     fn from_slice(body: &[u8]) -> Result<Self, serde_json::Error> {
         // Standard envelopes need no intermediate JSON map. Keep the existing
         // decoder for duplicate/unknown fields and its exact error behavior.
-        if body
-            .iter()
-            .copied()
-            .find(|byte| !byte.is_ascii_whitespace())
-            == Some(b'{')
+        if body.trim_ascii_start().first() == Some(&b'{')
             && let Ok(message) = serde_json::from_slice::<MessageEnvelope>(body)
                 .and_then(MessageEnvelope::into_message)
         {
@@ -527,57 +518,37 @@ fn sanitized_peer_message(message: &str) -> String {
 /// Returns whether a replacement was made and the frame should be parsed again.
 fn repair_lone_surrogates(body: &mut [u8]) -> bool {
     fn hex_escape_at(body: &[u8], index: usize) -> Option<u16> {
-        let digits = body.get(index + 2..index + 6)?;
+        let digits = body.get(index..index + 6)?.strip_prefix(br"\u")?;
         let text = std::str::from_utf8(digits).ok()?;
         u16::from_str_radix(text, 16).ok()
     }
 
     let mut repaired = false;
-    let mut in_string = false;
     let mut index = 0;
 
-    while index < body.len() {
-        let byte = body[index];
+    // Valid JSON has backslashes only inside strings, and a frame with one
+    // elsewhere fails to parse whether or not it is repaired.
+    while let Some(offset) = memchr::memchr(b'\\', body.get(index..).unwrap_or_default()) {
+        index += offset;
+        // Consume non-Unicode escapes whole so an escaped backslash cannot
+        // be mistaken for the start of a surrogate escape.
+        let Some(unit) = hex_escape_at(body, index) else {
+            index += 2;
+            continue;
+        };
 
-        if !in_string {
-            in_string = byte == b'"';
-            index += 1;
+        let is_pair = (0xD800..0xDC00).contains(&unit)
+            && hex_escape_at(body, index + 6).is_some_and(|low| (0xDC00..0xE000).contains(&low));
+        if is_pair {
+            index += 12;
             continue;
         }
 
-        match byte {
-            b'"' => {
-                in_string = false;
-                index += 1;
-            }
-            // Consume non-Unicode escapes whole so an escaped backslash cannot
-            // be mistaken for the start of a surrogate escape.
-            b'\\' if body.get(index + 1) != Some(&b'u') => index += 2,
-            b'\\' => {
-                let Some(unit) = hex_escape_at(body, index) else {
-                    index += 2;
-                    continue;
-                };
-
-                let is_pair = (0xD800..0xDC00).contains(&unit)
-                    && body.get(index + 6) == Some(&b'\\')
-                    && body.get(index + 7) == Some(&b'u')
-                    && hex_escape_at(body, index + 6)
-                        .is_some_and(|low| (0xDC00..0xE000).contains(&low));
-
-                if is_pair {
-                    index += 12;
-                    continue;
-                }
-
-                if (0xD800..0xE000).contains(&unit) {
-                    body[index..index + 6].copy_from_slice(br"\ufffd");
-                    repaired = true;
-                }
-                index += 6;
-            }
-            _ => index += 1,
+        if (0xD800..0xE000).contains(&unit) {
+            body[index..index + 6].copy_from_slice(br"\ufffd");
+            repaired = true;
         }
+        index += 6;
     }
 
     repaired
@@ -1502,12 +1473,7 @@ impl JsonRpcClient {
         body: &mut Vec<u8>,
         pending_requests: &RwLock<HashMap<u64, PendingRequest>>,
     ) -> Option<IncomingMessage> {
-        if body
-            .iter()
-            .copied()
-            .find(|byte| !byte.is_ascii_whitespace())
-            != Some(b'{')
-        {
+        if body.trim_ascii_start().first() != Some(&b'{') {
             return None;
         }
         let MessageEnvelope {

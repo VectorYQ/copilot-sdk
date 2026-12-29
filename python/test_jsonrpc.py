@@ -1373,6 +1373,10 @@ def _recording_client() -> tuple[JsonRpcClient, _AnswerRecorder]:
     return client, recorder
 
 
+def _probe(request_id: int) -> dict:
+    return {"jsonrpc": "2.0", "id": request_id, "method": "probe", "params": {}}
+
+
 async def _await_future_its_owner_cancels() -> None:
     # A handler's own CancelledError, not a cancellation of the dispatch running it.
     future = asyncio.get_running_loop().create_future()
@@ -1406,18 +1410,15 @@ async def test_incoming_request_handler_failure_is_answered(failure, expected):
     client, recorder = _recording_client()
 
     await asyncio.wait_for(
-        client._dispatch_request(
-            {"jsonrpc": "2.0", "id": 1, "method": "probe", "params": {}},
-            lambda _params: _fail_with(failure),
-            None,
-        ),
+        client._dispatch_request(_probe(1), lambda _params: _fail_with(failure), None),
         5,
     )
 
     assert recorder.answers == [expected]
 
 
-async def test_cancelling_the_dispatch_leaves_its_request_unanswered():
+@pytest.mark.parametrize("dispatch_kind", ["request", "raw"])
+async def test_cancelling_the_dispatch_leaves_its_request_unanswered(dispatch_kind):
     client, recorder = _recording_client()
     started = asyncio.Event()
 
@@ -1425,17 +1426,16 @@ async def test_cancelling_the_dispatch_leaves_its_request_unanswered():
         started.set()
         await asyncio.Event().wait()
 
-    dispatch = asyncio.create_task(
-        client._dispatch_request(
-            {"jsonrpc": "2.0", "id": 1, "method": "probe", "params": {}}, handler, None
-        )
+    dispatch_fn = (
+        client._dispatch_request if dispatch_kind == "request" else client._dispatch_raw_request
     )
+    dispatch = asyncio.create_task(dispatch_fn(_probe(1), handler, None))
     await asyncio.wait_for(started.wait(), 5)
     dispatch.cancel()
     with pytest.raises(asyncio.CancelledError):
         await dispatch
 
-    assert recorder.answers == []
+    assert recorder.answers == [], dispatch_kind
 
 
 @pytest.mark.parametrize("error", [KeyboardInterrupt, SystemExit])
@@ -1446,9 +1446,7 @@ async def test_exit_or_interrupt_from_a_handler_propagates_unanswered(error):
         raise error()
 
     with pytest.raises(error):
-        await client._dispatch_request(
-            {"jsonrpc": "2.0", "id": 1, "method": "probe", "params": {}}, handler, None
-        )
+        await client._dispatch_request(_probe(1), handler, None)
 
     assert recorder.answers == []
 
@@ -1466,9 +1464,7 @@ async def test_ordered_request_handler_that_raises_synchronously_is_answered(err
     def handler(_params):
         raise error
 
-    client._dispatch_ordered_request(
-        {"jsonrpc": "2.0", "id": 1, "method": "probe", "params": {}}, handler, None
-    )
+    client._dispatch_ordered_request(_probe(1), handler, None)
     await asyncio.wait_for(recorder.answered.wait(), 5)
 
     assert recorder.answers == [expected]
@@ -1481,9 +1477,7 @@ async def test_ordered_request_handler_interrupt_propagates_unanswered():
         raise KeyboardInterrupt()
 
     with pytest.raises(KeyboardInterrupt):
-        client._dispatch_ordered_request(
-            {"jsonrpc": "2.0", "id": 1, "method": "probe", "params": {}}, handler, None
-        )
+        client._dispatch_ordered_request(_probe(1), handler, None)
 
     assert recorder.answers == []
 
@@ -1631,50 +1625,30 @@ async def test_session_callback_request_dispatch_cancellation_propagates(method)
         await asyncio.gather(dispatch, return_exceptions=True)
 
 
-async def test_hooks_invoke_answers_a_hook_that_cancels_its_own_task():
+@pytest.mark.parametrize("handler_kind", ["hook", "user_input"])
+async def test_session_handler_that_cancels_its_own_task_is_answered(handler_kind):
     from copilot.session import CopilotSession
 
     session = CopilotSession("s1", None)
 
-    async def on_pre_tool_use(_input, _invocation):
+    async def cancel_own_task(_input, _invocation):
         await _cancel_its_own_task()
 
-    session._register_hooks({"on_pre_tool_use": on_pre_tool_use})
+    if handler_kind == "hook":
+        session._register_hooks({"on_pre_tool_use": cancel_own_task})
+    else:
+        session._register_user_input_handler(cancel_own_task)
+
+    def handler(_params):
+        if handler_kind == "hook":
+            return session._handle_hooks_invoke("preToolUse", {"timestamp": 0})
+        return session._handle_user_input_request({"question": "Proceed?"})
+
     client, recorder = _recording_client()
 
-    await asyncio.wait_for(
-        client._dispatch_request(
-            {"jsonrpc": "2.0", "id": 7, "method": "probe", "params": {}},
-            lambda _params: session._handle_hooks_invoke("preToolUse", {"timestamp": 0}),
-            None,
-        ),
-        5,
-    )
+    await asyncio.wait_for(client._dispatch_request(_probe(7), handler, None), 5)
 
-    assert recorder.answers == [("error", 7, -32603, "CancelledError")]
-
-
-async def test_user_input_answers_a_handler_that_cancels_its_own_task():
-    from copilot.session import CopilotSession
-
-    session = CopilotSession("s1", None)
-
-    async def on_user_input(_request, _invocation):
-        await _cancel_its_own_task()
-
-    session._register_user_input_handler(on_user_input)
-    client, recorder = _recording_client()
-
-    await asyncio.wait_for(
-        client._dispatch_request(
-            {"jsonrpc": "2.0", "id": 8, "method": "probe", "params": {}},
-            lambda _params: session._handle_user_input_request({"question": "Proceed?"}),
-            None,
-        ),
-        5,
-    )
-
-    assert recorder.answers == [("error", 8, -32603, "CancelledError")]
+    assert recorder.answers == [("error", 7, -32603, "CancelledError")], handler_kind
 
 
 async def test_cancelling_the_dispatch_cancels_a_hook_and_leaves_its_request_unanswered():
@@ -1695,7 +1669,7 @@ async def test_cancelling_the_dispatch_cancels_a_hook_and_leaves_its_request_una
     client, recorder = _recording_client()
     dispatch = asyncio.create_task(
         client._dispatch_request(
-            {"jsonrpc": "2.0", "id": 7, "method": "probe", "params": {}},
+            _probe(7),
             lambda _params: session._handle_hooks_invoke("preToolUse", {"timestamp": 0}),
             None,
         )
@@ -1716,32 +1690,6 @@ async def test_raw_request_handler_failure_is_answered(failure):
     async def handler(_message):
         await _fail_with(failure)
 
-    await asyncio.wait_for(
-        client._dispatch_raw_request(
-            {"jsonrpc": "2.0", "id": 3, "method": "probe", "params": {}}, handler, None
-        ),
-        5,
-    )
+    await asyncio.wait_for(client._dispatch_raw_request(_probe(3), handler, None), 5)
 
     assert recorder.answers == [("error", 3, -32603, "Internal error")]
-
-
-async def test_cancelling_the_dispatch_leaves_a_raw_request_unanswered():
-    client, recorder = _recording_client()
-    started = asyncio.Event()
-
-    async def handler(_message):
-        started.set()
-        await asyncio.Event().wait()
-
-    dispatch = asyncio.create_task(
-        client._dispatch_raw_request(
-            {"jsonrpc": "2.0", "id": 3, "method": "probe", "params": {}}, handler, None
-        )
-    )
-    await asyncio.wait_for(started.wait(), 5)
-    dispatch.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await dispatch
-
-    assert recorder.answers == []

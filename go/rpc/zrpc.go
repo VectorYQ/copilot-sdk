@@ -14112,8 +14112,8 @@ type HostCreateSessionResult struct {
 	SessionID string `json:"sessionId"`
 }
 
-// Private host protocol for one runtime-owned credential transaction. Only the admitted
-// in-process CLI host can use this protocol.
+// Private host protocol for one runtime-owned credential transaction. Only an in-process
+// SDK embedder connection can use this protocol.
 // Experimental: HostCredentialLifecycleRequest is part of an experimental API and may
 // change or be removed.
 type HostCredentialLifecycleRequest struct {
@@ -61503,9 +61503,9 @@ func (a *InternalServerAccountAPI) LoginProcess(ctx context.Context, params Acco
 
 // ResolveCurrentState resolves the connection's current credential and returns its exact
 // credential-source selection identity and credential-free metadata together, or null when
-// no account is available. Only the CLI host connection may call it; it passes the
-// selection identity to session creation and resume so the session uses the credential that
-// it validated.
+// no account is available. Only an in-process SDK embedder connection may call it; the
+// embedder passes the selection identity to session creation and resume so the session uses
+// the credential that it validated.
 //
 // RPC method: account.resolveCurrentState.
 //
@@ -63692,15 +63692,15 @@ func (a *InternalServerHostAPI) CreateSession(ctx context.Context, params *HostS
 	return requestRPCResult[HostCreateSessionResult](ctx, a.client, "host.createSession", params)
 }
 
-// Credentials runs the admitted CLI host's private credential lifecycle protocol. The
+// Credentials runs an in-process SDK embedder's private credential lifecycle protocol. The
 // runtime retains each transaction and its displaced registration. Callback admission uses
 // the original connection in this same engine. This is host migration plumbing, not a
 // public credential API.
 //
 // RPC method: host.credentials.
 //
-// Parameters: Private host protocol for one runtime-owned credential transaction. Only the
-// admitted in-process CLI host can use this protocol.
+// Parameters: Private host protocol for one runtime-owned credential transaction. Only an
+// in-process SDK embedder connection can use this protocol.
 //
 // Returns: Projection of the authoritative runtime credential transaction.
 // Internal: Credentials is part of the SDK's internal handshake/plumbing; external callers

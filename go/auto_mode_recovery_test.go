@@ -134,6 +134,42 @@ func mockSessionPrefixLookup(t *testing.T, server *jsonrpc2.Client, canonicalID 
 	})
 }
 
+func replyAutoModeSwitch(response AutoModeSwitchResponse) AutoModeSwitchRequestHandler {
+	return func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
+		return response, nil
+	}
+}
+
+func noMCPAuth(MCPAuthRequest, MCPAuthInvocation) (*MCPAuthResult, error) { return nil, nil }
+
+func acceptEventLogInterest(server *jsonrpc2.Client) {
+	server.SetRequestHandler("session.eventLog.registerInterest", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
+		return []byte(`{}`), nil
+	})
+}
+
+func registeredSession(client *Client, sessionID string) *Session {
+	client.sessionsMux.Lock()
+	defer client.sessionsMux.Unlock()
+	return client.sessions[sessionID]
+}
+
+// writePeerSessionEvent writes a raw session.event notification to the runtime side of the transport.
+func writePeerSessionEvent(t *testing.T, ctx context.Context, peer net.Conn, sessionID string, event map[string]any) {
+	t.Helper()
+	notification, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0", "method": "session.event",
+		"params": map[string]any{"sessionId": sessionID, "event": event},
+	})
+	requireNoError(t, err)
+	deadline, _ := ctx.Deadline()
+	requireNoError(t, peer.SetWriteDeadline(deadline))
+	if _, err := fmt.Fprintf(peer, "Content-Length: %d\r\n\r\n%s", len(notification), notification); err != nil {
+		t.Fatal(err)
+	}
+	requireNoError(t, peer.SetWriteDeadline(time.Time{}))
+}
+
 func TestAutoModeRecoveryPostCreateFailureRollsBackAssignedID(t *testing.T) {
 	for _, failureMethod := range []string{"session.eventLog.registerInterest", "session.options.update"} {
 		for _, cloud := range []bool{false, true} {
@@ -156,9 +192,7 @@ func TestAutoModeRecoveryPostCreateFailureRollsBackAssignedID(t *testing.T) {
 						requireNoError(t, err)
 						return response, nil
 					})
-					server.SetRequestHandler("session.eventLog.registerInterest", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-						return []byte(`{}`), nil
-					})
+					acceptEventLogInterest(server)
 					server.SetRequestHandler(failureMethod, func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 						return nil, &jsonrpc2.Error{Code: -32603, Message: "post-create setup failed"}
 					})
@@ -174,10 +208,7 @@ func TestAutoModeRecoveryPostCreateFailureRollsBackAssignedID(t *testing.T) {
 						return []byte(`{"success":true}`), nil
 					})
 					skip := true
-					config := &CreateSessionOptions{SessionID: "caller-owned", Instructions: CreateSessionInstructionOptions{SkipCustomInstructions: &skip}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-						return AutoModeSwitchResponseNo, nil
-					}}, MCP: SessionMCPOptions{OnAuthRequest: func(MCPAuthRequest, MCPAuthInvocation) (*MCPAuthResult, error) { return nil, nil }},
-					}
+					config := &CreateSessionOptions{SessionID: "caller-owned", Instructions: CreateSessionInstructionOptions{SkipCustomInstructions: &skip}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}, MCP: SessionMCPOptions{OnAuthRequest: noMCPAuth}}
 					if cloud {
 						config.SessionID = ""
 						config.Cloud = &CloudSessionOptions{}
@@ -233,13 +264,9 @@ func TestAutoModeRecoveryCloudSetupFencesAssignedID(t *testing.T) {
 	defer cancel()
 	created := make(chan error, 1)
 	go func() {
-		_, err := client.CreateSession(ctx, &CreateSessionOptions{Interaction: SessionInteractionOptions{AutoModeRecovery: true, OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseNo, nil
-		}},
+		_, err := client.CreateSession(ctx, &CreateSessionOptions{Interaction: SessionInteractionOptions{AutoModeRecovery: true, OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)},
 			Cloud: &CloudSessionOptions{},
-			MCP: SessionMCPOptions{OnAuthRequest: func(MCPAuthRequest, MCPAuthInvocation) (*MCPAuthResult, error) {
-				return nil, nil
-			}},
+			MCP:   SessionMCPOptions{OnAuthRequest: noMCPAuth},
 		})
 		created <- err
 	}()
@@ -248,15 +275,10 @@ func TestAutoModeRecoveryCloudSetupFencesAssignedID(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("cloud creation did not reach MCP setup")
 	}
-	client.sessionsMux.Lock()
-	owner := client.sessions["cloud-session"]
-	client.sessionsMux.Unlock()
+	owner := registeredSession(client, "cloud-session")
 	resumed := make(chan error, 1)
 	go func() {
-		_, err := resumeAutoModeRecoverySession(ctx, client, "cloud-session", &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseNo, nil
-		}},
-		})
+		_, err := resumeAutoModeRecoverySession(ctx, client, "cloud-session", &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}})
 		resumed <- err
 	}()
 	for {
@@ -281,9 +303,7 @@ func TestAutoModeRecoveryCloudSetupFencesAssignedID(t *testing.T) {
 			runtime.Gosched()
 		}
 	}
-	client.sessionsMux.Lock()
-	current := client.sessions["cloud-session"]
-	client.sessionsMux.Unlock()
+	current := registeredSession(client, "cloud-session")
 	if current != owner {
 		t.Fatal("resume replaced the provisional cloud owner")
 	}
@@ -321,10 +341,7 @@ func TestAutoModeRecoveryPrefixLookupUsesConfiguredStorage(t *testing.T) {
 		}
 		return json.RawMessage(`{"sessionId":"` + canonical + `"}`), nil
 	})
-	session, err := resumeAutoModeRecoverySession(t.Context(), client, "abcdef12", &ResumeSessionOptions{ConfigDirectory: "configured-home", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-		return AutoModeSwitchResponseNo, nil
-	}},
-	})
+	session, err := resumeAutoModeRecoverySession(t.Context(), client, "abcdef12", &ResumeSessionOptions{ConfigDirectory: "configured-home", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}})
 	requireNoError(t, err)
 	if session.SessionID != canonical {
 		t.Fatalf("expected canonical ID %q, got %q", canonical, session.SessionID)
@@ -389,9 +406,7 @@ func TestAutoModeRecoveryEnrollment(t *testing.T) {
 				t.Run("unsupported", func(t *testing.T) {
 					client, _, requests := autoModeRecoveryClient(t, caps)
 					_, err := openAutoModeRecoverySession(context.Background(), client, resume, true,
-						func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-							return AutoModeSwitchResponseNo, nil
-						})
+						replyAutoModeSwitch(AutoModeSwitchResponseNo))
 					if err == nil || !strings.Contains(err.Error(), "does not support AutoModeRecovery") {
 						t.Fatalf("expected unsupported enrollment, got %v", err)
 					}
@@ -454,9 +469,7 @@ func TestAutoModeRecoveryEventSubscriptionsPreserveCapabilities(t *testing.T) {
 		UI: &UICapabilities{AutoModeRecovery: true},
 	})
 	events := make(chan SessionEvent, 1)
-	session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Interaction: SessionInteractionOptions{AutoModeRecovery: true, OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-		return AutoModeSwitchResponseNo, nil
-	}},
+	session, err := client.CreateSession(t.Context(), &CreateSessionOptions{Interaction: SessionInteractionOptions{AutoModeRecovery: true, OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)},
 		Events: SessionEventOptions{OnEvent: func(event SessionEvent) {
 			if event.ID == "recovery-capability-change" {
 				events <- event
@@ -466,28 +479,14 @@ func TestAutoModeRecoveryEventSubscriptionsPreserveCapabilities(t *testing.T) {
 	requireNoError(t, err)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	notification, err := json.Marshal(map[string]any{
-		"jsonrpc": "2.0",
-		"method":  "session.event",
-		"params": map[string]any{
-			"sessionId": session.SessionID,
-			"event": map[string]any{
-				"id":        "recovery-capability-change",
-				"timestamp": "2026-11-05T00:00:00Z",
-				"type":      "capabilities.changed",
-				"data": map[string]any{"ui": map[string]any{
-					"autoModeRecovery": false, "elicitation": true, "mcpApps": true,
-				}},
-			},
-		},
+	writePeerSessionEvent(t, ctx, peer, session.SessionID, map[string]any{
+		"id":        "recovery-capability-change",
+		"timestamp": "2026-11-05T00:00:00Z",
+		"type":      "capabilities.changed",
+		"data": map[string]any{"ui": map[string]any{
+			"autoModeRecovery": false, "elicitation": true, "mcpApps": true,
+		}},
 	})
-	requireNoError(t, err)
-	deadline, _ := ctx.Deadline()
-	requireNoError(t, peer.SetWriteDeadline(deadline))
-	if _, err := fmt.Fprintf(peer, "Content-Length: %d\r\n\r\n%s", len(notification), notification); err != nil {
-		t.Fatal(err)
-	}
-	requireNoError(t, peer.SetWriteDeadline(time.Time{}))
 	select {
 	case event := <-events:
 		data, ok := event.Data.(*CapabilitiesChangedData)
@@ -531,9 +530,7 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelopeAndMCPAuthRuntimeRefresh(
 			client, server, _, peer := autoModeRecoveryClientWithPeer(t, &SessionCapabilities{
 				UI: &UICapabilities{AutoModeRecovery: true},
 			})
-			server.SetRequestHandler("session.eventLog.registerInterest", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-				return []byte(`{}`), nil
-			})
+			acceptEventLogInterest(server)
 			handled := make(chan map[string]any, 1)
 			server.SetRequestHandler("session.mcp.oauth.handlePendingRequest", func(params json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 				var request map[string]any
@@ -610,28 +607,15 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelopeAndMCPAuthRuntimeRefresh(
 			case <-ctx.Done():
 				t.Fatal("recovery offer did not reach its handler")
 			}
-			notification, err := json.Marshal(map[string]any{
-				"jsonrpc": "2.0", "method": "session.event",
-				"params": map[string]any{
-					"sessionId": session.SessionID,
-					"event": map[string]any{
-						"id": "refresh-event", "timestamp": "2026-11-05T00:00:00Z",
-						"type": "mcp.oauth_required",
-						"data": map[string]any{
-							"requestId": "refresh-request", "serverName": "test-mcp",
-							"serverUrl": "https://mcp.example.test", "reason": "refresh",
-							"runtimeRefreshSupported": true,
-						},
-					},
+			writePeerSessionEvent(t, ctx, peer, session.SessionID, map[string]any{
+				"id": "refresh-event", "timestamp": "2026-11-05T00:00:00Z",
+				"type": "mcp.oauth_required",
+				"data": map[string]any{
+					"requestId": "refresh-request", "serverName": "test-mcp",
+					"serverUrl": "https://mcp.example.test", "reason": "refresh",
+					"runtimeRefreshSupported": true,
 				},
 			})
-			requireNoError(t, err)
-			deadline, _ := ctx.Deadline()
-			requireNoError(t, peer.SetWriteDeadline(deadline))
-			if _, err := fmt.Fprintf(peer, "Content-Length: %d\r\n\r\n%s", len(notification), notification); err != nil {
-				t.Fatal(err)
-			}
-			requireNoError(t, peer.SetWriteDeadline(time.Time{}))
 			select {
 			case request := <-handled:
 				result, ok := request["result"].(map[string]any)
@@ -659,9 +643,7 @@ func TestAutoModeRecoveryComposesWithPermissionEnvelope(t *testing.T) {
 						return []byte(`{"sessionId":"review-session","capabilities":{"ui":{"autoModeRecovery":true}}}`), nil
 					})
 				}
-				server.SetRequestHandler("session.eventLog.registerInterest", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
-					return []byte(`{}`), nil
-				})
+				acceptEventLogInterest(server)
 				server.SetRequestHandler("session.options.update", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 					return []byte(`{"success":true}`), nil
 				})
@@ -768,9 +750,7 @@ func TestAutoModeRecoveryRejectedCloudCreateDeletesServerAssignedSession(t *test
 			})
 			_, err := createAutoModeRecoverySession(t.Context(), client, &CreateSessionOptions{Cloud: &CloudSessionOptions{
 				Repository: &CloudSessionRepository{Owner: "github", Name: "copilot-sdk", Branch: "main"},
-			}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-				return AutoModeSwitchResponseNo, nil
-			}},
+			}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)},
 			})
 			if err == nil || !strings.Contains(err.Error(), "does not support AutoModeRecovery") {
 				t.Fatalf("expected unsupported enrollment, got %v", err)
@@ -860,9 +840,7 @@ func TestAutoModeRecoveryCancelledCloudCreateKeepsReuseBehindDeletion(t *testing
 	go func() {
 		_, err := createAutoModeRecoverySession(ctx, client, &CreateSessionOptions{Cloud: &CloudSessionOptions{
 			Repository: &CloudSessionRepository{Owner: "github", Name: "copilot-sdk", Branch: "main"},
-		}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseNo, nil
-		}},
+		}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)},
 		})
 		created <- err
 	}()
@@ -932,9 +910,7 @@ func TestAutoModeRecoveryUnsupportedEnrollmentDoesNotWaitForDetach(t *testing.T)
 				go func() {
 					defer close(finished)
 					_, err := openAutoModeRecoverySession(ctx, client, resume, true,
-						func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-							return AutoModeSwitchResponseNo, nil
-						})
+						replyAutoModeSwitch(AutoModeSwitchResponseNo))
 					rejected <- err
 				}()
 				var releaseOnce sync.Once
@@ -953,9 +929,7 @@ func TestAutoModeRecoveryUnsupportedEnrollmentDoesNotWaitForDetach(t *testing.T)
 				case <-time.After(5 * time.Second):
 					t.Fatal("unsupported enrollment did not attempt detach")
 				}
-				client.sessionsMux.Lock()
-				session := client.sessions[sessionID]
-				client.sessionsMux.Unlock()
+				session := registeredSession(client, sessionID)
 				if session == nil {
 					t.Fatal("missing session before detach completed")
 				}
@@ -1030,17 +1004,12 @@ func TestAutoModeRecoveryCapabilityChanges(t *testing.T) {
 func TestAutoModeRecoveryRejectedResumePreservesResidentSession(t *testing.T) {
 	client, server, requests := autoModeRecoveryClient(t, nil)
 	resident, err := openAutoModeRecoverySession(t.Context(), client, false, false,
-		func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseYesAlways, nil
-		})
+		replyAutoModeSwitch(AutoModeSwitchResponseYesAlways))
 	requireNoError(t, err)
 	server.SetRequestHandler("session.resume", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
 		return nil, &jsonrpc2.Error{Code: -32000, Message: "resume rejected"}
 	})
-	_, err = resumeAutoModeRecoverySession(t.Context(), client, resident.SessionID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-		return AutoModeSwitchResponseNo, nil
-	}},
-	})
+	_, err = resumeAutoModeRecoverySession(t.Context(), client, resident.SessionID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}})
 	if err == nil || !strings.Contains(err.Error(), "resume rejected") {
 		t.Fatalf("expected resume RPC rejection, got %v", err)
 	}
@@ -1049,9 +1018,7 @@ func TestAutoModeRecoveryRejectedResumePreservesResidentSession(t *testing.T) {
 			t.Fatal("rejected resume detached the resident session")
 		}
 	}
-	client.sessionsMux.Lock()
-	current := client.sessions[resident.SessionID]
-	client.sessionsMux.Unlock()
+	current := registeredSession(client, resident.SessionID)
 	if current != resident {
 		t.Fatal("rejected resume did not restore the resident callback owner")
 	}
@@ -1078,10 +1045,7 @@ func TestAutoModeRecoveryAbbreviatedResumeOwnership(t *testing.T) {
 				var previous *Session
 				var err error
 				if resident {
-					previous, err = client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: canonicalID, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-						return AutoModeSwitchResponseYesAlways, nil
-					}},
-					})
+					previous, err = client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: canonicalID, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseYesAlways)}})
 					requireNoError(t, err)
 					t.Cleanup(previous.stopEventProcessing)
 				}
@@ -1194,10 +1158,7 @@ func TestResumeUUIDPrefixCallbackOwnership(t *testing.T) {
 				var previous *Session
 				if resident {
 					var err error
-					previous, err = client.CreateSession(ctx, &CreateSessionOptions{SessionID: canonicalID, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-						return AutoModeSwitchResponseYesAlways, nil
-					}},
-					})
+					previous, err = client.CreateSession(ctx, &CreateSessionOptions{SessionID: canonicalID, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseYesAlways)}})
 					requireNoError(t, err)
 					t.Cleanup(previous.stopEventProcessing)
 				}
@@ -1360,10 +1321,7 @@ func TestResumeSessionPrefixLookupGuard(t *testing.T) {
 				}
 				return result, nil
 			})
-			session, err := resumeAutoModeRecoverySession(t.Context(), client, test.sessionID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-				return AutoModeSwitchResponseNo, nil
-			}},
-			})
+			session, err := resumeAutoModeRecoverySession(t.Context(), client, test.sessionID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}})
 			requireNoError(t, err)
 			t.Cleanup(session.stopEventProcessing)
 			if session.SessionID != expectedID || lookups.Load() != expectedLookups {
@@ -1382,10 +1340,7 @@ func TestExactHexResumeSkipsHostLookup(t *testing.T) {
 			var previous *Session
 			if test.resident {
 				var err error
-				previous, err = client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "abcdef0", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-					return AutoModeSwitchResponseYesAlways, nil
-				}},
-				})
+				previous, err = client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "abcdef0", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseYesAlways)}})
 				requireNoError(t, err)
 				t.Cleanup(previous.stopEventProcessing)
 			}
@@ -1399,16 +1354,12 @@ func TestExactHexResumeSkipsHostLookup(t *testing.T) {
 					InitialWorkingDirectory: "/workspace", SessionStatePath: "/sessions",
 					Conventions: rpc.SessionFSSetProviderConventionsPosix,
 				}
-				config.Interaction.OnAutoModeSwitchRequest = func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-					return AutoModeSwitchResponseYes, nil
-				}
+				config.Interaction.OnAutoModeSwitchRequest = replyAutoModeSwitch(AutoModeSwitchResponseYes)
 				config.State.CreateSessionFSProvider = func(session *Session) SessionFSProvider {
 					if session.SessionID != "abcdef0" {
 						t.Errorf("provider ID: %q", session.SessionID)
 					}
-					client.sessionsMux.Lock()
-					current := client.sessions["abcdef0"]
-					client.sessionsMux.Unlock()
+					current := registeredSession(client, "abcdef0")
 					if current != previous {
 						t.Error("provider setup replaced the resident callback owner before RPC")
 					}
@@ -1461,10 +1412,7 @@ func TestResumePrefixLookupCancellationReleasesCanonicalAdmission(t *testing.T) 
 	defer cancelLookup()
 	resumed := make(chan error, 1)
 	go func() {
-		_, err := resumeAutoModeRecoverySession(lookupCtx, client, "abcdef12", &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseNo, nil
-		}},
-		})
+		_, err := resumeAutoModeRecoverySession(lookupCtx, client, "abcdef12", &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}})
 		resumed <- err
 	}()
 	select {
@@ -1544,10 +1492,7 @@ func TestAutoModeRecoveryAbbreviatedResumeFencesCanonicalInitialization(t *testi
 	defer cancel()
 	resumed := make(chan error, 1)
 	go func() {
-		session, err := resumeAutoModeRecoverySession(ctx, client, "abcdef12", &ResumeSessionOptions{Instructions: SessionInstructionOptions{SkipCustomInstructions: Bool(true)}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseYes, nil
-		}},
-		})
+		session, err := resumeAutoModeRecoverySession(ctx, client, "abcdef12", &ResumeSessionOptions{Instructions: SessionInstructionOptions{SkipCustomInstructions: Bool(true)}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseYes)}})
 		if session != nil {
 			t.Cleanup(session.stopEventProcessing)
 		}
@@ -1652,10 +1597,7 @@ func TestAutoModeRecoveryInFlightAliasCannotBeDetached(t *testing.T) {
 			recoveryResult := make(chan error, 1)
 			startRecovery := func() {
 				go func() {
-					_, err := resumeAutoModeRecoverySession(ctx, client, canonicalID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-						return AutoModeSwitchResponseNo, nil
-					}},
-					})
+					_, err := resumeAutoModeRecoverySession(ctx, client, canonicalID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}})
 					recoveryResult <- err
 				}()
 			}
@@ -1758,9 +1700,7 @@ func TestAutoModeRecoverySuccessfulResumeKeepsAcceptedOwnerWithoutAcknowledgment
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			client, server, requests := autoModeRecoveryClient(t, nil)
-			resident, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "session-1", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-				return AutoModeSwitchResponseYesAlways, nil
-			}}, GitHub: SessionGitHubOptions{TokenProvider: func(GitHubTokenProviderArgs) (*GitHubTokenProviderResult, error) {
+			resident, err := client.CreateSession(t.Context(), &CreateSessionOptions{SessionID: "session-1", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseYesAlways)}, GitHub: SessionGitHubOptions{TokenProvider: func(GitHubTokenProviderArgs) (*GitHubTokenProviderResult, error) {
 				return GitHubTokenResult(&GitHubToken{AccessToken: "resident-token"}), nil
 			}},
 			})
@@ -1780,9 +1720,7 @@ func TestAutoModeRecoverySuccessfulResumeKeepsAcceptedOwnerWithoutAcknowledgment
 				}
 				return data, nil
 			})
-			_, err = resumeAutoModeRecoverySession(t.Context(), client, resident.SessionID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-				return AutoModeSwitchResponseNo, nil
-			}}, GitHub: SessionGitHubOptions{TokenProvider: func(GitHubTokenProviderArgs) (*GitHubTokenProviderResult, error) {
+			_, err = resumeAutoModeRecoverySession(t.Context(), client, resident.SessionID, &ResumeSessionOptions{Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}, GitHub: SessionGitHubOptions{TokenProvider: func(GitHubTokenProviderArgs) (*GitHubTokenProviderResult, error) {
 				return GitHubTokenResult(&GitHubToken{AccessToken: "resumed-token"}), nil
 			}},
 			})
@@ -1800,9 +1738,7 @@ func TestAutoModeRecoverySuccessfulResumeKeepsAcceptedOwnerWithoutAcknowledgment
 					resumedRegistration, _ = sessionWireGroup(request.Params, "github")["tokenProviderRegistrationId"].(string)
 				}
 			}
-			client.sessionsMux.Lock()
-			current := client.sessions[resident.SessionID]
-			client.sessionsMux.Unlock()
+			current := registeredSession(client, resident.SessionID)
 			if current == nil || current == resident {
 				t.Fatal("successful resume restored the old callback owner")
 			}
@@ -1874,9 +1810,7 @@ func TestAutoModeRecoveryCancelledEnrollmentKeepsCallbacksUntilCleanupSettles(t 
 			defer cancel()
 			result := make(chan error, 1)
 			go func() {
-				handler := func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-					return AutoModeSwitchResponseYesAlways, nil
-				}
+				handler := replyAutoModeSwitch(AutoModeSwitchResponseYesAlways)
 				hooks := &SessionHooks{OnSessionEnd: func(_ SessionEndHookInput, invocation HookInvocation) (*SessionEndHookOutput, error) {
 					return &SessionEndHookOutput{SessionSummary: "cleanup for " + invocation.SessionID}, nil
 				}}
@@ -1942,9 +1876,7 @@ func TestAutoModeRecoveryCancelledEnrollmentKeepsCallbacksUntilCleanupSettles(t 
 func TestAutoModeRecoveryCancelledEnrollmentStillAttemptsDetach(t *testing.T) {
 	client, server, _ := autoModeRecoveryClient(t, nil)
 	session, err := openAutoModeRecoverySession(t.Context(), client, false, false,
-		func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseNo, nil
-		})
+		replyAutoModeSwitch(AutoModeSwitchResponseNo))
 	requireNoError(t, err)
 	detached := make(chan struct{}, 1)
 	server.SetRequestHandler("session.detach", func(json.RawMessage) (json.RawMessage, *jsonrpc2.Error) {
@@ -2020,16 +1952,11 @@ func TestAutoModeRecoveryInitializationKeepsProvisionalOwner(t *testing.T) {
 	}
 	first := make(chan error, 1)
 	go func() {
-		_, err := createAutoModeRecoverySession(ctx, client, &CreateSessionOptions{SessionID: "session-1", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-			return AutoModeSwitchResponseNo, nil
-		}},
-		})
+		_, err := createAutoModeRecoverySession(ctx, client, &CreateSessionOptions{SessionID: "session-1", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}})
 		first <- err
 	}()
 	wait(created, "first create did not reach the runtime")
-	client.sessionsMux.Lock()
-	owner := client.sessions["session-1"]
-	client.sessionsMux.Unlock()
+	owner := registeredSession(client, "session-1")
 	retryCtx, cancelRetry := context.WithCancel(ctx)
 	defer cancelRetry()
 	admission := &autoRecoveryAdmissionContext{
@@ -2041,9 +1968,7 @@ func TestAutoModeRecoveryInitializationKeepsProvisionalOwner(t *testing.T) {
 		retry <- err
 	}()
 	wait(admission.checked, "second create did not reach admission")
-	client.sessionsMux.Lock()
-	current := client.sessions["session-1"]
-	client.sessionsMux.Unlock()
+	current := registeredSession(client, "session-1")
 	releaseSecond()
 	releaseFirst()
 	firstError := <-first
@@ -2181,9 +2106,7 @@ func TestAutoModeRecoveryCleanupFencesSameIDReuse(t *testing.T) {
 			rejected := make(chan error, 1)
 			go func() {
 				_, err := openAutoModeRecoverySession(ctx, client, resume, true,
-					func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-						return AutoModeSwitchResponseNo, nil
-					})
+					replyAutoModeSwitch(AutoModeSwitchResponseNo))
 				rejected <- err
 			}()
 			var releaseOnce sync.Once
@@ -2196,9 +2119,7 @@ func TestAutoModeRecoveryCleanupFencesSameIDReuse(t *testing.T) {
 			case <-time.After(5 * time.Second):
 				t.Fatal("enrollment did not reach detach")
 			}
-			client.sessionsMux.Lock()
-			rejectedOwner := client.sessions[sessionID]
-			client.sessionsMux.Unlock()
+			rejectedOwner := registeredSession(client, sessionID)
 			cancel()
 			if err := <-rejected; !errors.Is(err, context.Canceled) {
 				t.Fatalf("expected canceled enrollment, got %v", err)
@@ -2224,9 +2145,7 @@ func TestAutoModeRecoveryCleanupFencesSameIDReuse(t *testing.T) {
 			case <-time.After(5 * time.Second):
 				t.Fatal("replacement did not reach its cancellation boundary")
 			}
-			client.sessionsMux.Lock()
-			premature := client.sessions[sessionID]
-			client.sessionsMux.Unlock()
+			premature := registeredSession(client, sessionID)
 			cancelRetry()
 			release()
 			if err := <-retried; !errors.Is(err, context.Canceled) {
@@ -2264,9 +2183,7 @@ func TestRejectedRecoveryCleanupHookRejectsSameIDResume(t *testing.T) {
 		}
 		return []byte(`{"success":true}`), nil
 	})
-	_, err := createAutoModeRecoverySession(t.Context(), client, &CreateSessionOptions{SessionID: "cleanup-hook", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-		return AutoModeSwitchResponseNo, nil
-	}}, Hooks: SessionHookOptions{Handlers: &SessionHooks{OnSessionEnd: func(SessionEndHookInput, HookInvocation) (*SessionEndHookOutput, error) {
+	_, err := createAutoModeRecoverySession(t.Context(), client, &CreateSessionOptions{SessionID: "cleanup-hook", Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}, Hooks: SessionHookOptions{Handlers: &SessionHooks{OnSessionEnd: func(SessionEndHookInput, HookInvocation) (*SessionEndHookOutput, error) {
 		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 		defer cancel()
 		_, err := client.ResumeSession(ctx, "cleanup-hook", &ResumeSessionOptions{})
@@ -2432,9 +2349,7 @@ func TestCanonicalSessionFSCallbackRejectsWaitOnItsAliasPermit(t *testing.T) {
 		return []byte(`{"success":true}`), nil
 	})
 	nested := make(chan error, 1)
-	session, err := resumeAutoModeRecoverySession(t.Context(), client, "abcdef12", &ResumeSessionOptions{Instructions: SessionInstructionOptions{SkipCustomInstructions: Bool(true)}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: func(AutoModeSwitchRequest, AutoModeSwitchInvocation) (AutoModeSwitchResponse, error) {
-		return AutoModeSwitchResponseNo, nil
-	}}, State: SessionStateOptions{CreateSessionFSProvider: func(*Session) SessionFSProvider {
+	session, err := resumeAutoModeRecoverySession(t.Context(), client, "abcdef12", &ResumeSessionOptions{Instructions: SessionInstructionOptions{SkipCustomInstructions: Bool(true)}, Interaction: SessionInteractionOptions{OnAutoModeSwitchRequest: replyAutoModeSwitch(AutoModeSwitchResponseNo)}, State: SessionStateOptions{CreateSessionFSProvider: func(*Session) SessionFSProvider {
 		return reentrySessionFSProvider{write: func() error {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()

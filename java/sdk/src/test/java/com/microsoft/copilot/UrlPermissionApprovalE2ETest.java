@@ -14,7 +14,6 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -27,7 +26,13 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.microsoft.copilot.generated.rpc.SandboxConfig;
+import com.microsoft.copilot.generated.rpc.SandboxConfigUserPolicy;
+import com.microsoft.copilot.generated.rpc.SandboxConfigUserPolicyNetwork;
+import com.microsoft.copilot.generated.rpc.SandboxConfigUserPolicyNetworkProxy;
+import com.microsoft.copilot.generated.rpc.SessionOptionsUpdateParams;
 import com.microsoft.copilot.generated.rpc.SessionToolsExecuteParams;
+import com.microsoft.copilot.generated.rpc.SessionUpdatePermissionOptions;
 import com.microsoft.copilot.rpc.CopilotClientMode;
 import com.microsoft.copilot.rpc.CopilotClientOptions;
 import com.microsoft.copilot.rpc.PermissionRequestResult;
@@ -48,8 +53,6 @@ import com.microsoft.copilot.rpc.UrlPermissionPrompt;
  */
 @Tag("e2e")
 public class UrlPermissionApprovalE2ETest {
-
-    private static final String LOOPBACK_ONLY = "127.0.0.1,localhost,::1";
 
     private static E2ETestContext ctx;
 
@@ -73,14 +76,15 @@ public class UrlPermissionApprovalE2ETest {
         try (var app = Fetcher.start((prompt, offered) -> first.equals(prompt.getUrl())
                 ? PermissionRequestResult.approveUrlForSession(offered)
                 : PermissionRequestResult.reject(null))) {
-            app.fetch(first);
+            app.initialize();
+            app.fetch(first, "success");
             assertEquals(List.of(first + " offered http://*.example-docs.com"), app.prompts);
 
-            app.fetch("http://guides.example-docs.com/b");
-            app.fetch("http://example-docs.com/c");
+            app.fetch("http://guides.example-docs.com/b", "success");
+            app.fetch("http://example-docs.com/c", "success");
             assertEquals(1, app.prompts.size(), "hosts under the approved domain must not prompt again");
 
-            app.fetch("http://example-docs.org/d");
+            app.fetch("http://example-docs.org/d", "rejected");
             assertEquals(2, app.prompts.size(), "a different domain must prompt");
             assertEquals(List.of(first, "http://guides.example-docs.com/b", "http://example-docs.com/c"),
                     app.proxy.requests, "only approved fetches may reach the network");
@@ -97,14 +101,8 @@ public class UrlPermissionApprovalE2ETest {
         private Fetcher(ForwardProxy proxy, BiFunction<UrlPermissionPrompt, String, PermissionRequestResult> decide)
                 throws Exception {
             this.proxy = proxy;
-            Map<String, String> env = new HashMap<>(ctx.getEnvironment());
-            for (String name : List.of("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy")) {
-                env.put(name, proxy.url());
-            }
-            env.put("NO_PROXY", LOOPBACK_ONLY);
-            env.put("no_proxy", LOOPBACK_ONLY);
+            var env = ctx.getEnvironment();
             env.put("TOOL_SEARCH_DISABLED", "true");
-            // The proxy variables reach the runtime only through a child process.
             this.client = ctx.createClient(new CopilotClientOptions().setMode(CopilotClientMode.CODING_AGENT)
                     .setRuntime(RuntimeConnection.forSpawnedStdio().setEnvironment(env)));
             this.session = client.createSession(ctx.newSessionConfig().setConfigDirectory(ctx.getHomeDir().toString())
@@ -119,7 +117,6 @@ public class UrlPermissionApprovalE2ETest {
                         prompts.add(offered == null ? prompt.getUrl() : prompt.getUrl() + " offered " + offered);
                         return CompletableFuture.completedFuture(decide.apply(prompt, offered));
                     }))).get(60, TimeUnit.SECONDS);
-            session.getRpc().tools.initializeAndValidate().get(60, TimeUnit.SECONDS);
         }
 
         static Fetcher start(BiFunction<UrlPermissionPrompt, String, PermissionRequestResult> decide) throws Exception {
@@ -132,9 +129,24 @@ public class UrlPermissionApprovalE2ETest {
             }
         }
 
-        void fetch(String url) throws Exception {
-            session.getRpc().tools.execute(SessionToolsExecuteParams.builder().name("web_fetch")
+        void initialize() throws Exception {
+            session.getRpc().tools.initializeAndValidate().get(60, TimeUnit.SECONDS);
+
+            // An ambient proxy still resolves the target locally. Set the sandbox upstream
+            // after tool initialization because musl doesn't support sandboxed shells.
+            var upstream = SandboxConfigUserPolicyNetworkProxy.builder().url(proxy.url()).build();
+            var network = SandboxConfigUserPolicyNetwork.builder().proxy(upstream).build();
+            var policy = SandboxConfigUserPolicy.builder().network(network).build();
+            var sandbox = SandboxConfig.builder().enabled(true).userPolicy(policy).build();
+            var permissions = SessionUpdatePermissionOptions.builder().sandbox(sandbox).build();
+            var update = SessionOptionsUpdateParams.builder().permissions(permissions).build();
+            assertEquals(true, session.getRpc().options.update(update).get(60, TimeUnit.SECONDS).success());
+        }
+
+        void fetch(String url, String expectedResultType) throws Exception {
+            var result = session.getRpc().tools.execute(SessionToolsExecuteParams.builder().name("web_fetch")
                     .arguments(Map.of("url", url, "raw", true)).build()).get(60, TimeUnit.SECONDS);
+            assertEquals(expectedResultType, result.path("resultType").asText(), () -> url + ": " + result);
         }
 
         @Override
