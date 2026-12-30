@@ -89,10 +89,9 @@ record PermissionsEvaluateManagedPolicyParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object permissions;
-        private boolean $presence0;
         private Object settings;
-        private boolean $presence1;
 
         /**
          * Sets the {@code permissions} property.
@@ -101,8 +100,7 @@ record PermissionsEvaluateManagedPolicyParams(
          * @since 2.0.0
          */
         public Builder permissions(Object value) {
-            this.permissions = value;
-            this.$presence0 = true;
+            this.permissions = WireJson.trackNull(this.$explicitNulls, "permissions", value);
             return this;
         }
 
@@ -113,8 +111,7 @@ record PermissionsEvaluateManagedPolicyParams(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence1 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -125,20 +122,14 @@ record PermissionsEvaluateManagedPolicyParams(
          * @since 2.0.0
          */
         public PermissionsEvaluateManagedPolicyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && permissions == null) $explicitNulls.add("permissions");
-            if ($presence1 && settings == null) $explicitNulls.add("settings");
-            return new PermissionsEvaluateManagedPolicyParams(permissions, settings, $explicitNulls);
+            return new PermissionsEvaluateManagedPolicyParams(permissions, settings, WireJson.explicitNulls($explicitNulls::contains, "permissions", "settings"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("permissions") && permissions == null) values.put("permissions", null);
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, permissions == null ? "permissions" : null, settings == null ? "settings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PermissionsEvaluateManagedPolicyParams> {

@@ -90,6 +90,7 @@ public final class PermissionRequestedEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String programToolCallId;
             private String requestId;
             private Object permissionRequest;
@@ -102,7 +103,6 @@ public final class PermissionRequestedEvent extends SessionEvent {
             private String ownerSessionId;
             private String ownerAgentId;
             private Object riskAssessment;
-            private boolean $presence11;
             private Boolean resolvedByHook;
             private String recoveryEpisodeId;
             private FusionAttribution fusion;
@@ -237,8 +237,7 @@ public final class PermissionRequestedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder riskAssessment(Object value) {
-                this.riskAssessment = value;
-                this.$presence11 = true;
+                this.riskAssessment = WireJson.trackNull(this.$explicitNulls, "riskAssessment", value);
                 return this;
             }
 
@@ -283,8 +282,6 @@ public final class PermissionRequestedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public PermissionRequestedEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence11 && riskAssessment == null) $explicitNulls.add("riskAssessment");
                 return new PermissionRequestedEventData(programToolCallId, WireJson.required(requestId, "requestId"), WireJson.required(permissionRequest, "permissionRequest"), promptRequest,
                         approvalPolicy, assistedApprovalAssessment, commandSummary, permissionMode, agentMode, ownerSessionId, ownerAgentId, riskAssessment, resolvedByHook, recoveryEpisodeId, fusion,
                         $explicitNulls);
@@ -294,9 +291,7 @@ public final class PermissionRequestedEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("riskAssessment") && riskAssessment == null) values.put("riskAssessment", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, riskAssessment == null ? "riskAssessment" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PermissionRequestedEventData> {

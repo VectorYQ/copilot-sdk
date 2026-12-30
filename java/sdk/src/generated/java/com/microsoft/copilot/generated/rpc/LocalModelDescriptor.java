@@ -87,6 +87,7 @@ public record LocalModelDescriptor(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String id;
         private String displayName;
         private LocalModelAzureMlIdentity azureMl;
@@ -96,25 +97,18 @@ public record LocalModelDescriptor(
         private String license;
         private String sourceLabel;
         private Double approximateBytes;
-        private boolean $presence8;
         private Double peakDiskBytes;
-        private boolean $presence9;
         private Double approximateVramBytes;
-        private boolean $presence10;
         private String runtime;
         private Boolean runtimeProvisioned;
-        private boolean $presence12;
         private String providerName;
         private String selectionId;
-        private boolean $presence14;
         private String lifecycle;
-        private boolean $presence15;
         private Object serveOptions;
         private boolean $presence16;
         private LocalModelLimits limits;
         private Boolean supportsToolCalls;
         private LocalModelAutoRegistration autoLocal;
-        private boolean $presence19;
         private Object metadata;
         private boolean $presence20;
 
@@ -213,8 +207,7 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public Builder approximateBytes(Double value) {
-            this.approximateBytes = value;
-            this.$presence8 = true;
+            this.approximateBytes = WireJson.trackNull(this.$explicitNulls, "approximateBytes", value);
             return this;
         }
 
@@ -225,8 +218,7 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public Builder peakDiskBytes(Double value) {
-            this.peakDiskBytes = value;
-            this.$presence9 = true;
+            this.peakDiskBytes = WireJson.trackNull(this.$explicitNulls, "peakDiskBytes", value);
             return this;
         }
 
@@ -237,8 +229,7 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public Builder approximateVramBytes(Double value) {
-            this.approximateVramBytes = value;
-            this.$presence10 = true;
+            this.approximateVramBytes = WireJson.trackNull(this.$explicitNulls, "approximateVramBytes", value);
             return this;
         }
 
@@ -260,8 +251,7 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public Builder runtimeProvisioned(Boolean value) {
-            this.runtimeProvisioned = value;
-            this.$presence12 = true;
+            this.runtimeProvisioned = WireJson.trackNull(this.$explicitNulls, "runtimeProvisioned", value);
             return this;
         }
 
@@ -283,8 +273,7 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public Builder selectionId(String value) {
-            this.selectionId = value;
-            this.$presence14 = true;
+            this.selectionId = WireJson.trackNull(this.$explicitNulls, "selectionId", value);
             return this;
         }
 
@@ -295,8 +284,7 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public Builder lifecycle(String value) {
-            this.lifecycle = value;
-            this.$presence15 = true;
+            this.lifecycle = WireJson.trackNull(this.$explicitNulls, "lifecycle", value);
             return this;
         }
 
@@ -341,8 +329,7 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public Builder autoLocal(LocalModelAutoRegistration value) {
-            this.autoLocal = value;
-            this.$presence19 = true;
+            this.autoLocal = WireJson.trackNull(this.$explicitNulls, "autoLocal", value);
             return this;
         }
 
@@ -365,34 +352,21 @@ public record LocalModelDescriptor(
          * @since 2.0.0
          */
         public LocalModelDescriptor build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence8 && approximateBytes == null) $explicitNulls.add("approximateBytes");
-            if ($presence9 && peakDiskBytes == null) $explicitNulls.add("peakDiskBytes");
-            if ($presence10 && approximateVramBytes == null) $explicitNulls.add("approximateVramBytes");
-            if ($presence12 && runtimeProvisioned == null) $explicitNulls.add("runtimeProvisioned");
-            if ($presence14 && selectionId == null) $explicitNulls.add("selectionId");
-            if ($presence15 && lifecycle == null) $explicitNulls.add("lifecycle");
-            if ($presence19 && autoLocal == null) $explicitNulls.add("autoLocal");
             return new LocalModelDescriptor(WireJson.required(id, "id"), WireJson.required(displayName, "displayName"), WireJson.required(azureMl, "azureMl"), WireJson.required(source, "source"),
                     WireJson.required(fileName, "fileName"), WireJson.required(provider, "provider"), WireJson.required(license, "license"), WireJson.required(sourceLabel, "sourceLabel"),
                     approximateBytes, peakDiskBytes, approximateVramBytes, WireJson.required(runtime, "runtime"), runtimeProvisioned, WireJson.required(providerName, "providerName"), selectionId,
                     lifecycle, WireJson.required(serveOptions, "serveOptions", $presence16), WireJson.required(limits, "limits"), WireJson.required(supportsToolCalls, "supportsToolCalls"), autoLocal,
-                    WireJson.required(metadata, "metadata", $presence20), $explicitNulls);
+                    WireJson.required(metadata, "metadata", $presence20),
+                    WireJson.explicitNulls($explicitNulls::contains, "approximateBytes", "peakDiskBytes", "approximateVramBytes", "runtimeProvisioned", "selectionId", "lifecycle", "autoLocal"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("approximateBytes") && approximateBytes == null) values.put("approximateBytes", null);
-        if ($explicitNulls.contains("peakDiskBytes") && peakDiskBytes == null) values.put("peakDiskBytes", null);
-        if ($explicitNulls.contains("approximateVramBytes") && approximateVramBytes == null) values.put("approximateVramBytes", null);
-        if ($explicitNulls.contains("runtimeProvisioned") && runtimeProvisioned == null) values.put("runtimeProvisioned", null);
-        if ($explicitNulls.contains("selectionId") && selectionId == null) values.put("selectionId", null);
-        if ($explicitNulls.contains("lifecycle") && lifecycle == null) values.put("lifecycle", null);
-        if ($explicitNulls.contains("autoLocal") && autoLocal == null) values.put("autoLocal", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, approximateBytes == null ? "approximateBytes" : null, peakDiskBytes == null ? "peakDiskBytes" : null,
+                approximateVramBytes == null ? "approximateVramBytes" : null, runtimeProvisioned == null ? "runtimeProvisioned" : null, selectionId == null ? "selectionId" : null,
+                lifecycle == null ? "lifecycle" : null, autoLocal == null ? "autoLocal" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelDescriptor> {

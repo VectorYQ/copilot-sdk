@@ -385,12 +385,10 @@ record AgentsGetAvailableBuiltinsParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Map<String, Object> featureFlags;
-        private boolean $presence0;
         private Map<String, Object> overrides;
-        private boolean $presence1;
         private String context;
-        private boolean $presence2;
 
         /**
          * Sets the {@code featureFlags} property.
@@ -399,8 +397,7 @@ record AgentsGetAvailableBuiltinsParams(
          * @since 2.0.0
          */
         public Builder featureFlags(Map<String, Object> value) {
-            this.featureFlags = value;
-            this.$presence0 = true;
+            this.featureFlags = WireJson.trackNull(this.$explicitNulls, "featureFlags", value);
             return this;
         }
 
@@ -411,8 +408,7 @@ record AgentsGetAvailableBuiltinsParams(
          * @since 2.0.0
          */
         public Builder overrides(Map<String, Object> value) {
-            this.overrides = value;
-            this.$presence1 = true;
+            this.overrides = WireJson.trackNull(this.$explicitNulls, "overrides", value);
             return this;
         }
 
@@ -423,8 +419,7 @@ record AgentsGetAvailableBuiltinsParams(
          * @since 2.0.0
          */
         public Builder context(String value) {
-            this.context = value;
-            this.$presence2 = true;
+            this.context = WireJson.trackNull(this.$explicitNulls, "context", value);
             return this;
         }
 
@@ -435,22 +430,14 @@ record AgentsGetAvailableBuiltinsParams(
          * @since 2.0.0
          */
         public AgentsGetAvailableBuiltinsParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && featureFlags == null) $explicitNulls.add("featureFlags");
-            if ($presence1 && overrides == null) $explicitNulls.add("overrides");
-            if ($presence2 && context == null) $explicitNulls.add("context");
-            return new AgentsGetAvailableBuiltinsParams(featureFlags, overrides, context, $explicitNulls);
+            return new AgentsGetAvailableBuiltinsParams(featureFlags, overrides, context, WireJson.explicitNulls($explicitNulls::contains, "featureFlags", "overrides", "context"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("featureFlags") && featureFlags == null) values.put("featureFlags", null);
-        if ($explicitNulls.contains("overrides") && overrides == null) values.put("overrides", null);
-        if ($explicitNulls.contains("context") && context == null) values.put("context", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, featureFlags == null ? "featureFlags" : null, overrides == null ? "overrides" : null, context == null ? "context" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AgentsGetAvailableBuiltinsParams> {

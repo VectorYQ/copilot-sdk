@@ -545,10 +545,10 @@ record UserSettingsApplyTopKeyParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<String> canonicalPath;
         private String topKey;
         private Object value;
-        private boolean $presence2;
         private Boolean delete;
         private Boolean completeStaffUpdateChannelMigration;
 
@@ -581,8 +581,7 @@ record UserSettingsApplyTopKeyParams(
          * @since 2.0.0
          */
         public Builder value(Object value) {
-            this.value = value;
-            this.$presence2 = true;
+            this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
             return this;
         }
 
@@ -615,8 +614,6 @@ record UserSettingsApplyTopKeyParams(
          * @since 2.0.0
          */
         public UserSettingsApplyTopKeyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && value == null) $explicitNulls.add("value");
             return new UserSettingsApplyTopKeyParams(WireJson.required(canonicalPath, "canonicalPath"), WireJson.required(topKey, "topKey"), value, delete, completeStaffUpdateChannelMigration,
                     $explicitNulls);
         }
@@ -625,9 +622,7 @@ record UserSettingsApplyTopKeyParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsApplyTopKeyParams> {
@@ -679,10 +674,10 @@ record UserSettingsApplyTopKeyResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String status;
         private List<UserSettingsValidationIssue> issues;
         private String error;
-        private boolean $presence2;
 
         /**
          * Sets the {@code status} property.
@@ -713,8 +708,7 @@ record UserSettingsApplyTopKeyResult(
          * @since 2.0.0
          */
         public Builder error(String value) {
-            this.error = value;
-            this.$presence2 = true;
+            this.error = WireJson.trackNull(this.$explicitNulls, "error", value);
             return this;
         }
 
@@ -725,8 +719,6 @@ record UserSettingsApplyTopKeyResult(
          * @since 2.0.0
          */
         public UserSettingsApplyTopKeyResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && error == null) $explicitNulls.add("error");
             return new UserSettingsApplyTopKeyResult(WireJson.required(status, "status"), issues, error, $explicitNulls);
         }
     }
@@ -734,9 +726,7 @@ record UserSettingsApplyTopKeyResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("error") && error == null) values.put("error", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, error == null ? "error" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsApplyTopKeyResult> {
@@ -972,11 +962,11 @@ record UserSettingsEditParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String configDir;
         private List<String> canonicalPath;
         private SettingsEditOperation operation;
         private Object value;
-        private boolean $presence3;
 
         /**
          * Sets the {@code configDir} property.
@@ -1022,8 +1012,7 @@ record UserSettingsEditParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder value(Object value) {
-            this.value = value;
-            this.$presence3 = true;
+            this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
             return this;
         }
 
@@ -1034,8 +1023,6 @@ record UserSettingsEditParams(
          * @since 2.0.0
          */
         public UserSettingsEditParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && value == null) $explicitNulls.add("value");
             return new UserSettingsEditParams(configDir, WireJson.required(canonicalPath, "canonicalPath"), WireJson.required(operation, "operation"), value, $explicitNulls);
         }
     }
@@ -1043,9 +1030,7 @@ record UserSettingsEditParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsEditParams> {
@@ -1168,9 +1153,7 @@ final class UserSettingsEditRequest {
      * @return this request
      */
     public UserSettingsEditRequest setValue(Object value) {
-        this.value = value;
-        if (value == null) $explicitNulls.add("value");
-        else $explicitNulls.remove("value");
+        this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
         return this;
     }
 
@@ -1188,9 +1171,7 @@ final class UserSettingsEditRequest {
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 }
 
@@ -1338,11 +1319,10 @@ record UserSettingsGetPathsResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String userSettings;
         private String repoSettings;
-        private boolean $presence1;
         private String repoLocalSettings;
-        private boolean $presence2;
 
         /**
          * Sets the {@code userSettings} property.
@@ -1362,8 +1342,7 @@ record UserSettingsGetPathsResult(
          * @since 2.0.0
          */
         public Builder repoSettings(String value) {
-            this.repoSettings = value;
-            this.$presence1 = true;
+            this.repoSettings = WireJson.trackNull(this.$explicitNulls, "repoSettings", value);
             return this;
         }
 
@@ -1374,8 +1353,7 @@ record UserSettingsGetPathsResult(
          * @since 2.0.0
          */
         public Builder repoLocalSettings(String value) {
-            this.repoLocalSettings = value;
-            this.$presence2 = true;
+            this.repoLocalSettings = WireJson.trackNull(this.$explicitNulls, "repoLocalSettings", value);
             return this;
         }
 
@@ -1386,20 +1364,15 @@ record UserSettingsGetPathsResult(
          * @since 2.0.0
          */
         public UserSettingsGetPathsResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && repoSettings == null) $explicitNulls.add("repoSettings");
-            if ($presence2 && repoLocalSettings == null) $explicitNulls.add("repoLocalSettings");
-            return new UserSettingsGetPathsResult(WireJson.required(userSettings, "userSettings"), repoSettings, repoLocalSettings, $explicitNulls);
+            return new UserSettingsGetPathsResult(WireJson.required(userSettings, "userSettings"), repoSettings, repoLocalSettings,
+                    WireJson.explicitNulls($explicitNulls::contains, "repoSettings", "repoLocalSettings"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("repoSettings") && repoSettings == null) values.put("repoSettings", null);
-        if ($explicitNulls.contains("repoLocalSettings") && repoLocalSettings == null) values.put("repoLocalSettings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, repoSettings == null ? "repoSettings" : null, repoLocalSettings == null ? "repoLocalSettings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsGetPathsResult> {
@@ -1650,9 +1623,9 @@ record UserSettingsLoadAndMergeRepoResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Map<String, Object> settings;
         private String warning;
-        private boolean $presence1;
 
         /**
          * Sets the {@code settings} property.
@@ -1672,8 +1645,7 @@ record UserSettingsLoadAndMergeRepoResult(
          * @since 2.0.0
          */
         public Builder warning(String value) {
-            this.warning = value;
-            this.$presence1 = true;
+            this.warning = WireJson.trackNull(this.$explicitNulls, "warning", value);
             return this;
         }
 
@@ -1684,8 +1656,6 @@ record UserSettingsLoadAndMergeRepoResult(
          * @since 2.0.0
          */
         public UserSettingsLoadAndMergeRepoResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && warning == null) $explicitNulls.add("warning");
             return new UserSettingsLoadAndMergeRepoResult(WireJson.required(settings, "settings"), warning, $explicitNulls);
         }
     }
@@ -1693,9 +1663,7 @@ record UserSettingsLoadAndMergeRepoResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("warning") && warning == null) values.put("warning", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, warning == null ? "warning" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsLoadAndMergeRepoResult> {
@@ -1904,9 +1872,9 @@ record UserSettingsLoadForEditResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String status;
         private Object settings;
-        private boolean $presence1;
 
         /**
          * Sets the {@code status} property.
@@ -1926,8 +1894,7 @@ record UserSettingsLoadForEditResult(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence1 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -1938,8 +1905,6 @@ record UserSettingsLoadForEditResult(
          * @since 2.0.0
          */
         public UserSettingsLoadForEditResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && settings == null) $explicitNulls.add("settings");
             return new UserSettingsLoadForEditResult(WireJson.required(status, "status"), settings, $explicitNulls);
         }
     }
@@ -1947,9 +1912,7 @@ record UserSettingsLoadForEditResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsLoadForEditResult> {
@@ -2149,10 +2112,9 @@ record UserSettingsLoadRepoResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Map<String, Object> settings;
-        private boolean $presence0;
         private String warning;
-        private boolean $presence1;
         private UserSettingsRepoHookSources hookSources;
 
         /**
@@ -2162,8 +2124,7 @@ record UserSettingsLoadRepoResult(
          * @since 2.0.0
          */
         public Builder settings(Map<String, Object> value) {
-            this.settings = value;
-            this.$presence0 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -2174,8 +2135,7 @@ record UserSettingsLoadRepoResult(
          * @since 2.0.0
          */
         public Builder warning(String value) {
-            this.warning = value;
-            this.$presence1 = true;
+            this.warning = WireJson.trackNull(this.$explicitNulls, "warning", value);
             return this;
         }
 
@@ -2197,20 +2157,14 @@ record UserSettingsLoadRepoResult(
          * @since 2.0.0
          */
         public UserSettingsLoadRepoResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settings == null) $explicitNulls.add("settings");
-            if ($presence1 && warning == null) $explicitNulls.add("warning");
-            return new UserSettingsLoadRepoResult(settings, warning, hookSources, $explicitNulls);
+            return new UserSettingsLoadRepoResult(settings, warning, hookSources, WireJson.explicitNulls($explicitNulls::contains, "settings", "warning"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        if ($explicitNulls.contains("warning") && warning == null) values.put("warning", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null, warning == null ? "warning" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsLoadRepoResult> {
@@ -2314,9 +2268,9 @@ record UserSettingsLoadWithWarningResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Map<String, Object> settings;
         private String warning;
-        private boolean $presence1;
 
         /**
          * Sets the {@code settings} property.
@@ -2336,8 +2290,7 @@ record UserSettingsLoadWithWarningResult(
          * @since 2.0.0
          */
         public Builder warning(String value) {
-            this.warning = value;
-            this.$presence1 = true;
+            this.warning = WireJson.trackNull(this.$explicitNulls, "warning", value);
             return this;
         }
 
@@ -2348,8 +2301,6 @@ record UserSettingsLoadWithWarningResult(
          * @since 2.0.0
          */
         public UserSettingsLoadWithWarningResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && warning == null) $explicitNulls.add("warning");
             return new UserSettingsLoadWithWarningResult(WireJson.required(settings, "settings"), warning, $explicitNulls);
         }
     }
@@ -2357,9 +2308,7 @@ record UserSettingsLoadWithWarningResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("warning") && warning == null) values.put("warning", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, warning == null ? "warning" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsLoadWithWarningResult> {
@@ -2411,10 +2360,9 @@ record UserSettingsMergeManagedAndUserParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object managed;
-        private boolean $presence0;
         private Object user;
-        private boolean $presence1;
 
         /**
          * Sets the {@code managed} property.
@@ -2423,8 +2371,7 @@ record UserSettingsMergeManagedAndUserParams(
          * @since 2.0.0
          */
         public Builder managed(Object value) {
-            this.managed = value;
-            this.$presence0 = true;
+            this.managed = WireJson.trackNull(this.$explicitNulls, "managed", value);
             return this;
         }
 
@@ -2435,8 +2382,7 @@ record UserSettingsMergeManagedAndUserParams(
          * @since 2.0.0
          */
         public Builder user(Object value) {
-            this.user = value;
-            this.$presence1 = true;
+            this.user = WireJson.trackNull(this.$explicitNulls, "user", value);
             return this;
         }
 
@@ -2447,20 +2393,14 @@ record UserSettingsMergeManagedAndUserParams(
          * @since 2.0.0
          */
         public UserSettingsMergeManagedAndUserParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && managed == null) $explicitNulls.add("managed");
-            if ($presence1 && user == null) $explicitNulls.add("user");
-            return new UserSettingsMergeManagedAndUserParams(managed, user, $explicitNulls);
+            return new UserSettingsMergeManagedAndUserParams(managed, user, WireJson.explicitNulls($explicitNulls::contains, "managed", "user"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("managed") && managed == null) values.put("managed", null);
-        if ($explicitNulls.contains("user") && user == null) values.put("user", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, managed == null ? "managed" : null, user == null ? "user" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsMergeManagedAndUserParams> {
@@ -2570,12 +2510,12 @@ record UserSettingsMergeRepoValueParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object userSettings;
         private boolean $presence0;
         private Object repoSettings;
         private boolean $presence1;
         private String repoRoot;
-        private boolean $presence2;
 
         /**
          * Sets the {@code userSettings} property.
@@ -2608,8 +2548,7 @@ record UserSettingsMergeRepoValueParams(
          * @since 2.0.0
          */
         public Builder repoRoot(String value) {
-            this.repoRoot = value;
-            this.$presence2 = true;
+            this.repoRoot = WireJson.trackNull(this.$explicitNulls, "repoRoot", value);
             return this;
         }
 
@@ -2620,8 +2559,6 @@ record UserSettingsMergeRepoValueParams(
          * @since 2.0.0
          */
         public UserSettingsMergeRepoValueParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && repoRoot == null) $explicitNulls.add("repoRoot");
             return new UserSettingsMergeRepoValueParams(WireJson.required(userSettings, "userSettings", $presence0), WireJson.required(repoSettings, "repoSettings", $presence1), repoRoot,
                     $explicitNulls);
         }
@@ -2630,9 +2567,7 @@ record UserSettingsMergeRepoValueParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("repoRoot") && repoRoot == null) values.put("repoRoot", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, repoRoot == null ? "repoRoot" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsMergeRepoValueParams> {
@@ -4391,9 +4326,9 @@ record UserSettingsValidateParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String topKey;
         private Object value;
-        private boolean $presence1;
         private Boolean delete;
 
         /**
@@ -4414,8 +4349,7 @@ record UserSettingsValidateParams(
          * @since 2.0.0
          */
         public Builder value(Object value) {
-            this.value = value;
-            this.$presence1 = true;
+            this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
             return this;
         }
 
@@ -4437,8 +4371,6 @@ record UserSettingsValidateParams(
          * @since 2.0.0
          */
         public UserSettingsValidateParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && value == null) $explicitNulls.add("value");
             return new UserSettingsValidateParams(WireJson.required(topKey, "topKey"), value, delete, $explicitNulls);
         }
     }
@@ -4446,9 +4378,7 @@ record UserSettingsValidateParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserSettingsValidateParams> {
@@ -4545,9 +4475,7 @@ final class UserSettingsValidateRequest {
      * @return this request
      */
     public UserSettingsValidateRequest setValue(Object value) {
-        this.value = value;
-        if (value == null) $explicitNulls.add("value");
-        else $explicitNulls.remove("value");
+        this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
         return this;
     }
 
@@ -4576,9 +4504,7 @@ final class UserSettingsValidateRequest {
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 }
 

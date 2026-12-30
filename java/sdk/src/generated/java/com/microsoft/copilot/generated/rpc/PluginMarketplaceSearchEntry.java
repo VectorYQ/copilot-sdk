@@ -62,18 +62,15 @@ public record PluginMarketplaceSearchEntry(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private String marketplace;
         private String installSpec;
         private Boolean installed;
         private PluginMarketplaceLiveState live;
-        private boolean $presence4;
         private String description;
-        private boolean $presence5;
         private String version;
-        private boolean $presence6;
         private String sourceUrl;
-        private boolean $presence7;
         private Object metadata;
         private boolean $presence8;
 
@@ -128,8 +125,7 @@ public record PluginMarketplaceSearchEntry(
          * @since 2.0.0
          */
         public Builder live(PluginMarketplaceLiveState value) {
-            this.live = value;
-            this.$presence4 = true;
+            this.live = WireJson.trackNull(this.$explicitNulls, "live", value);
             return this;
         }
 
@@ -140,8 +136,7 @@ public record PluginMarketplaceSearchEntry(
          * @since 2.0.0
          */
         public Builder description(String value) {
-            this.description = value;
-            this.$presence5 = true;
+            this.description = WireJson.trackNull(this.$explicitNulls, "description", value);
             return this;
         }
 
@@ -152,8 +147,7 @@ public record PluginMarketplaceSearchEntry(
          * @since 2.0.0
          */
         public Builder version(String value) {
-            this.version = value;
-            this.$presence6 = true;
+            this.version = WireJson.trackNull(this.$explicitNulls, "version", value);
             return this;
         }
 
@@ -164,8 +158,7 @@ public record PluginMarketplaceSearchEntry(
          * @since 2.0.0
          */
         public Builder sourceUrl(String value) {
-            this.sourceUrl = value;
-            this.$presence7 = true;
+            this.sourceUrl = WireJson.trackNull(this.$explicitNulls, "sourceUrl", value);
             return this;
         }
 
@@ -188,25 +181,17 @@ public record PluginMarketplaceSearchEntry(
          * @since 2.0.0
          */
         public PluginMarketplaceSearchEntry build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence4 && live == null) $explicitNulls.add("live");
-            if ($presence5 && description == null) $explicitNulls.add("description");
-            if ($presence6 && version == null) $explicitNulls.add("version");
-            if ($presence7 && sourceUrl == null) $explicitNulls.add("sourceUrl");
             return new PluginMarketplaceSearchEntry(WireJson.required(name, "name"), WireJson.required(marketplace, "marketplace"), WireJson.required(installSpec, "installSpec"),
-                    WireJson.required(installed, "installed"), live, description, version, sourceUrl, WireJson.required(metadata, "metadata", $presence8), $explicitNulls);
+                    WireJson.required(installed, "installed"), live, description, version, sourceUrl, WireJson.required(metadata, "metadata", $presence8),
+                    WireJson.explicitNulls($explicitNulls::contains, "live", "description", "version", "sourceUrl"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("live") && live == null) values.put("live", null);
-        if ($explicitNulls.contains("description") && description == null) values.put("description", null);
-        if ($explicitNulls.contains("version") && version == null) values.put("version", null);
-        if ($explicitNulls.contains("sourceUrl") && sourceUrl == null) values.put("sourceUrl", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, live == null ? "live" : null, description == null ? "description" : null, version == null ? "version" : null,
+                sourceUrl == null ? "sourceUrl" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PluginMarketplaceSearchEntry> {

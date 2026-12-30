@@ -109,9 +109,9 @@ public final class SessionResumeEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private Long maxToolTurns;
             private Object providerRouting;
-            private boolean $presence1;
             private OffsetDateTime resumeTime;
             private Long eventCount;
             private Long eventsFileSizeBytes;
@@ -124,12 +124,10 @@ public final class SessionResumeEvent extends SessionEvent {
             private Verbosity verbosity;
             private ServiceTierOptions serviceTier;
             private ContextTier contextTier;
-            private boolean $presence13;
             private Boolean contextTierManaged;
             private AutoTier autoTier;
             private Boolean autoTierManaged;
             private SessionLimitsConfig sessionLimits;
-            private boolean $presence17;
             private WorkingDirectoryContext context;
             private Boolean alreadyInUse;
             private Boolean sessionWasActive;
@@ -156,8 +154,7 @@ public final class SessionResumeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder providerRouting(Object value) {
-                this.providerRouting = value;
-                this.$presence1 = true;
+                this.providerRouting = WireJson.trackNull(this.$explicitNulls, "providerRouting", value);
                 return this;
             }
 
@@ -290,8 +287,7 @@ public final class SessionResumeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder contextTier(ContextTier value) {
-                this.contextTier = value;
-                this.$presence13 = true;
+                this.contextTier = WireJson.trackNull(this.$explicitNulls, "contextTier", value);
                 return this;
             }
 
@@ -335,8 +331,7 @@ public final class SessionResumeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder sessionLimits(SessionLimitsConfig value) {
-                this.sessionLimits = value;
-                this.$presence17 = true;
+                this.sessionLimits = WireJson.trackNull(this.$explicitNulls, "sessionLimits", value);
                 return this;
             }
 
@@ -424,25 +419,17 @@ public final class SessionResumeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public SessionResumeEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence1 && providerRouting == null) $explicitNulls.add("providerRouting");
-                if ($presence13 && contextTier == null) $explicitNulls.add("contextTier");
-                if ($presence17 && sessionLimits == null) $explicitNulls.add("sessionLimits");
                 return new SessionResumeEventData(maxToolTurns, providerRouting, WireJson.required(resumeTime, "resumeTime"), WireJson.required(eventCount, "eventCount"), eventsFileSizeBytes,
                         selectedModel, providerId, reasoningEffort, reasoningEffortModel, reasoningEffortManaged, reasoningSummary, verbosity, serviceTier, contextTier, contextTierManaged, autoTier,
                         autoTierManaged, sessionLimits, context, alreadyInUse, sessionWasActive, remoteSteerable, continuePendingWork, responsesReasoningKept, responsesReasoningOverridden,
-                        $explicitNulls);
+                        WireJson.explicitNulls($explicitNulls::contains, "providerRouting", "contextTier", "sessionLimits"));
             }
         }
 
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("providerRouting") && providerRouting == null) values.put("providerRouting", null);
-            if ($explicitNulls.contains("contextTier") && contextTier == null) values.put("contextTier", null);
-            if ($explicitNulls.contains("sessionLimits") && sessionLimits == null) values.put("sessionLimits", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, providerRouting == null ? "providerRouting" : null, contextTier == null ? "contextTier" : null, sessionLimits == null ? "sessionLimits" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionResumeEventData> {

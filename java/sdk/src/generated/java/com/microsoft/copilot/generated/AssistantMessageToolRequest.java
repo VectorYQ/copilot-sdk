@@ -63,16 +63,15 @@ public record AssistantMessageToolRequest(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String toolCallId;
         private String name;
         private Object arguments;
-        private boolean $presence2;
         private AssistantMessageToolRequestType type;
         private String toolTitle;
         private String mcpServerName;
         private String mcpToolName;
         private String intentionSummary;
-        private boolean $presence7;
         private AssistantMessageToolRequestCaller caller;
         private String mcpServerDisplayName;
 
@@ -105,8 +104,7 @@ public record AssistantMessageToolRequest(
          * @since 2.0.0
          */
         public Builder arguments(Object value) {
-            this.arguments = value;
-            this.$presence2 = true;
+            this.arguments = WireJson.trackNull(this.$explicitNulls, "arguments", value);
             return this;
         }
 
@@ -161,8 +159,7 @@ public record AssistantMessageToolRequest(
          * @since 2.0.0
          */
         public Builder intentionSummary(String value) {
-            this.intentionSummary = value;
-            this.$presence7 = true;
+            this.intentionSummary = WireJson.trackNull(this.$explicitNulls, "intentionSummary", value);
             return this;
         }
 
@@ -195,21 +192,15 @@ public record AssistantMessageToolRequest(
          * @since 2.0.0
          */
         public AssistantMessageToolRequest build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && arguments == null) $explicitNulls.add("arguments");
-            if ($presence7 && intentionSummary == null) $explicitNulls.add("intentionSummary");
             return new AssistantMessageToolRequest(WireJson.required(toolCallId, "toolCallId"), WireJson.required(name, "name"), arguments, type, toolTitle, mcpServerName, mcpToolName,
-                    intentionSummary, caller, mcpServerDisplayName, $explicitNulls);
+                    intentionSummary, caller, mcpServerDisplayName, WireJson.explicitNulls($explicitNulls::contains, "arguments", "intentionSummary"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("arguments") && arguments == null) values.put("arguments", null);
-        if ($explicitNulls.contains("intentionSummary") && intentionSummary == null) values.put("intentionSummary", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, arguments == null ? "arguments" : null, intentionSummary == null ? "intentionSummary" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AssistantMessageToolRequest> {

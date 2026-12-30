@@ -63,17 +63,14 @@ public record AzureMlDownloadStatus(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String phase;
         private Long completedBytes;
         private Long totalBytes;
         private Long retryAttempt;
-        private boolean $presence3;
         private Long maxAttempts;
-        private boolean $presence4;
         private String retryReason;
-        private boolean $presence5;
         private Long retryDelayMs;
-        private boolean $presence6;
 
         /**
          * Sets the {@code phase} property.
@@ -119,8 +116,7 @@ public record AzureMlDownloadStatus(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder retryAttempt(Long value) {
-            this.retryAttempt = value;
-            this.$presence3 = true;
+            this.retryAttempt = WireJson.trackNull(this.$explicitNulls, "retryAttempt", value);
             return this;
         }
 
@@ -132,8 +128,7 @@ public record AzureMlDownloadStatus(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder maxAttempts(Long value) {
-            this.maxAttempts = value;
-            this.$presence4 = true;
+            this.maxAttempts = WireJson.trackNull(this.$explicitNulls, "maxAttempts", value);
             return this;
         }
 
@@ -145,8 +140,7 @@ public record AzureMlDownloadStatus(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder retryReason(String value) {
-            this.retryReason = value;
-            this.$presence5 = true;
+            this.retryReason = WireJson.trackNull(this.$explicitNulls, "retryReason", value);
             return this;
         }
 
@@ -158,8 +152,7 @@ public record AzureMlDownloadStatus(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder retryDelayMs(Long value) {
-            this.retryDelayMs = value;
-            this.$presence6 = true;
+            this.retryDelayMs = WireJson.trackNull(this.$explicitNulls, "retryDelayMs", value);
             return this;
         }
 
@@ -170,25 +163,16 @@ public record AzureMlDownloadStatus(
          * @since 2.0.0
          */
         public AzureMlDownloadStatus build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && retryAttempt == null) $explicitNulls.add("retryAttempt");
-            if ($presence4 && maxAttempts == null) $explicitNulls.add("maxAttempts");
-            if ($presence5 && retryReason == null) $explicitNulls.add("retryReason");
-            if ($presence6 && retryDelayMs == null) $explicitNulls.add("retryDelayMs");
             return new AzureMlDownloadStatus(WireJson.required(phase, "phase"), WireJson.required(completedBytes, "completedBytes"), WireJson.required(totalBytes, "totalBytes"), retryAttempt,
-                    maxAttempts, retryReason, retryDelayMs, $explicitNulls);
+                    maxAttempts, retryReason, retryDelayMs, WireJson.explicitNulls($explicitNulls::contains, "retryAttempt", "maxAttempts", "retryReason", "retryDelayMs"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("retryAttempt") && retryAttempt == null) values.put("retryAttempt", null);
-        if ($explicitNulls.contains("maxAttempts") && maxAttempts == null) values.put("maxAttempts", null);
-        if ($explicitNulls.contains("retryReason") && retryReason == null) values.put("retryReason", null);
-        if ($explicitNulls.contains("retryDelayMs") && retryDelayMs == null) values.put("retryDelayMs", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, retryAttempt == null ? "retryAttempt" : null, maxAttempts == null ? "maxAttempts" : null, retryReason == null ? "retryReason" : null,
+                retryDelayMs == null ? "retryDelayMs" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlDownloadStatus> {

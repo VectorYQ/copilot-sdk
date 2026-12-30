@@ -314,7 +314,7 @@ _NORMAL_DEPENDENCIES = {
             "memchr": Label("@sdk_vendor//memchr-2.8.4"),
             "parking_lot": Label("@sdk_vendor//parking_lot-0.12.5"),
             "regex": Label("@sdk_vendor//regex-1.13.2"),
-            "reqwest": Label("@sdk_vendor//reqwest-0.13.5"),
+            "reqwest": Label("@sdk_vendor//reqwest-0.13.6"),
             "serde": Label("@sdk_vendor//serde-1.0.230"),
             "serde_json": Label("@sdk_vendor//serde_json-1.0.157"),
             "tar": Label("@sdk_vendor//tar-0.4.47"),
@@ -2339,13 +2339,14 @@ _ARCHIVE_BUILDS = {
         ],
         edition = "2018",
     ),
-    "tower-http-0.6.11": dict(
+    "tower-http-0.7.1": dict(
         deps = [
             "@sdk_vendor__bitflags-2.13.3//:bitflags",
             "@sdk_vendor__bytes-1.12.2//:bytes",
             "@sdk_vendor__futures-util-0.3.34//:futures_util",
             "@sdk_vendor__http-1.6.0//:http",
             "@sdk_vendor__http-body-1.1.0//:http_body",
+            "@sdk_vendor__percent-encoding-2.3.2//:percent_encoding",
             "@sdk_vendor__pin-project-lite-0.2.19//:pin_project_lite",
             "@sdk_vendor__tower-0.5.3//:tower",
             "@sdk_vendor__tower-layer-0.3.3//:tower_layer",
@@ -3084,7 +3085,7 @@ def crate_repositories():
     _crates_io_archive("regex", "1.13.2", "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857")
     _crates_io_archive("regex-automata", "0.4.19", "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158")
     _crates_io_archive("regex-syntax", "0.8.12", "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6")
-    _crates_io_archive("reqwest", "0.13.5", "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029")
+    _crates_io_archive("reqwest", "0.13.6", "0e0653e9e1f72c9407e6ce9b60f1b71b1a8a1d73ad6ba82a8060205ac785ebe6")
     _crates_io_archive("ring", "0.17.14", "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7")
     _crates_io_archive("rsqlite-vfs", "0.2.0", "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7")
     _crates_io_archive("rusqlite", "0.44.0", "18c59678a9392184cbb205d0b162dd5a96950101ed44679c7afbe676dd6e2cb9")
@@ -3146,7 +3147,7 @@ def crate_repositories():
     _crates_io_archive("tokio-tungstenite", "0.30.0", "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71")
     _crates_io_archive("tokio-util", "0.7.20", "e464cf451ba96ebfc6f9b6542f17ee8b8956e33f1e40d9690624e59d7a7f8a4b")
     _crates_io_archive("tower", "0.5.3", "ebe5ef63511595f1344e2d5cfa636d973292adc0eec1f0ad45fae9f0851ab1d4")
-    _crates_io_archive("tower-http", "0.6.11", "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840")
+    _crates_io_archive("tower-http", "0.7.1", "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c")
     _crates_io_archive("tower-layer", "0.3.3", "121c2a6cda46980bb0fcd1647ffaf6cd3fc79a013de288782836f6df9c48780e")
     _crates_io_archive("tower-service", "0.3.3", "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3")
     _crates_io_archive("tracing", "0.1.45", "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77")
@@ -3247,7 +3248,7 @@ def crate_repositories():
         struct(repo = "sdk_vendor__openssl-sys-0.9.119", is_dev_dep = False),
         struct(repo = "sdk_vendor__parking_lot-0.12.5", is_dev_dep = False),
         struct(repo = "sdk_vendor__regex-1.13.2", is_dev_dep = False),
-        struct(repo = "sdk_vendor__reqwest-0.13.5", is_dev_dep = False),
+        struct(repo = "sdk_vendor__reqwest-0.13.6", is_dev_dep = False),
         struct(repo = "sdk_vendor__rustls-platform-verifier-0.7.1", is_dev_dep = False),
         struct(repo = "sdk_vendor__serde-1.0.230", is_dev_dep = False),
         struct(repo = "sdk_vendor__serde_json-1.0.157", is_dev_dep = False),

@@ -59,11 +59,10 @@ public record SessionWorkflowListRunsResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<WorkflowRunSummary> runs;
         private Long oldestSeq;
-        private boolean $presence1;
         private Long newestSeq;
-        private boolean $presence2;
         private Boolean hasMoreNewer;
         private Long omittedOlder;
 
@@ -87,8 +86,7 @@ public record SessionWorkflowListRunsResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder oldestSeq(Long value) {
-            this.oldestSeq = value;
-            this.$presence1 = true;
+            this.oldestSeq = WireJson.trackNull(this.$explicitNulls, "oldestSeq", value);
             return this;
         }
 
@@ -100,8 +98,7 @@ public record SessionWorkflowListRunsResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder newestSeq(Long value) {
-            this.newestSeq = value;
-            this.$presence2 = true;
+            this.newestSeq = WireJson.trackNull(this.$explicitNulls, "newestSeq", value);
             return this;
         }
 
@@ -136,20 +133,15 @@ public record SessionWorkflowListRunsResult(
          * @since 2.0.0
          */
         public SessionWorkflowListRunsResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && oldestSeq == null) $explicitNulls.add("oldestSeq");
-            if ($presence2 && newestSeq == null) $explicitNulls.add("newestSeq");
-            return new SessionWorkflowListRunsResult(WireJson.required(runs, "runs"), oldestSeq, newestSeq, hasMoreNewer, omittedOlder, $explicitNulls);
+            return new SessionWorkflowListRunsResult(WireJson.required(runs, "runs"), oldestSeq, newestSeq, hasMoreNewer, omittedOlder,
+                    WireJson.explicitNulls($explicitNulls::contains, "oldestSeq", "newestSeq"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("oldestSeq") && oldestSeq == null) values.put("oldestSeq", null);
-        if ($explicitNulls.contains("newestSeq") && newestSeq == null) values.put("newestSeq", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, oldestSeq == null ? "oldestSeq" : null, newestSeq == null ? "newestSeq" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionWorkflowListRunsResult> {

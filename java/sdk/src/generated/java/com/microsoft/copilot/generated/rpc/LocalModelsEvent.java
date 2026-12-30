@@ -68,11 +68,11 @@ public record LocalModelsEvent(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long revision;
         private LocalModelsEventType type;
         private Boolean requiresDevAccess;
         private LocalModelTimelineMessage message;
-        private boolean $presence3;
 
         /**
          * Sets the {@code revision} property.
@@ -114,8 +114,7 @@ public record LocalModelsEvent(
          * @since 2.0.0
          */
         public Builder message(LocalModelTimelineMessage value) {
-            this.message = value;
-            this.$presence3 = true;
+            this.message = WireJson.trackNull(this.$explicitNulls, "message", value);
             return this;
         }
 
@@ -126,8 +125,6 @@ public record LocalModelsEvent(
          * @since 2.0.0
          */
         public LocalModelsEvent build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && message == null) $explicitNulls.add("message");
             return new LocalModelsEvent(WireJson.required(revision, "revision"), WireJson.required(type, "type"), WireJson.required(requiresDevAccess, "requiresDevAccess"), message, $explicitNulls);
         }
     }
@@ -135,9 +132,7 @@ public record LocalModelsEvent(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("message") && message == null) values.put("message", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, message == null ? "message" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelsEvent> {

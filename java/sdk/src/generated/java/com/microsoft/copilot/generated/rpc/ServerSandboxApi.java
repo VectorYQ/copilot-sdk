@@ -378,10 +378,9 @@ record SandboxConfigsEqualParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object a;
-        private boolean $presence0;
         private Object b;
-        private boolean $presence1;
 
         /**
          * Sets the {@code a} property.
@@ -390,8 +389,7 @@ record SandboxConfigsEqualParams(
          * @since 2.0.0
          */
         public Builder a(Object value) {
-            this.a = value;
-            this.$presence0 = true;
+            this.a = WireJson.trackNull(this.$explicitNulls, "a", value);
             return this;
         }
 
@@ -402,8 +400,7 @@ record SandboxConfigsEqualParams(
          * @since 2.0.0
          */
         public Builder b(Object value) {
-            this.b = value;
-            this.$presence1 = true;
+            this.b = WireJson.trackNull(this.$explicitNulls, "b", value);
             return this;
         }
 
@@ -414,20 +411,14 @@ record SandboxConfigsEqualParams(
          * @since 2.0.0
          */
         public SandboxConfigsEqualParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && a == null) $explicitNulls.add("a");
-            if ($presence1 && b == null) $explicitNulls.add("b");
-            return new SandboxConfigsEqualParams(a, b, $explicitNulls);
+            return new SandboxConfigsEqualParams(a, b, WireJson.explicitNulls($explicitNulls::contains, "a", "b"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("a") && a == null) values.put("a", null);
-        if ($explicitNulls.contains("b") && b == null) values.put("b", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, a == null ? "a" : null, b == null ? "b" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxConfigsEqualParams> {
@@ -718,10 +709,10 @@ record SandboxFilterPickerCandidatesParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<SandboxPickerCandidate> candidates;
         private String cwd;
         private Object sandbox;
-        private boolean $presence2;
 
         /**
          * Sets the {@code candidates} property.
@@ -752,8 +743,7 @@ record SandboxFilterPickerCandidatesParams(
          * @since 2.0.0
          */
         public Builder sandbox(Object value) {
-            this.sandbox = value;
-            this.$presence2 = true;
+            this.sandbox = WireJson.trackNull(this.$explicitNulls, "sandbox", value);
             return this;
         }
 
@@ -764,8 +754,6 @@ record SandboxFilterPickerCandidatesParams(
          * @since 2.0.0
          */
         public SandboxFilterPickerCandidatesParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && sandbox == null) $explicitNulls.add("sandbox");
             return new SandboxFilterPickerCandidatesParams(WireJson.required(candidates, "candidates"), WireJson.required(cwd, "cwd"), sandbox, $explicitNulls);
         }
     }
@@ -773,9 +761,7 @@ record SandboxFilterPickerCandidatesParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sandbox") && sandbox == null) values.put("sandbox", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sandbox == null ? "sandbox" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxFilterPickerCandidatesParams> {
@@ -879,10 +865,10 @@ record SandboxGetLearningModeStartParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object config;
         private boolean $presence0;
         private Object managedSandbox;
-        private boolean $presence1;
 
         /**
          * Sets the {@code config} property.
@@ -903,8 +889,7 @@ record SandboxGetLearningModeStartParams(
          * @since 2.0.0
          */
         public Builder managedSandbox(Object value) {
-            this.managedSandbox = value;
-            this.$presence1 = true;
+            this.managedSandbox = WireJson.trackNull(this.$explicitNulls, "managedSandbox", value);
             return this;
         }
 
@@ -915,8 +900,6 @@ record SandboxGetLearningModeStartParams(
          * @since 2.0.0
          */
         public SandboxGetLearningModeStartParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && managedSandbox == null) $explicitNulls.add("managedSandbox");
             return new SandboxGetLearningModeStartParams(WireJson.required(config, "config", $presence0), managedSandbox, $explicitNulls);
         }
     }
@@ -924,9 +907,7 @@ record SandboxGetLearningModeStartParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("managedSandbox") && managedSandbox == null) values.put("managedSandbox", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, managedSandbox == null ? "managedSandbox" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxGetLearningModeStartParams> {
@@ -1186,8 +1167,8 @@ record SandboxGetUnsupportedStartupNoticeParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object managedSandbox;
-        private boolean $presence0;
         private Boolean enabledByUndeterminedPolicy;
 
         /**
@@ -1197,8 +1178,7 @@ record SandboxGetUnsupportedStartupNoticeParams(
          * @since 2.0.0
          */
         public Builder managedSandbox(Object value) {
-            this.managedSandbox = value;
-            this.$presence0 = true;
+            this.managedSandbox = WireJson.trackNull(this.$explicitNulls, "managedSandbox", value);
             return this;
         }
 
@@ -1220,8 +1200,6 @@ record SandboxGetUnsupportedStartupNoticeParams(
          * @since 2.0.0
          */
         public SandboxGetUnsupportedStartupNoticeParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && managedSandbox == null) $explicitNulls.add("managedSandbox");
             return new SandboxGetUnsupportedStartupNoticeParams(managedSandbox, enabledByUndeterminedPolicy, $explicitNulls);
         }
     }
@@ -1229,9 +1207,7 @@ record SandboxGetUnsupportedStartupNoticeParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("managedSandbox") && managedSandbox == null) values.put("managedSandbox", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, managedSandbox == null ? "managedSandbox" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxGetUnsupportedStartupNoticeParams> {
@@ -1700,9 +1676,9 @@ record SandboxPreparePickerPolicyParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private Object sandbox;
-        private boolean $presence1;
 
         /**
          * Sets the {@code cwd} property.
@@ -1722,8 +1698,7 @@ record SandboxPreparePickerPolicyParams(
          * @since 2.0.0
          */
         public Builder sandbox(Object value) {
-            this.sandbox = value;
-            this.$presence1 = true;
+            this.sandbox = WireJson.trackNull(this.$explicitNulls, "sandbox", value);
             return this;
         }
 
@@ -1734,8 +1709,6 @@ record SandboxPreparePickerPolicyParams(
          * @since 2.0.0
          */
         public SandboxPreparePickerPolicyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && sandbox == null) $explicitNulls.add("sandbox");
             return new SandboxPreparePickerPolicyParams(WireJson.required(cwd, "cwd"), sandbox, $explicitNulls);
         }
     }
@@ -1743,9 +1716,7 @@ record SandboxPreparePickerPolicyParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sandbox") && sandbox == null) values.put("sandbox", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sandbox == null ? "sandbox" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxPreparePickerPolicyParams> {
@@ -1793,8 +1764,8 @@ record SandboxPreparePickerPolicyResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object sandboxJson;
-        private boolean $presence0;
 
         /**
          * Sets the {@code sandboxJson} property.
@@ -1803,8 +1774,7 @@ record SandboxPreparePickerPolicyResult(
          * @since 2.0.0
          */
         public Builder sandboxJson(Object value) {
-            this.sandboxJson = value;
-            this.$presence0 = true;
+            this.sandboxJson = WireJson.trackNull(this.$explicitNulls, "sandboxJson", value);
             return this;
         }
 
@@ -1815,8 +1785,6 @@ record SandboxPreparePickerPolicyResult(
          * @since 2.0.0
          */
         public SandboxPreparePickerPolicyResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && sandboxJson == null) $explicitNulls.add("sandboxJson");
             return new SandboxPreparePickerPolicyResult(sandboxJson, $explicitNulls);
         }
     }
@@ -1824,9 +1792,7 @@ record SandboxPreparePickerPolicyResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sandboxJson") && sandboxJson == null) values.put("sandboxJson", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sandboxJson == null ? "sandboxJson" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxPreparePickerPolicyResult> {
@@ -1878,10 +1844,9 @@ record SandboxResolveFlooredConfigParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object userSandbox;
-        private boolean $presence0;
         private Object managedSandbox;
-        private boolean $presence1;
 
         /**
          * Sets the {@code userSandbox} property.
@@ -1890,8 +1855,7 @@ record SandboxResolveFlooredConfigParams(
          * @since 2.0.0
          */
         public Builder userSandbox(Object value) {
-            this.userSandbox = value;
-            this.$presence0 = true;
+            this.userSandbox = WireJson.trackNull(this.$explicitNulls, "userSandbox", value);
             return this;
         }
 
@@ -1902,8 +1866,7 @@ record SandboxResolveFlooredConfigParams(
          * @since 2.0.0
          */
         public Builder managedSandbox(Object value) {
-            this.managedSandbox = value;
-            this.$presence1 = true;
+            this.managedSandbox = WireJson.trackNull(this.$explicitNulls, "managedSandbox", value);
             return this;
         }
 
@@ -1914,20 +1877,14 @@ record SandboxResolveFlooredConfigParams(
          * @since 2.0.0
          */
         public SandboxResolveFlooredConfigParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && userSandbox == null) $explicitNulls.add("userSandbox");
-            if ($presence1 && managedSandbox == null) $explicitNulls.add("managedSandbox");
-            return new SandboxResolveFlooredConfigParams(userSandbox, managedSandbox, $explicitNulls);
+            return new SandboxResolveFlooredConfigParams(userSandbox, managedSandbox, WireJson.explicitNulls($explicitNulls::contains, "userSandbox", "managedSandbox"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("userSandbox") && userSandbox == null) values.put("userSandbox", null);
-        if ($explicitNulls.contains("managedSandbox") && managedSandbox == null) values.put("managedSandbox", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, userSandbox == null ? "userSandbox" : null, managedSandbox == null ? "managedSandbox" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxResolveFlooredConfigParams> {
@@ -2033,8 +1990,8 @@ record SandboxResolveForOptionalParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object sandbox;
-        private boolean $presence0;
         private String routingFlag;
 
         /**
@@ -2044,8 +2001,7 @@ record SandboxResolveForOptionalParams(
          * @since 2.0.0
          */
         public Builder sandbox(Object value) {
-            this.sandbox = value;
-            this.$presence0 = true;
+            this.sandbox = WireJson.trackNull(this.$explicitNulls, "sandbox", value);
             return this;
         }
 
@@ -2067,8 +2023,6 @@ record SandboxResolveForOptionalParams(
          * @since 2.0.0
          */
         public SandboxResolveForOptionalParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && sandbox == null) $explicitNulls.add("sandbox");
             return new SandboxResolveForOptionalParams(sandbox, WireJson.required(routingFlag, "routingFlag"), $explicitNulls);
         }
     }
@@ -2076,9 +2030,7 @@ record SandboxResolveForOptionalParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sandbox") && sandbox == null) values.put("sandbox", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sandbox == null ? "sandbox" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SandboxResolveForOptionalParams> {

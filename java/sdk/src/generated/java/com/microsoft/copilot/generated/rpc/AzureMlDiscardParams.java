@@ -52,9 +52,9 @@ public record AzureMlDiscardParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String destination;
         private String leaseId;
-        private boolean $presence1;
 
         /**
          * Sets the {@code destination} property.
@@ -76,8 +76,7 @@ public record AzureMlDiscardParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder leaseId(String value) {
-            this.leaseId = value;
-            this.$presence1 = true;
+            this.leaseId = WireJson.trackNull(this.$explicitNulls, "leaseId", value);
             return this;
         }
 
@@ -88,8 +87,6 @@ public record AzureMlDiscardParams(
          * @since 2.0.0
          */
         public AzureMlDiscardParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && leaseId == null) $explicitNulls.add("leaseId");
             return new AzureMlDiscardParams(WireJson.required(destination, "destination"), leaseId, $explicitNulls);
         }
     }
@@ -97,9 +94,7 @@ public record AzureMlDiscardParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("leaseId") && leaseId == null) values.put("leaseId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, leaseId == null ? "leaseId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlDiscardParams> {

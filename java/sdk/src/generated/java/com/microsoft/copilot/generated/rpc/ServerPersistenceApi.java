@@ -81,10 +81,10 @@ record PersistenceWriteRawJsonLockedParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String path;
         private String dataJson;
         private String fileHeader;
-        private boolean $presence2;
 
         /**
          * Sets the {@code path} property.
@@ -115,8 +115,7 @@ record PersistenceWriteRawJsonLockedParams(
          * @since 2.0.0
          */
         public Builder fileHeader(String value) {
-            this.fileHeader = value;
-            this.$presence2 = true;
+            this.fileHeader = WireJson.trackNull(this.$explicitNulls, "fileHeader", value);
             return this;
         }
 
@@ -127,8 +126,6 @@ record PersistenceWriteRawJsonLockedParams(
          * @since 2.0.0
          */
         public PersistenceWriteRawJsonLockedParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && fileHeader == null) $explicitNulls.add("fileHeader");
             return new PersistenceWriteRawJsonLockedParams(WireJson.required(path, "path"), WireJson.required(dataJson, "dataJson"), fileHeader, $explicitNulls);
         }
     }
@@ -136,9 +133,7 @@ record PersistenceWriteRawJsonLockedParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("fileHeader") && fileHeader == null) values.put("fileHeader", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, fileHeader == null ? "fileHeader" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PersistenceWriteRawJsonLockedParams> {
@@ -188,9 +183,9 @@ record PersistenceWriteRawJsonLockedResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean success;
         private String error;
-        private boolean $presence1;
 
         /**
          * Sets the {@code success} property.
@@ -210,8 +205,7 @@ record PersistenceWriteRawJsonLockedResult(
          * @since 2.0.0
          */
         public Builder error(String value) {
-            this.error = value;
-            this.$presence1 = true;
+            this.error = WireJson.trackNull(this.$explicitNulls, "error", value);
             return this;
         }
 
@@ -222,8 +216,6 @@ record PersistenceWriteRawJsonLockedResult(
          * @since 2.0.0
          */
         public PersistenceWriteRawJsonLockedResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && error == null) $explicitNulls.add("error");
             return new PersistenceWriteRawJsonLockedResult(WireJson.required(success, "success"), error, $explicitNulls);
         }
     }
@@ -231,9 +223,7 @@ record PersistenceWriteRawJsonLockedResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("error") && error == null) values.put("error", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, error == null ? "error" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PersistenceWriteRawJsonLockedResult> {

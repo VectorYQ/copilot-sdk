@@ -473,9 +473,9 @@ record CloudTasksBuildSessionMetadataResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private RemoteSessionMetadataValue metadata;
         private String environmentId;
-        private boolean $presence1;
 
         /**
          * Sets the {@code metadata} property.
@@ -497,8 +497,7 @@ record CloudTasksBuildSessionMetadataResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder environmentId(String value) {
-            this.environmentId = value;
-            this.$presence1 = true;
+            this.environmentId = WireJson.trackNull(this.$explicitNulls, "environmentId", value);
             return this;
         }
 
@@ -509,8 +508,6 @@ record CloudTasksBuildSessionMetadataResult(
          * @since 2.0.0
          */
         public CloudTasksBuildSessionMetadataResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && environmentId == null) $explicitNulls.add("environmentId");
             return new CloudTasksBuildSessionMetadataResult(WireJson.required(metadata, "metadata"), environmentId, $explicitNulls);
         }
     }
@@ -518,9 +515,7 @@ record CloudTasksBuildSessionMetadataResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("environmentId") && environmentId == null) values.put("environmentId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, environmentId == null ? "environmentId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CloudTasksBuildSessionMetadataResult> {
@@ -3121,13 +3116,12 @@ record CloudTasksPlanSessionLogsResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean found;
         private List<String> sessionIds;
         private String sessionName;
-        private boolean $presence2;
         private List<CloudTasksSessionLog> sessionLogs;
         private String debugMessage;
-        private boolean $presence4;
 
         /**
          * Sets the {@code found} property.
@@ -3161,8 +3155,7 @@ record CloudTasksPlanSessionLogsResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder sessionName(String value) {
-            this.sessionName = value;
-            this.$presence2 = true;
+            this.sessionName = WireJson.trackNull(this.$explicitNulls, "sessionName", value);
             return this;
         }
 
@@ -3186,8 +3179,7 @@ record CloudTasksPlanSessionLogsResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder debugMessage(String value) {
-            this.debugMessage = value;
-            this.$presence4 = true;
+            this.debugMessage = WireJson.trackNull(this.$explicitNulls, "debugMessage", value);
             return this;
         }
 
@@ -3198,21 +3190,15 @@ record CloudTasksPlanSessionLogsResult(
          * @since 2.0.0
          */
         public CloudTasksPlanSessionLogsResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && sessionName == null) $explicitNulls.add("sessionName");
-            if ($presence4 && debugMessage == null) $explicitNulls.add("debugMessage");
             return new CloudTasksPlanSessionLogsResult(WireJson.required(found, "found"), WireJson.required(sessionIds, "sessionIds"), sessionName, WireJson.required(sessionLogs, "sessionLogs"),
-                    debugMessage, $explicitNulls);
+                    debugMessage, WireJson.explicitNulls($explicitNulls::contains, "sessionName", "debugMessage"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sessionName") && sessionName == null) values.put("sessionName", null);
-        if ($explicitNulls.contains("debugMessage") && debugMessage == null) values.put("debugMessage", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sessionName == null ? "sessionName" : null, debugMessage == null ? "debugMessage" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CloudTasksPlanSessionLogsResult> {
@@ -3399,9 +3385,9 @@ record CloudTasksResolveResumeTargetParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String id;
         private Object authInfo;
-        private boolean $presence1;
         private String authContextId;
         private String integrationId;
         private String debugGitHubApiUrl;
@@ -3433,8 +3419,7 @@ record CloudTasksResolveResumeTargetParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence1 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -3565,8 +3550,6 @@ record CloudTasksResolveResumeTargetParams(
          * @since 2.0.0
          */
         public CloudTasksResolveResumeTargetParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && authInfo == null) $explicitNulls.add("authInfo");
             return new CloudTasksResolveResumeTargetParams(WireJson.required(id, "id"), authInfo, authContextId, WireJson.required(integrationId, "integrationId"), debugGitHubApiUrl, sessionsHome,
                     WireJson.required(allowEmptyCliTask, "allowEmptyCliTask"), WireJson.required(hasRemoteSessionManager, "hasRemoteSessionManager"), workingDirectory,
                     WireJson.required(skipExactLocal, "skipExactLocal"), WireJson.required(skipTaskLocal, "skipTaskLocal"), WireJson.required(ignoredLocalSessionIds, "ignoredLocalSessionIds"),
@@ -3577,9 +3560,7 @@ record CloudTasksResolveResumeTargetParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CloudTasksResolveResumeTargetParams> {
@@ -3919,8 +3900,8 @@ record CloudTasksResolveSessionFacetsParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object task;
-        private boolean $presence0;
         private String taskType;
         private String state;
 
@@ -3932,8 +3913,7 @@ record CloudTasksResolveSessionFacetsParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder task(Object value) {
-            this.task = value;
-            this.$presence0 = true;
+            this.task = WireJson.trackNull(this.$explicitNulls, "task", value);
             return this;
         }
 
@@ -3968,8 +3948,6 @@ record CloudTasksResolveSessionFacetsParams(
          * @since 2.0.0
          */
         public CloudTasksResolveSessionFacetsParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && task == null) $explicitNulls.add("task");
             return new CloudTasksResolveSessionFacetsParams(task, taskType, state, $explicitNulls);
         }
     }
@@ -3977,9 +3955,7 @@ record CloudTasksResolveSessionFacetsParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("task") && task == null) values.put("task", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, task == null ? "task" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CloudTasksResolveSessionFacetsParams> {
@@ -4551,9 +4527,9 @@ record CloudTasksSessionLog(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String prompt;
-        private boolean $presence1;
 
         /**
          * Sets the {@code sessionId} property.
@@ -4575,8 +4551,7 @@ record CloudTasksSessionLog(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder prompt(String value) {
-            this.prompt = value;
-            this.$presence1 = true;
+            this.prompt = WireJson.trackNull(this.$explicitNulls, "prompt", value);
             return this;
         }
 
@@ -4587,8 +4562,6 @@ record CloudTasksSessionLog(
          * @since 2.0.0
          */
         public CloudTasksSessionLog build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && prompt == null) $explicitNulls.add("prompt");
             return new CloudTasksSessionLog(WireJson.required(sessionId, "sessionId"), prompt, $explicitNulls);
         }
     }
@@ -4596,9 +4569,7 @@ record CloudTasksSessionLog(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("prompt") && prompt == null) values.put("prompt", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, prompt == null ? "prompt" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CloudTasksSessionLog> {
@@ -4653,8 +4624,8 @@ record CloudTasksSessionLogsInput(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String prompt;
-        private boolean $presence0;
         private String logsJson;
 
         /**
@@ -4665,8 +4636,7 @@ record CloudTasksSessionLogsInput(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder prompt(String value) {
-            this.prompt = value;
-            this.$presence0 = true;
+            this.prompt = WireJson.trackNull(this.$explicitNulls, "prompt", value);
             return this;
         }
 
@@ -4689,8 +4659,6 @@ record CloudTasksSessionLogsInput(
          * @since 2.0.0
          */
         public CloudTasksSessionLogsInput build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && prompt == null) $explicitNulls.add("prompt");
             return new CloudTasksSessionLogsInput(prompt, WireJson.required(logsJson, "logsJson"), $explicitNulls);
         }
     }
@@ -4698,9 +4666,7 @@ record CloudTasksSessionLogsInput(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("prompt") && prompt == null) values.put("prompt", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, prompt == null ? "prompt" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CloudTasksSessionLogsInput> {

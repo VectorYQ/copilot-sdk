@@ -70,17 +70,13 @@ public final class McpConfigEnableRequest {
      * @return this request
      */
     public McpConfigEnableRequest setConfigDir(String value) {
-        this.configDir = value;
-        if (value == null) $explicitNulls.add("configDir");
-        else $explicitNulls.remove("configDir");
+        this.configDir = WireJson.trackNull(this.$explicitNulls, "configDir", value);
         return this;
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("configDir") && configDir == null) values.put("configDir", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, configDir == null ? "configDir" : null);
     }
 }

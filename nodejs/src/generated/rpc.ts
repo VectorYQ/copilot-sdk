@@ -4716,38 +4716,6 @@ export type HostSessionAuthentication =
       mode: "none";
     };
 /**
- * A rendered application shutdown error.
- */
-/** @experimental */
-/** @internal */
-export type HostSessionCleanupError =
-  | {
-      /**
-       * Rendered cleanup error or a native error from failed rendering.
-       */
-      kind: "rendered";
-      /**
-       * Original failure text, sanitized by the runtime before publication.
-       */
-      message: string;
-    }
-  | {
-      /**
-       * Rendered cleanup error or a native error from failed rendering.
-       */
-      kind: "renderingFailure";
-      /**
-       * Native boundary error from the failed rendering operation.
-       */
-      secondary: HostSessionCleanupRenderingFailure;
-    };
-/**
- * Discriminator for a failed native callback.
- */
-/** @experimental */
-/** @internal */
-export type HostSessionCleanupRenderingFailureKind = "napi";
-/**
  * Null by default, or the outcome of an explicit publication or conditional clear.
  */
 /** @experimental */
@@ -13086,20 +13054,6 @@ export interface AhpSessionAdmissionCallbackRequest {
    * Recheck a deferred guard, or acknowledge the final irreversible admission.
    */
   phase: AhpSessionAdmissionPhase;
-}
-/**
- * A decision for one callback, with JavaScript errors retained by its originating client.
- */
-/** @experimental */
-/** @internal */
-export interface AhpSessionAdmissionCallbackResult extends AhpSessionAdmissionCallbackResultFields {}
-
-/** @internal */
-interface AhpSessionAdmissionCallbackResultFields {
-  /**
-   * Whether this invocation may cross the requested admission boundary.
-   */
-  allowed: boolean;
 }
 /**
  * Attaches a runtime session facade to an existing AHP session.
@@ -26274,24 +26228,6 @@ export interface HistoryWasFileChangeTrackingActiveResult {
   active: boolean;
 }
 /**
- * Runtime-owned wire payload for a server-to-client hook callback invocation.
- */
-/** @experimental */
-/** @internal */
-export interface HookInvokeRequest {
-  sessionId: string;
-  hookType: HookType;
-  input: JsonValue;
-}
-/**
- * Optional output returned by an SDK callback hook.
- */
-/** @experimental */
-/** @internal */
-export interface HookInvokeResponse {
-  output?: JsonValue;
-}
-/**
  * One user or managed-policy hook action with its persisted enabled state.
  */
 /** @experimental */
@@ -27079,134 +27015,6 @@ export interface HostLocalServerOptions {
   requireConnectionToken?: boolean;
 }
 /**
- * Authorization URL from a specific host-driven MCP OAuth flow.
- */
-/** @experimental */
-/** @internal */
-export interface HostMcpOauthAuthorizationUrlRequest extends HostMcpOauthAuthorizationUrlRequestFields {}
-
-/** @internal */
-interface HostMcpOauthAuthorizationUrlRequestFields {
-  /**
-   * Canonical native session identifier.
-   */
-  sessionId: string;
-  /**
-   * Identifier of the active host-driven flow.
-   */
-  flowId: string;
-  /**
-   * URL the application presents to the user.
-   */
-  authorizationUrl: string;
-}
-/**
- * Progress from a specific host-driven MCP OAuth flow.
- */
-/** @experimental */
-/** @internal */
-export interface HostMcpOauthFlowStatusRequest extends HostMcpOauthFlowStatusRequestFields {}
-
-/** @internal */
-interface HostMcpOauthFlowStatusRequestFields {
-  /**
-   * Canonical native session identifier.
-   */
-  sessionId: string;
-  /**
-   * Identifier of the active host-driven flow.
-   */
-  flowId: string;
-  /**
-   * Runtime OAuth flow status.
-   */
-  status: string;
-  /**
-   * Optional explanation for the status.
-   */
-  message: string | null;
-  /**
-   * Optional serialized flow details.
-   */
-  payloadJson: string | null;
-}
-/**
- * An MCP OAuth store operation on the application's registered store.
- */
-/** @experimental */
-/** @internal */
-export interface HostMcpOauthStoreRequest extends HostMcpOauthStoreRequestFields {}
-
-/** @internal */
-interface HostMcpOauthStoreRequestFields {
-  /**
-   * Canonical native session identifier.
-   */
-  sessionId: string;
-  /**
-   * Application store identifier from the host-driven flow.
-   */
-  storeId: string;
-  /**
-   * Store method already selected by the runtime's OAuth store implementation.
-   */
-  method: string;
-  /**
-   * Arguments for that store method.
-   */
-  args: JsonValue;
-}
-/**
- * The application store's response to a read or write.
- */
-/** @experimental */
-/** @internal */
-export interface HostMcpOauthStoreResult extends HostMcpOauthStoreResultFields {}
-
-/** @internal */
-interface HostMcpOauthStoreResultFields {
-  /**
-   * Whether the store operation succeeded.
-   */
-  ok: boolean;
-  /**
-   * Successful store result, including null for an absent grant.
-   */
-  value?: JsonValue;
-  /**
-   * Store failure text.
-   */
-  error?: string;
-}
-/**
- * A runtime request for an application memory snapshot.
- */
-/** @experimental */
-/** @internal */
-export interface HostMemorySnapshotRequest extends HostMemorySnapshotRequestFields {}
-
-/** @internal */
-interface HostMemorySnapshotRequestFields {
-  /**
-   * Include the application's detailed memory information.
-   */
-  captureFullMemory: boolean;
-}
-/**
- * Memory information returned by the original application.
- */
-/** @experimental */
-/** @internal */
-export interface HostMemorySnapshotResult extends HostMemorySnapshotResultFields {}
-
-/** @internal */
-interface HostMemorySnapshotResultFields {
-  /**
-   * Application memory snapshot, or null when no snapshot is available.
-   */
-  snapshot: string | null;
-}
-/**
  * One non-prompting host-policy decision requested before the runtime invokes the Assisted Permissions judge.
  */
 /** @experimental */
@@ -27407,10 +27215,7 @@ export interface HostReleaseSessionRetentionResult {
  */
 /** @experimental */
 /** @internal */
-export interface HostRetainSessionRequest extends HostRetainSessionRequestFields {}
-
-/** @internal */
-interface HostRetainSessionRequestFields {
+export interface HostRetainSessionRequest {
   /**
    * Existing local session to retain independently of foreground selection.
    */
@@ -27426,98 +27231,6 @@ export interface HostRetainSessionResult {
    * Runtime lease identifier, released automatically when its connection closes.
    */
   retentionId: number;
-}
-/**
- * An error from the native callback boundary while rendering a cleanup failure.
- */
-/** @experimental */
-/** @internal */
-export interface HostSessionCleanupRenderingFailure {
-  /**
-   * Native callback error discriminator.
-   */
-  kind: HostSessionCleanupRenderingFailureKind;
-  /**
-   * Native callback status.
-   */
-  status: string;
-  /**
-   * Boundary error message.
-   */
-  message: string;
-  /**
-   * The boundary error's cause, when present.
-   */
-  cause: HostSessionCleanupRenderingFailure | null;
-}
-/**
- * A cleanup failure whose attribution the runtime verifies before publication.
- */
-/** @experimental */
-/** @internal */
-export interface HostSessionCleanupFailure {
-  /**
-   * Native resource of the application facade.
-   */
-  nativeSessionId: string;
-  /**
-   * Original application binding token.
-   */
-  registrationToken: string;
-  /**
-   * Original native resource generation.
-   */
-  generation: string;
-  /**
-   * Rendered application error.
-   */
-  failure: HostSessionCleanupError;
-}
-/**
- * An application cleanup request within the runtime-owned session close operation.
- */
-/** @experimental */
-/** @internal */
-export interface HostSessionCleanupRequest extends HostSessionCleanupRequestFields {}
-
-/** @internal */
-interface HostSessionCleanupRequestFields {
-  /**
-   * Canonical public session identifier.
-   */
-  sessionId: string;
-  /**
-   * Whether session-end hooks may finish independently of the caller.
-   */
-  detachSessionEndHooks: boolean;
-}
-/**
- * Result of application cleanup before native shutdown.
- */
-/** @experimental */
-/** @internal */
-export interface HostSessionCleanupResult extends HostSessionCleanupResultFields {}
-
-/** @internal */
-interface HostSessionCleanupResultFields {
-  /**
-   * Application shutdown failure bound to its original native session generation.
-   */
-  facadeShutdownFailure?: HostSessionCleanupFailure;
-}
-/**
- * A request to release application references after canonical session shutdown.
- */
-/** @experimental */
-/** @internal */
-export interface HostSessionClosedRequest extends HostSessionClosedRequestFields {}
-
-/** @internal */
-interface HostSessionClosedRequestFields {
-  /**
-   * Canonical public session identifier.
-   */
-  sessionId: string;
 }
 /**
  * Application callback routed over its existing SDK connection.
@@ -33130,28 +32843,6 @@ export interface McpOauthAuthenticationStateChangedRequest {
   refreshSessionToken?: boolean;
 }
 /**
- * Authorization URL presented by the original SDK requester.
- */
-/** @experimental */
-/** @internal */
-export interface McpOauthAuthorizationUrlCallback extends McpOauthAuthorizationUrlCallbackFields {}
-
-/** @internal */
-interface McpOauthAuthorizationUrlCallbackFields {
-  /**
-   * Session that owns the authentication attempt.
-   */
-  sessionId: string;
-  /**
-   * Identity reserved by the original requester.
-   */
-  flowId: string;
-  /**
-   * Authorization URL that the requester must present.
-   */
-  authorizationUrl: string;
-}
-/**
  * Targets only the original prepared/applying owned login on this exact session requester.
  */
 /** @experimental */
@@ -33290,36 +32981,6 @@ export interface McpOauthFlowIdentityRequest {
    * Host-chosen identity, unique within this session requester.
    */
   flowId: string;
-}
-/**
- * Progress from an OAuth attempt to its original SDK requester.
- */
-/** @experimental */
-/** @internal */
-export interface McpOauthFlowStatusCallback extends McpOauthFlowStatusCallbackFields {}
-
-/** @internal */
-interface McpOauthFlowStatusCallbackFields {
-  /**
-   * Session that owns the authentication attempt.
-   */
-  sessionId: string;
-  /**
-   * Identity reserved by the original requester.
-   */
-  flowId: string;
-  /**
-   * Current OAuth flow status.
-   */
-  status: string;
-  /**
-   * Status detail for the host UI, or null when absent.
-   */
-  message: string | null;
-  /**
-   * Serialized device authorization details, or null when absent.
-   */
-  payloadJson: string | null;
 }
 /**
  * Pending MCP OAuth request ID and host token, cancellation, or advertised runtime refresh response.
@@ -49921,12 +49582,6 @@ export interface SessionPersistenceBarrierRequest {
   nativeFailure?: string;
 }
 /**
- * Acknowledges completion of one original-host persistence barrier.
- */
-/** @experimental */
-/** @internal */
-export interface SessionPersistenceBarrierResult {}
-/**
  * Flushes durable session state through its original runtime and client owners.
  */
 /** @experimental */
@@ -52604,45 +52259,6 @@ export interface SkillProviderDescriptor {
    * Absolute path to the folder that holds the skill's supporting files (scripts, references, templates, assets), in the session's path conventions: the host OS for local disk, or the registered SessionFs conventions. When the skill is activated the runtime lists the folder's files for the model through the session's filesystem, with the same rules as a file-based skill's folder; it never reads or copies them. On local disk the folder becomes a read-only skill root, like a configured skill directory. It is not shown in skill catalogs.
    */
   directory?: string;
-}
-/**
- * Catalog metadata returned by an SDK session's skill provider. Catalogs are limited to 1024 descriptors and 1 MiB of aggregate metadata.
- */
-/** @experimental */
-/** @internal */
-export interface SkillProviderListResult {
-  /**
-   * Skill descriptors in provider order. Invocation names must be unique under case-insensitive comparison.
-   *
-   * @maxItems 1024
-   */
-  skills: SkillProviderDescriptor[];
-}
-/**
- * Identifies one SDK-provided skill by invocation name.
- */
-/** @experimental */
-/** @internal */
-export interface SkillProviderReadRequest {
-  /**
-   * Target session identifier
-   */
-  sessionId: string;
-  /**
-   * Invocation name of the skill to read.
-   */
-  name: string;
-}
-/**
- * SKILL.md content returned by an SDK session's skill provider. YAML frontmatter is optional: fields it omits come from the catalog descriptor, fields it declares must match the descriptor, and `allowed-tools` is read only from frontmatter. Supporting files come from the descriptor's `directory`.
- */
-/** @experimental */
-/** @internal */
-export interface SkillProviderReadResult {
-  /**
-   * SKILL.md text, with or without YAML frontmatter, or null when the provider has no skill with the requested name. The runtime enforces a 1 MiB UTF-8 byte limit.
-   */
-  markdown: string | null;
 }
 /**
  * One discovered local skill, without its content.
@@ -61302,64 +60918,6 @@ export interface SessionMcpSourceIdeClientRequest {
   operation: McpIdeClientOperation;
 }
 /**
- * Acknowledges completion of one original-host persistence barrier.
- */
-/** @experimental */
-/** @internal */
-export interface PersistenceBarrierResult {}
-/**
- * A typed request to the original host's retained persistence resources.
- */
-/** @experimental */
-/** @internal */
-export interface PersistenceBarrierRequest {
-  /**
-   * Target session identifier
-   */
-  sessionId: string;
-  /**
-   * Resource barrier to await.
-   */
-  phase: SessionPersistenceBarrierPhase;
-  /**
-   * Runtime-assigned identity for this flush, independent of concurrent flushes.
-   */
-  operationId: string;
-  /**
-   * Whether the original writer must persist an otherwise empty session.
-   */
-  force: boolean;
-  /**
-   * Native flush failure, combined with retained callback failures at completion.
-   */
-  nativeFailure?: string;
-}
-/**
- * A decision for one callback, with JavaScript errors retained by its originating client.
- */
-/** @experimental */
-/** @internal */
-export interface RemoteCheckSendAdmissionResult extends AhpSessionAdmissionCallbackResultFields {}
-/**
- * One request-owned admission decision, sent only to its originating SDK connection.
- */
-/** @experimental */
-/** @internal */
-export interface RemoteCheckSendAdmissionRequest {
-  /**
-   * Target session identifier
-   */
-  sessionId: string;
-  /**
-   * Invocation identity supplied by the same client that owns the send.
-   */
-  admissionId: string;
-  /**
-   * Recheck a deferred guard, or acknowledge the final irreversible admission.
-   */
-  phase: AhpSessionAdmissionPhase;
-}
-/**
  * Identifies the target session.
  */
 /** @experimental */
@@ -61379,18 +60937,6 @@ export interface SessionFsSqliteExistsRequest {
    */
   sessionId: string;
 }
-/**
- * Progress from an OAuth attempt to its original SDK requester.
- */
-/** @experimental */
-/** @internal */
-export interface McpOauthFlowStatusRequest extends McpOauthFlowStatusCallbackFields {}
-/**
- * Authorization URL presented by the original SDK requester.
- */
-/** @experimental */
-/** @internal */
-export interface McpOauthAuthorizationUrlRequest extends McpOauthAuthorizationUrlCallbackFields {}
 /**
  * Result of a terminal foreground change.
  */
@@ -61477,93 +61023,15 @@ export interface InstallationsConfirmResult extends InstallationConfirmationResp
 /** @experimental */
 export interface InstallationsConfirmRequest extends InstallationConfirmationRequestFields {}
 /**
- * The application store's response to a read or write.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMcpOauthStoreReadResult extends HostMcpOauthStoreResultFields {}
-/**
- * An MCP OAuth store operation on the application's registered store.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMcpOauthStoreReadRequest extends HostMcpOauthStoreRequestFields {}
-/**
- * The application store's response to a read or write.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMcpOauthStoreWriteResult extends HostMcpOauthStoreResultFields {}
-/**
- * An MCP OAuth store operation on the application's registered store.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMcpOauthStoreWriteRequest extends HostMcpOauthStoreRequestFields {}
-/**
  * Empty acknowledgement for a completed host lifecycle operation.
  */
 /** @experimental */
 export interface RuntimeHostMcpOauthFlowStatusResult {}
 /**
- * Progress from a specific host-driven MCP OAuth flow.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMcpOauthFlowStatusRequest extends HostMcpOauthFlowStatusRequestFields {}
-/**
  * Empty acknowledgement for a completed host lifecycle operation.
  */
 /** @experimental */
 export interface RuntimeHostMcpOauthAuthorizationUrlResult {}
-/**
- * Authorization URL from a specific host-driven MCP OAuth flow.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMcpOauthAuthorizationUrlRequest extends HostMcpOauthAuthorizationUrlRequestFields {}
-/**
- * A session retained by the original runtime controller.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostDrainSessionTelemetryRequest extends HostRetainSessionRequestFields {}
-/**
- * A session retained by the original runtime controller.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostExtensionHostStateChangedRequest extends HostRetainSessionRequestFields {}
-/**
- * Memory information returned by the original application.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMemorySnapshotResult extends HostMemorySnapshotResultFields {}
-/**
- * A runtime request for an application memory snapshot.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostMemorySnapshotRequest extends HostMemorySnapshotRequestFields {}
-/**
- * Result of application cleanup before native shutdown.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostSessionCleanupResult extends HostSessionCleanupResultFields {}
-/**
- * An application cleanup request within the runtime-owned session close operation.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostSessionCleanupRequest extends HostSessionCleanupRequestFields {}
-/**
- * A request to release application references after canonical session shutdown.
- */
-/** @experimental */
-/** @internal */
-export interface RuntimeHostSessionClosedRequest extends HostSessionClosedRequestFields {}
 /**
  * The controller's decision on a foreground-session request.
  */

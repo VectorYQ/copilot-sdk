@@ -63,6 +63,7 @@ public record InstalledPlugin(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private String marketplace;
         private String version;
@@ -70,9 +71,7 @@ public record InstalledPlugin(
         private Boolean enabled;
         private String cachePath;
         private Object source;
-        private boolean $presence6;
         private Object installedSource;
-        private boolean $presence7;
         private String sourceSha;
         private String installedFrom;
 
@@ -149,8 +148,7 @@ public record InstalledPlugin(
          * @since 2.0.0
          */
         public Builder source(Object value) {
-            this.source = value;
-            this.$presence6 = true;
+            this.source = WireJson.trackNull(this.$explicitNulls, "source", value);
             return this;
         }
 
@@ -161,8 +159,7 @@ public record InstalledPlugin(
          * @since 2.0.0
          */
         public Builder installedSource(Object value) {
-            this.installedSource = value;
-            this.$presence7 = true;
+            this.installedSource = WireJson.trackNull(this.$explicitNulls, "installed_source", value);
             return this;
         }
 
@@ -195,21 +192,16 @@ public record InstalledPlugin(
          * @since 2.0.0
          */
         public InstalledPlugin build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence6 && source == null) $explicitNulls.add("source");
-            if ($presence7 && installedSource == null) $explicitNulls.add("installed_source");
             return new InstalledPlugin(WireJson.required(name, "name"), WireJson.required(marketplace, "marketplace"), version, WireJson.required(installedAt, "installed_at"),
-                    WireJson.required(enabled, "enabled"), cachePath, source, installedSource, sourceSha, installedFrom, $explicitNulls);
+                    WireJson.required(enabled, "enabled"), cachePath, source, installedSource, sourceSha, installedFrom,
+                    WireJson.explicitNulls($explicitNulls::contains, "source", "installed_source"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("source") && source == null) values.put("source", null);
-        if ($explicitNulls.contains("installed_source") && installedSource == null) values.put("installed_source", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, source == null ? "source" : null, installedSource == null ? "installed_source" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<InstalledPlugin> {

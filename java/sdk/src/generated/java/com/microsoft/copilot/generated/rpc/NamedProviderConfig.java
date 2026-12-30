@@ -74,13 +74,13 @@ authentication takes precedence. */
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private ProviderConfigType type;
         private ProviderConfigWireApi wireApi;
         private ProviderConfigTransport transport;
         private String baseUrl;
         private Object localModel;
-        private boolean $presence5;
         private String apiKey;
         private String apiKeyCommand;
         private String bearerToken;
@@ -152,8 +152,7 @@ authentication takes precedence. */
          * @since 2.0.0
          */
         public Builder localModel(Object value) {
-            this.localModel = value;
-            this.$presence5 = true;
+            this.localModel = WireJson.trackNull(this.$explicitNulls, "localModel", value);
             return this;
         }
 
@@ -252,8 +251,6 @@ authentication takes precedence. */
          * @since 2.0.0
          */
         public NamedProviderConfig build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && localModel == null) $explicitNulls.add("localModel");
             return new NamedProviderConfig(WireJson.required(name, "name"), type, wireApi, transport, WireJson.required(baseUrl, "baseUrl"), localModel, apiKey, apiKeyCommand, bearerToken, azure,
                     headers, modelProvider, hasBearerTokenProvider, allowRequestRewrites, $explicitNulls);
         }
@@ -262,9 +259,7 @@ authentication takes precedence. */
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("localModel") && localModel == null) values.put("localModel", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, localModel == null ? "localModel" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<NamedProviderConfig> {

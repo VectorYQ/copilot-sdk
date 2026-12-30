@@ -118,12 +118,12 @@ record AcpServeParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long serverId;
         private Boolean stdio;
         private Long port;
         private String host;
         private Object bootOptions;
-        private boolean $presence4;
         private String agentVersion;
         private String loginCommand;
         private List<String> loginArgs;
@@ -181,8 +181,7 @@ record AcpServeParams(
          * @since 2.0.0
          */
         public Builder bootOptions(Object value) {
-            this.bootOptions = value;
-            this.$presence4 = true;
+            this.bootOptions = WireJson.trackNull(this.$explicitNulls, "bootOptions", value);
             return this;
         }
 
@@ -248,8 +247,6 @@ record AcpServeParams(
          * @since 2.0.0
          */
         public AcpServeParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence4 && bootOptions == null) $explicitNulls.add("bootOptions");
             return new AcpServeParams(WireJson.required(serverId, "serverId"), WireJson.required(stdio, "stdio"), port, host, bootOptions, WireJson.required(agentVersion, "agentVersion"),
                     WireJson.required(loginCommand, "loginCommand"), WireJson.required(loginArgs, "loginArgs"), tempDir, WireJson.required(telemetry, "telemetry"), $explicitNulls);
         }
@@ -258,9 +255,7 @@ record AcpServeParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("bootOptions") && bootOptions == null) values.put("bootOptions", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, bootOptions == null ? "bootOptions" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AcpServeParams> {

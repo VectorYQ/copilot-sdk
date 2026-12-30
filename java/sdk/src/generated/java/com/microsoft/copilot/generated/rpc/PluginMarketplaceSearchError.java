@@ -49,10 +49,10 @@ public record PluginMarketplaceSearchError(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String marketplace;
         private String error;
         private String scope;
-        private boolean $presence2;
 
         /**
          * Sets the {@code marketplace} property.
@@ -83,8 +83,7 @@ public record PluginMarketplaceSearchError(
          * @since 2.0.0
          */
         public Builder scope(String value) {
-            this.scope = value;
-            this.$presence2 = true;
+            this.scope = WireJson.trackNull(this.$explicitNulls, "scope", value);
             return this;
         }
 
@@ -95,8 +94,6 @@ public record PluginMarketplaceSearchError(
          * @since 2.0.0
          */
         public PluginMarketplaceSearchError build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && scope == null) $explicitNulls.add("scope");
             return new PluginMarketplaceSearchError(WireJson.required(marketplace, "marketplace"), WireJson.required(error, "error"), scope, $explicitNulls);
         }
     }
@@ -104,9 +101,7 @@ public record PluginMarketplaceSearchError(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("scope") && scope == null) values.put("scope", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, scope == null ? "scope" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PluginMarketplaceSearchError> {

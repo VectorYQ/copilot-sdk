@@ -109,9 +109,9 @@ public final class SessionStartEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private Long maxToolTurns;
             private Object providerRouting;
-            private boolean $presence1;
             private String sessionId;
             private Long version;
             private String producer;
@@ -126,7 +126,6 @@ public final class SessionStartEvent extends SessionEvent {
             private Verbosity verbosity;
             private ServiceTierOptions serviceTier;
             private ContextTier contextTier;
-            private boolean $presence15;
             private Boolean contextTierManaged;
             private AutoTier autoTier;
             private Boolean autoTierManaged;
@@ -155,8 +154,7 @@ public final class SessionStartEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder providerRouting(Object value) {
-                this.providerRouting = value;
-                this.$presence1 = true;
+                this.providerRouting = WireJson.trackNull(this.$explicitNulls, "providerRouting", value);
                 return this;
             }
 
@@ -311,8 +309,7 @@ public final class SessionStartEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder contextTier(ContextTier value) {
-                this.contextTier = value;
-                this.$presence15 = true;
+                this.contextTier = WireJson.trackNull(this.$explicitNulls, "contextTier", value);
                 return this;
             }
 
@@ -422,23 +419,18 @@ public final class SessionStartEvent extends SessionEvent {
              * @since 2.0.0
              */
             public SessionStartEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence1 && providerRouting == null) $explicitNulls.add("providerRouting");
-                if ($presence15 && contextTier == null) $explicitNulls.add("contextTier");
                 return new SessionStartEventData(maxToolTurns, providerRouting, WireJson.required(sessionId, "sessionId"), WireJson.required(version, "version"),
                         WireJson.required(producer, "producer"), WireJson.required(copilotVersion, "copilotVersion"), WireJson.required(startTime, "startTime"), selectedModel, providerId,
                         reasoningEffort, reasoningEffortModel, reasoningEffortManaged, reasoningSummary, verbosity, serviceTier, contextTier, contextTierManaged, autoTier, autoTierManaged,
-                        sessionLimits, context, gitHubMcpToolConfig, alreadyInUse, remoteSteerable, detachedFromSpawningParentSessionId, $explicitNulls);
+                        sessionLimits, context, gitHubMcpToolConfig, alreadyInUse, remoteSteerable, detachedFromSpawningParentSessionId,
+                        WireJson.explicitNulls($explicitNulls::contains, "providerRouting", "contextTier"));
             }
         }
 
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("providerRouting") && providerRouting == null) values.put("providerRouting", null);
-            if ($explicitNulls.contains("contextTier") && contextTier == null) values.put("contextTier", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, providerRouting == null ? "providerRouting" : null, contextTier == null ? "contextTier" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionStartEventData> {

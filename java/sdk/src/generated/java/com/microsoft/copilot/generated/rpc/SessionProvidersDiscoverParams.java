@@ -54,10 +54,10 @@ public record SessionProvidersDiscoverParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String adapterId;
         private Object input;
-        private boolean $presence2;
 
         /**
          * Sets the {@code sessionId} property.
@@ -91,8 +91,7 @@ public record SessionProvidersDiscoverParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder input(Object value) {
-            this.input = value;
-            this.$presence2 = true;
+            this.input = WireJson.trackNull(this.$explicitNulls, "input", value);
             return this;
         }
 
@@ -103,8 +102,6 @@ public record SessionProvidersDiscoverParams(
          * @since 2.0.0
          */
         public SessionProvidersDiscoverParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && input == null) $explicitNulls.add("input");
             return new SessionProvidersDiscoverParams(sessionId, WireJson.required(adapterId, "adapterId"), input, $explicitNulls);
         }
     }
@@ -112,9 +109,7 @@ public record SessionProvidersDiscoverParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("input") && input == null) values.put("input", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, input == null ? "input" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionProvidersDiscoverParams> {

@@ -120,12 +120,12 @@ record RepoSettingsEditParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String repoRoot;
         private RepoSettingsEditScope scope;
         private String key;
         private SettingsEditOperation operation;
         private Object value;
-        private boolean $presence4;
 
         /**
          * Sets the {@code repoRoot} property.
@@ -183,8 +183,7 @@ record RepoSettingsEditParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder value(Object value) {
-            this.value = value;
-            this.$presence4 = true;
+            this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
             return this;
         }
 
@@ -195,8 +194,6 @@ record RepoSettingsEditParams(
          * @since 2.0.0
          */
         public RepoSettingsEditParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence4 && value == null) $explicitNulls.add("value");
             return new RepoSettingsEditParams(WireJson.required(repoRoot, "repoRoot"), WireJson.required(scope, "scope"), WireJson.required(key, "key"), WireJson.required(operation, "operation"),
                     value, $explicitNulls);
         }
@@ -205,9 +202,7 @@ record RepoSettingsEditParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<RepoSettingsEditParams> {
@@ -509,11 +504,11 @@ record RepoSettingsWriteKeyParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String repoRoot;
         private String scope;
         private String key;
         private Object value;
-        private boolean $presence3;
         private Boolean delete;
 
         /**
@@ -556,8 +551,7 @@ record RepoSettingsWriteKeyParams(
          * @since 2.0.0
          */
         public Builder value(Object value) {
-            this.value = value;
-            this.$presence3 = true;
+            this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
             return this;
         }
 
@@ -579,8 +573,6 @@ record RepoSettingsWriteKeyParams(
          * @since 2.0.0
          */
         public RepoSettingsWriteKeyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && value == null) $explicitNulls.add("value");
             return new RepoSettingsWriteKeyParams(WireJson.required(repoRoot, "repoRoot"), WireJson.required(scope, "scope"), WireJson.required(key, "key"), value, delete, $explicitNulls);
         }
     }
@@ -588,9 +580,7 @@ record RepoSettingsWriteKeyParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<RepoSettingsWriteKeyParams> {

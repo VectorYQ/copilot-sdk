@@ -68,10 +68,10 @@ public final class HookEndEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String hookInvocationId;
             private String hookType;
             private Object output;
-            private boolean $presence2;
             private Boolean success;
             private HookEndError error;
             private String parentToolCallId;
@@ -105,8 +105,7 @@ public final class HookEndEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder output(Object value) {
-                this.output = value;
-                this.$presence2 = true;
+                this.output = WireJson.trackNull(this.$explicitNulls, "output", value);
                 return this;
             }
 
@@ -150,8 +149,6 @@ public final class HookEndEvent extends SessionEvent {
              * @since 2.0.0
              */
             public HookEndEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence2 && output == null) $explicitNulls.add("output");
                 return new HookEndEventData(WireJson.required(hookInvocationId, "hookInvocationId"), WireJson.required(hookType, "hookType"), output, WireJson.required(success, "success"), error,
                         parentToolCallId, $explicitNulls);
             }
@@ -160,9 +157,7 @@ public final class HookEndEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("output") && output == null) values.put("output", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, output == null ? "output" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<HookEndEventData> {

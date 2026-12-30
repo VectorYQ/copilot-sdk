@@ -88,10 +88,10 @@ record SessionCanvasSourceCloseParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String instanceId;
         private Long attachId;
-        private boolean $presence2;
 
         /**
          * Sets the {@code sessionId} property.
@@ -125,8 +125,7 @@ record SessionCanvasSourceCloseParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder attachId(Long value) {
-            this.attachId = value;
-            this.$presence2 = true;
+            this.attachId = WireJson.trackNull(this.$explicitNulls, "attachId", value);
             return this;
         }
 
@@ -137,8 +136,6 @@ record SessionCanvasSourceCloseParams(
          * @since 2.0.0
          */
         public SessionCanvasSourceCloseParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && attachId == null) $explicitNulls.add("attachId");
             return new SessionCanvasSourceCloseParams(sessionId, WireJson.required(instanceId, "instanceId"), attachId, $explicitNulls);
         }
     }
@@ -146,9 +143,7 @@ record SessionCanvasSourceCloseParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("attachId") && attachId == null) values.put("attachId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, attachId == null ? "attachId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionCanvasSourceCloseParams> {

@@ -96,13 +96,13 @@ public final class ToolExecutionStartEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String programToolCallId;
             private String toolCallId;
             private String toolName;
             private String toolTitle;
             private Boolean readOnly;
             private Object arguments;
-            private boolean $presence5;
             private ToolExecutionStartShellToolInfo shellToolInfo;
             private String model;
             private Boolean rte;
@@ -179,8 +179,7 @@ public final class ToolExecutionStartEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder arguments(Object value) {
-                this.arguments = value;
-                this.$presence5 = true;
+                this.arguments = WireJson.trackNull(this.$explicitNulls, "arguments", value);
                 return this;
             }
 
@@ -335,8 +334,6 @@ public final class ToolExecutionStartEvent extends SessionEvent {
              * @since 2.0.0
              */
             public ToolExecutionStartEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence5 && arguments == null) $explicitNulls.add("arguments");
                 return new ToolExecutionStartEventData(programToolCallId, WireJson.required(toolCallId, "toolCallId"), WireJson.required(toolName, "toolName"), toolTitle, readOnly, arguments,
                         shellToolInfo, model, rte, mcpServerName, mcpConfigServerName, mcpToolName, mcpTransport, mcpConfigSource, turnId, displayVerbatim, toolDescription, fusion,
                         mcpServerDisplayName, $explicitNulls);
@@ -346,9 +343,7 @@ public final class ToolExecutionStartEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("arguments") && arguments == null) values.put("arguments", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, arguments == null ? "arguments" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ToolExecutionStartEventData> {

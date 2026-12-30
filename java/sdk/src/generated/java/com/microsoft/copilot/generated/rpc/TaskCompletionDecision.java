@@ -52,11 +52,11 @@ public record TaskCompletionDecision(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private TaskCompletionOutcome outcome;
         private String reason;
         private Boolean reviewerDerived;
         private Object reviewerResultMeta;
-        private boolean $presence3;
         private Long objectiveId;
         private Boolean completionRejectionBudgetExhausted;
         private Long completionEligibilityToken;
@@ -101,8 +101,7 @@ public record TaskCompletionDecision(
          * @since 2.0.0
          */
         public Builder reviewerResultMeta(Object value) {
-            this.reviewerResultMeta = value;
-            this.$presence3 = true;
+            this.reviewerResultMeta = WireJson.trackNull(this.$explicitNulls, "reviewerResultMeta", value);
             return this;
         }
 
@@ -146,8 +145,6 @@ public record TaskCompletionDecision(
          * @since 2.0.0
          */
         public TaskCompletionDecision build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && reviewerResultMeta == null) $explicitNulls.add("reviewerResultMeta");
             return new TaskCompletionDecision(WireJson.required(outcome, "outcome"), reason, reviewerDerived, reviewerResultMeta, objectiveId, completionRejectionBudgetExhausted,
                     completionEligibilityToken, $explicitNulls);
         }
@@ -156,9 +153,7 @@ public record TaskCompletionDecision(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("reviewerResultMeta") && reviewerResultMeta == null) values.put("reviewerResultMeta", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, reviewerResultMeta == null ? "reviewerResultMeta" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<TaskCompletionDecision> {

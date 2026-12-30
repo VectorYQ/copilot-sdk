@@ -72,13 +72,13 @@ public record SessionEventLogReadParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String cursor;
         private EventsReadView view;
         private Long max;
         private Long waitMs;
         private Object types;
-        private boolean $presence5;
         private EventsAgentScope agentScope;
         private List<String> agentIds;
         private EventsReadDirection direction;
@@ -153,8 +153,7 @@ public record SessionEventLogReadParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder types(Object value) {
-            this.types = value;
-            this.$presence5 = true;
+            this.types = WireJson.trackNull(this.$explicitNulls, "types", value);
             return this;
         }
 
@@ -225,8 +224,6 @@ public record SessionEventLogReadParams(
          * @since 2.0.0
          */
         public SessionEventLogReadParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && types == null) $explicitNulls.add("types");
             return new SessionEventLogReadParams(sessionId, cursor, view, max, waitMs, types, agentScope, agentIds, direction, includeEphemeral, binaryReferences, $explicitNulls);
         }
     }
@@ -234,9 +231,7 @@ public record SessionEventLogReadParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("types") && types == null) values.put("types", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, types == null ? "types" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionEventLogReadParams> {

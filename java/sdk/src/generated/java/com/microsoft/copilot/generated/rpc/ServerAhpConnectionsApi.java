@@ -331,9 +331,9 @@ record AhpConnectionProjectOptions(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cloneUrl;
         private String baseBranch;
-        private boolean $presence1;
 
         /**
          * Sets the {@code cloneUrl} property.
@@ -353,8 +353,7 @@ record AhpConnectionProjectOptions(
          * @since 2.0.0
          */
         public Builder baseBranch(String value) {
-            this.baseBranch = value;
-            this.$presence1 = true;
+            this.baseBranch = WireJson.trackNull(this.$explicitNulls, "baseBranch", value);
             return this;
         }
 
@@ -365,8 +364,6 @@ record AhpConnectionProjectOptions(
          * @since 2.0.0
          */
         public AhpConnectionProjectOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && baseBranch == null) $explicitNulls.add("baseBranch");
             return new AhpConnectionProjectOptions(WireJson.required(cloneUrl, "cloneUrl"), baseBranch, $explicitNulls);
         }
     }
@@ -374,9 +371,7 @@ record AhpConnectionProjectOptions(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("baseBranch") && baseBranch == null) values.put("baseBranch", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, baseBranch == null ? "baseBranch" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AhpConnectionProjectOptions> {
@@ -479,10 +474,10 @@ record AhpConnectionResourceAuthResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String resource;
         private Boolean ok;
         private String error;
-        private boolean $presence2;
 
         /**
          * Sets the {@code resource} property.
@@ -513,8 +508,7 @@ record AhpConnectionResourceAuthResult(
          * @since 2.0.0
          */
         public Builder error(String value) {
-            this.error = value;
-            this.$presence2 = true;
+            this.error = WireJson.trackNull(this.$explicitNulls, "error", value);
             return this;
         }
 
@@ -525,8 +519,6 @@ record AhpConnectionResourceAuthResult(
          * @since 2.0.0
          */
         public AhpConnectionResourceAuthResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && error == null) $explicitNulls.add("error");
             return new AhpConnectionResourceAuthResult(WireJson.required(resource, "resource"), WireJson.required(ok, "ok"), error, $explicitNulls);
         }
     }
@@ -534,9 +526,7 @@ record AhpConnectionResourceAuthResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("error") && error == null) values.put("error", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, error == null ? "error" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AhpConnectionResourceAuthResult> {
@@ -650,17 +640,13 @@ task passes its allocated root session ID, which other participants' clients bin
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String provider;
-        private boolean $presence0;
         private AhpConnectionModelSelection model;
-        private boolean $presence1;
         private Map<String, Object> config;
         private String workingDirectory;
-        private boolean $presence3;
         private AhpConnectionProjectOptions project;
-        private boolean $presence4;
         private String sessionId;
-        private boolean $presence5;
 
         /**
          * Sets the {@code provider} property.
@@ -669,8 +655,7 @@ task passes its allocated root session ID, which other participants' clients bin
          * @since 2.0.0
          */
         public Builder provider(String value) {
-            this.provider = value;
-            this.$presence0 = true;
+            this.provider = WireJson.trackNull(this.$explicitNulls, "provider", value);
             return this;
         }
 
@@ -681,8 +666,7 @@ task passes its allocated root session ID, which other participants' clients bin
          * @since 2.0.0
          */
         public Builder model(AhpConnectionModelSelection value) {
-            this.model = value;
-            this.$presence1 = true;
+            this.model = WireJson.trackNull(this.$explicitNulls, "model", value);
             return this;
         }
 
@@ -704,8 +688,7 @@ task passes its allocated root session ID, which other participants' clients bin
          * @since 2.0.0
          */
         public Builder workingDirectory(String value) {
-            this.workingDirectory = value;
-            this.$presence3 = true;
+            this.workingDirectory = WireJson.trackNull(this.$explicitNulls, "workingDirectory", value);
             return this;
         }
 
@@ -716,8 +699,7 @@ task passes its allocated root session ID, which other participants' clients bin
          * @since 2.0.0
          */
         public Builder project(AhpConnectionProjectOptions value) {
-            this.project = value;
-            this.$presence4 = true;
+            this.project = WireJson.trackNull(this.$explicitNulls, "project", value);
             return this;
         }
 
@@ -728,8 +710,7 @@ task passes its allocated root session ID, which other participants' clients bin
          * @since 2.0.0
          */
         public Builder sessionId(String value) {
-            this.sessionId = value;
-            this.$presence5 = true;
+            this.sessionId = WireJson.trackNull(this.$explicitNulls, "sessionId", value);
             return this;
         }
 
@@ -740,26 +721,16 @@ task passes its allocated root session ID, which other participants' clients bin
          * @since 2.0.0
          */
         public AhpConnectionSessionOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && provider == null) $explicitNulls.add("provider");
-            if ($presence1 && model == null) $explicitNulls.add("model");
-            if ($presence3 && workingDirectory == null) $explicitNulls.add("workingDirectory");
-            if ($presence4 && project == null) $explicitNulls.add("project");
-            if ($presence5 && sessionId == null) $explicitNulls.add("sessionId");
-            return new AhpConnectionSessionOptions(provider, model, config, workingDirectory, project, sessionId, $explicitNulls);
+            return new AhpConnectionSessionOptions(provider, model, config, workingDirectory, project, sessionId,
+                    WireJson.explicitNulls($explicitNulls::contains, "provider", "model", "workingDirectory", "project", "sessionId"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("provider") && provider == null) values.put("provider", null);
-        if ($explicitNulls.contains("model") && model == null) values.put("model", null);
-        if ($explicitNulls.contains("workingDirectory") && workingDirectory == null) values.put("workingDirectory", null);
-        if ($explicitNulls.contains("project") && project == null) values.put("project", null);
-        if ($explicitNulls.contains("sessionId") && sessionId == null) values.put("sessionId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, provider == null ? "provider" : null, model == null ? "model" : null, workingDirectory == null ? "workingDirectory" : null,
+                project == null ? "project" : null, sessionId == null ? "sessionId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AhpConnectionSessionOptions> {
@@ -1124,13 +1095,11 @@ record AhpConnectionsCreateParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object transport;
         private String clientId;
-        private boolean $presence1;
         private String logId;
-        private boolean $presence2;
         private String sessionId;
-        private boolean $presence3;
 
         /**
          * Sets the {@code transport} property.
@@ -1150,8 +1119,7 @@ record AhpConnectionsCreateParams(
          * @since 2.0.0
          */
         public Builder clientId(String value) {
-            this.clientId = value;
-            this.$presence1 = true;
+            this.clientId = WireJson.trackNull(this.$explicitNulls, "clientId", value);
             return this;
         }
 
@@ -1162,8 +1130,7 @@ record AhpConnectionsCreateParams(
          * @since 2.0.0
          */
         public Builder logId(String value) {
-            this.logId = value;
-            this.$presence2 = true;
+            this.logId = WireJson.trackNull(this.$explicitNulls, "logId", value);
             return this;
         }
 
@@ -1174,8 +1141,7 @@ record AhpConnectionsCreateParams(
          * @since 2.0.0
          */
         public Builder sessionId(String value) {
-            this.sessionId = value;
-            this.$presence3 = true;
+            this.sessionId = WireJson.trackNull(this.$explicitNulls, "sessionId", value);
             return this;
         }
 
@@ -1186,22 +1152,15 @@ record AhpConnectionsCreateParams(
          * @since 2.0.0
          */
         public AhpConnectionsCreateParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && clientId == null) $explicitNulls.add("clientId");
-            if ($presence2 && logId == null) $explicitNulls.add("logId");
-            if ($presence3 && sessionId == null) $explicitNulls.add("sessionId");
-            return new AhpConnectionsCreateParams(WireJson.required(transport, "transport"), clientId, logId, sessionId, $explicitNulls);
+            return new AhpConnectionsCreateParams(WireJson.required(transport, "transport"), clientId, logId, sessionId,
+                    WireJson.explicitNulls($explicitNulls::contains, "clientId", "logId", "sessionId"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("clientId") && clientId == null) values.put("clientId", null);
-        if ($explicitNulls.contains("logId") && logId == null) values.put("logId", null);
-        if ($explicitNulls.contains("sessionId") && sessionId == null) values.put("sessionId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, clientId == null ? "clientId" : null, logId == null ? "logId" : null, sessionId == null ? "sessionId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AhpConnectionsCreateParams> {
@@ -1255,11 +1214,10 @@ record AhpConnectionsCreateSessionParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String connectionId;
         private String text;
-        private boolean $presence1;
         private AhpConnectionSessionOptions options;
-        private boolean $presence2;
 
         /**
          * Sets the {@code connectionId} property.
@@ -1279,8 +1237,7 @@ record AhpConnectionsCreateSessionParams(
          * @since 2.0.0
          */
         public Builder text(String value) {
-            this.text = value;
-            this.$presence1 = true;
+            this.text = WireJson.trackNull(this.$explicitNulls, "text", value);
             return this;
         }
 
@@ -1291,8 +1248,7 @@ record AhpConnectionsCreateSessionParams(
          * @since 2.0.0
          */
         public Builder options(AhpConnectionSessionOptions value) {
-            this.options = value;
-            this.$presence2 = true;
+            this.options = WireJson.trackNull(this.$explicitNulls, "options", value);
             return this;
         }
 
@@ -1303,20 +1259,14 @@ record AhpConnectionsCreateSessionParams(
          * @since 2.0.0
          */
         public AhpConnectionsCreateSessionParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && text == null) $explicitNulls.add("text");
-            if ($presence2 && options == null) $explicitNulls.add("options");
-            return new AhpConnectionsCreateSessionParams(WireJson.required(connectionId, "connectionId"), text, options, $explicitNulls);
+            return new AhpConnectionsCreateSessionParams(WireJson.required(connectionId, "connectionId"), text, options, WireJson.explicitNulls($explicitNulls::contains, "text", "options"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("text") && text == null) values.put("text", null);
-        if ($explicitNulls.contains("options") && options == null) values.put("options", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, text == null ? "text" : null, options == null ? "options" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AhpConnectionsCreateSessionParams> {
@@ -1714,9 +1664,9 @@ record AhpConnectionsSelectSessionParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String connectionId;
         private String sessionId;
-        private boolean $presence1;
 
         /**
          * Sets the {@code connectionId} property.
@@ -1736,8 +1686,7 @@ record AhpConnectionsSelectSessionParams(
          * @since 2.0.0
          */
         public Builder sessionId(String value) {
-            this.sessionId = value;
-            this.$presence1 = true;
+            this.sessionId = WireJson.trackNull(this.$explicitNulls, "sessionId", value);
             return this;
         }
 
@@ -1748,8 +1697,6 @@ record AhpConnectionsSelectSessionParams(
          * @since 2.0.0
          */
         public AhpConnectionsSelectSessionParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && sessionId == null) $explicitNulls.add("sessionId");
             return new AhpConnectionsSelectSessionParams(WireJson.required(connectionId, "connectionId"), sessionId, $explicitNulls);
         }
     }
@@ -1757,9 +1704,7 @@ record AhpConnectionsSelectSessionParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sessionId") && sessionId == null) values.put("sessionId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sessionId == null ? "sessionId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AhpConnectionsSelectSessionParams> {
@@ -1895,11 +1840,11 @@ record AhpSessionMetadata(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String startTime;
         private String modifiedTime;
         private String summary;
-        private boolean $presence3;
 
         /**
          * Sets the {@code sessionId} property.
@@ -1941,8 +1886,7 @@ record AhpSessionMetadata(
          * @since 2.0.0
          */
         public Builder summary(String value) {
-            this.summary = value;
-            this.$presence3 = true;
+            this.summary = WireJson.trackNull(this.$explicitNulls, "summary", value);
             return this;
         }
 
@@ -1953,8 +1897,6 @@ record AhpSessionMetadata(
          * @since 2.0.0
          */
         public AhpSessionMetadata build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && summary == null) $explicitNulls.add("summary");
             return new AhpSessionMetadata(WireJson.required(sessionId, "sessionId"), WireJson.required(startTime, "startTime"), WireJson.required(modifiedTime, "modifiedTime"), summary,
                     $explicitNulls);
         }
@@ -1963,9 +1905,7 @@ record AhpSessionMetadata(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("summary") && summary == null) values.put("summary", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, summary == null ? "summary" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AhpSessionMetadata> {

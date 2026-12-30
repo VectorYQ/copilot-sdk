@@ -65,12 +65,12 @@ public record SkillsDiscoverParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String configDir;
         private String homeDirectory;
         private String builtinDir;
         private Boolean blockUserAndWorkspaceSkills;
         private Object configOverride;
-        private boolean $presence4;
         private List<String> projectPaths;
         private List<String> skillDirectories;
         private List<String> ignoredSkillsLocations;
@@ -127,8 +127,7 @@ public record SkillsDiscoverParams(
          * @since 2.0.0
          */
         public Builder configOverride(Object value) {
-            this.configOverride = value;
-            this.$presence4 = true;
+            this.configOverride = WireJson.trackNull(this.$explicitNulls, "configOverride", value);
             return this;
         }
 
@@ -183,8 +182,6 @@ public record SkillsDiscoverParams(
          * @since 2.0.0
          */
         public SkillsDiscoverParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence4 && configOverride == null) $explicitNulls.add("configOverride");
             return new SkillsDiscoverParams(configDir, homeDirectory, builtinDir, blockUserAndWorkspaceSkills, configOverride, projectPaths, skillDirectories, ignoredSkillsLocations,
                     excludeHostSkills, $explicitNulls);
         }
@@ -193,9 +190,7 @@ public record SkillsDiscoverParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("configOverride") && configOverride == null) values.put("configOverride", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, configOverride == null ? "configOverride" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SkillsDiscoverParams> {

@@ -52,9 +52,9 @@ public record SessionWorkspacesEnsureParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private Object context;
-        private boolean $presence1;
 
         /**
          * Sets the {@code sessionId} property.
@@ -76,8 +76,7 @@ public record SessionWorkspacesEnsureParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder context(Object value) {
-            this.context = value;
-            this.$presence1 = true;
+            this.context = WireJson.trackNull(this.$explicitNulls, "context", value);
             return this;
         }
 
@@ -88,8 +87,6 @@ public record SessionWorkspacesEnsureParams(
          * @since 2.0.0
          */
         public SessionWorkspacesEnsureParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && context == null) $explicitNulls.add("context");
             return new SessionWorkspacesEnsureParams(sessionId, context, $explicitNulls);
         }
     }
@@ -97,9 +94,7 @@ public record SessionWorkspacesEnsureParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("context") && context == null) values.put("context", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, context == null ? "context" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionWorkspacesEnsureParams> {

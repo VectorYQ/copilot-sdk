@@ -50,8 +50,8 @@ public record ManagedSettingsReadResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settingsJson;
-        private boolean $presence0;
         private String errorMessage;
 
         /**
@@ -61,8 +61,7 @@ public record ManagedSettingsReadResult(
          * @since 2.0.0
          */
         public Builder settingsJson(Object value) {
-            this.settingsJson = value;
-            this.$presence0 = true;
+            this.settingsJson = WireJson.trackNull(this.$explicitNulls, "settingsJson", value);
             return this;
         }
 
@@ -84,8 +83,6 @@ public record ManagedSettingsReadResult(
          * @since 2.0.0
          */
         public ManagedSettingsReadResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settingsJson == null) $explicitNulls.add("settingsJson");
             return new ManagedSettingsReadResult(settingsJson, errorMessage, $explicitNulls);
         }
     }
@@ -93,9 +90,7 @@ public record ManagedSettingsReadResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settingsJson") && settingsJson == null) values.put("settingsJson", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settingsJson == null ? "settingsJson" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsReadResult> {

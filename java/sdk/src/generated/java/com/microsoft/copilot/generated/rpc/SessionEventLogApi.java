@@ -158,13 +158,13 @@ record SessionEventLogPublishParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String eventId;
         private String eventType;
         private String dataJson;
         private Boolean ephemeral;
         private String agentId;
-        private boolean $presence5;
 
         /**
          * Sets the {@code sessionId} property.
@@ -234,8 +234,7 @@ record SessionEventLogPublishParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder agentId(String value) {
-            this.agentId = value;
-            this.$presence5 = true;
+            this.agentId = WireJson.trackNull(this.$explicitNulls, "agentId", value);
             return this;
         }
 
@@ -246,8 +245,6 @@ record SessionEventLogPublishParams(
          * @since 2.0.0
          */
         public SessionEventLogPublishParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && agentId == null) $explicitNulls.add("agentId");
             return new SessionEventLogPublishParams(sessionId, WireJson.required(eventId, "eventId"), WireJson.required(eventType, "eventType"), WireJson.required(dataJson, "dataJson"),
                     WireJson.required(ephemeral, "ephemeral"), agentId, $explicitNulls);
         }
@@ -256,9 +253,7 @@ record SessionEventLogPublishParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("agentId") && agentId == null) values.put("agentId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, agentId == null ? "agentId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionEventLogPublishParams> {

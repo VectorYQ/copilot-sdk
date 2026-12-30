@@ -59,9 +59,9 @@ public record MemoryImportItemResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long line;
         private String externalId;
-        private boolean $presence1;
         private String status;
         private String code;
         private String message;
@@ -86,8 +86,7 @@ public record MemoryImportItemResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder externalId(String value) {
-            this.externalId = value;
-            this.$presence1 = true;
+            this.externalId = WireJson.trackNull(this.$explicitNulls, "externalId", value);
             return this;
         }
 
@@ -134,8 +133,6 @@ public record MemoryImportItemResult(
          * @since 2.0.0
          */
         public MemoryImportItemResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && externalId == null) $explicitNulls.add("externalId");
             return new MemoryImportItemResult(WireJson.required(line, "line"), externalId, WireJson.required(status, "status"), WireJson.required(code, "code"), WireJson.required(message, "message"),
                     $explicitNulls);
         }
@@ -144,9 +141,7 @@ public record MemoryImportItemResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("externalId") && externalId == null) values.put("externalId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, externalId == null ? "externalId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<MemoryImportItemResult> {

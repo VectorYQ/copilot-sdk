@@ -57,8 +57,8 @@ public record SessionExtensionsGetPolicyResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<ManagedExtensionSource> managedAllowedSources;
-        private boolean $presence0;
         private StandaloneExtensionAdmission standalone;
         private Long enforcementVersion;
         private List<EligiblePluginExtensionEntry> eligiblePluginEntries;
@@ -71,8 +71,7 @@ public record SessionExtensionsGetPolicyResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder managedAllowedSources(List<ManagedExtensionSource> value) {
-            this.managedAllowedSources = value;
-            this.$presence0 = true;
+            this.managedAllowedSources = WireJson.trackNull(this.$explicitNulls, "managedAllowedSources", value);
             return this;
         }
 
@@ -119,8 +118,6 @@ public record SessionExtensionsGetPolicyResult(
          * @since 2.0.0
          */
         public SessionExtensionsGetPolicyResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && managedAllowedSources == null) $explicitNulls.add("managedAllowedSources");
             return new SessionExtensionsGetPolicyResult(managedAllowedSources, WireJson.required(standalone, "standalone"), WireJson.required(enforcementVersion, "enforcementVersion"),
                     WireJson.required(eligiblePluginEntries, "eligiblePluginEntries"), $explicitNulls);
         }
@@ -129,9 +126,7 @@ public record SessionExtensionsGetPolicyResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("managedAllowedSources") && managedAllowedSources == null) values.put("managedAllowedSources", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, managedAllowedSources == null ? "managedAllowedSources" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionExtensionsGetPolicyResult> {

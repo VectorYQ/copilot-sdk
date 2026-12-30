@@ -12,9 +12,12 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 @javax.annotation.processing.Generated("copilot-sdk-codegen")
 final class WireJson {
@@ -42,11 +45,29 @@ final class WireJson {
     }
 
     static Set<String> explicitNulls(JsonNode tree, String... names) {
+        return explicitNulls(name -> tree.has(name) && tree.get(name).isNull(), names);
+    }
+
+    static Set<String> explicitNulls(Predicate<String> isNull, String... names) {
         Set<String> keys = new LinkedHashSet<>();
         for (String name : names) {
-            if (tree.has(name) && tree.get(name).isNull()) keys.add(name);
+            if (isNull.test(name)) keys.add(name);
         }
         return keys;
+    }
+
+    static <T> T trackNull(Set<String> keys, String name, T value) {
+        if (value == null) keys.add(name);
+        else keys.remove(name);
+        return value;
+    }
+
+    static Map<String, Object> nullProperties(Set<String> keys, String... names) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (String name : names) {
+            if (name != null && keys.contains(name)) values.put(name, null);
+        }
+        return values;
     }
 
     static <T extends Enum<T>> T enumValue(T[] values, Function<T, String> wireName, String value, String type) {

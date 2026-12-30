@@ -61,6 +61,7 @@ public record LocalModelMachineRow(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private LocalModelDescriptor descriptor;
         private LocalModelStatus status;
         private Double stagedBytes;
@@ -68,10 +69,8 @@ public record LocalModelMachineRow(
         private LocalModelDiskRequirement disk;
         private LocalModelGpuRequirement gpu;
         private Double diskRequiredBytes;
-        private boolean $presence6;
         private Boolean diskMet;
         private Double gpuRequiredBytes;
-        private boolean $presence8;
 
         /**
          * Sets the {@code descriptor} property.
@@ -146,8 +145,7 @@ public record LocalModelMachineRow(
          * @since 2.0.0
          */
         public Builder diskRequiredBytes(Double value) {
-            this.diskRequiredBytes = value;
-            this.$presence6 = true;
+            this.diskRequiredBytes = WireJson.trackNull(this.$explicitNulls, "diskRequiredBytes", value);
             return this;
         }
 
@@ -169,8 +167,7 @@ public record LocalModelMachineRow(
          * @since 2.0.0
          */
         public Builder gpuRequiredBytes(Double value) {
-            this.gpuRequiredBytes = value;
-            this.$presence8 = true;
+            this.gpuRequiredBytes = WireJson.trackNull(this.$explicitNulls, "gpuRequiredBytes", value);
             return this;
         }
 
@@ -181,22 +178,16 @@ public record LocalModelMachineRow(
          * @since 2.0.0
          */
         public LocalModelMachineRow build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence6 && diskRequiredBytes == null) $explicitNulls.add("diskRequiredBytes");
-            if ($presence8 && gpuRequiredBytes == null) $explicitNulls.add("gpuRequiredBytes");
             return new LocalModelMachineRow(WireJson.required(descriptor, "descriptor"), WireJson.required(status, "status"), WireJson.required(stagedBytes, "stagedBytes"),
                     WireJson.required(leftoverBytes, "leftoverBytes"), WireJson.required(disk, "disk"), WireJson.required(gpu, "gpu"), diskRequiredBytes, WireJson.required(diskMet, "diskMet"),
-                    gpuRequiredBytes, $explicitNulls);
+                    gpuRequiredBytes, WireJson.explicitNulls($explicitNulls::contains, "diskRequiredBytes", "gpuRequiredBytes"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("diskRequiredBytes") && diskRequiredBytes == null) values.put("diskRequiredBytes", null);
-        if ($explicitNulls.contains("gpuRequiredBytes") && gpuRequiredBytes == null) values.put("gpuRequiredBytes", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, diskRequiredBytes == null ? "diskRequiredBytes" : null, gpuRequiredBytes == null ? "gpuRequiredBytes" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelMachineRow> {

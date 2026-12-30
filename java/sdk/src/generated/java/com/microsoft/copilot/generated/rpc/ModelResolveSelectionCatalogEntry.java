@@ -64,11 +64,11 @@ record ModelResolveSelectionCatalogEntry(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String id;
         private String name;
         private String modelProviderId;
         private Object provider;
-        private boolean $presence3;
         private Boolean preview;
         private ModelDefaultResolutionBilling billing;
         private ModelDefaultResolutionPolicy policy;
@@ -116,8 +116,7 @@ record ModelResolveSelectionCatalogEntry(
          * @since 2.0.0
          */
         public Builder provider(Object value) {
-            this.provider = value;
-            this.$presence3 = true;
+            this.provider = WireJson.trackNull(this.$explicitNulls, "provider", value);
             return this;
         }
 
@@ -194,8 +193,6 @@ record ModelResolveSelectionCatalogEntry(
          * @since 2.0.0
          */
         public ModelResolveSelectionCatalogEntry build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && provider == null) $explicitNulls.add("provider");
             return new ModelResolveSelectionCatalogEntry(WireJson.required(id, "id"), name, modelProviderId, provider, preview, billing, policy, issues, modelPickerEnabled, customModel,
                     $explicitNulls);
         }
@@ -204,9 +201,7 @@ record ModelResolveSelectionCatalogEntry(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("provider") && provider == null) values.put("provider", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, provider == null ? "provider" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ModelResolveSelectionCatalogEntry> {

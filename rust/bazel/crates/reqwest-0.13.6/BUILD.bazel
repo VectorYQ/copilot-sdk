@@ -10,4 +10,4 @@ load("@copilot_agent_runtime//src/sdk/rust/bazel/crates:alias_rules.bzl", "hub_a
 
 package(default_visibility = ["//visibility:public"])
 
-hub_alias("reqwest-0.13.5")
+hub_alias("reqwest-0.13.6")

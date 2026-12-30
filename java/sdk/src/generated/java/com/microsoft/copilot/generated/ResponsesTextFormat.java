@@ -47,10 +47,9 @@ public record ResponsesTextFormat(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object initialFormat;
-        private boolean $presence0;
         private Object format;
-        private boolean $presence1;
 
         /**
          * Sets the {@code initialFormat} property.
@@ -59,8 +58,7 @@ public record ResponsesTextFormat(
          * @since 2.0.0
          */
         public Builder initialFormat(Object value) {
-            this.initialFormat = value;
-            this.$presence0 = true;
+            this.initialFormat = WireJson.trackNull(this.$explicitNulls, "initialFormat", value);
             return this;
         }
 
@@ -71,8 +69,7 @@ public record ResponsesTextFormat(
          * @since 2.0.0
          */
         public Builder format(Object value) {
-            this.format = value;
-            this.$presence1 = true;
+            this.format = WireJson.trackNull(this.$explicitNulls, "format", value);
             return this;
         }
 
@@ -83,20 +80,14 @@ public record ResponsesTextFormat(
          * @since 2.0.0
          */
         public ResponsesTextFormat build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && initialFormat == null) $explicitNulls.add("initialFormat");
-            if ($presence1 && format == null) $explicitNulls.add("format");
-            return new ResponsesTextFormat(initialFormat, format, $explicitNulls);
+            return new ResponsesTextFormat(initialFormat, format, WireJson.explicitNulls($explicitNulls::contains, "initialFormat", "format"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("initialFormat") && initialFormat == null) values.put("initialFormat", null);
-        if ($explicitNulls.contains("format") && format == null) values.put("format", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, initialFormat == null ? "initialFormat" : null, format == null ? "format" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ResponsesTextFormat> {

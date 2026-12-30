@@ -60,15 +60,13 @@ public record SessionsImportParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String jsonl;
         private String inputPath;
         private String defaultWorkingDirectory;
         private String workingDirectory;
-        private boolean $presence3;
         private String name;
-        private boolean $presence4;
         private Boolean dryRun;
-        private boolean $presence5;
 
         /**
          * Sets the {@code jsonl} property.
@@ -114,8 +112,7 @@ public record SessionsImportParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder workingDirectory(String value) {
-            this.workingDirectory = value;
-            this.$presence3 = true;
+            this.workingDirectory = WireJson.trackNull(this.$explicitNulls, "workingDirectory", value);
             return this;
         }
 
@@ -127,8 +124,7 @@ public record SessionsImportParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder name(String value) {
-            this.name = value;
-            this.$presence4 = true;
+            this.name = WireJson.trackNull(this.$explicitNulls, "name", value);
             return this;
         }
 
@@ -140,8 +136,7 @@ public record SessionsImportParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder dryRun(Boolean value) {
-            this.dryRun = value;
-            this.$presence5 = true;
+            this.dryRun = WireJson.trackNull(this.$explicitNulls, "dryRun", value);
             return this;
         }
 
@@ -152,23 +147,15 @@ public record SessionsImportParams(
          * @since 2.0.0
          */
         public SessionsImportParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && workingDirectory == null) $explicitNulls.add("workingDirectory");
-            if ($presence4 && name == null) $explicitNulls.add("name");
-            if ($presence5 && dryRun == null) $explicitNulls.add("dryRun");
             return new SessionsImportParams(WireJson.required(jsonl, "jsonl"), WireJson.required(inputPath, "inputPath"), WireJson.required(defaultWorkingDirectory, "defaultWorkingDirectory"),
-                    workingDirectory, name, dryRun, $explicitNulls);
+                    workingDirectory, name, dryRun, WireJson.explicitNulls($explicitNulls::contains, "workingDirectory", "name", "dryRun"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("workingDirectory") && workingDirectory == null) values.put("workingDirectory", null);
-        if ($explicitNulls.contains("name") && name == null) values.put("name", null);
-        if ($explicitNulls.contains("dryRun") && dryRun == null) values.put("dryRun", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, workingDirectory == null ? "workingDirectory" : null, name == null ? "name" : null, dryRun == null ? "dryRun" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionsImportParams> {

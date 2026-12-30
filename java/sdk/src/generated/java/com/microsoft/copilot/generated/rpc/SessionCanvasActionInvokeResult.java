@@ -50,8 +50,8 @@ public record SessionCanvasActionInvokeResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object result;
-        private boolean $presence0;
 
         /**
          * Sets the {@code result} property.
@@ -61,8 +61,7 @@ public record SessionCanvasActionInvokeResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder result(Object value) {
-            this.result = value;
-            this.$presence0 = true;
+            this.result = WireJson.trackNull(this.$explicitNulls, "result", value);
             return this;
         }
 
@@ -73,8 +72,6 @@ public record SessionCanvasActionInvokeResult(
          * @since 2.0.0
          */
         public SessionCanvasActionInvokeResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && result == null) $explicitNulls.add("result");
             return new SessionCanvasActionInvokeResult(result, $explicitNulls);
         }
     }
@@ -82,9 +79,7 @@ public record SessionCanvasActionInvokeResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("result") && result == null) values.put("result", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, result == null ? "result" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionCanvasActionInvokeResult> {

@@ -66,11 +66,11 @@ public record DiscoveredCanvas(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String displayName;
         private String description;
         private String icon;
         private Object inputSchema;
-        private boolean $presence3;
         private List<CanvasAction> actions;
         private String extensionId;
         private String extensionName;
@@ -120,8 +120,7 @@ public record DiscoveredCanvas(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder inputSchema(Object value) {
-            this.inputSchema = value;
-            this.$presence3 = true;
+            this.inputSchema = WireJson.trackNull(this.$explicitNulls, "inputSchema", value);
             return this;
         }
 
@@ -180,8 +179,6 @@ public record DiscoveredCanvas(
          * @since 2.0.0
          */
         public DiscoveredCanvas build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && inputSchema == null) $explicitNulls.add("inputSchema");
             return new DiscoveredCanvas(WireJson.required(displayName, "displayName"), WireJson.required(description, "description"), icon, inputSchema, actions,
                     WireJson.required(extensionId, "extensionId"), extensionName, WireJson.required(canvasId, "canvasId"), $explicitNulls);
         }
@@ -190,9 +187,7 @@ public record DiscoveredCanvas(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("inputSchema") && inputSchema == null) values.put("inputSchema", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, inputSchema == null ? "inputSchema" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<DiscoveredCanvas> {

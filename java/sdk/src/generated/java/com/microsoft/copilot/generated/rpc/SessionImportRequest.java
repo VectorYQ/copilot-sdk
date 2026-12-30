@@ -151,9 +151,7 @@ public final class SessionImportRequest {
      * @return this request
      */
     public SessionImportRequest setWorkingDirectory(String value) {
-        this.workingDirectory = value;
-        if (value == null) $explicitNulls.add("workingDirectory");
-        else $explicitNulls.remove("workingDirectory");
+        this.workingDirectory = WireJson.trackNull(this.$explicitNulls, "workingDirectory", value);
         return this;
     }
 
@@ -164,9 +162,7 @@ public final class SessionImportRequest {
      * @return this request
      */
     public SessionImportRequest setName(String value) {
-        this.name = value;
-        if (value == null) $explicitNulls.add("name");
-        else $explicitNulls.remove("name");
+        this.name = WireJson.trackNull(this.$explicitNulls, "name", value);
         return this;
     }
 
@@ -177,9 +173,7 @@ public final class SessionImportRequest {
      * @return this request
      */
     public SessionImportRequest setDryRun(Boolean value) {
-        this.dryRun = value;
-        if (value == null) $explicitNulls.add("dryRun");
-        else $explicitNulls.remove("dryRun");
+        this.dryRun = WireJson.trackNull(this.$explicitNulls, "dryRun", value);
         return this;
     }
 
@@ -190,9 +184,7 @@ public final class SessionImportRequest {
      * @return this request
      */
     public SessionImportRequest setClientName(String value) {
-        this.clientName = value;
-        if (value == null) $explicitNulls.add("clientName");
-        else $explicitNulls.remove("clientName");
+        this.clientName = WireJson.trackNull(this.$explicitNulls, "clientName", value);
         return this;
     }
 
@@ -203,21 +195,14 @@ public final class SessionImportRequest {
      * @return this request
      */
     public SessionImportRequest setClientKind(String value) {
-        this.clientKind = value;
-        if (value == null) $explicitNulls.add("clientKind");
-        else $explicitNulls.remove("clientKind");
+        this.clientKind = WireJson.trackNull(this.$explicitNulls, "clientKind", value);
         return this;
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("workingDirectory") && workingDirectory == null) values.put("workingDirectory", null);
-        if ($explicitNulls.contains("name") && name == null) values.put("name", null);
-        if ($explicitNulls.contains("dryRun") && dryRun == null) values.put("dryRun", null);
-        if ($explicitNulls.contains("clientName") && clientName == null) values.put("clientName", null);
-        if ($explicitNulls.contains("clientKind") && clientKind == null) values.put("clientKind", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, workingDirectory == null ? "workingDirectory" : null, name == null ? "name" : null, dryRun == null ? "dryRun" : null,
+                clientName == null ? "clientName" : null, clientKind == null ? "clientKind" : null);
     }
 }

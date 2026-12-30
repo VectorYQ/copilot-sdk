@@ -62,16 +62,14 @@ public record SessionModelSwitchAutoTierResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private ModelSwitchAutoTierStatus status;
         private AutoTier effectiveAutoTier;
         private String effectiveFusionTier;
         private AutoTier pendingAutoTier;
-        private boolean $presence3;
         private String pendingFusionTier;
         private AutoTier activatingAutoTier;
-        private boolean $presence5;
         private AutoTier supersededAutoTier;
-        private boolean $presence6;
 
         /**
          * Sets the {@code status} property.
@@ -117,8 +115,7 @@ public record SessionModelSwitchAutoTierResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder pendingAutoTier(AutoTier value) {
-            this.pendingAutoTier = value;
-            this.$presence3 = true;
+            this.pendingAutoTier = WireJson.trackNull(this.$explicitNulls, "pendingAutoTier", value);
             return this;
         }
 
@@ -142,8 +139,7 @@ public record SessionModelSwitchAutoTierResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder activatingAutoTier(AutoTier value) {
-            this.activatingAutoTier = value;
-            this.$presence5 = true;
+            this.activatingAutoTier = WireJson.trackNull(this.$explicitNulls, "activatingAutoTier", value);
             return this;
         }
 
@@ -155,8 +151,7 @@ public record SessionModelSwitchAutoTierResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder supersededAutoTier(AutoTier value) {
-            this.supersededAutoTier = value;
-            this.$presence6 = true;
+            this.supersededAutoTier = WireJson.trackNull(this.$explicitNulls, "supersededAutoTier", value);
             return this;
         }
 
@@ -167,23 +162,16 @@ public record SessionModelSwitchAutoTierResult(
          * @since 2.0.0
          */
         public SessionModelSwitchAutoTierResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && pendingAutoTier == null) $explicitNulls.add("pendingAutoTier");
-            if ($presence5 && activatingAutoTier == null) $explicitNulls.add("activatingAutoTier");
-            if ($presence6 && supersededAutoTier == null) $explicitNulls.add("supersededAutoTier");
             return new SessionModelSwitchAutoTierResult(WireJson.required(status, "status"), effectiveAutoTier, effectiveFusionTier, pendingAutoTier, pendingFusionTier, activatingAutoTier,
-                    supersededAutoTier, $explicitNulls);
+                    supersededAutoTier, WireJson.explicitNulls($explicitNulls::contains, "pendingAutoTier", "activatingAutoTier", "supersededAutoTier"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("pendingAutoTier") && pendingAutoTier == null) values.put("pendingAutoTier", null);
-        if ($explicitNulls.contains("activatingAutoTier") && activatingAutoTier == null) values.put("activatingAutoTier", null);
-        if ($explicitNulls.contains("supersededAutoTier") && supersededAutoTier == null) values.put("supersededAutoTier", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, pendingAutoTier == null ? "pendingAutoTier" : null, activatingAutoTier == null ? "activatingAutoTier" : null,
+                supersededAutoTier == null ? "supersededAutoTier" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionModelSwitchAutoTierResult> {

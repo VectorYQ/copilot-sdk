@@ -1881,6 +1881,8 @@ type ModelCallFailureData struct {
 	TransportFailureClass *string `json:"transportFailureClass,omitempty"`
 	// Runtime operation that failed, reported as a fixed diagnostic label. fetch_start includes waiting for response headers and does not imply a TCP connect failure. Absent for API failures and older runtimes.
 	TransportFailureOperation *string `json:"transportFailureOperation,omitempty"`
+	// Bounded reason derived from a typed native HTTP error on this attempt. Absent for API failures, WebSocket attempts, and failures without a typed native HTTP cause.
+	TransportHTTPErrorReason *string `json:"transportHttpErrorReason,omitempty"`
 	// Allowlisted network error code recognized on this attempt. Absent when no code is recognized or for older runtimes.
 	TransportNetworkErrorCode *string `json:"transportNetworkErrorCode,omitempty"`
 	// Content-free origin of a Messages HTTP protocol failure, such as event_accumulation, stream_finalization, response_body_missing, response_json_invalid, or unknown. Absent for unrelated failures and older runtimes.

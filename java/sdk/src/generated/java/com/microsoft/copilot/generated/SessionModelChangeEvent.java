@@ -102,8 +102,8 @@ public final class SessionModelChangeEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private Object providerRouting;
-            private boolean $presence0;
             private String previousModel;
             private String newModel;
             private String providerId;
@@ -111,7 +111,6 @@ public final class SessionModelChangeEvent extends SessionEvent {
             private Boolean reasoningInvalidated;
             private String previousReasoningEffort;
             private String reasoningEffort;
-            private boolean $presence7;
             private String reasoningEffortModel;
             private Boolean reasoningEffortManaged;
             private ReasoningSummary previousReasoningSummary;
@@ -119,13 +118,11 @@ public final class SessionModelChangeEvent extends SessionEvent {
             private Verbosity previousVerbosity;
             private Verbosity verbosity;
             private ContextTier contextTier;
-            private boolean $presence14;
             private Boolean contextTierManaged;
             private String cause;
             private ModelChangeSource source;
             private AutoTier previousAutoTier;
             private AutoTier autoTier;
-            private boolean $presence19;
             private Boolean autoTierManaged;
             private ServiceTierOptions serviceTier;
 
@@ -136,8 +133,7 @@ public final class SessionModelChangeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder providerRouting(Object value) {
-                this.providerRouting = value;
-                this.$presence0 = true;
+                this.providerRouting = WireJson.trackNull(this.$explicitNulls, "providerRouting", value);
                 return this;
             }
 
@@ -214,8 +210,7 @@ public final class SessionModelChangeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder reasoningEffort(String value) {
-                this.reasoningEffort = value;
-                this.$presence7 = true;
+                this.reasoningEffort = WireJson.trackNull(this.$explicitNulls, "reasoningEffort", value);
                 return this;
             }
 
@@ -292,8 +287,7 @@ public final class SessionModelChangeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder contextTier(ContextTier value) {
-                this.contextTier = value;
-                this.$presence14 = true;
+                this.contextTier = WireJson.trackNull(this.$explicitNulls, "contextTier", value);
                 return this;
             }
 
@@ -348,8 +342,7 @@ public final class SessionModelChangeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder autoTier(AutoTier value) {
-                this.autoTier = value;
-                this.$presence19 = true;
+                this.autoTier = WireJson.trackNull(this.$explicitNulls, "autoTier", value);
                 return this;
             }
 
@@ -383,26 +376,18 @@ public final class SessionModelChangeEvent extends SessionEvent {
              * @since 2.0.0
              */
             public SessionModelChangeEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence0 && providerRouting == null) $explicitNulls.add("providerRouting");
-                if ($presence7 && reasoningEffort == null) $explicitNulls.add("reasoningEffort");
-                if ($presence14 && contextTier == null) $explicitNulls.add("contextTier");
-                if ($presence19 && autoTier == null) $explicitNulls.add("autoTier");
                 return new SessionModelChangeEventData(providerRouting, previousModel, WireJson.required(newModel, "newModel"), providerId, previousProviderId, reasoningInvalidated,
                         previousReasoningEffort, reasoningEffort, reasoningEffortModel, reasoningEffortManaged, previousReasoningSummary, reasoningSummary, previousVerbosity, verbosity, contextTier,
-                        contextTierManaged, cause, source, previousAutoTier, autoTier, autoTierManaged, serviceTier, $explicitNulls);
+                        contextTierManaged, cause, source, previousAutoTier, autoTier, autoTierManaged, serviceTier,
+                        WireJson.explicitNulls($explicitNulls::contains, "providerRouting", "reasoningEffort", "contextTier", "autoTier"));
             }
         }
 
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("providerRouting") && providerRouting == null) values.put("providerRouting", null);
-            if ($explicitNulls.contains("reasoningEffort") && reasoningEffort == null) values.put("reasoningEffort", null);
-            if ($explicitNulls.contains("contextTier") && contextTier == null) values.put("contextTier", null);
-            if ($explicitNulls.contains("autoTier") && autoTier == null) values.put("autoTier", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, providerRouting == null ? "providerRouting" : null, reasoningEffort == null ? "reasoningEffort" : null, contextTier == null ? "contextTier" : null,
+                    autoTier == null ? "autoTier" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionModelChangeEventData> {

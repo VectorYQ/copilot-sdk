@@ -461,14 +461,13 @@ record McpConfigState(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String reloadRevision;
         private Boolean ensured;
         private Boolean ownsHost;
         private Object mcpServers;
-        private boolean $presence3;
         private Boolean gitHubMcpUserOverride;
         private Object gitHubMcpToolConfig;
-        private boolean $presence5;
 
         /**
          * Sets the {@code reloadRevision} property.
@@ -510,8 +509,7 @@ record McpConfigState(
          * @since 2.0.0
          */
         public Builder mcpServers(Object value) {
-            this.mcpServers = value;
-            this.$presence3 = true;
+            this.mcpServers = WireJson.trackNull(this.$explicitNulls, "mcpServers", value);
             return this;
         }
 
@@ -533,8 +531,7 @@ record McpConfigState(
          * @since 2.0.0
          */
         public Builder gitHubMcpToolConfig(Object value) {
-            this.gitHubMcpToolConfig = value;
-            this.$presence5 = true;
+            this.gitHubMcpToolConfig = WireJson.trackNull(this.$explicitNulls, "githubMcpToolConfig", value);
             return this;
         }
 
@@ -545,21 +542,15 @@ record McpConfigState(
          * @since 2.0.0
          */
         public McpConfigState build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && mcpServers == null) $explicitNulls.add("mcpServers");
-            if ($presence5 && gitHubMcpToolConfig == null) $explicitNulls.add("githubMcpToolConfig");
             return new McpConfigState(WireJson.required(reloadRevision, "reloadRevision"), WireJson.required(ensured, "ensured"), WireJson.required(ownsHost, "ownsHost"), mcpServers,
-                    WireJson.required(gitHubMcpUserOverride, "githubMcpUserOverride"), gitHubMcpToolConfig, $explicitNulls);
+                    WireJson.required(gitHubMcpUserOverride, "githubMcpUserOverride"), gitHubMcpToolConfig, WireJson.explicitNulls($explicitNulls::contains, "mcpServers", "githubMcpToolConfig"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("mcpServers") && mcpServers == null) values.put("mcpServers", null);
-        if ($explicitNulls.contains("githubMcpToolConfig") && gitHubMcpToolConfig == null) values.put("githubMcpToolConfig", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, mcpServers == null ? "mcpServers" : null, gitHubMcpToolConfig == null ? "githubMcpToolConfig" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpConfigState> {
@@ -1018,12 +1009,12 @@ record SessionMcpInspectConfigurationParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String workingDirectory;
         private Boolean includeSessionSources;
         private List<?> explicitPlugins;
         private Object additionalConfig;
-        private boolean $presence4;
 
         /**
          * Sets the {@code sessionId} property.
@@ -1076,8 +1067,7 @@ record SessionMcpInspectConfigurationParams(
          * @since 2.0.0
          */
         public Builder additionalConfig(Object value) {
-            this.additionalConfig = value;
-            this.$presence4 = true;
+            this.additionalConfig = WireJson.trackNull(this.$explicitNulls, "additionalConfig", value);
             return this;
         }
 
@@ -1088,8 +1078,6 @@ record SessionMcpInspectConfigurationParams(
          * @since 2.0.0
          */
         public SessionMcpInspectConfigurationParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence4 && additionalConfig == null) $explicitNulls.add("additionalConfig");
             return new SessionMcpInspectConfigurationParams(sessionId, WireJson.required(workingDirectory, "workingDirectory"), includeSessionSources, explicitPlugins, additionalConfig,
                     $explicitNulls);
         }
@@ -1098,9 +1086,7 @@ record SessionMcpInspectConfigurationParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("additionalConfig") && additionalConfig == null) values.put("additionalConfig", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, additionalConfig == null ? "additionalConfig" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionMcpInspectConfigurationParams> {
@@ -1398,9 +1384,9 @@ record SessionMcpSetConnectedIdeInfoParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private SessionConnectedIdeInfo ide;
-        private boolean $presence1;
 
         /**
          * Sets the {@code sessionId} property.
@@ -1422,8 +1408,7 @@ record SessionMcpSetConnectedIdeInfoParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder ide(SessionConnectedIdeInfo value) {
-            this.ide = value;
-            this.$presence1 = true;
+            this.ide = WireJson.trackNull(this.$explicitNulls, "ide", value);
             return this;
         }
 
@@ -1434,8 +1419,6 @@ record SessionMcpSetConnectedIdeInfoParams(
          * @since 2.0.0
          */
         public SessionMcpSetConnectedIdeInfoParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && ide == null) $explicitNulls.add("ide");
             return new SessionMcpSetConnectedIdeInfoParams(sessionId, ide, $explicitNulls);
         }
     }
@@ -1443,9 +1426,7 @@ record SessionMcpSetConnectedIdeInfoParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("ide") && ide == null) values.put("ide", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, ide == null ? "ide" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionMcpSetConnectedIdeInfoParams> {

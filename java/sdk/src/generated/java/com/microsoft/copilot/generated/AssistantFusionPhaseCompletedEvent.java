@@ -101,6 +101,7 @@ public final class AssistantFusionPhaseCompletedEvent extends SessionEvent {
         @com.microsoft.copilot.CopilotExperimental
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String fusionId;
             private String phaseId;
             private FusionPhaseKind phaseKind;
@@ -115,7 +116,6 @@ public final class AssistantFusionPhaseCompletedEvent extends SessionEvent {
             private Double durationMs;
             private FusionPhaseUsage usage;
             private Object projectionMessage;
-            private boolean $presence12;
             private FusionProjectionMode projectionMode;
             private FusionStagedTerminal stagedTerminal;
             private Boolean endedWithBackgroundWork;
@@ -274,8 +274,7 @@ public final class AssistantFusionPhaseCompletedEvent extends SessionEvent {
              */
             @com.microsoft.copilot.CopilotExperimental
             public Builder projectionMessage(Object value) {
-                this.projectionMessage = value;
-                this.$presence12 = true;
+                this.projectionMessage = WireJson.trackNull(this.$explicitNulls, "projectionMessage", value);
                 return this;
             }
 
@@ -334,8 +333,6 @@ public final class AssistantFusionPhaseCompletedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public AssistantFusionPhaseCompletedEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence12 && projectionMessage == null) $explicitNulls.add("projectionMessage");
                 return new AssistantFusionPhaseCompletedEventData(WireJson.required(fusionId, "fusionId"), WireJson.required(phaseId, "phaseId"), WireJson.required(phaseKind, "phaseKind"),
                         WireJson.required(role, "role"), WireJson.required(conversationScope, "conversationScope"), WireJson.required(model, "model"), reasoningEffort,
                         WireJson.required(status, "status"), WireJson.required(content, "content"), WireJson.required(verdict, "verdict", $presence9), WireJson.required(durationMs, "durationMs"),
@@ -346,9 +343,7 @@ public final class AssistantFusionPhaseCompletedEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("projectionMessage") && projectionMessage == null) values.put("projectionMessage", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, projectionMessage == null ? "projectionMessage" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AssistantFusionPhaseCompletedEventData> {

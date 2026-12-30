@@ -56,11 +56,11 @@ public record SessionShellExecuteUserRequestedResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String toolCallId;
         private Boolean success;
         private String output;
         private Long exitCode;
-        private boolean $presence3;
         private String error;
 
         /**
@@ -103,8 +103,7 @@ public record SessionShellExecuteUserRequestedResult(
          * @since 2.0.0
          */
         public Builder exitCode(Long value) {
-            this.exitCode = value;
-            this.$presence3 = true;
+            this.exitCode = WireJson.trackNull(this.$explicitNulls, "exitCode", value);
             return this;
         }
 
@@ -126,8 +125,6 @@ public record SessionShellExecuteUserRequestedResult(
          * @since 2.0.0
          */
         public SessionShellExecuteUserRequestedResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && exitCode == null) $explicitNulls.add("exitCode");
             return new SessionShellExecuteUserRequestedResult(WireJson.required(toolCallId, "toolCallId"), WireJson.required(success, "success"), WireJson.required(output, "output"), exitCode, error,
                     $explicitNulls);
         }
@@ -136,9 +133,7 @@ public record SessionShellExecuteUserRequestedResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("exitCode") && exitCode == null) values.put("exitCode", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, exitCode == null ? "exitCode" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionShellExecuteUserRequestedResult> {

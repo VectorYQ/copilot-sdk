@@ -52,8 +52,8 @@ public record SessionOpenExperimentOptions(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object assignments;
-        private boolean $presence0;
         private SessionFeatureFlagConfiguration configuration;
         private Map<String, Boolean> flags;
         private Boolean enableExperimentalMode;
@@ -65,8 +65,7 @@ public record SessionOpenExperimentOptions(
          * @since 2.0.0
          */
         public Builder assignments(Object value) {
-            this.assignments = value;
-            this.$presence0 = true;
+            this.assignments = WireJson.trackNull(this.$explicitNulls, "assignments", value);
             return this;
         }
 
@@ -110,8 +109,6 @@ public record SessionOpenExperimentOptions(
          * @since 2.0.0
          */
         public SessionOpenExperimentOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && assignments == null) $explicitNulls.add("assignments");
             return new SessionOpenExperimentOptions(assignments, configuration, flags, enableExperimentalMode, $explicitNulls);
         }
     }
@@ -119,9 +116,7 @@ public record SessionOpenExperimentOptions(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("assignments") && assignments == null) values.put("assignments", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, assignments == null ? "assignments" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionOpenExperimentOptions> {

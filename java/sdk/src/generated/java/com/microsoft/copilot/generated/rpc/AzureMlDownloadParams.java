@@ -60,13 +60,13 @@ public record AzureMlDownloadParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String requestId;
         private AzureMlRegistry registry;
         private String name;
         private String version;
         private String destination;
         private String leaseId;
-        private boolean $presence5;
 
         /**
          * Sets the {@code requestId} property.
@@ -136,8 +136,7 @@ public record AzureMlDownloadParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder leaseId(String value) {
-            this.leaseId = value;
-            this.$presence5 = true;
+            this.leaseId = WireJson.trackNull(this.$explicitNulls, "leaseId", value);
             return this;
         }
 
@@ -148,8 +147,6 @@ public record AzureMlDownloadParams(
          * @since 2.0.0
          */
         public AzureMlDownloadParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && leaseId == null) $explicitNulls.add("leaseId");
             return new AzureMlDownloadParams(WireJson.required(requestId, "requestId"), WireJson.required(registry, "registry"), WireJson.required(name, "name"),
                     WireJson.required(version, "version"), WireJson.required(destination, "destination"), leaseId, $explicitNulls);
         }
@@ -158,9 +155,7 @@ public record AzureMlDownloadParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("leaseId") && leaseId == null) values.put("leaseId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, leaseId == null ? "leaseId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlDownloadParams> {

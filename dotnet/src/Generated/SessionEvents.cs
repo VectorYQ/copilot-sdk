@@ -7135,6 +7135,11 @@ public sealed partial class ModelCallFailureData
     [JsonPropertyName("transportFailureOperation")]
     public string? TransportFailureOperation { get; set; }
 
+    /// <summary>Bounded reason derived from a typed native HTTP error on this attempt. Absent for API failures, WebSocket attempts, and failures without a typed native HTTP cause.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("transportHttpErrorReason")]
+    public string? TransportHttpErrorReason { get; set; }
+
     /// <summary>Allowlisted network error code recognized on this attempt. Absent when no code is recognized or for older runtimes.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("transportNetworkErrorCode")]

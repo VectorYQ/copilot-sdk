@@ -1009,12 +1009,11 @@ record SessionSendSystemNotificationParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String message;
         private Object kind;
-        private boolean $presence2;
         private Object options;
-        private boolean $presence3;
 
         /**
          * Sets the {@code sessionId} property.
@@ -1048,8 +1047,7 @@ record SessionSendSystemNotificationParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder kind(Object value) {
-            this.kind = value;
-            this.$presence2 = true;
+            this.kind = WireJson.trackNull(this.$explicitNulls, "kind", value);
             return this;
         }
 
@@ -1061,8 +1059,7 @@ record SessionSendSystemNotificationParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder options(Object value) {
-            this.options = value;
-            this.$presence3 = true;
+            this.options = WireJson.trackNull(this.$explicitNulls, "options", value);
             return this;
         }
 
@@ -1073,20 +1070,14 @@ record SessionSendSystemNotificationParams(
          * @since 2.0.0
          */
         public SessionSendSystemNotificationParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && kind == null) $explicitNulls.add("kind");
-            if ($presence3 && options == null) $explicitNulls.add("options");
-            return new SessionSendSystemNotificationParams(sessionId, WireJson.required(message, "message"), kind, options, $explicitNulls);
+            return new SessionSendSystemNotificationParams(sessionId, WireJson.required(message, "message"), kind, options, WireJson.explicitNulls($explicitNulls::contains, "kind", "options"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("kind") && kind == null) values.put("kind", null);
-        if ($explicitNulls.contains("options") && options == null) values.put("options", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, kind == null ? "kind" : null, options == null ? "options" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionSendSystemNotificationParams> {

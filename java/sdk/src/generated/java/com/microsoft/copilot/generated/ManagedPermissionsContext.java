@@ -47,8 +47,8 @@ public record ManagedPermissionsContext(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object permissions;
-        private boolean $presence0;
         private Boolean failClosed;
 
         /**
@@ -58,8 +58,7 @@ public record ManagedPermissionsContext(
          * @since 2.0.0
          */
         public Builder permissions(Object value) {
-            this.permissions = value;
-            this.$presence0 = true;
+            this.permissions = WireJson.trackNull(this.$explicitNulls, "permissions", value);
             return this;
         }
 
@@ -81,8 +80,6 @@ public record ManagedPermissionsContext(
          * @since 2.0.0
          */
         public ManagedPermissionsContext build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && permissions == null) $explicitNulls.add("permissions");
             return new ManagedPermissionsContext(permissions, WireJson.required(failClosed, "failClosed"), $explicitNulls);
         }
     }
@@ -90,9 +87,7 @@ public record ManagedPermissionsContext(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("permissions") && permissions == null) values.put("permissions", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, permissions == null ? "permissions" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedPermissionsContext> {

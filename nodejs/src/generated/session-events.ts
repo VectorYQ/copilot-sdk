@@ -9304,6 +9304,10 @@ export interface ModelCallFailureData {
    */
   transportFailureOperation?: string;
   /**
+   * Bounded reason derived from a typed native HTTP error on this attempt. Absent for API failures, WebSocket attempts, and failures without a typed native HTTP cause.
+   */
+  transportHttpErrorReason?: string;
+  /**
    * Allowlisted network error code recognized on this attempt. Absent when no code is recognized or for older runtimes.
    */
   transportNetworkErrorCode?: string;

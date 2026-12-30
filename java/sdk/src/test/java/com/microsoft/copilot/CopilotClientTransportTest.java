@@ -28,6 +28,7 @@ import java.io.OutputStream;
 import java.nio.channels.Channels;
 import java.nio.channels.Pipe;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -41,6 +42,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -711,8 +713,8 @@ class CopilotClientTransportTest {
     }
 
     @Test
-    void e2eContextUsesTypedInProcessConfiguration() throws Exception {
-        try (var context = E2ETestContext.create()) {
+    void e2eContextUsesTypedInProcessConfiguration(@TempDir Path tempDir) throws Exception {
+        try (var context = E2ETestContext.forConfigurationOnly(tempDir)) {
             var options = new CopilotClientOptions().setMode(CopilotClientMode.CODING_AGENT)
                     .setRuntime(RuntimeConnection.forInProcess());
 

@@ -150,11 +150,11 @@ public record CopilotUserResponse(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String login;
         private String accessTypeSku;
         private String analyticsTrackingId;
         private Object assignedDate;
-        private boolean $presence3;
         private Boolean canSignupForLimited;
         private Boolean chatEnabled;
         private String copilotPlan;
@@ -162,12 +162,9 @@ public record CopilotUserResponse(
         private CopilotUserResponseEndpoints endpoints;
         private List<String> organizationLoginList;
         private Object organizationList;
-        private boolean $presence10;
         private List<CopilotUserResponseEnterpriseListItem> enterpriseList;
-        private boolean $presence11;
         private Boolean codexAgentEnabled;
         private Object isMcpEnabled;
-        private boolean $presence13;
         private String quotaResetDate;
         private CopilotUserResponseQuotaSnapshots quotaSnapshots;
         private Boolean restrictedTelemetry;
@@ -222,8 +219,7 @@ public record CopilotUserResponse(
          * @since 2.0.0
          */
         public Builder assignedDate(Object value) {
-            this.assignedDate = value;
-            this.$presence3 = true;
+            this.assignedDate = WireJson.trackNull(this.$explicitNulls, "assigned_date", value);
             return this;
         }
 
@@ -300,8 +296,7 @@ public record CopilotUserResponse(
          * @since 2.0.0
          */
         public Builder organizationList(Object value) {
-            this.organizationList = value;
-            this.$presence10 = true;
+            this.organizationList = WireJson.trackNull(this.$explicitNulls, "organization_list", value);
             return this;
         }
 
@@ -312,8 +307,7 @@ public record CopilotUserResponse(
          * @since 2.0.0
          */
         public Builder enterpriseList(List<CopilotUserResponseEnterpriseListItem> value) {
-            this.enterpriseList = value;
-            this.$presence11 = true;
+            this.enterpriseList = WireJson.trackNull(this.$explicitNulls, "enterprise_list", value);
             return this;
         }
 
@@ -335,8 +329,7 @@ public record CopilotUserResponse(
          * @since 2.0.0
          */
         public Builder isMcpEnabled(Object value) {
-            this.isMcpEnabled = value;
-            this.$presence13 = true;
+            this.isMcpEnabled = WireJson.trackNull(this.$explicitNulls, "is_mcp_enabled", value);
             return this;
         }
 
@@ -490,26 +483,18 @@ public record CopilotUserResponse(
          * @since 2.0.0
          */
         public CopilotUserResponse build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && assignedDate == null) $explicitNulls.add("assigned_date");
-            if ($presence10 && organizationList == null) $explicitNulls.add("organization_list");
-            if ($presence11 && enterpriseList == null) $explicitNulls.add("enterprise_list");
-            if ($presence13 && isMcpEnabled == null) $explicitNulls.add("is_mcp_enabled");
             return new CopilotUserResponse(login, accessTypeSku, analyticsTrackingId, assignedDate, canSignupForLimited, chatEnabled, copilotPlan, copilotignoreEnabled, endpoints,
                     organizationLoginList, organizationList, enterpriseList, codexAgentEnabled, isMcpEnabled, quotaResetDate, quotaSnapshots, restrictedTelemetry, isStaff, te, tokenBasedBilling,
-                    canUpgradePlan, quotaResetDateUtc, limitedUserQuotas, limitedUserResetDate, monthlyQuotas, cloudSessionStorageEnabled, cliRemoteControlEnabled, $explicitNulls);
+                    canUpgradePlan, quotaResetDateUtc, limitedUserQuotas, limitedUserResetDate, monthlyQuotas, cloudSessionStorageEnabled, cliRemoteControlEnabled,
+                    WireJson.explicitNulls($explicitNulls::contains, "assigned_date", "organization_list", "enterprise_list", "is_mcp_enabled"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("assigned_date") && assignedDate == null) values.put("assigned_date", null);
-        if ($explicitNulls.contains("organization_list") && organizationList == null) values.put("organization_list", null);
-        if ($explicitNulls.contains("enterprise_list") && enterpriseList == null) values.put("enterprise_list", null);
-        if ($explicitNulls.contains("is_mcp_enabled") && isMcpEnabled == null) values.put("is_mcp_enabled", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, assignedDate == null ? "assigned_date" : null, organizationList == null ? "organization_list" : null,
+                enterpriseList == null ? "enterprise_list" : null, isMcpEnabled == null ? "is_mcp_enabled" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CopilotUserResponse> {

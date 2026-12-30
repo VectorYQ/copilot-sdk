@@ -70,6 +70,7 @@ public record AzureMlDownloadResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String primaryPath;
         private String manifestPath;
         private Long totalBytes;
@@ -79,11 +80,8 @@ public record AzureMlDownloadResult(
         private Long maxConcurrent;
         private List<String> extraFiles;
         private Long totalFailures;
-        private boolean $presence7;
         private Long receivedBytes;
-        private boolean $presence8;
         private Boolean resumed;
-        private boolean $presence9;
 
         /**
          * Sets the {@code primaryPath} property.
@@ -178,8 +176,7 @@ public record AzureMlDownloadResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder totalFailures(Long value) {
-            this.totalFailures = value;
-            this.$presence7 = true;
+            this.totalFailures = WireJson.trackNull(this.$explicitNulls, "totalFailures", value);
             return this;
         }
 
@@ -191,8 +188,7 @@ public record AzureMlDownloadResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder receivedBytes(Long value) {
-            this.receivedBytes = value;
-            this.$presence8 = true;
+            this.receivedBytes = WireJson.trackNull(this.$explicitNulls, "receivedBytes", value);
             return this;
         }
 
@@ -204,8 +200,7 @@ public record AzureMlDownloadResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder resumed(Boolean value) {
-            this.resumed = value;
-            this.$presence9 = true;
+            this.resumed = WireJson.trackNull(this.$explicitNulls, "resumed", value);
             return this;
         }
 
@@ -216,24 +211,16 @@ public record AzureMlDownloadResult(
          * @since 2.0.0
          */
         public AzureMlDownloadResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence7 && totalFailures == null) $explicitNulls.add("totalFailures");
-            if ($presence8 && receivedBytes == null) $explicitNulls.add("receivedBytes");
-            if ($presence9 && resumed == null) $explicitNulls.add("resumed");
             return new AzureMlDownloadResult(WireJson.required(primaryPath, "primaryPath"), WireJson.required(manifestPath, "manifestPath"), WireJson.required(totalBytes, "totalBytes"),
                     WireJson.required(reused, "reused"), WireJson.required(serveOptions, "serveOptions", $presence4), WireJson.required(maxConcurrent, "maxConcurrent"),
-                    WireJson.required(extraFiles, "extraFiles"), totalFailures, receivedBytes, resumed, $explicitNulls);
+                    WireJson.required(extraFiles, "extraFiles"), totalFailures, receivedBytes, resumed, WireJson.explicitNulls($explicitNulls::contains, "totalFailures", "receivedBytes", "resumed"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("totalFailures") && totalFailures == null) values.put("totalFailures", null);
-        if ($explicitNulls.contains("receivedBytes") && receivedBytes == null) values.put("receivedBytes", null);
-        if ($explicitNulls.contains("resumed") && resumed == null) values.put("resumed", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, totalFailures == null ? "totalFailures" : null, receivedBytes == null ? "receivedBytes" : null, resumed == null ? "resumed" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlDownloadResult> {

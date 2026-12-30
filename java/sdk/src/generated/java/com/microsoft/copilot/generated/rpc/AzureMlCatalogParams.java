@@ -52,9 +52,9 @@ public record AzureMlCatalogParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean includeDev;
         private AzureMlCatalogRetryMode retryMode;
-        private boolean $presence1;
 
         /**
          * Sets the {@code includeDev} property.
@@ -76,8 +76,7 @@ public record AzureMlCatalogParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder retryMode(AzureMlCatalogRetryMode value) {
-            this.retryMode = value;
-            this.$presence1 = true;
+            this.retryMode = WireJson.trackNull(this.$explicitNulls, "retryMode", value);
             return this;
         }
 
@@ -88,8 +87,6 @@ public record AzureMlCatalogParams(
          * @since 2.0.0
          */
         public AzureMlCatalogParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && retryMode == null) $explicitNulls.add("retryMode");
             return new AzureMlCatalogParams(WireJson.required(includeDev, "includeDev"), retryMode, $explicitNulls);
         }
     }
@@ -97,9 +94,7 @@ public record AzureMlCatalogParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("retryMode") && retryMode == null) values.put("retryMode", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, retryMode == null ? "retryMode" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlCatalogParams> {

@@ -73,36 +73,22 @@ public record M365QuotaSnapshot(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String source;
-        private boolean $presence0;
         private String service;
-        private boolean $presence1;
         private String accessState;
-        private boolean $presence2;
         private String capacityState;
-        private boolean $presence3;
         private Boolean hasQuota;
-        private boolean $presence4;
         private String reason;
-        private boolean $presence5;
         private Long entitledQuantity;
-        private boolean $presence6;
         private Long availableQuantity;
-        private boolean $presence7;
         private String usageState;
-        private boolean $presence8;
         private String usageUnit;
-        private boolean $presence9;
         private String usageScope;
-        private boolean $presence10;
         private Double consumedQuantity;
-        private boolean $presence11;
         private String usageQueriedAt;
-        private boolean $presence12;
         private String usageCycleStart;
-        private boolean $presence13;
         private String usageResetOn;
-        private boolean $presence14;
 
         /**
          * Sets the {@code source} property.
@@ -111,8 +97,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder source(String value) {
-            this.source = value;
-            this.$presence0 = true;
+            this.source = WireJson.trackNull(this.$explicitNulls, "source", value);
             return this;
         }
 
@@ -123,8 +108,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder service(String value) {
-            this.service = value;
-            this.$presence1 = true;
+            this.service = WireJson.trackNull(this.$explicitNulls, "service", value);
             return this;
         }
 
@@ -135,8 +119,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder accessState(String value) {
-            this.accessState = value;
-            this.$presence2 = true;
+            this.accessState = WireJson.trackNull(this.$explicitNulls, "accessState", value);
             return this;
         }
 
@@ -147,8 +130,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder capacityState(String value) {
-            this.capacityState = value;
-            this.$presence3 = true;
+            this.capacityState = WireJson.trackNull(this.$explicitNulls, "capacityState", value);
             return this;
         }
 
@@ -159,8 +141,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder hasQuota(Boolean value) {
-            this.hasQuota = value;
-            this.$presence4 = true;
+            this.hasQuota = WireJson.trackNull(this.$explicitNulls, "hasQuota", value);
             return this;
         }
 
@@ -171,8 +152,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder reason(String value) {
-            this.reason = value;
-            this.$presence5 = true;
+            this.reason = WireJson.trackNull(this.$explicitNulls, "reason", value);
             return this;
         }
 
@@ -183,8 +163,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder entitledQuantity(Long value) {
-            this.entitledQuantity = value;
-            this.$presence6 = true;
+            this.entitledQuantity = WireJson.trackNull(this.$explicitNulls, "entitledQuantity", value);
             return this;
         }
 
@@ -195,8 +174,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder availableQuantity(Long value) {
-            this.availableQuantity = value;
-            this.$presence7 = true;
+            this.availableQuantity = WireJson.trackNull(this.$explicitNulls, "availableQuantity", value);
             return this;
         }
 
@@ -207,8 +185,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder usageState(String value) {
-            this.usageState = value;
-            this.$presence8 = true;
+            this.usageState = WireJson.trackNull(this.$explicitNulls, "usageState", value);
             return this;
         }
 
@@ -219,8 +196,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder usageUnit(String value) {
-            this.usageUnit = value;
-            this.$presence9 = true;
+            this.usageUnit = WireJson.trackNull(this.$explicitNulls, "usageUnit", value);
             return this;
         }
 
@@ -231,8 +207,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder usageScope(String value) {
-            this.usageScope = value;
-            this.$presence10 = true;
+            this.usageScope = WireJson.trackNull(this.$explicitNulls, "usageScope", value);
             return this;
         }
 
@@ -243,8 +218,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder consumedQuantity(Double value) {
-            this.consumedQuantity = value;
-            this.$presence11 = true;
+            this.consumedQuantity = WireJson.trackNull(this.$explicitNulls, "consumedQuantity", value);
             return this;
         }
 
@@ -255,8 +229,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder usageQueriedAt(String value) {
-            this.usageQueriedAt = value;
-            this.$presence12 = true;
+            this.usageQueriedAt = WireJson.trackNull(this.$explicitNulls, "usageQueriedAt", value);
             return this;
         }
 
@@ -267,8 +240,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder usageCycleStart(String value) {
-            this.usageCycleStart = value;
-            this.$presence13 = true;
+            this.usageCycleStart = WireJson.trackNull(this.$explicitNulls, "usageCycleStart", value);
             return this;
         }
 
@@ -279,8 +251,7 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public Builder usageResetOn(String value) {
-            this.usageResetOn = value;
-            this.$presence14 = true;
+            this.usageResetOn = WireJson.trackNull(this.$explicitNulls, "usageResetOn", value);
             return this;
         }
 
@@ -291,47 +262,20 @@ public record M365QuotaSnapshot(
          * @since 2.0.0
          */
         public M365QuotaSnapshot build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && source == null) $explicitNulls.add("source");
-            if ($presence1 && service == null) $explicitNulls.add("service");
-            if ($presence2 && accessState == null) $explicitNulls.add("accessState");
-            if ($presence3 && capacityState == null) $explicitNulls.add("capacityState");
-            if ($presence4 && hasQuota == null) $explicitNulls.add("hasQuota");
-            if ($presence5 && reason == null) $explicitNulls.add("reason");
-            if ($presence6 && entitledQuantity == null) $explicitNulls.add("entitledQuantity");
-            if ($presence7 && availableQuantity == null) $explicitNulls.add("availableQuantity");
-            if ($presence8 && usageState == null) $explicitNulls.add("usageState");
-            if ($presence9 && usageUnit == null) $explicitNulls.add("usageUnit");
-            if ($presence10 && usageScope == null) $explicitNulls.add("usageScope");
-            if ($presence11 && consumedQuantity == null) $explicitNulls.add("consumedQuantity");
-            if ($presence12 && usageQueriedAt == null) $explicitNulls.add("usageQueriedAt");
-            if ($presence13 && usageCycleStart == null) $explicitNulls.add("usageCycleStart");
-            if ($presence14 && usageResetOn == null) $explicitNulls.add("usageResetOn");
             return new M365QuotaSnapshot(source, service, accessState, capacityState, hasQuota, reason, entitledQuantity, availableQuantity, usageState, usageUnit, usageScope, consumedQuantity,
-                    usageQueriedAt, usageCycleStart, usageResetOn, $explicitNulls);
+                    usageQueriedAt, usageCycleStart, usageResetOn,
+                    WireJson.explicitNulls($explicitNulls::contains, "source", "service", "accessState", "capacityState", "hasQuota", "reason", "entitledQuantity", "availableQuantity", "usageState", "usageUnit", "usageScope", "consumedQuantity", "usageQueriedAt", "usageCycleStart", "usageResetOn"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("source") && source == null) values.put("source", null);
-        if ($explicitNulls.contains("service") && service == null) values.put("service", null);
-        if ($explicitNulls.contains("accessState") && accessState == null) values.put("accessState", null);
-        if ($explicitNulls.contains("capacityState") && capacityState == null) values.put("capacityState", null);
-        if ($explicitNulls.contains("hasQuota") && hasQuota == null) values.put("hasQuota", null);
-        if ($explicitNulls.contains("reason") && reason == null) values.put("reason", null);
-        if ($explicitNulls.contains("entitledQuantity") && entitledQuantity == null) values.put("entitledQuantity", null);
-        if ($explicitNulls.contains("availableQuantity") && availableQuantity == null) values.put("availableQuantity", null);
-        if ($explicitNulls.contains("usageState") && usageState == null) values.put("usageState", null);
-        if ($explicitNulls.contains("usageUnit") && usageUnit == null) values.put("usageUnit", null);
-        if ($explicitNulls.contains("usageScope") && usageScope == null) values.put("usageScope", null);
-        if ($explicitNulls.contains("consumedQuantity") && consumedQuantity == null) values.put("consumedQuantity", null);
-        if ($explicitNulls.contains("usageQueriedAt") && usageQueriedAt == null) values.put("usageQueriedAt", null);
-        if ($explicitNulls.contains("usageCycleStart") && usageCycleStart == null) values.put("usageCycleStart", null);
-        if ($explicitNulls.contains("usageResetOn") && usageResetOn == null) values.put("usageResetOn", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, source == null ? "source" : null, service == null ? "service" : null, accessState == null ? "accessState" : null,
+                capacityState == null ? "capacityState" : null, hasQuota == null ? "hasQuota" : null, reason == null ? "reason" : null, entitledQuantity == null ? "entitledQuantity" : null,
+                availableQuantity == null ? "availableQuantity" : null, usageState == null ? "usageState" : null, usageUnit == null ? "usageUnit" : null, usageScope == null ? "usageScope" : null,
+                consumedQuantity == null ? "consumedQuantity" : null, usageQueriedAt == null ? "usageQueriedAt" : null, usageCycleStart == null ? "usageCycleStart" : null,
+                usageResetOn == null ? "usageResetOn" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<M365QuotaSnapshot> {

@@ -64,6 +64,7 @@ public record LocalModelsView(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean enabled;
         private LocalModelMachineView machine;
         private Map<String, LocalModelDownloadProgress> downloads;
@@ -71,7 +72,6 @@ public record LocalModelsView(
         private Map<String, LocalModelNotice> notices;
         private Boolean catalogLoading;
         private String catalogError;
-        private boolean $presence6;
         private Boolean hideDevModels;
         private Boolean hideWinMlModels;
         private String prerequisiteNotice;
@@ -149,8 +149,7 @@ public record LocalModelsView(
          * @since 2.0.0
          */
         public Builder catalogError(String value) {
-            this.catalogError = value;
-            this.$presence6 = true;
+            this.catalogError = WireJson.trackNull(this.$explicitNulls, "catalogError", value);
             return this;
         }
 
@@ -194,8 +193,6 @@ public record LocalModelsView(
          * @since 2.0.0
          */
         public LocalModelsView build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence6 && catalogError == null) $explicitNulls.add("catalogError");
             return new LocalModelsView(WireJson.required(enabled, "enabled"), WireJson.required(machine, "machine"), WireJson.required(downloads, "downloads"),
                     WireJson.required(operations, "operations"), WireJson.required(notices, "notices"), WireJson.required(catalogLoading, "catalogLoading"), catalogError,
                     WireJson.required(hideDevModels, "hideDevModels"), WireJson.required(hideWinMlModels, "hideWinMlModels"), WireJson.required(prerequisiteNotice, "prerequisiteNotice"),
@@ -206,9 +203,7 @@ public record LocalModelsView(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("catalogError") && catalogError == null) values.put("catalogError", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, catalogError == null ? "catalogError" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelsView> {

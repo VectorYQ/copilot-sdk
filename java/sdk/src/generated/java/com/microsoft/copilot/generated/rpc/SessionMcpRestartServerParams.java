@@ -56,10 +56,10 @@ public record SessionMcpRestartServerParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String serverName;
         private Object config;
-        private boolean $presence2;
         private String expectedInstallationId;
 
         /**
@@ -94,8 +94,7 @@ public record SessionMcpRestartServerParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder config(Object value) {
-            this.config = value;
-            this.$presence2 = true;
+            this.config = WireJson.trackNull(this.$explicitNulls, "config", value);
             return this;
         }
 
@@ -118,8 +117,6 @@ public record SessionMcpRestartServerParams(
          * @since 2.0.0
          */
         public SessionMcpRestartServerParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && config == null) $explicitNulls.add("config");
             return new SessionMcpRestartServerParams(sessionId, WireJson.required(serverName, "serverName"), config, expectedInstallationId, $explicitNulls);
         }
     }
@@ -127,9 +124,7 @@ public record SessionMcpRestartServerParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("config") && config == null) values.put("config", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, config == null ? "config" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionMcpRestartServerParams> {

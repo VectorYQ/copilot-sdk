@@ -65,13 +65,12 @@ public record SessionsImportResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean ok;
         private String code;
         private String message;
         private String externalId;
-        private boolean $presence3;
         private String sessionId;
-        private boolean $presence4;
         private Boolean dryRun;
         private SessionImportCounts imported;
         private List<ImportDiagnostic> diagnostics;
@@ -120,8 +119,7 @@ public record SessionsImportResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder externalId(String value) {
-            this.externalId = value;
-            this.$presence3 = true;
+            this.externalId = WireJson.trackNull(this.$explicitNulls, "externalId", value);
             return this;
         }
 
@@ -133,8 +131,7 @@ public record SessionsImportResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder sessionId(String value) {
-            this.sessionId = value;
-            this.$presence4 = true;
+            this.sessionId = WireJson.trackNull(this.$explicitNulls, "sessionId", value);
             return this;
         }
 
@@ -181,21 +178,16 @@ public record SessionsImportResult(
          * @since 2.0.0
          */
         public SessionsImportResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && externalId == null) $explicitNulls.add("externalId");
-            if ($presence4 && sessionId == null) $explicitNulls.add("sessionId");
             return new SessionsImportResult(WireJson.required(ok, "ok"), WireJson.required(code, "code"), WireJson.required(message, "message"), externalId, sessionId,
-                    WireJson.required(dryRun, "dryRun"), WireJson.required(imported, "imported"), WireJson.required(diagnostics, "diagnostics"), $explicitNulls);
+                    WireJson.required(dryRun, "dryRun"), WireJson.required(imported, "imported"), WireJson.required(diagnostics, "diagnostics"),
+                    WireJson.explicitNulls($explicitNulls::contains, "externalId", "sessionId"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("externalId") && externalId == null) values.put("externalId", null);
-        if ($explicitNulls.contains("sessionId") && sessionId == null) values.put("sessionId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, externalId == null ? "externalId" : null, sessionId == null ? "sessionId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionsImportResult> {

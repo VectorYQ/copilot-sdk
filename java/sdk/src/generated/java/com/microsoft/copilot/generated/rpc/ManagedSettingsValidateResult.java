@@ -55,9 +55,9 @@ public record ManagedSettingsValidateResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean valid;
         private Object settings;
-        private boolean $presence1;
         private List<ManagedSettingsDiagnostic> diagnostics;
 
         /**
@@ -80,8 +80,7 @@ public record ManagedSettingsValidateResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence1 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -104,8 +103,6 @@ public record ManagedSettingsValidateResult(
          * @since 2.0.0
          */
         public ManagedSettingsValidateResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && settings == null) $explicitNulls.add("settings");
             return new ManagedSettingsValidateResult(WireJson.required(valid, "valid"), settings, WireJson.required(diagnostics, "diagnostics"), $explicitNulls);
         }
     }
@@ -113,9 +110,7 @@ public record ManagedSettingsValidateResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsValidateResult> {

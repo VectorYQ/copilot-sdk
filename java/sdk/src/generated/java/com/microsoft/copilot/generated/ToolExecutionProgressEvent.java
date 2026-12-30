@@ -64,10 +64,10 @@ public final class ToolExecutionProgressEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String toolCallId;
             private String progressMessage;
             private Object structuredContent;
-            private boolean $presence2;
 
             /**
              * Sets the {@code toolCallId} property.
@@ -99,8 +99,7 @@ public final class ToolExecutionProgressEvent extends SessionEvent {
              */
             @com.microsoft.copilot.CopilotExperimental
             public Builder structuredContent(Object value) {
-                this.structuredContent = value;
-                this.$presence2 = true;
+                this.structuredContent = WireJson.trackNull(this.$explicitNulls, "structuredContent", value);
                 return this;
             }
 
@@ -111,8 +110,6 @@ public final class ToolExecutionProgressEvent extends SessionEvent {
              * @since 2.0.0
              */
             public ToolExecutionProgressEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence2 && structuredContent == null) $explicitNulls.add("structuredContent");
                 return new ToolExecutionProgressEventData(WireJson.required(toolCallId, "toolCallId"), WireJson.required(progressMessage, "progressMessage"), structuredContent, $explicitNulls);
             }
         }
@@ -120,9 +117,7 @@ public final class ToolExecutionProgressEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("structuredContent") && structuredContent == null) values.put("structuredContent", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, structuredContent == null ? "structuredContent" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ToolExecutionProgressEventData> {

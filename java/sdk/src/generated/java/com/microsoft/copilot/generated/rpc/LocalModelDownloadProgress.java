@@ -49,11 +49,10 @@ public record LocalModelDownloadProgress(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Double receivedBytes;
         private Double totalBytes;
-        private boolean $presence1;
         private String stage;
-        private boolean $presence2;
 
         /**
          * Sets the {@code receivedBytes} property.
@@ -73,8 +72,7 @@ public record LocalModelDownloadProgress(
          * @since 2.0.0
          */
         public Builder totalBytes(Double value) {
-            this.totalBytes = value;
-            this.$presence1 = true;
+            this.totalBytes = WireJson.trackNull(this.$explicitNulls, "totalBytes", value);
             return this;
         }
 
@@ -85,8 +83,7 @@ public record LocalModelDownloadProgress(
          * @since 2.0.0
          */
         public Builder stage(String value) {
-            this.stage = value;
-            this.$presence2 = true;
+            this.stage = WireJson.trackNull(this.$explicitNulls, "stage", value);
             return this;
         }
 
@@ -97,20 +94,14 @@ public record LocalModelDownloadProgress(
          * @since 2.0.0
          */
         public LocalModelDownloadProgress build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && totalBytes == null) $explicitNulls.add("totalBytes");
-            if ($presence2 && stage == null) $explicitNulls.add("stage");
-            return new LocalModelDownloadProgress(WireJson.required(receivedBytes, "receivedBytes"), totalBytes, stage, $explicitNulls);
+            return new LocalModelDownloadProgress(WireJson.required(receivedBytes, "receivedBytes"), totalBytes, stage, WireJson.explicitNulls($explicitNulls::contains, "totalBytes", "stage"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("totalBytes") && totalBytes == null) values.put("totalBytes", null);
-        if ($explicitNulls.contains("stage") && stage == null) values.put("stage", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, totalBytes == null ? "totalBytes" : null, stage == null ? "stage" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelDownloadProgress> {

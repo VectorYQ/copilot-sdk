@@ -54,11 +54,10 @@ public record PluginsUpdateAllParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String workingDirectory;
         private Object configOverride;
-        private boolean $presence1;
         private Object managedSettings;
-        private boolean $presence2;
 
         /**
          * Sets the {@code workingDirectory} property.
@@ -80,8 +79,7 @@ public record PluginsUpdateAllParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder configOverride(Object value) {
-            this.configOverride = value;
-            this.$presence1 = true;
+            this.configOverride = WireJson.trackNull(this.$explicitNulls, "configOverride", value);
             return this;
         }
 
@@ -93,8 +91,7 @@ public record PluginsUpdateAllParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder managedSettings(Object value) {
-            this.managedSettings = value;
-            this.$presence2 = true;
+            this.managedSettings = WireJson.trackNull(this.$explicitNulls, "managedSettings", value);
             return this;
         }
 
@@ -105,20 +102,14 @@ public record PluginsUpdateAllParams(
          * @since 2.0.0
          */
         public PluginsUpdateAllParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && configOverride == null) $explicitNulls.add("configOverride");
-            if ($presence2 && managedSettings == null) $explicitNulls.add("managedSettings");
-            return new PluginsUpdateAllParams(workingDirectory, configOverride, managedSettings, $explicitNulls);
+            return new PluginsUpdateAllParams(workingDirectory, configOverride, managedSettings, WireJson.explicitNulls($explicitNulls::contains, "configOverride", "managedSettings"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("configOverride") && configOverride == null) values.put("configOverride", null);
-        if ($explicitNulls.contains("managedSettings") && managedSettings == null) values.put("managedSettings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, configOverride == null ? "configOverride" : null, managedSettings == null ? "managedSettings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PluginsUpdateAllParams> {

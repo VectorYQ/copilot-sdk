@@ -97,8 +97,8 @@ record MemoriesImportSemanticParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settings;
-        private boolean $presence0;
         private String jsonl;
         private String workingDirectory;
         private Boolean dryRun;
@@ -111,8 +111,7 @@ record MemoriesImportSemanticParams(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence0 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -167,8 +166,6 @@ record MemoriesImportSemanticParams(
          * @since 2.0.0
          */
         public MemoriesImportSemanticParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settings == null) $explicitNulls.add("settings");
             return new MemoriesImportSemanticParams(settings, WireJson.required(jsonl, "jsonl"), WireJson.required(workingDirectory, "workingDirectory"), dryRun, onConflict, $explicitNulls);
         }
     }
@@ -176,9 +173,7 @@ record MemoriesImportSemanticParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<MemoriesImportSemanticParams> {

@@ -56,8 +56,8 @@ public record SessionUpdateAgentOptions(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<String> includedBuiltinAgents;
-        private boolean $presence0;
         private List<String> excludedBuiltinAgents;
         private List<String> directories;
         private Boolean localDiscoveryOnly;
@@ -71,8 +71,7 @@ public record SessionUpdateAgentOptions(
          * @since 2.0.0
          */
         public Builder includedBuiltinAgents(List<String> value) {
-            this.includedBuiltinAgents = value;
-            this.$presence0 = true;
+            this.includedBuiltinAgents = WireJson.trackNull(this.$explicitNulls, "includedBuiltinAgents", value);
             return this;
         }
 
@@ -138,8 +137,6 @@ public record SessionUpdateAgentOptions(
          * @since 2.0.0
          */
         public SessionUpdateAgentOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && includedBuiltinAgents == null) $explicitNulls.add("includedBuiltinAgents");
             return new SessionUpdateAgentOptions(includedBuiltinAgents, excludedBuiltinAgents, directories, localDiscoveryOnly, suppressCustomAgentPrompt, context, $explicitNulls);
         }
     }
@@ -147,9 +144,7 @@ public record SessionUpdateAgentOptions(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("includedBuiltinAgents") && includedBuiltinAgents == null) values.put("includedBuiltinAgents", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, includedBuiltinAgents == null ? "includedBuiltinAgents" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionUpdateAgentOptions> {

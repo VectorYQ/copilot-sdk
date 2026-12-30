@@ -791,6 +791,7 @@ extension and hook environments, and redacts their values. Applied before host s
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String configDirectory;
         private String workingDirectory;
         private String integrationId;
@@ -807,18 +808,14 @@ extension and hook environments, and redacts their values. Applied before host s
         private Boolean claimSessionOnResume;
         private Boolean rejectResumeOfSessionInUse;
         private Object featureFlags;
-        private boolean $presence15;
         private Object experimentalFeatureFlags;
-        private boolean $presence16;
         private Object nonExperimentalFeatureFlags;
-        private boolean $presence17;
         private SessionFeatureFlagConfiguration featureFlagConfiguration;
         private Boolean contextManagementToolsConfigPreference;
         private Boolean contextManagementToolsSubagentsConfigPreference;
         private RuntimeHostExpAudience expAudience;
         private Boolean connectorsHostOverride;
         private Object managedMcpExpOverride;
-        private boolean $presence23;
         private Boolean managedMcpHostOverride;
         private Boolean connectorsHostConfigPreference;
         private Map<String, String> connectorFlagEnvironment;
@@ -1021,8 +1018,7 @@ extension and hook environments, and redacts their values. Applied before host s
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder featureFlags(Object value) {
-            this.featureFlags = value;
-            this.$presence15 = true;
+            this.featureFlags = WireJson.trackNull(this.$explicitNulls, "featureFlags", value);
             return this;
         }
 
@@ -1034,8 +1030,7 @@ extension and hook environments, and redacts their values. Applied before host s
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder experimentalFeatureFlags(Object value) {
-            this.experimentalFeatureFlags = value;
-            this.$presence16 = true;
+            this.experimentalFeatureFlags = WireJson.trackNull(this.$explicitNulls, "experimentalFeatureFlags", value);
             return this;
         }
 
@@ -1047,8 +1042,7 @@ extension and hook environments, and redacts their values. Applied before host s
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder nonExperimentalFeatureFlags(Object value) {
-            this.nonExperimentalFeatureFlags = value;
-            this.$presence17 = true;
+            this.nonExperimentalFeatureFlags = WireJson.trackNull(this.$explicitNulls, "nonExperimentalFeatureFlags", value);
             return this;
         }
 
@@ -1120,8 +1114,7 @@ extension and hook environments, and redacts their values. Applied before host s
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder managedMcpExpOverride(Object value) {
-            this.managedMcpExpOverride = value;
-            this.$presence23 = true;
+            this.managedMcpExpOverride = WireJson.trackNull(this.$explicitNulls, "managedMcpExpOverride", value);
             return this;
         }
 
@@ -1288,29 +1281,21 @@ extension and hook environments, and redacts their values. Applied before host s
          * @since 2.0.0
          */
         public HostConfigureSessionDefaultsParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence15 && featureFlags == null) $explicitNulls.add("featureFlags");
-            if ($presence16 && experimentalFeatureFlags == null) $explicitNulls.add("experimentalFeatureFlags");
-            if ($presence17 && nonExperimentalFeatureFlags == null) $explicitNulls.add("nonExperimentalFeatureFlags");
-            if ($presence23 && managedMcpExpOverride == null) $explicitNulls.add("managedMcpExpOverride");
             return new HostConfigureSessionDefaultsParams(configDirectory, workingDirectory, integrationId, applicationTelemetry, sessionCapabilities, useCliSessionCapabilities, extensionSdkPath,
                     bundledExtensionSdkPath, mcpAppsRequestEnabled, allowAllMcpServerInstructions, requireManagedSettings, sessionLifecycleMode, persistUnnamedSessions, claimSessionOnResume,
                     rejectResumeOfSessionInUse, featureFlags, experimentalFeatureFlags, nonExperimentalFeatureFlags, featureFlagConfiguration, contextManagementToolsConfigPreference,
                     contextManagementToolsSubagentsConfigPreference, expAudience, connectorsHostOverride, managedMcpExpOverride, managedMcpHostOverride, connectorsHostConfigPreference,
                     connectorFlagEnvironment, modelFamily, builtinPlugins, additionalPlugins, additionalMcpServers, builtinSkillsDirectory, eventsLogDirectory, eventsLogIncludesSubagents,
-                    powerShellPromptPrewarm, expectManagedMcpPolicy, additionalEnvVarNamesToFilterFromShellsAndMcp, $explicitNulls);
+                    powerShellPromptPrewarm, expectManagedMcpPolicy, additionalEnvVarNamesToFilterFromShellsAndMcp,
+                    WireJson.explicitNulls($explicitNulls::contains, "featureFlags", "experimentalFeatureFlags", "nonExperimentalFeatureFlags", "managedMcpExpOverride"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("featureFlags") && featureFlags == null) values.put("featureFlags", null);
-        if ($explicitNulls.contains("experimentalFeatureFlags") && experimentalFeatureFlags == null) values.put("experimentalFeatureFlags", null);
-        if ($explicitNulls.contains("nonExperimentalFeatureFlags") && nonExperimentalFeatureFlags == null) values.put("nonExperimentalFeatureFlags", null);
-        if ($explicitNulls.contains("managedMcpExpOverride") && managedMcpExpOverride == null) values.put("managedMcpExpOverride", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, featureFlags == null ? "featureFlags" : null, experimentalFeatureFlags == null ? "experimentalFeatureFlags" : null,
+                nonExperimentalFeatureFlags == null ? "nonExperimentalFeatureFlags" : null, managedMcpExpOverride == null ? "managedMcpExpOverride" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<HostConfigureSessionDefaultsParams> {
@@ -1594,11 +1579,10 @@ record HostCredentialLifecycleResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String transactionId;
         private String registrationId;
-        private boolean $presence1;
         private Object authInfo;
-        private boolean $presence2;
         private Boolean reusingSessionRegistration;
         private Boolean committed;
         private Boolean restored;
@@ -1621,8 +1605,7 @@ record HostCredentialLifecycleResult(
          * @since 2.0.0
          */
         public Builder registrationId(String value) {
-            this.registrationId = value;
-            this.$presence1 = true;
+            this.registrationId = WireJson.trackNull(this.$explicitNulls, "registrationId", value);
             return this;
         }
 
@@ -1633,8 +1616,7 @@ record HostCredentialLifecycleResult(
          * @since 2.0.0
          */
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence2 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -1678,20 +1660,15 @@ record HostCredentialLifecycleResult(
          * @since 2.0.0
          */
         public HostCredentialLifecycleResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && registrationId == null) $explicitNulls.add("registrationId");
-            if ($presence2 && authInfo == null) $explicitNulls.add("authInfo");
-            return new HostCredentialLifecycleResult(transactionId, registrationId, authInfo, reusingSessionRegistration, committed, restored, $explicitNulls);
+            return new HostCredentialLifecycleResult(transactionId, registrationId, authInfo, reusingSessionRegistration, committed, restored,
+                    WireJson.explicitNulls($explicitNulls::contains, "registrationId", "authInfo"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("registrationId") && registrationId == null) values.put("registrationId", null);
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, registrationId == null ? "registrationId" : null, authInfo == null ? "authInfo" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<HostCredentialLifecycleResult> {
@@ -2155,8 +2132,8 @@ record HostGetOrCreateComputeIdParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String configDir;
-        private boolean $presence0;
 
         /**
          * Sets the {@code configDir} property.
@@ -2165,8 +2142,7 @@ record HostGetOrCreateComputeIdParams(
          * @since 2.0.0
          */
         public Builder configDir(String value) {
-            this.configDir = value;
-            this.$presence0 = true;
+            this.configDir = WireJson.trackNull(this.$explicitNulls, "configDir", value);
             return this;
         }
 
@@ -2177,8 +2153,6 @@ record HostGetOrCreateComputeIdParams(
          * @since 2.0.0
          */
         public HostGetOrCreateComputeIdParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && configDir == null) $explicitNulls.add("configDir");
             return new HostGetOrCreateComputeIdParams(configDir, $explicitNulls);
         }
     }
@@ -2186,9 +2160,7 @@ record HostGetOrCreateComputeIdParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("configDir") && configDir == null) values.put("configDir", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, configDir == null ? "configDir" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<HostGetOrCreateComputeIdParams> {

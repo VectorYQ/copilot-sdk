@@ -99,10 +99,9 @@ record PluginPolicyResolveInvocationResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settings;
-        private boolean $presence0;
         private Object serverResponse;
-        private boolean $presence1;
         private Boolean serverFetchFailed;
         private Boolean serverTokenUnavailable;
         private Boolean serverForcedRefreshFailure;
@@ -120,8 +119,7 @@ record PluginPolicyResolveInvocationResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence0 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -133,8 +131,7 @@ record PluginPolicyResolveInvocationResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder serverResponse(Object value) {
-            this.serverResponse = value;
-            this.$presence1 = true;
+            this.serverResponse = WireJson.trackNull(this.$explicitNulls, "serverResponse", value);
             return this;
         }
 
@@ -241,23 +238,18 @@ record PluginPolicyResolveInvocationResult(
          * @since 2.0.0
          */
         public PluginPolicyResolveInvocationResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settings == null) $explicitNulls.add("settings");
-            if ($presence1 && serverResponse == null) $explicitNulls.add("serverResponse");
             return new PluginPolicyResolveInvocationResult(settings, serverResponse, WireJson.required(serverFetchFailed, "serverFetchFailed"),
                     WireJson.required(serverTokenUnavailable, "serverTokenUnavailable"), WireJson.required(serverForcedRefreshFailure, "serverForcedRefreshFailure"), serverFetchError,
                     WireJson.required(policyHelperLoadFailed, "policyHelperLoadFailed"), WireJson.required(policyHelperFailClosed, "policyHelperFailClosed"),
-                    WireJson.required(policyHelperConfigured, "policyHelperConfigured"), WireJson.required(diagnostics, "diagnostics"), $explicitNulls);
+                    WireJson.required(policyHelperConfigured, "policyHelperConfigured"), WireJson.required(diagnostics, "diagnostics"),
+                    WireJson.explicitNulls($explicitNulls::contains, "settings", "serverResponse"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        if ($explicitNulls.contains("serverResponse") && serverResponse == null) values.put("serverResponse", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null, serverResponse == null ? "serverResponse" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PluginPolicyResolveInvocationResult> {

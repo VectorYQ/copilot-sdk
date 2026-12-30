@@ -294,11 +294,11 @@ record ExtensionsHostReconciliation(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private ExtensionHostMode mode;
         private Long configurationRevision;
         private Boolean pending;
         private Long runningCount;
-        private boolean $presence3;
 
         /**
          * Sets the {@code mode} property.
@@ -344,8 +344,7 @@ record ExtensionsHostReconciliation(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder runningCount(Long value) {
-            this.runningCount = value;
-            this.$presence3 = true;
+            this.runningCount = WireJson.trackNull(this.$explicitNulls, "runningCount", value);
             return this;
         }
 
@@ -356,8 +355,6 @@ record ExtensionsHostReconciliation(
          * @since 2.0.0
          */
         public ExtensionsHostReconciliation build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && runningCount == null) $explicitNulls.add("runningCount");
             return new ExtensionsHostReconciliation(WireJson.required(mode, "mode"), WireJson.required(configurationRevision, "configurationRevision"), WireJson.required(pending, "pending"),
                     runningCount, $explicitNulls);
         }
@@ -366,9 +363,7 @@ record ExtensionsHostReconciliation(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("runningCount") && runningCount == null) values.put("runningCount", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, runningCount == null ? "runningCount" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ExtensionsHostReconciliation> {
@@ -427,12 +422,11 @@ record ExtensionsHostState(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String configDir;
-        private boolean $presence0;
         private Boolean userOptedOut;
         private Boolean initialStartupPending;
         private ExtensionsHostReconciliation reconciliation;
-        private boolean $presence3;
 
         /**
          * Sets the {@code configDir} property.
@@ -442,8 +436,7 @@ record ExtensionsHostState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder configDir(String value) {
-            this.configDir = value;
-            this.$presence0 = true;
+            this.configDir = WireJson.trackNull(this.$explicitNulls, "configDir", value);
             return this;
         }
 
@@ -479,8 +472,7 @@ record ExtensionsHostState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder reconciliation(ExtensionsHostReconciliation value) {
-            this.reconciliation = value;
-            this.$presence3 = true;
+            this.reconciliation = WireJson.trackNull(this.$explicitNulls, "reconciliation", value);
             return this;
         }
 
@@ -491,21 +483,15 @@ record ExtensionsHostState(
          * @since 2.0.0
          */
         public ExtensionsHostState build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && configDir == null) $explicitNulls.add("configDir");
-            if ($presence3 && reconciliation == null) $explicitNulls.add("reconciliation");
             return new ExtensionsHostState(configDir, WireJson.required(userOptedOut, "userOptedOut"), WireJson.required(initialStartupPending, "initialStartupPending"), reconciliation,
-                    $explicitNulls);
+                    WireJson.explicitNulls($explicitNulls::contains, "configDir", "reconciliation"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("configDir") && configDir == null) values.put("configDir", null);
-        if ($explicitNulls.contains("reconciliation") && reconciliation == null) values.put("reconciliation", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, configDir == null ? "configDir" : null, reconciliation == null ? "reconciliation" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ExtensionsHostState> {
@@ -825,26 +811,23 @@ record SessionExtensionsConfigureParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String initialStartupToken;
-        private boolean $presence1;
         private String homeDirectory;
         private String projectRoot;
         private String sessionStatePath;
-        private boolean $presence4;
         private String workingDirectory;
         private String sdkPath;
         private List<String> blockedEnv;
         private List<String> disabledIds;
         private Boolean disabledIdsFromSettings;
         private List<String> includeSources;
-        private boolean $presence10;
         private Boolean launchProcesses;
         private Boolean retainProcessesIfUnchanged;
         private Boolean managementToolsEnabled;
         private Boolean exposeManagementTools;
         private String settingsPath;
-        private boolean $presence15;
 
         /**
          * Sets the {@code sessionId} property.
@@ -866,8 +849,7 @@ record SessionExtensionsConfigureParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder initialStartupToken(String value) {
-            this.initialStartupToken = value;
-            this.$presence1 = true;
+            this.initialStartupToken = WireJson.trackNull(this.$explicitNulls, "initialStartupToken", value);
             return this;
         }
 
@@ -903,8 +885,7 @@ record SessionExtensionsConfigureParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder sessionStatePath(String value) {
-            this.sessionStatePath = value;
-            this.$presence4 = true;
+            this.sessionStatePath = WireJson.trackNull(this.$explicitNulls, "sessionStatePath", value);
             return this;
         }
 
@@ -976,8 +957,7 @@ record SessionExtensionsConfigureParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder includeSources(List<String> value) {
-            this.includeSources = value;
-            this.$presence10 = true;
+            this.includeSources = WireJson.trackNull(this.$explicitNulls, "includeSources", value);
             return this;
         }
 
@@ -1037,8 +1017,7 @@ record SessionExtensionsConfigureParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder settingsPath(String value) {
-            this.settingsPath = value;
-            this.$presence15 = true;
+            this.settingsPath = WireJson.trackNull(this.$explicitNulls, "settingsPath", value);
             return this;
         }
 
@@ -1049,28 +1028,20 @@ record SessionExtensionsConfigureParams(
          * @since 2.0.0
          */
         public SessionExtensionsConfigureParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && initialStartupToken == null) $explicitNulls.add("initialStartupToken");
-            if ($presence4 && sessionStatePath == null) $explicitNulls.add("sessionStatePath");
-            if ($presence10 && includeSources == null) $explicitNulls.add("includeSources");
-            if ($presence15 && settingsPath == null) $explicitNulls.add("settingsPath");
             return new SessionExtensionsConfigureParams(sessionId, initialStartupToken, WireJson.required(homeDirectory, "homeDirectory"), WireJson.required(projectRoot, "projectRoot"),
                     sessionStatePath, WireJson.required(workingDirectory, "workingDirectory"), WireJson.required(sdkPath, "sdkPath"), WireJson.required(blockedEnv, "blockedEnv"),
                     WireJson.required(disabledIds, "disabledIds"), WireJson.required(disabledIdsFromSettings, "disabledIdsFromSettings"), includeSources,
                     WireJson.required(launchProcesses, "launchProcesses"), WireJson.required(retainProcessesIfUnchanged, "retainProcessesIfUnchanged"),
-                    WireJson.required(managementToolsEnabled, "managementToolsEnabled"), exposeManagementTools, settingsPath, $explicitNulls);
+                    WireJson.required(managementToolsEnabled, "managementToolsEnabled"), exposeManagementTools, settingsPath,
+                    WireJson.explicitNulls($explicitNulls::contains, "initialStartupToken", "sessionStatePath", "includeSources", "settingsPath"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("initialStartupToken") && initialStartupToken == null) values.put("initialStartupToken", null);
-        if ($explicitNulls.contains("sessionStatePath") && sessionStatePath == null) values.put("sessionStatePath", null);
-        if ($explicitNulls.contains("includeSources") && includeSources == null) values.put("includeSources", null);
-        if ($explicitNulls.contains("settingsPath") && settingsPath == null) values.put("settingsPath", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, initialStartupToken == null ? "initialStartupToken" : null, sessionStatePath == null ? "sessionStatePath" : null,
+                includeSources == null ? "includeSources" : null, settingsPath == null ? "settingsPath" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionExtensionsConfigureParams> {

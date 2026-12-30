@@ -74,6 +74,7 @@ public record ToolExecutionCompleteResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String content;
         private String detailedContent;
         private List<String> toolReferences;
@@ -81,11 +82,9 @@ public record ToolExecutionCompleteResult(
         private List<Object> binaryResultsForLlm;
         private ToolExecutionCompleteUIResource uiResource;
         private Object structuredContent;
-        private boolean $presence6;
         private Map<String, Object> mcpResultMeta;
         private List<CitableSource> citableSources;
         private Object mcpMeta;
-        private boolean $presence9;
         private SensitivityLabel sensitivityLabel;
 
         /**
@@ -162,8 +161,7 @@ public record ToolExecutionCompleteResult(
          * @since 2.0.0
          */
         public Builder structuredContent(Object value) {
-            this.structuredContent = value;
-            this.$presence6 = true;
+            this.structuredContent = WireJson.trackNull(this.$explicitNulls, "structuredContent", value);
             return this;
         }
 
@@ -199,8 +197,7 @@ public record ToolExecutionCompleteResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder mcpMeta(Object value) {
-            this.mcpMeta = value;
-            this.$presence9 = true;
+            this.mcpMeta = WireJson.trackNull(this.$explicitNulls, "mcpMeta", value);
             return this;
         }
 
@@ -223,21 +220,15 @@ public record ToolExecutionCompleteResult(
          * @since 2.0.0
          */
         public ToolExecutionCompleteResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence6 && structuredContent == null) $explicitNulls.add("structuredContent");
-            if ($presence9 && mcpMeta == null) $explicitNulls.add("mcpMeta");
             return new ToolExecutionCompleteResult(WireJson.required(content, "content"), detailedContent, toolReferences, contents, binaryResultsForLlm, uiResource, structuredContent, mcpResultMeta,
-                    citableSources, mcpMeta, sensitivityLabel, $explicitNulls);
+                    citableSources, mcpMeta, sensitivityLabel, WireJson.explicitNulls($explicitNulls::contains, "structuredContent", "mcpMeta"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("structuredContent") && structuredContent == null) values.put("structuredContent", null);
-        if ($explicitNulls.contains("mcpMeta") && mcpMeta == null) values.put("mcpMeta", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, structuredContent == null ? "structuredContent" : null, mcpMeta == null ? "mcpMeta" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ToolExecutionCompleteResult> {

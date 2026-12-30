@@ -95,6 +95,11 @@ public class E2ETestContext implements AutoCloseable {
         this.repoRoot = repoRoot;
     }
 
+    static E2ETestContext forConfigurationOnly(Path tempDir) {
+        return new E2ETestContext(tempDir.resolve("copilot").toString(), tempDir.resolve("home"),
+                tempDir.resolve("work"), "http://replay.invalid", new CapiProxy(), tempDir);
+    }
+
     /**
      * Creates a new E2E test context.
      *

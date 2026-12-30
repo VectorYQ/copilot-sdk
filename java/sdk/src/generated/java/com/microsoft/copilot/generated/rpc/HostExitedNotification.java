@@ -57,12 +57,11 @@ public record HostExitedNotification(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String hostId;
         private HostExitReason reason;
         private Long exitCode;
-        private boolean $presence2;
         private String error;
-        private boolean $presence3;
 
         /**
          * Sets the {@code hostId} property.
@@ -96,8 +95,7 @@ public record HostExitedNotification(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder exitCode(Long value) {
-            this.exitCode = value;
-            this.$presence2 = true;
+            this.exitCode = WireJson.trackNull(this.$explicitNulls, "exitCode", value);
             return this;
         }
 
@@ -109,8 +107,7 @@ public record HostExitedNotification(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder error(String value) {
-            this.error = value;
-            this.$presence3 = true;
+            this.error = WireJson.trackNull(this.$explicitNulls, "error", value);
             return this;
         }
 
@@ -121,20 +118,15 @@ public record HostExitedNotification(
          * @since 2.0.0
          */
         public HostExitedNotification build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && exitCode == null) $explicitNulls.add("exitCode");
-            if ($presence3 && error == null) $explicitNulls.add("error");
-            return new HostExitedNotification(WireJson.required(hostId, "hostId"), WireJson.required(reason, "reason"), exitCode, error, $explicitNulls);
+            return new HostExitedNotification(WireJson.required(hostId, "hostId"), WireJson.required(reason, "reason"), exitCode, error,
+                    WireJson.explicitNulls($explicitNulls::contains, "exitCode", "error"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("exitCode") && exitCode == null) values.put("exitCode", null);
-        if ($explicitNulls.contains("error") && error == null) values.put("error", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, exitCode == null ? "exitCode" : null, error == null ? "error" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<HostExitedNotification> {

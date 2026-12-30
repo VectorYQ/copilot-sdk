@@ -63,9 +63,9 @@ public record WorkflowAgentOptions(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String label;
         private Object schema;
-        private boolean $presence1;
         private String model;
         private String reasoningEffort;
         private ContextTier contextTier;
@@ -92,8 +92,7 @@ public record WorkflowAgentOptions(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder schema(Object value) {
-            this.schema = value;
-            this.$presence1 = true;
+            this.schema = WireJson.trackNull(this.$explicitNulls, "schema", value);
             return this;
         }
 
@@ -164,8 +163,6 @@ public record WorkflowAgentOptions(
          * @since 2.0.0
          */
         public WorkflowAgentOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && schema == null) $explicitNulls.add("schema");
             return new WorkflowAgentOptions(label, schema, model, reasoningEffort, contextTier, serviceTier, agent, $explicitNulls);
         }
     }
@@ -173,9 +170,7 @@ public record WorkflowAgentOptions(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("schema") && schema == null) values.put("schema", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, schema == null ? "schema" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<WorkflowAgentOptions> {

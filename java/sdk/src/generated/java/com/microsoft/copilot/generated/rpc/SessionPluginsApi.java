@@ -273,12 +273,11 @@ record PluginsResolveActivationResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String workingDirectory;
         private String workspaceRoot;
-        private boolean $presence1;
         private Boolean trusted;
         private UIPluginActivationSnapshot snapshot;
-        private boolean $presence3;
 
         /**
          * Sets the {@code workingDirectory} property.
@@ -298,8 +297,7 @@ record PluginsResolveActivationResult(
          * @since 2.0.0
          */
         public Builder workspaceRoot(String value) {
-            this.workspaceRoot = value;
-            this.$presence1 = true;
+            this.workspaceRoot = WireJson.trackNull(this.$explicitNulls, "workspaceRoot", value);
             return this;
         }
 
@@ -321,8 +319,7 @@ record PluginsResolveActivationResult(
          * @since 2.0.0
          */
         public Builder snapshot(UIPluginActivationSnapshot value) {
-            this.snapshot = value;
-            this.$presence3 = true;
+            this.snapshot = WireJson.trackNull(this.$explicitNulls, "snapshot", value);
             return this;
         }
 
@@ -333,20 +330,15 @@ record PluginsResolveActivationResult(
          * @since 2.0.0
          */
         public PluginsResolveActivationResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && workspaceRoot == null) $explicitNulls.add("workspaceRoot");
-            if ($presence3 && snapshot == null) $explicitNulls.add("snapshot");
-            return new PluginsResolveActivationResult(WireJson.required(workingDirectory, "workingDirectory"), workspaceRoot, WireJson.required(trusted, "trusted"), snapshot, $explicitNulls);
+            return new PluginsResolveActivationResult(WireJson.required(workingDirectory, "workingDirectory"), workspaceRoot, WireJson.required(trusted, "trusted"), snapshot,
+                    WireJson.explicitNulls($explicitNulls::contains, "workspaceRoot", "snapshot"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("workspaceRoot") && workspaceRoot == null) values.put("workspaceRoot", null);
-        if ($explicitNulls.contains("snapshot") && snapshot == null) values.put("snapshot", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, workspaceRoot == null ? "workspaceRoot" : null, snapshot == null ? "snapshot" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PluginsResolveActivationResult> {

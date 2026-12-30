@@ -50,8 +50,8 @@ public record LocalModelMachineView(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String llamaServerPath;
-        private boolean $presence0;
         private String modelsDirectory;
         private List<LocalModelMachineRow> rows;
 
@@ -62,8 +62,7 @@ public record LocalModelMachineView(
          * @since 2.0.0
          */
         public Builder llamaServerPath(String value) {
-            this.llamaServerPath = value;
-            this.$presence0 = true;
+            this.llamaServerPath = WireJson.trackNull(this.$explicitNulls, "llamaServerPath", value);
             return this;
         }
 
@@ -96,8 +95,6 @@ public record LocalModelMachineView(
          * @since 2.0.0
          */
         public LocalModelMachineView build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && llamaServerPath == null) $explicitNulls.add("llamaServerPath");
             return new LocalModelMachineView(llamaServerPath, WireJson.required(modelsDirectory, "modelsDirectory"), WireJson.required(rows, "rows"), $explicitNulls);
         }
     }
@@ -105,9 +102,7 @@ public record LocalModelMachineView(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("llamaServerPath") && llamaServerPath == null) values.put("llamaServerPath", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, llamaServerPath == null ? "llamaServerPath" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelMachineView> {

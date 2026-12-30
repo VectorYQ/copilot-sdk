@@ -388,12 +388,12 @@ record PluginsInspectInventoryParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String workingDirectory;
         private Object configOverride;
         private boolean $presence1;
         private Boolean seedEnabledPluginsFromInstalled;
         private Object managedSettings;
-        private boolean $presence3;
         private List<String> pluginDirectories;
         private Boolean includeUninstalled;
 
@@ -442,8 +442,7 @@ record PluginsInspectInventoryParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder managedSettings(Object value) {
-            this.managedSettings = value;
-            this.$presence3 = true;
+            this.managedSettings = WireJson.trackNull(this.$explicitNulls, "managedSettings", value);
             return this;
         }
 
@@ -478,8 +477,6 @@ record PluginsInspectInventoryParams(
          * @since 2.0.0
          */
         public PluginsInspectInventoryParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && managedSettings == null) $explicitNulls.add("managedSettings");
             return new PluginsInspectInventoryParams(WireJson.required(workingDirectory, "workingDirectory"), WireJson.required(configOverride, "configOverride", $presence1),
                     WireJson.required(seedEnabledPluginsFromInstalled, "seedEnabledPluginsFromInstalled"), managedSettings, pluginDirectories, includeUninstalled, $explicitNulls);
         }
@@ -488,9 +485,7 @@ record PluginsInspectInventoryParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("managedSettings") && managedSettings == null) values.put("managedSettings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, managedSettings == null ? "managedSettings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PluginsInspectInventoryParams> {

@@ -101,6 +101,7 @@ public final class UserMessageEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private List<HostInstructionData> hostInstructionsBefore;
             private List<HostInstructionData> hostInstructionsAfter;
             private List<String> causalDependencies;
@@ -123,7 +124,6 @@ public final class UserMessageEvent extends SessionEvent {
             private String turnId;
             private String parentAgentTaskId;
             private String actorLogin;
-            private boolean $presence21;
 
             /**
              * Sets the {@code hostInstructionsBefore} property.
@@ -363,8 +363,7 @@ public final class UserMessageEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder actorLogin(String value) {
-                this.actorLogin = value;
-                this.$presence21 = true;
+                this.actorLogin = WireJson.trackNull(this.$explicitNulls, "actorLogin", value);
                 return this;
             }
 
@@ -375,8 +374,6 @@ public final class UserMessageEvent extends SessionEvent {
              * @since 2.0.0
              */
             public UserMessageEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence21 && actorLogin == null) $explicitNulls.add("actorLogin");
                 return new UserMessageEventData(hostInstructionsBefore, hostInstructionsAfter, causalDependencies, WireJson.required(content, "content"), responsesReasoning, responsesTextFormat,
                         messageId, clientTurnId, transformedContent, hasSubmittedTask, attachments, supportedNativeDocumentMimeTypes, nativeDocumentPathFallbackPaths, source, agentAuthored, delivery,
                         agentMode, isAutopilotContinuation, interactionId, turnId, parentAgentTaskId, actorLogin, $explicitNulls);
@@ -386,9 +383,7 @@ public final class UserMessageEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("actorLogin") && actorLogin == null) values.put("actorLogin", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, actorLogin == null ? "actorLogin" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<UserMessageEventData> {

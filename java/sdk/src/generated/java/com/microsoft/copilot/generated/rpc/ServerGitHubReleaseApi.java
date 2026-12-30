@@ -384,10 +384,10 @@ record GitHubReleaseDownloadAssetParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long requestId;
         private String assetUrl;
         private Object authInfo;
-        private boolean $presence2;
         private String expectedSha256;
         private Long snapshotRequestId;
         private Boolean connectionAccount;
@@ -424,8 +424,7 @@ record GitHubReleaseDownloadAssetParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence2 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -472,8 +471,6 @@ record GitHubReleaseDownloadAssetParams(
          * @since 2.0.0
          */
         public GitHubReleaseDownloadAssetParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && authInfo == null) $explicitNulls.add("authInfo");
             return new GitHubReleaseDownloadAssetParams(WireJson.required(requestId, "requestId"), WireJson.required(assetUrl, "assetUrl"), authInfo, expectedSha256, snapshotRequestId,
                     connectionAccount, $explicitNulls);
         }
@@ -482,9 +479,7 @@ record GitHubReleaseDownloadAssetParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitHubReleaseDownloadAssetParams> {
@@ -998,10 +993,10 @@ record GitHubReleaseLookupParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long requestId;
         private GitHubReleaseQuery query;
         private Object authInfo;
-        private boolean $presence2;
         private String value;
         private Boolean connectionAccount;
 
@@ -1037,8 +1032,7 @@ record GitHubReleaseLookupParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence2 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -1073,8 +1067,6 @@ record GitHubReleaseLookupParams(
          * @since 2.0.0
          */
         public GitHubReleaseLookupParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && authInfo == null) $explicitNulls.add("authInfo");
             return new GitHubReleaseLookupParams(WireJson.required(requestId, "requestId"), WireJson.required(query, "query"), authInfo, value, connectionAccount, $explicitNulls);
         }
     }
@@ -1082,9 +1074,7 @@ record GitHubReleaseLookupParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitHubReleaseLookupParams> {

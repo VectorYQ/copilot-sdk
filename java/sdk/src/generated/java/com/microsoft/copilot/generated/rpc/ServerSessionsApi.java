@@ -780,11 +780,11 @@ record RemoteSessionPageFailure(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String message;
         private Long statusCode;
         private String errorKind;
         private Object errorPayload;
-        private boolean $presence3;
         private Boolean timedOut;
 
         /**
@@ -827,8 +827,7 @@ record RemoteSessionPageFailure(
          * @since 2.0.0
          */
         public Builder errorPayload(Object value) {
-            this.errorPayload = value;
-            this.$presence3 = true;
+            this.errorPayload = WireJson.trackNull(this.$explicitNulls, "errorPayload", value);
             return this;
         }
 
@@ -850,8 +849,6 @@ record RemoteSessionPageFailure(
          * @since 2.0.0
          */
         public RemoteSessionPageFailure build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && errorPayload == null) $explicitNulls.add("errorPayload");
             return new RemoteSessionPageFailure(WireJson.required(message, "message"), statusCode, errorKind, errorPayload, WireJson.required(timedOut, "timedOut"), $explicitNulls);
         }
     }
@@ -859,9 +856,7 @@ record RemoteSessionPageFailure(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("errorPayload") && errorPayload == null) values.put("errorPayload", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, errorPayload == null ? "errorPayload" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<RemoteSessionPageFailure> {
@@ -1483,9 +1478,9 @@ record SessionsDeleteParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String sessionPath;
-        private boolean $presence1;
 
         /**
          * Sets the {@code sessionId} property.
@@ -1505,8 +1500,7 @@ record SessionsDeleteParams(
          * @since 2.0.0
          */
         public Builder sessionPath(String value) {
-            this.sessionPath = value;
-            this.$presence1 = true;
+            this.sessionPath = WireJson.trackNull(this.$explicitNulls, "sessionPath", value);
             return this;
         }
 
@@ -1517,8 +1511,6 @@ record SessionsDeleteParams(
          * @since 2.0.0
          */
         public SessionsDeleteParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && sessionPath == null) $explicitNulls.add("sessionPath");
             return new SessionsDeleteParams(WireJson.required(sessionId, "sessionId"), sessionPath, $explicitNulls);
         }
     }
@@ -1526,9 +1518,7 @@ record SessionsDeleteParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sessionPath") && sessionPath == null) values.put("sessionPath", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sessionPath == null ? "sessionPath" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionsDeleteParams> {
@@ -2024,8 +2014,8 @@ record SessionsImportSemanticParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settings;
-        private boolean $presence0;
         private String jsonl;
         private String inputPath;
         private String defaultWorkingDirectory;
@@ -2042,8 +2032,7 @@ record SessionsImportSemanticParams(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence0 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -2142,8 +2131,6 @@ record SessionsImportSemanticParams(
          * @since 2.0.0
          */
         public SessionsImportSemanticParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settings == null) $explicitNulls.add("settings");
             return new SessionsImportSemanticParams(settings, WireJson.required(jsonl, "jsonl"), WireJson.required(inputPath, "inputPath"),
                     WireJson.required(defaultWorkingDirectory, "defaultWorkingDirectory"), dryRun, workingDirectory, name, clientName, clientKind, $explicitNulls);
         }
@@ -2152,9 +2139,7 @@ record SessionsImportSemanticParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionsImportSemanticParams> {

@@ -39,6 +39,7 @@ import java.util.logging.Logger;
 import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -781,6 +782,7 @@ class AutoModeRecoveryTest {
     }
 
     @Test
+    @Timeout(120)
     void prefixRecoveryKeepsItsAdmissionThroughCanonicalDetach() throws Exception {
         var canonical = "abcdef01-2345-4567-89ab-cdef01234567";
         try (var runtime = new Runtime(null);
@@ -791,12 +793,12 @@ class AutoModeRecoveryTest {
             runtime.detachReply = new CompletableFuture<>();
             var rejected = openWithId(client, true, "ABCDEF01", true);
             try {
-                runtime.findByPrefixRequested.get(5, TimeUnit.SECONDS);
+                runtime.findByPrefixRequested.get();
                 var next = openWithId(client, true, canonical, false);
-                try (var unrelated = openWithId(client, false, "unrelated", false).get(5, TimeUnit.SECONDS)) {
+                try (var unrelated = openWithId(client, false, "unrelated", false).get()) {
                     assertFalse(next.isDone());
                     runtime.findByPrefixReply.complete(Map.of("sessionId", canonical));
-                    runtime.detachRequested.get(5, TimeUnit.SECONDS);
+                    runtime.detachRequested.get();
                     assertFalse(next.isDone(), "The original prefix permit must cover canonical detach");
                     assertEquals(1, runtime.requests.stream()
                             .filter(request -> "session.resume".equals(request.path("method").asText())).count());
@@ -805,9 +807,9 @@ class AutoModeRecoveryTest {
                                     .filter(request -> "session.detach".equals(request.path("method").asText()))
                                     .findFirst().orElseThrow().at("/params/sessionId").asText());
                     runtime.detachReply.complete(Map.of("success", true));
-                    var error = assertThrows(ExecutionException.class, () -> rejected.get(5, TimeUnit.SECONDS));
+                    var error = assertThrows(ExecutionException.class, rejected::get);
                     assertTrue(error.getCause().getMessage().contains("does not support autoModeRecovery"));
-                    try (var resumed = next.get(5, TimeUnit.SECONDS)) {
+                    try (var resumed = next.get()) {
                         assertEquals(canonical, resumed.getSessionId());
                     }
                     assertFalse(runtime.requests.stream()

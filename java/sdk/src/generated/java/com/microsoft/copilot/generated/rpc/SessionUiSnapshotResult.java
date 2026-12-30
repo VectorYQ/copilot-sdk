@@ -88,6 +88,7 @@ public record SessionUiSnapshotResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private SessionMetadataSnapshot metadata;
         private List<String> startupPrompts;
         private Boolean hasPendingRepoHooks;
@@ -107,9 +108,7 @@ public record SessionUiSnapshotResult(
         private Long workingDirectoryRevision;
         private Boolean supportsMcpApps;
         private UIPluginActivationSnapshot pluginActivationSnapshot;
-        private boolean $presence18;
         private UIPluginActivationPolicy pluginActivationPolicy;
-        private boolean $presence19;
 
         /**
          * Sets the {@code metadata} property.
@@ -316,8 +315,7 @@ public record SessionUiSnapshotResult(
          * @since 2.0.0
          */
         public Builder pluginActivationSnapshot(UIPluginActivationSnapshot value) {
-            this.pluginActivationSnapshot = value;
-            this.$presence18 = true;
+            this.pluginActivationSnapshot = WireJson.trackNull(this.$explicitNulls, "pluginActivationSnapshot", value);
             return this;
         }
 
@@ -328,8 +326,7 @@ public record SessionUiSnapshotResult(
          * @since 2.0.0
          */
         public Builder pluginActivationPolicy(UIPluginActivationPolicy value) {
-            this.pluginActivationPolicy = value;
-            this.$presence19 = true;
+            this.pluginActivationPolicy = WireJson.trackNull(this.$explicitNulls, "pluginActivationPolicy", value);
             return this;
         }
 
@@ -340,25 +337,20 @@ public record SessionUiSnapshotResult(
          * @since 2.0.0
          */
         public SessionUiSnapshotResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence18 && pluginActivationSnapshot == null) $explicitNulls.add("pluginActivationSnapshot");
-            if ($presence19 && pluginActivationPolicy == null) $explicitNulls.add("pluginActivationPolicy");
             return new SessionUiSnapshotResult(metadata, WireJson.required(startupPrompts, "startupPrompts"), hasPendingRepoHooks, repoHookRoots,
                     WireJson.required(pendingUserInputRequests, "pendingUserInputRequests"), WireJson.required(pendingElicitationRequests, "pendingElicitationRequests"),
                     WireJson.required(pendingExitPlanModeRequests, "pendingExitPlanModeRequests"), WireJson.required(serviceTasks, "serviceTasks"),
                     WireJson.required(initializingServiceCount, "initializingServiceCount"), WireJson.required(sidekickBackgroundTasks, "sidekickBackgroundTasks"),
                     WireJson.required(agentTurnActive, "agentTurnActive"), WireJson.required(processing, "processing"), isExperimentalMode, isSessionTelemetryEnabled, hasActiveResumeWork,
-                    primaryEventCounts, workingDirectoryRevision, WireJson.required(supportsMcpApps, "supportsMcpApps"), pluginActivationSnapshot, pluginActivationPolicy, $explicitNulls);
+                    primaryEventCounts, workingDirectoryRevision, WireJson.required(supportsMcpApps, "supportsMcpApps"), pluginActivationSnapshot, pluginActivationPolicy,
+                    WireJson.explicitNulls($explicitNulls::contains, "pluginActivationSnapshot", "pluginActivationPolicy"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("pluginActivationSnapshot") && pluginActivationSnapshot == null) values.put("pluginActivationSnapshot", null);
-        if ($explicitNulls.contains("pluginActivationPolicy") && pluginActivationPolicy == null) values.put("pluginActivationPolicy", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, pluginActivationSnapshot == null ? "pluginActivationSnapshot" : null, pluginActivationPolicy == null ? "pluginActivationPolicy" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionUiSnapshotResult> {

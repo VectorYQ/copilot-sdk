@@ -56,11 +56,11 @@ public record AzureMlRegistrationResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private AzureMlRegistrationKind kind;
         private String path;
         private String detail;
         private Object before;
-        private boolean $presence3;
 
         /**
          * Sets the {@code kind} property.
@@ -106,8 +106,7 @@ public record AzureMlRegistrationResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder before(Object value) {
-            this.before = value;
-            this.$presence3 = true;
+            this.before = WireJson.trackNull(this.$explicitNulls, "before", value);
             return this;
         }
 
@@ -118,8 +117,6 @@ public record AzureMlRegistrationResult(
          * @since 2.0.0
          */
         public AzureMlRegistrationResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && before == null) $explicitNulls.add("before");
             return new AzureMlRegistrationResult(WireJson.required(kind, "kind"), WireJson.required(path, "path"), detail, before, $explicitNulls);
         }
     }
@@ -127,9 +124,7 @@ public record AzureMlRegistrationResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("before") && before == null) values.put("before", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, before == null ? "before" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlRegistrationResult> {

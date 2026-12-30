@@ -402,15 +402,13 @@ record ForgeProposalManifestEntry(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String path;
         private String oldPath;
         private ForgeProposalChangeType changeType;
         private String beforeHash;
-        private boolean $presence3;
         private String afterHash;
-        private boolean $presence4;
         private String beforeContent;
-        private boolean $presence5;
 
         /**
          * Sets the {@code path} property.
@@ -452,8 +450,7 @@ record ForgeProposalManifestEntry(
          * @since 2.0.0
          */
         public Builder beforeHash(String value) {
-            this.beforeHash = value;
-            this.$presence3 = true;
+            this.beforeHash = WireJson.trackNull(this.$explicitNulls, "before_hash", value);
             return this;
         }
 
@@ -464,8 +461,7 @@ record ForgeProposalManifestEntry(
          * @since 2.0.0
          */
         public Builder afterHash(String value) {
-            this.afterHash = value;
-            this.$presence4 = true;
+            this.afterHash = WireJson.trackNull(this.$explicitNulls, "after_hash", value);
             return this;
         }
 
@@ -476,8 +472,7 @@ record ForgeProposalManifestEntry(
          * @since 2.0.0
          */
         public Builder beforeContent(String value) {
-            this.beforeContent = value;
-            this.$presence5 = true;
+            this.beforeContent = WireJson.trackNull(this.$explicitNulls, "before_content", value);
             return this;
         }
 
@@ -488,22 +483,15 @@ record ForgeProposalManifestEntry(
          * @since 2.0.0
          */
         public ForgeProposalManifestEntry build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && beforeHash == null) $explicitNulls.add("before_hash");
-            if ($presence4 && afterHash == null) $explicitNulls.add("after_hash");
-            if ($presence5 && beforeContent == null) $explicitNulls.add("before_content");
-            return new ForgeProposalManifestEntry(WireJson.required(path, "path"), oldPath, WireJson.required(changeType, "change_type"), beforeHash, afterHash, beforeContent, $explicitNulls);
+            return new ForgeProposalManifestEntry(WireJson.required(path, "path"), oldPath, WireJson.required(changeType, "change_type"), beforeHash, afterHash, beforeContent,
+                    WireJson.explicitNulls($explicitNulls::contains, "before_hash", "after_hash", "before_content"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("before_hash") && beforeHash == null) values.put("before_hash", null);
-        if ($explicitNulls.contains("after_hash") && afterHash == null) values.put("after_hash", null);
-        if ($explicitNulls.contains("before_content") && beforeContent == null) values.put("before_content", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, beforeHash == null ? "before_hash" : null, afterHash == null ? "after_hash" : null, beforeContent == null ? "before_content" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ForgeProposalManifestEntry> {

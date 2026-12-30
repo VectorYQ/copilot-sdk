@@ -57,14 +57,11 @@ public record WorkflowRunLimits(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long maxConcurrentSubagents;
-        private boolean $presence0;
         private Long maxTotalSubagents;
-        private boolean $presence1;
         private Double timeoutSeconds;
-        private boolean $presence2;
         private Double maxAiCredits;
-        private boolean $presence3;
 
         /**
          * Sets the {@code maxConcurrentSubagents} property.
@@ -74,8 +71,7 @@ public record WorkflowRunLimits(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder maxConcurrentSubagents(Long value) {
-            this.maxConcurrentSubagents = value;
-            this.$presence0 = true;
+            this.maxConcurrentSubagents = WireJson.trackNull(this.$explicitNulls, "maxConcurrentSubagents", value);
             return this;
         }
 
@@ -87,8 +83,7 @@ public record WorkflowRunLimits(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder maxTotalSubagents(Long value) {
-            this.maxTotalSubagents = value;
-            this.$presence1 = true;
+            this.maxTotalSubagents = WireJson.trackNull(this.$explicitNulls, "maxTotalSubagents", value);
             return this;
         }
 
@@ -100,8 +95,7 @@ public record WorkflowRunLimits(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder timeoutSeconds(Double value) {
-            this.timeoutSeconds = value;
-            this.$presence2 = true;
+            this.timeoutSeconds = WireJson.trackNull(this.$explicitNulls, "timeoutSeconds", value);
             return this;
         }
 
@@ -113,8 +107,7 @@ public record WorkflowRunLimits(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder maxAiCredits(Double value) {
-            this.maxAiCredits = value;
-            this.$presence3 = true;
+            this.maxAiCredits = WireJson.trackNull(this.$explicitNulls, "maxAiCredits", value);
             return this;
         }
 
@@ -125,24 +118,16 @@ public record WorkflowRunLimits(
          * @since 2.0.0
          */
         public WorkflowRunLimits build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && maxConcurrentSubagents == null) $explicitNulls.add("maxConcurrentSubagents");
-            if ($presence1 && maxTotalSubagents == null) $explicitNulls.add("maxTotalSubagents");
-            if ($presence2 && timeoutSeconds == null) $explicitNulls.add("timeoutSeconds");
-            if ($presence3 && maxAiCredits == null) $explicitNulls.add("maxAiCredits");
-            return new WorkflowRunLimits(maxConcurrentSubagents, maxTotalSubagents, timeoutSeconds, maxAiCredits, $explicitNulls);
+            return new WorkflowRunLimits(maxConcurrentSubagents, maxTotalSubagents, timeoutSeconds, maxAiCredits,
+                    WireJson.explicitNulls($explicitNulls::contains, "maxConcurrentSubagents", "maxTotalSubagents", "timeoutSeconds", "maxAiCredits"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("maxConcurrentSubagents") && maxConcurrentSubagents == null) values.put("maxConcurrentSubagents", null);
-        if ($explicitNulls.contains("maxTotalSubagents") && maxTotalSubagents == null) values.put("maxTotalSubagents", null);
-        if ($explicitNulls.contains("timeoutSeconds") && timeoutSeconds == null) values.put("timeoutSeconds", null);
-        if ($explicitNulls.contains("maxAiCredits") && maxAiCredits == null) values.put("maxAiCredits", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, maxConcurrentSubagents == null ? "maxConcurrentSubagents" : null, maxTotalSubagents == null ? "maxTotalSubagents" : null,
+                timeoutSeconds == null ? "timeoutSeconds" : null, maxAiCredits == null ? "maxAiCredits" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<WorkflowRunLimits> {

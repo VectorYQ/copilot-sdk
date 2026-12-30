@@ -59,13 +59,13 @@ public record SavedProviderConfigurationProviderInput(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private SavedProviderConfigurationType type;
         private ProviderConfigWireApi wireApi;
         private ProviderConfigTransport transport;
         private String baseUrl;
         private Object localModel;
-        private boolean $presence5;
         private ProviderConfigAzure azure;
         private ProviderConfigModelProvider modelProvider;
 
@@ -131,8 +131,7 @@ public record SavedProviderConfigurationProviderInput(
          * @since 2.0.0
          */
         public Builder localModel(Object value) {
-            this.localModel = value;
-            this.$presence5 = true;
+            this.localModel = WireJson.trackNull(this.$explicitNulls, "localModel", value);
             return this;
         }
 
@@ -165,8 +164,6 @@ public record SavedProviderConfigurationProviderInput(
          * @since 2.0.0
          */
         public SavedProviderConfigurationProviderInput build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && localModel == null) $explicitNulls.add("localModel");
             return new SavedProviderConfigurationProviderInput(WireJson.required(name, "name"), type, wireApi, transport, WireJson.required(baseUrl, "baseUrl"), localModel, azure, modelProvider,
                     $explicitNulls);
         }
@@ -175,9 +172,7 @@ public record SavedProviderConfigurationProviderInput(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("localModel") && localModel == null) values.put("localModel", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, localModel == null ? "localModel" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SavedProviderConfigurationProviderInput> {

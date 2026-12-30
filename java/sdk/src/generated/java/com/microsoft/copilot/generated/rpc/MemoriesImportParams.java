@@ -56,12 +56,11 @@ public record MemoriesImportParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String jsonl;
         private String workingDirectory;
         private Boolean dryRun;
-        private boolean $presence2;
         private String onConflict;
-        private boolean $presence3;
 
         /**
          * Sets the {@code jsonl} property.
@@ -95,8 +94,7 @@ public record MemoriesImportParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder dryRun(Boolean value) {
-            this.dryRun = value;
-            this.$presence2 = true;
+            this.dryRun = WireJson.trackNull(this.$explicitNulls, "dryRun", value);
             return this;
         }
 
@@ -108,8 +106,7 @@ public record MemoriesImportParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder onConflict(String value) {
-            this.onConflict = value;
-            this.$presence3 = true;
+            this.onConflict = WireJson.trackNull(this.$explicitNulls, "onConflict", value);
             return this;
         }
 
@@ -120,20 +117,15 @@ public record MemoriesImportParams(
          * @since 2.0.0
          */
         public MemoriesImportParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && dryRun == null) $explicitNulls.add("dryRun");
-            if ($presence3 && onConflict == null) $explicitNulls.add("onConflict");
-            return new MemoriesImportParams(WireJson.required(jsonl, "jsonl"), WireJson.required(workingDirectory, "workingDirectory"), dryRun, onConflict, $explicitNulls);
+            return new MemoriesImportParams(WireJson.required(jsonl, "jsonl"), WireJson.required(workingDirectory, "workingDirectory"), dryRun, onConflict,
+                    WireJson.explicitNulls($explicitNulls::contains, "dryRun", "onConflict"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("dryRun") && dryRun == null) values.put("dryRun", null);
-        if ($explicitNulls.contains("onConflict") && onConflict == null) values.put("onConflict", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, dryRun == null ? "dryRun" : null, onConflict == null ? "onConflict" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<MemoriesImportParams> {

@@ -67,6 +67,7 @@ public record OpenCanvasInstance(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String instanceId;
         private String extensionId;
         private String extensionName;
@@ -76,7 +77,6 @@ public record OpenCanvasInstance(
         private String status;
         private String url;
         private Object input;
-        private boolean $presence8;
 
         /**
          * Sets the {@code instanceId} property.
@@ -182,8 +182,7 @@ public record OpenCanvasInstance(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder input(Object value) {
-            this.input = value;
-            this.$presence8 = true;
+            this.input = WireJson.trackNull(this.$explicitNulls, "input", value);
             return this;
         }
 
@@ -194,8 +193,6 @@ public record OpenCanvasInstance(
          * @since 2.0.0
          */
         public OpenCanvasInstance build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence8 && input == null) $explicitNulls.add("input");
             return new OpenCanvasInstance(WireJson.required(instanceId, "instanceId"), WireJson.required(extensionId, "extensionId"), extensionName, WireJson.required(canvasId, "canvasId"), icon,
                     title, status, url, input, $explicitNulls);
         }
@@ -204,9 +201,7 @@ public record OpenCanvasInstance(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("input") && input == null) values.put("input", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, input == null ? "input" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<OpenCanvasInstance> {

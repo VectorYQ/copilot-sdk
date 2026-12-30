@@ -69,17 +69,13 @@ public final class SessionsSaveRequest {
      * @return this request
      */
     public SessionsSaveRequest setForce(Boolean value) {
-        this.force = value;
-        if (value == null) $explicitNulls.add("force");
-        else $explicitNulls.remove("force");
+        this.force = WireJson.trackNull(this.$explicitNulls, "force", value);
         return this;
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("force") && force == null) values.put("force", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, force == null ? "force" : null);
     }
 }

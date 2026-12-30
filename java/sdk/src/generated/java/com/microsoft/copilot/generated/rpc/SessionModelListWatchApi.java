@@ -568,13 +568,12 @@ record ModelListWatchOutcome(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private ModelListWatchOutcomeType type;
         private List<Object> list;
         private List<Object> modelPriceCategories;
         private Object quotaSnapshots;
-        private boolean $presence3;
         private Object auto;
-        private boolean $presence4;
         private Boolean dynamicAutoTiers;
         private String resolvedAuthLogin;
         private Boolean awaitingCopilotAuth;
@@ -624,8 +623,7 @@ record ModelListWatchOutcome(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder quotaSnapshots(Object value) {
-            this.quotaSnapshots = value;
-            this.$presence3 = true;
+            this.quotaSnapshots = WireJson.trackNull(this.$explicitNulls, "quotaSnapshots", value);
             return this;
         }
 
@@ -637,8 +635,7 @@ record ModelListWatchOutcome(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder auto(Object value) {
-            this.auto = value;
-            this.$presence4 = true;
+            this.auto = WireJson.trackNull(this.$explicitNulls, "auto", value);
             return this;
         }
 
@@ -697,21 +694,15 @@ record ModelListWatchOutcome(
          * @since 2.0.0
          */
         public ModelListWatchOutcome build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && quotaSnapshots == null) $explicitNulls.add("quotaSnapshots");
-            if ($presence4 && auto == null) $explicitNulls.add("auto");
             return new ModelListWatchOutcome(WireJson.required(type, "type"), list, modelPriceCategories, quotaSnapshots, auto, dynamicAutoTiers, resolvedAuthLogin, awaitingCopilotAuth, error,
-                    $explicitNulls);
+                    WireJson.explicitNulls($explicitNulls::contains, "quotaSnapshots", "auto"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("quotaSnapshots") && quotaSnapshots == null) values.put("quotaSnapshots", null);
-        if ($explicitNulls.contains("auto") && auto == null) values.put("auto", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, quotaSnapshots == null ? "quotaSnapshots" : null, auto == null ? "auto" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ModelListWatchOutcome> {

@@ -50,8 +50,8 @@ public record PermissionsExtensionApprovalsListParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
-        private boolean $presence0;
 
         /**
          * Sets the {@code sessionId} property.
@@ -61,8 +61,7 @@ public record PermissionsExtensionApprovalsListParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder sessionId(String value) {
-            this.sessionId = value;
-            this.$presence0 = true;
+            this.sessionId = WireJson.trackNull(this.$explicitNulls, "sessionId", value);
             return this;
         }
 
@@ -73,8 +72,6 @@ public record PermissionsExtensionApprovalsListParams(
          * @since 2.0.0
          */
         public PermissionsExtensionApprovalsListParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && sessionId == null) $explicitNulls.add("sessionId");
             return new PermissionsExtensionApprovalsListParams(sessionId, $explicitNulls);
         }
     }
@@ -82,9 +79,7 @@ public record PermissionsExtensionApprovalsListParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sessionId") && sessionId == null) values.put("sessionId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sessionId == null ? "sessionId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PermissionsExtensionApprovalsListParams> {

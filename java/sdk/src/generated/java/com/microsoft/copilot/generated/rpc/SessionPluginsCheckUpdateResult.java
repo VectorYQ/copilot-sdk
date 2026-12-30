@@ -58,15 +58,12 @@ public record SessionPluginsCheckUpdateResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean updateAvailable;
         private String installedVersion;
-        private boolean $presence1;
         private String latestVersion;
-        private boolean $presence2;
         private Boolean notFetched;
-        private boolean $presence3;
         private String error;
-        private boolean $presence4;
 
         /**
          * Sets the {@code updateAvailable} property.
@@ -88,8 +85,7 @@ public record SessionPluginsCheckUpdateResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder installedVersion(String value) {
-            this.installedVersion = value;
-            this.$presence1 = true;
+            this.installedVersion = WireJson.trackNull(this.$explicitNulls, "installedVersion", value);
             return this;
         }
 
@@ -101,8 +97,7 @@ public record SessionPluginsCheckUpdateResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder latestVersion(String value) {
-            this.latestVersion = value;
-            this.$presence2 = true;
+            this.latestVersion = WireJson.trackNull(this.$explicitNulls, "latestVersion", value);
             return this;
         }
 
@@ -114,8 +109,7 @@ public record SessionPluginsCheckUpdateResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder notFetched(Boolean value) {
-            this.notFetched = value;
-            this.$presence3 = true;
+            this.notFetched = WireJson.trackNull(this.$explicitNulls, "notFetched", value);
             return this;
         }
 
@@ -127,8 +121,7 @@ public record SessionPluginsCheckUpdateResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder error(String value) {
-            this.error = value;
-            this.$presence4 = true;
+            this.error = WireJson.trackNull(this.$explicitNulls, "error", value);
             return this;
         }
 
@@ -139,24 +132,16 @@ public record SessionPluginsCheckUpdateResult(
          * @since 2.0.0
          */
         public SessionPluginsCheckUpdateResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && installedVersion == null) $explicitNulls.add("installedVersion");
-            if ($presence2 && latestVersion == null) $explicitNulls.add("latestVersion");
-            if ($presence3 && notFetched == null) $explicitNulls.add("notFetched");
-            if ($presence4 && error == null) $explicitNulls.add("error");
-            return new SessionPluginsCheckUpdateResult(WireJson.required(updateAvailable, "updateAvailable"), installedVersion, latestVersion, notFetched, error, $explicitNulls);
+            return new SessionPluginsCheckUpdateResult(WireJson.required(updateAvailable, "updateAvailable"), installedVersion, latestVersion, notFetched, error,
+                    WireJson.explicitNulls($explicitNulls::contains, "installedVersion", "latestVersion", "notFetched", "error"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("installedVersion") && installedVersion == null) values.put("installedVersion", null);
-        if ($explicitNulls.contains("latestVersion") && latestVersion == null) values.put("latestVersion", null);
-        if ($explicitNulls.contains("notFetched") && notFetched == null) values.put("notFetched", null);
-        if ($explicitNulls.contains("error") && error == null) values.put("error", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, installedVersion == null ? "installedVersion" : null, latestVersion == null ? "latestVersion" : null, notFetched == null ? "notFetched" : null,
+                error == null ? "error" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionPluginsCheckUpdateResult> {

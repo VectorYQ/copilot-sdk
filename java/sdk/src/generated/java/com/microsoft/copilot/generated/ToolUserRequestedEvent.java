@@ -62,10 +62,10 @@ public final class ToolUserRequestedEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String toolCallId;
             private String toolName;
             private Object arguments;
-            private boolean $presence2;
 
             /**
              * Sets the {@code toolCallId} property.
@@ -96,8 +96,7 @@ public final class ToolUserRequestedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder arguments(Object value) {
-                this.arguments = value;
-                this.$presence2 = true;
+                this.arguments = WireJson.trackNull(this.$explicitNulls, "arguments", value);
                 return this;
             }
 
@@ -108,8 +107,6 @@ public final class ToolUserRequestedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public ToolUserRequestedEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence2 && arguments == null) $explicitNulls.add("arguments");
                 return new ToolUserRequestedEventData(WireJson.required(toolCallId, "toolCallId"), WireJson.required(toolName, "toolName"), arguments, $explicitNulls);
             }
         }
@@ -117,9 +114,7 @@ public final class ToolUserRequestedEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("arguments") && arguments == null) values.put("arguments", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, arguments == null ? "arguments" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ToolUserRequestedEventData> {

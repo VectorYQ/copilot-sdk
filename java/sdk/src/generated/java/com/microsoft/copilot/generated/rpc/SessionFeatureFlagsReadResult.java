@@ -58,11 +58,11 @@ public record SessionFeatureFlagsReadResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private FeatureFlagServiceSnapshot snapshot;
         private Map<String, Boolean> flags;
         private List<Boolean> overrides;
         private Object displayState;
-        private boolean $presence3;
 
         /**
          * Sets the {@code snapshot} property.
@@ -108,8 +108,7 @@ public record SessionFeatureFlagsReadResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder displayState(Object value) {
-            this.displayState = value;
-            this.$presence3 = true;
+            this.displayState = WireJson.trackNull(this.$explicitNulls, "displayState", value);
             return this;
         }
 
@@ -120,8 +119,6 @@ public record SessionFeatureFlagsReadResult(
          * @since 2.0.0
          */
         public SessionFeatureFlagsReadResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && displayState == null) $explicitNulls.add("displayState");
             return new SessionFeatureFlagsReadResult(WireJson.required(snapshot, "snapshot"), WireJson.required(flags, "flags"), WireJson.required(overrides, "overrides"), displayState,
                     $explicitNulls);
         }
@@ -130,9 +127,7 @@ public record SessionFeatureFlagsReadResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("displayState") && displayState == null) values.put("displayState", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, displayState == null ? "displayState" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionFeatureFlagsReadResult> {

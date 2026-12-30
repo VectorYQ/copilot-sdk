@@ -67,6 +67,7 @@ public record CurrentModel(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String modelId;
         private String providerId;
         private String planBaseModelId;
@@ -76,9 +77,7 @@ public record CurrentModel(
         private AutoTier autoTier;
         private String fusionTier;
         private AutoTier pendingAutoTier;
-        private boolean $presence8;
         private AutoTier activatingAutoTier;
-        private boolean $presence9;
         private ServiceTierOptions serviceTier;
 
         /**
@@ -176,8 +175,7 @@ public record CurrentModel(
          * @since 2.0.0
          */
         public Builder pendingAutoTier(AutoTier value) {
-            this.pendingAutoTier = value;
-            this.$presence8 = true;
+            this.pendingAutoTier = WireJson.trackNull(this.$explicitNulls, "pendingAutoTier", value);
             return this;
         }
 
@@ -188,8 +186,7 @@ public record CurrentModel(
          * @since 2.0.0
          */
         public Builder activatingAutoTier(AutoTier value) {
-            this.activatingAutoTier = value;
-            this.$presence9 = true;
+            this.activatingAutoTier = WireJson.trackNull(this.$explicitNulls, "activatingAutoTier", value);
             return this;
         }
 
@@ -212,21 +209,15 @@ public record CurrentModel(
          * @since 2.0.0
          */
         public CurrentModel build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence8 && pendingAutoTier == null) $explicitNulls.add("pendingAutoTier");
-            if ($presence9 && activatingAutoTier == null) $explicitNulls.add("activatingAutoTier");
             return new CurrentModel(modelId, providerId, planBaseModelId, planBaseProviderId, reasoningEffort, contextTier, autoTier, fusionTier, pendingAutoTier, activatingAutoTier, serviceTier,
-                    $explicitNulls);
+                    WireJson.explicitNulls($explicitNulls::contains, "pendingAutoTier", "activatingAutoTier"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("pendingAutoTier") && pendingAutoTier == null) values.put("pendingAutoTier", null);
-        if ($explicitNulls.contains("activatingAutoTier") && activatingAutoTier == null) values.put("activatingAutoTier", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, pendingAutoTier == null ? "pendingAutoTier" : null, activatingAutoTier == null ? "activatingAutoTier" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CurrentModel> {

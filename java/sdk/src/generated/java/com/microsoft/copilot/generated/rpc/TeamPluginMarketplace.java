@@ -58,12 +58,11 @@ public record TeamPluginMarketplace(
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String source;
             private String repo;
             private String ref;
-            private boolean $presence2;
             private String path;
-            private boolean $presence3;
 
             /**
              * Sets the {@code source} property.
@@ -94,8 +93,7 @@ public record TeamPluginMarketplace(
              * @since 2.0.0
              */
             public Builder ref(String value) {
-                this.ref = value;
-                this.$presence2 = true;
+                this.ref = WireJson.trackNull(this.$explicitNulls, "ref", value);
                 return this;
             }
 
@@ -106,8 +104,7 @@ public record TeamPluginMarketplace(
              * @since 2.0.0
              */
             public Builder path(String value) {
-                this.path = value;
-                this.$presence3 = true;
+                this.path = WireJson.trackNull(this.$explicitNulls, "path", value);
                 return this;
             }
 
@@ -118,20 +115,15 @@ public record TeamPluginMarketplace(
              * @since 2.0.0
              */
             public TeamPluginMarketplaceSource build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence2 && ref == null) $explicitNulls.add("ref");
-                if ($presence3 && path == null) $explicitNulls.add("path");
-                return new TeamPluginMarketplaceSource(WireJson.required(source, "source"), WireJson.required(repo, "repo"), ref, path, $explicitNulls);
+                return new TeamPluginMarketplaceSource(WireJson.required(source, "source"), WireJson.required(repo, "repo"), ref, path,
+                        WireJson.explicitNulls($explicitNulls::contains, "ref", "path"));
             }
         }
 
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("ref") && ref == null) values.put("ref", null);
-            if ($explicitNulls.contains("path") && path == null) values.put("path", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, ref == null ? "ref" : null, path == null ? "path" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<TeamPluginMarketplaceSource> {

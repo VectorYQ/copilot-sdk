@@ -693,8 +693,8 @@ record McpRegistryResolvePolicyParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object authInfo;
-        private boolean $presence0;
         private String sessionId;
         private Boolean mcp3pEnabled;
         private String cwd;
@@ -708,8 +708,7 @@ record McpRegistryResolvePolicyParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence0 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -768,8 +767,6 @@ record McpRegistryResolvePolicyParams(
          * @since 2.0.0
          */
         public McpRegistryResolvePolicyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && authInfo == null) $explicitNulls.add("authInfo");
             return new McpRegistryResolvePolicyParams(authInfo, sessionId, mcp3pEnabled, cwd, userAgent, $explicitNulls);
         }
     }
@@ -777,9 +774,7 @@ record McpRegistryResolvePolicyParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpRegistryResolvePolicyParams> {

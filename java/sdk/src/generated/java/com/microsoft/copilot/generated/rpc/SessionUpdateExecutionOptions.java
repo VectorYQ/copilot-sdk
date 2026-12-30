@@ -53,9 +53,9 @@ public record SessionUpdateExecutionOptions(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean continueOnAutoMode;
         private SessionLimitsConfig limits;
-        private boolean $presence1;
         private AutopilotOptions autopilot;
         private NextActionPredictionOptions nextActionPrediction;
 
@@ -77,8 +77,7 @@ public record SessionUpdateExecutionOptions(
          * @since 2.0.0
          */
         public Builder limits(SessionLimitsConfig value) {
-            this.limits = value;
-            this.$presence1 = true;
+            this.limits = WireJson.trackNull(this.$explicitNulls, "limits", value);
             return this;
         }
 
@@ -112,8 +111,6 @@ public record SessionUpdateExecutionOptions(
          * @since 2.0.0
          */
         public SessionUpdateExecutionOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && limits == null) $explicitNulls.add("limits");
             return new SessionUpdateExecutionOptions(continueOnAutoMode, limits, autopilot, nextActionPrediction, $explicitNulls);
         }
     }
@@ -121,9 +118,7 @@ public record SessionUpdateExecutionOptions(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("limits") && limits == null) values.put("limits", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, limits == null ? "limits" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionUpdateExecutionOptions> {

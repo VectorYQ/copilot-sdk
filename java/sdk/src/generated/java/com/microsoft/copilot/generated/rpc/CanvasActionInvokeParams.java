@@ -64,13 +64,13 @@ public record CanvasActionInvokeParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String extensionId;
         private String canvasId;
         private String instanceId;
         private String actionName;
         private Object input;
-        private boolean $presence5;
         private CanvasHostContext host;
         private CanvasSessionContext session;
 
@@ -142,8 +142,7 @@ public record CanvasActionInvokeParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder input(Object value) {
-            this.input = value;
-            this.$presence5 = true;
+            this.input = WireJson.trackNull(this.$explicitNulls, "input", value);
             return this;
         }
 
@@ -178,8 +177,6 @@ public record CanvasActionInvokeParams(
          * @since 2.0.0
          */
         public CanvasActionInvokeParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && input == null) $explicitNulls.add("input");
             return new CanvasActionInvokeParams(WireJson.required(sessionId, "sessionId"), WireJson.required(extensionId, "extensionId"), WireJson.required(canvasId, "canvasId"),
                     WireJson.required(instanceId, "instanceId"), WireJson.required(actionName, "actionName"), input, host, session, $explicitNulls);
         }
@@ -188,9 +185,7 @@ public record CanvasActionInvokeParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("input") && input == null) values.put("input", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, input == null ? "input" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CanvasActionInvokeParams> {

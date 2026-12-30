@@ -3010,6 +3010,7 @@ class ModelCallFailureData(_Record["ModelCallFailureData"]):
     transport_error_phase: str | None = field(default=None, kw_only=True)
     transport_failure_class: str | None = field(default=None, kw_only=True)
     transport_failure_operation: str | None = field(default=None, kw_only=True)
+    transport_http_error_reason: str | None = field(default=None, kw_only=True)
     transport_network_error_code: str | None = field(default=None, kw_only=True)
     transport_protocol_reason: str | None = field(default=None, kw_only=True)
     websocket_attempt_disposition: str | None = field(default=None, kw_only=True)

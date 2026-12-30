@@ -202,8 +202,8 @@ record McpGitHubResolveInvocationResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object server;
-        private boolean $presence0;
         private Boolean timedOut;
         private String warning;
 
@@ -215,8 +215,7 @@ record McpGitHubResolveInvocationResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder server(Object value) {
-            this.server = value;
-            this.$presence0 = true;
+            this.server = WireJson.trackNull(this.$explicitNulls, "server", value);
             return this;
         }
 
@@ -251,8 +250,6 @@ record McpGitHubResolveInvocationResult(
          * @since 2.0.0
          */
         public McpGitHubResolveInvocationResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && server == null) $explicitNulls.add("server");
             return new McpGitHubResolveInvocationResult(server, WireJson.required(timedOut, "timedOut"), warning, $explicitNulls);
         }
     }
@@ -260,9 +257,7 @@ record McpGitHubResolveInvocationResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("server") && server == null) values.put("server", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, server == null ? "server" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpGitHubResolveInvocationResult> {
@@ -469,10 +464,10 @@ record McpShouldExcludeGitHubToolsRequest(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<String> availableTools;
         private List<String> excludedTools;
         private OptionsUpdateToolFilterPrecedence toolFilterPrecedence;
-        private boolean $presence2;
 
         /**
          * Sets the {@code availableTools} property.
@@ -506,8 +501,7 @@ record McpShouldExcludeGitHubToolsRequest(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder toolFilterPrecedence(OptionsUpdateToolFilterPrecedence value) {
-            this.toolFilterPrecedence = value;
-            this.$presence2 = true;
+            this.toolFilterPrecedence = WireJson.trackNull(this.$explicitNulls, "toolFilterPrecedence", value);
             return this;
         }
 
@@ -518,8 +512,6 @@ record McpShouldExcludeGitHubToolsRequest(
          * @since 2.0.0
          */
         public McpShouldExcludeGitHubToolsRequest build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && toolFilterPrecedence == null) $explicitNulls.add("toolFilterPrecedence");
             return new McpShouldExcludeGitHubToolsRequest(availableTools, excludedTools, toolFilterPrecedence, $explicitNulls);
         }
     }
@@ -527,9 +519,7 @@ record McpShouldExcludeGitHubToolsRequest(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("toolFilterPrecedence") && toolFilterPrecedence == null) values.put("toolFilterPrecedence", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, toolFilterPrecedence == null ? "toolFilterPrecedence" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpShouldExcludeGitHubToolsRequest> {

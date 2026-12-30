@@ -55,10 +55,10 @@ public record CustomizationReloadOutcome(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private CustomizationReloadSubsystem subsystem;
         private CustomizationReloadStatus status;
         private String detail;
-        private boolean $presence2;
 
         /**
          * Sets the {@code subsystem} property.
@@ -89,8 +89,7 @@ public record CustomizationReloadOutcome(
          * @since 2.0.0
          */
         public Builder detail(String value) {
-            this.detail = value;
-            this.$presence2 = true;
+            this.detail = WireJson.trackNull(this.$explicitNulls, "detail", value);
             return this;
         }
 
@@ -101,8 +100,6 @@ public record CustomizationReloadOutcome(
          * @since 2.0.0
          */
         public CustomizationReloadOutcome build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && detail == null) $explicitNulls.add("detail");
             return new CustomizationReloadOutcome(WireJson.required(subsystem, "subsystem"), WireJson.required(status, "status"), detail, $explicitNulls);
         }
     }
@@ -110,9 +107,7 @@ public record CustomizationReloadOutcome(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("detail") && detail == null) values.put("detail", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, detail == null ? "detail" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CustomizationReloadOutcome> {

@@ -88,6 +88,7 @@ public record TaskClientInfo(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private TaskClientType type;
         private String id;
         private String clientTaskId;
@@ -107,7 +108,6 @@ public record TaskClientInfo(
         private Boolean canCancel;
         private Long sequence;
         private Object result;
-        private boolean $presence18;
         private String error;
         private String errorCode;
         private String cancellationReason;
@@ -317,8 +317,7 @@ public record TaskClientInfo(
          * @since 2.0.0
          */
         public Builder result(Object value) {
-            this.result = value;
-            this.$presence18 = true;
+            this.result = WireJson.trackNull(this.$explicitNulls, "result", value);
             return this;
         }
 
@@ -362,8 +361,6 @@ public record TaskClientInfo(
          * @since 2.0.0
          */
         public TaskClientInfo build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence18 && result == null) $explicitNulls.add("result");
             return new TaskClientInfo(WireJson.required(type, "type"), WireJson.required(id, "id"), WireJson.required(clientTaskId, "clientTaskId"), displayName,
                     WireJson.required(description, "description"), WireJson.required(status, "status"), WireJson.required(owner, "owner"), WireJson.required(startedAt, "startedAt"),
                     WireJson.required(updatedAt, "updatedAt"), completedAt, WireJson.required(activeTimeMs, "activeTimeMs"), activeStartedAt, idleSince, orphanedAt, reclaimedAt,
@@ -375,9 +372,7 @@ public record TaskClientInfo(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("result") && result == null) values.put("result", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, result == null ? "result" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<TaskClientInfo> {

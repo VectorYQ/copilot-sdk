@@ -609,13 +609,13 @@ Other clients must omit this field and use runtime folder-trust discovery. */
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String workingDirectory;
         private String configDir;
         private String repoRoot;
         private List<?> installedPlugins;
         private List<?> builtinPlugins;
         private Object additionalConfig;
-        private boolean $presence5;
         private Boolean includeWorkspaceSources;
         private Boolean resolvedWorkspaceTrust;
 
@@ -681,8 +681,7 @@ Other clients must omit this field and use runtime folder-trust discovery. */
          * @since 2.0.0
          */
         public Builder additionalConfig(Object value) {
-            this.additionalConfig = value;
-            this.$presence5 = true;
+            this.additionalConfig = WireJson.trackNull(this.$explicitNulls, "additionalConfig", value);
             return this;
         }
 
@@ -715,8 +714,6 @@ Other clients must omit this field and use runtime folder-trust discovery. */
          * @since 2.0.0
          */
         public McpConfigMergeSourcesParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && additionalConfig == null) $explicitNulls.add("additionalConfig");
             return new McpConfigMergeSourcesParams(WireJson.required(workingDirectory, "workingDirectory"), WireJson.required(configDir, "configDir"), repoRoot, installedPlugins, builtinPlugins,
                     additionalConfig, includeWorkspaceSources, resolvedWorkspaceTrust, $explicitNulls);
         }
@@ -725,9 +722,7 @@ Other clients must omit this field and use runtime folder-trust discovery. */
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("additionalConfig") && additionalConfig == null) values.put("additionalConfig", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, additionalConfig == null ? "additionalConfig" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpConfigMergeSourcesParams> {

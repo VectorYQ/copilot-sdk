@@ -55,10 +55,10 @@ public record CanvasRegistryChangedCanvasAction(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private String description;
         private Object inputSchema;
-        private boolean $presence2;
 
         /**
          * Sets the {@code name} property.
@@ -92,8 +92,7 @@ public record CanvasRegistryChangedCanvasAction(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder inputSchema(Object value) {
-            this.inputSchema = value;
-            this.$presence2 = true;
+            this.inputSchema = WireJson.trackNull(this.$explicitNulls, "inputSchema", value);
             return this;
         }
 
@@ -104,8 +103,6 @@ public record CanvasRegistryChangedCanvasAction(
          * @since 2.0.0
          */
         public CanvasRegistryChangedCanvasAction build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && inputSchema == null) $explicitNulls.add("inputSchema");
             return new CanvasRegistryChangedCanvasAction(WireJson.required(name, "name"), description, inputSchema, $explicitNulls);
         }
     }
@@ -113,9 +110,7 @@ public record CanvasRegistryChangedCanvasAction(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("inputSchema") && inputSchema == null) values.put("inputSchema", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, inputSchema == null ? "inputSchema" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CanvasRegistryChangedCanvasAction> {

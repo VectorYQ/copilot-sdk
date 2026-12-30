@@ -125,12 +125,11 @@ public final class PromptCacheBreakEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String primaryReason;
             private List<String> contributingReasons;
             private Object beforeRequest;
-            private boolean $presence2;
             private Object afterRequest;
-            private boolean $presence3;
             private Long survivedTokens;
             private Long frontierTokens;
             private Long shortfallTokens;
@@ -191,8 +190,7 @@ public final class PromptCacheBreakEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder beforeRequest(Object value) {
-                this.beforeRequest = value;
-                this.$presence2 = true;
+                this.beforeRequest = WireJson.trackNull(this.$explicitNulls, "beforeRequest", value);
                 return this;
             }
 
@@ -203,8 +201,7 @@ public final class PromptCacheBreakEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder afterRequest(Object value) {
-                this.afterRequest = value;
-                this.$presence3 = true;
+                this.afterRequest = WireJson.trackNull(this.$explicitNulls, "afterRequest", value);
                 return this;
             }
 
@@ -545,25 +542,19 @@ public final class PromptCacheBreakEvent extends SessionEvent {
              * @since 2.0.0
              */
             public PromptCacheBreakEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence2 && beforeRequest == null) $explicitNulls.add("beforeRequest");
-                if ($presence3 && afterRequest == null) $explicitNulls.add("afterRequest");
                 return new PromptCacheBreakEventData(WireJson.required(primaryReason, "primaryReason"), WireJson.required(contributingReasons, "contributingReasons"), beforeRequest, afterRequest,
                         WireJson.required(survivedTokens, "survivedTokens"), WireJson.required(frontierTokens, "frontierTokens"), WireJson.required(shortfallTokens, "shortfallTokens"),
                         WireJson.required(retentionRatio, "retentionRatio"), modelFrom, modelTo, toolsAdded, toolsRemoved, toolsRedefined, toolsAddedRaw, toolsRemovedRaw, toolsRedefinedRaw,
                         toolsRedefinedParts, toolsReordered, systemSegmentsChanged, cacheConfigChangedFields, rewriteMessageIndex, rewriteShape, rewriteSource, excessTokens, rewriteIndexLowerBound,
                         rewriteIndexExact, rewriteRole, rewritePartKinds, rewritePreviousPartKinds, rewriteChangedFields, rewriteIsInsertion, rewriteTokenOffset, rewriteExplainsShortfall, agentName,
-                        $explicitNulls);
+                        WireJson.explicitNulls($explicitNulls::contains, "beforeRequest", "afterRequest"));
             }
         }
 
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("beforeRequest") && beforeRequest == null) values.put("beforeRequest", null);
-            if ($explicitNulls.contains("afterRequest") && afterRequest == null) values.put("afterRequest", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, beforeRequest == null ? "beforeRequest" : null, afterRequest == null ? "afterRequest" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PromptCacheBreakEventData> {

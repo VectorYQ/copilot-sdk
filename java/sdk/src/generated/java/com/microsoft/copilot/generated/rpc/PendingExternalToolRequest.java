@@ -55,11 +55,11 @@ public record PendingExternalToolRequest(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String requestId;
         private String toolCallId;
         private String toolName;
         private Object arguments;
-        private boolean $presence3;
         private String providerId;
         private String agentId;
 
@@ -103,8 +103,7 @@ public record PendingExternalToolRequest(
          * @since 2.0.0
          */
         public Builder arguments(Object value) {
-            this.arguments = value;
-            this.$presence3 = true;
+            this.arguments = WireJson.trackNull(this.$explicitNulls, "arguments", value);
             return this;
         }
 
@@ -137,8 +136,6 @@ public record PendingExternalToolRequest(
          * @since 2.0.0
          */
         public PendingExternalToolRequest build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && arguments == null) $explicitNulls.add("arguments");
             return new PendingExternalToolRequest(WireJson.required(requestId, "requestId"), WireJson.required(toolCallId, "toolCallId"), WireJson.required(toolName, "toolName"), arguments,
                     providerId, agentId, $explicitNulls);
         }
@@ -147,9 +144,7 @@ public record PendingExternalToolRequest(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("arguments") && arguments == null) values.put("arguments", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, arguments == null ? "arguments" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PendingExternalToolRequest> {

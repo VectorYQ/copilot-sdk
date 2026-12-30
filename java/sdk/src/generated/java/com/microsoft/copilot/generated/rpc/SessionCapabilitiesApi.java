@@ -790,6 +790,7 @@ record ProviderQuotaState(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private ModelProviderRef provider;
         private String quotaId;
         private ProviderQuotaUnit unit;
@@ -805,17 +806,11 @@ record ProviderQuotaState(
         private ProviderMonthlyUsage monthlyUsage;
         private String compatibilityKey;
         private Boolean hasQuota;
-        private boolean $presence14;
         private Long entitledQuantity;
-        private boolean $presence15;
         private Long availableQuantity;
-        private boolean $presence16;
         private String reason;
-        private boolean $presence17;
         private String source;
-        private boolean $presence18;
         private String service;
-        private boolean $presence19;
 
         /**
          * Sets the {@code provider} property.
@@ -993,8 +988,7 @@ record ProviderQuotaState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder hasQuota(Boolean value) {
-            this.hasQuota = value;
-            this.$presence14 = true;
+            this.hasQuota = WireJson.trackNull(this.$explicitNulls, "hasQuota", value);
             return this;
         }
 
@@ -1006,8 +1000,7 @@ record ProviderQuotaState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder entitledQuantity(Long value) {
-            this.entitledQuantity = value;
-            this.$presence15 = true;
+            this.entitledQuantity = WireJson.trackNull(this.$explicitNulls, "entitledQuantity", value);
             return this;
         }
 
@@ -1019,8 +1012,7 @@ record ProviderQuotaState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder availableQuantity(Long value) {
-            this.availableQuantity = value;
-            this.$presence16 = true;
+            this.availableQuantity = WireJson.trackNull(this.$explicitNulls, "availableQuantity", value);
             return this;
         }
 
@@ -1032,8 +1024,7 @@ record ProviderQuotaState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder reason(String value) {
-            this.reason = value;
-            this.$presence17 = true;
+            this.reason = WireJson.trackNull(this.$explicitNulls, "reason", value);
             return this;
         }
 
@@ -1045,8 +1036,7 @@ record ProviderQuotaState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder source(String value) {
-            this.source = value;
-            this.$presence18 = true;
+            this.source = WireJson.trackNull(this.$explicitNulls, "source", value);
             return this;
         }
 
@@ -1058,8 +1048,7 @@ record ProviderQuotaState(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder service(String value) {
-            this.service = value;
-            this.$presence19 = true;
+            this.service = WireJson.trackNull(this.$explicitNulls, "service", value);
             return this;
         }
 
@@ -1070,30 +1059,18 @@ record ProviderQuotaState(
          * @since 2.0.0
          */
         public ProviderQuotaState build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence14 && hasQuota == null) $explicitNulls.add("hasQuota");
-            if ($presence15 && entitledQuantity == null) $explicitNulls.add("entitledQuantity");
-            if ($presence16 && availableQuantity == null) $explicitNulls.add("availableQuantity");
-            if ($presence17 && reason == null) $explicitNulls.add("reason");
-            if ($presence18 && source == null) $explicitNulls.add("source");
-            if ($presence19 && service == null) $explicitNulls.add("service");
             return new ProviderQuotaState(WireJson.required(provider, "provider"), WireJson.required(quotaId, "quotaId"), WireJson.required(unit, "unit"),
                     WireJson.required(accessState, "accessState"), WireJson.required(capacityState, "capacityState"), observationKind, quantityKind, acquisitionStatus, observedAt, httpStatus,
-                    acquisitionError, budgetMetadata, monthlyUsage, compatibilityKey, hasQuota, entitledQuantity, availableQuantity, reason, source, service, $explicitNulls);
+                    acquisitionError, budgetMetadata, monthlyUsage, compatibilityKey, hasQuota, entitledQuantity, availableQuantity, reason, source, service,
+                    WireJson.explicitNulls($explicitNulls::contains, "hasQuota", "entitledQuantity", "availableQuantity", "reason", "source", "service"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("hasQuota") && hasQuota == null) values.put("hasQuota", null);
-        if ($explicitNulls.contains("entitledQuantity") && entitledQuantity == null) values.put("entitledQuantity", null);
-        if ($explicitNulls.contains("availableQuantity") && availableQuantity == null) values.put("availableQuantity", null);
-        if ($explicitNulls.contains("reason") && reason == null) values.put("reason", null);
-        if ($explicitNulls.contains("source") && source == null) values.put("source", null);
-        if ($explicitNulls.contains("service") && service == null) values.put("service", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, hasQuota == null ? "hasQuota" : null, entitledQuantity == null ? "entitledQuantity" : null, availableQuantity == null ? "availableQuantity" : null,
+                reason == null ? "reason" : null, source == null ? "source" : null, service == null ? "service" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ProviderQuotaState> {

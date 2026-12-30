@@ -53,9 +53,9 @@ public record ManagedSettingsComposeLayer(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private ManagedSettingsChannel source;
         private Object settings;
-        private boolean $presence1;
 
         /**
          * Sets the {@code source} property.
@@ -77,8 +77,7 @@ public record ManagedSettingsComposeLayer(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence1 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -89,8 +88,6 @@ public record ManagedSettingsComposeLayer(
          * @since 2.0.0
          */
         public ManagedSettingsComposeLayer build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && settings == null) $explicitNulls.add("settings");
             return new ManagedSettingsComposeLayer(WireJson.required(source, "source"), settings, $explicitNulls);
         }
     }
@@ -98,9 +95,7 @@ public record ManagedSettingsComposeLayer(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsComposeLayer> {

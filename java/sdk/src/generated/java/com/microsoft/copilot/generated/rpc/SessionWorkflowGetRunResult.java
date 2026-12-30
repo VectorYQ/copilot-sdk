@@ -64,16 +64,15 @@ public record SessionWorkflowGetRunResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String runId;
         private Long attempt;
         private WorkflowRunStatus status;
         private Object result;
-        private boolean $presence3;
         private String error;
         private Object failure;
         private String reason;
         private Object snapshot;
-        private boolean $presence7;
         private Object pauseInfo;
 
         /**
@@ -116,8 +115,7 @@ public record SessionWorkflowGetRunResult(
          * @since 2.0.0
          */
         public Builder result(Object value) {
-            this.result = value;
-            this.$presence3 = true;
+            this.result = WireJson.trackNull(this.$explicitNulls, "result", value);
             return this;
         }
 
@@ -161,8 +159,7 @@ public record SessionWorkflowGetRunResult(
          * @since 2.0.0
          */
         public Builder snapshot(Object value) {
-            this.snapshot = value;
-            this.$presence7 = true;
+            this.snapshot = WireJson.trackNull(this.$explicitNulls, "snapshot", value);
             return this;
         }
 
@@ -184,21 +181,15 @@ public record SessionWorkflowGetRunResult(
          * @since 2.0.0
          */
         public SessionWorkflowGetRunResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && result == null) $explicitNulls.add("result");
-            if ($presence7 && snapshot == null) $explicitNulls.add("snapshot");
             return new SessionWorkflowGetRunResult(WireJson.required(runId, "runId"), attempt, WireJson.required(status, "status"), result, error, failure, reason, snapshot, pauseInfo,
-                    $explicitNulls);
+                    WireJson.explicitNulls($explicitNulls::contains, "result", "snapshot"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("result") && result == null) values.put("result", null);
-        if ($explicitNulls.contains("snapshot") && snapshot == null) values.put("snapshot", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, result == null ? "result" : null, snapshot == null ? "snapshot" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionWorkflowGetRunResult> {

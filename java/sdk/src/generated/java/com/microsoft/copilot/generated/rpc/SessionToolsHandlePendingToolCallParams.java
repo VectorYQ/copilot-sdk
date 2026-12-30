@@ -56,10 +56,10 @@ public record SessionToolsHandlePendingToolCallParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String requestId;
         private Object result;
-        private boolean $presence2;
         private String error;
 
         /**
@@ -94,8 +94,7 @@ public record SessionToolsHandlePendingToolCallParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder result(Object value) {
-            this.result = value;
-            this.$presence2 = true;
+            this.result = WireJson.trackNull(this.$explicitNulls, "result", value);
             return this;
         }
 
@@ -118,8 +117,6 @@ public record SessionToolsHandlePendingToolCallParams(
          * @since 2.0.0
          */
         public SessionToolsHandlePendingToolCallParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && result == null) $explicitNulls.add("result");
             return new SessionToolsHandlePendingToolCallParams(sessionId, WireJson.required(requestId, "requestId"), result, error, $explicitNulls);
         }
     }
@@ -127,9 +124,7 @@ public record SessionToolsHandlePendingToolCallParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("result") && result == null) values.put("result", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, result == null ? "result" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionToolsHandlePendingToolCallParams> {

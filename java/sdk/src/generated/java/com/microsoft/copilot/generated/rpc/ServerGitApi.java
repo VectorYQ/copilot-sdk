@@ -851,10 +851,10 @@ record GitCreateAndPushBranchParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private String branch;
         private String remote;
-        private boolean $presence2;
 
         /**
          * Sets the {@code cwd} property.
@@ -885,8 +885,7 @@ record GitCreateAndPushBranchParams(
          * @since 2.0.0
          */
         public Builder remote(String value) {
-            this.remote = value;
-            this.$presence2 = true;
+            this.remote = WireJson.trackNull(this.$explicitNulls, "remote", value);
             return this;
         }
 
@@ -897,8 +896,6 @@ record GitCreateAndPushBranchParams(
          * @since 2.0.0
          */
         public GitCreateAndPushBranchParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && remote == null) $explicitNulls.add("remote");
             return new GitCreateAndPushBranchParams(WireJson.required(cwd, "cwd"), WireJson.required(branch, "branch"), remote, $explicitNulls);
         }
     }
@@ -906,9 +903,7 @@ record GitCreateAndPushBranchParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("remote") && remote == null) values.put("remote", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, remote == null ? "remote" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitCreateAndPushBranchParams> {
@@ -966,13 +961,12 @@ record GitCreateIssueWorktreeParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String gitRoot;
         private Long number;
         private String title;
         private String remote;
-        private boolean $presence3;
         private String pathTemplate;
-        private boolean $presence4;
 
         /**
          * Sets the {@code gitRoot} property.
@@ -1014,8 +1008,7 @@ record GitCreateIssueWorktreeParams(
          * @since 2.0.0
          */
         public Builder remote(String value) {
-            this.remote = value;
-            this.$presence3 = true;
+            this.remote = WireJson.trackNull(this.$explicitNulls, "remote", value);
             return this;
         }
 
@@ -1026,8 +1019,7 @@ record GitCreateIssueWorktreeParams(
          * @since 2.0.0
          */
         public Builder pathTemplate(String value) {
-            this.pathTemplate = value;
-            this.$presence4 = true;
+            this.pathTemplate = WireJson.trackNull(this.$explicitNulls, "pathTemplate", value);
             return this;
         }
 
@@ -1038,21 +1030,15 @@ record GitCreateIssueWorktreeParams(
          * @since 2.0.0
          */
         public GitCreateIssueWorktreeParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && remote == null) $explicitNulls.add("remote");
-            if ($presence4 && pathTemplate == null) $explicitNulls.add("pathTemplate");
             return new GitCreateIssueWorktreeParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(number, "number"), WireJson.required(title, "title"), remote, pathTemplate,
-                    $explicitNulls);
+                    WireJson.explicitNulls($explicitNulls::contains, "remote", "pathTemplate"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("remote") && remote == null) values.put("remote", null);
-        if ($explicitNulls.contains("pathTemplate") && pathTemplate == null) values.put("pathTemplate", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, remote == null ? "remote" : null, pathTemplate == null ? "pathTemplate" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitCreateIssueWorktreeParams> {
@@ -1110,13 +1096,12 @@ record GitCreatePullRequestWorktreeParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String gitRoot;
         private Long number;
         private String title;
         private String remote;
-        private boolean $presence3;
         private String pathTemplate;
-        private boolean $presence4;
 
         /**
          * Sets the {@code gitRoot} property.
@@ -1158,8 +1143,7 @@ record GitCreatePullRequestWorktreeParams(
          * @since 2.0.0
          */
         public Builder remote(String value) {
-            this.remote = value;
-            this.$presence3 = true;
+            this.remote = WireJson.trackNull(this.$explicitNulls, "remote", value);
             return this;
         }
 
@@ -1170,8 +1154,7 @@ record GitCreatePullRequestWorktreeParams(
          * @since 2.0.0
          */
         public Builder pathTemplate(String value) {
-            this.pathTemplate = value;
-            this.$presence4 = true;
+            this.pathTemplate = WireJson.trackNull(this.$explicitNulls, "pathTemplate", value);
             return this;
         }
 
@@ -1182,21 +1165,15 @@ record GitCreatePullRequestWorktreeParams(
          * @since 2.0.0
          */
         public GitCreatePullRequestWorktreeParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && remote == null) $explicitNulls.add("remote");
-            if ($presence4 && pathTemplate == null) $explicitNulls.add("pathTemplate");
             return new GitCreatePullRequestWorktreeParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(number, "number"), WireJson.required(title, "title"), remote, pathTemplate,
-                    $explicitNulls);
+                    WireJson.explicitNulls($explicitNulls::contains, "remote", "pathTemplate"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("remote") && remote == null) values.put("remote", null);
-        if ($explicitNulls.contains("pathTemplate") && pathTemplate == null) values.put("pathTemplate", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, remote == null ? "remote" : null, pathTemplate == null ? "pathTemplate" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitCreatePullRequestWorktreeParams> {
@@ -1254,13 +1231,12 @@ record GitCreateWorktreeFromBaseParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String gitRoot;
         private String branch;
         private Boolean allowSuffix;
         private String baseRef;
-        private boolean $presence3;
         private String pathTemplate;
-        private boolean $presence4;
 
         /**
          * Sets the {@code gitRoot} property.
@@ -1302,8 +1278,7 @@ record GitCreateWorktreeFromBaseParams(
          * @since 2.0.0
          */
         public Builder baseRef(String value) {
-            this.baseRef = value;
-            this.$presence3 = true;
+            this.baseRef = WireJson.trackNull(this.$explicitNulls, "baseRef", value);
             return this;
         }
 
@@ -1314,8 +1289,7 @@ record GitCreateWorktreeFromBaseParams(
          * @since 2.0.0
          */
         public Builder pathTemplate(String value) {
-            this.pathTemplate = value;
-            this.$presence4 = true;
+            this.pathTemplate = WireJson.trackNull(this.$explicitNulls, "pathTemplate", value);
             return this;
         }
 
@@ -1326,21 +1300,15 @@ record GitCreateWorktreeFromBaseParams(
          * @since 2.0.0
          */
         public GitCreateWorktreeFromBaseParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && baseRef == null) $explicitNulls.add("baseRef");
-            if ($presence4 && pathTemplate == null) $explicitNulls.add("pathTemplate");
             return new GitCreateWorktreeFromBaseParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(branch, "branch"), WireJson.required(allowSuffix, "allowSuffix"), baseRef,
-                    pathTemplate, $explicitNulls);
+                    pathTemplate, WireJson.explicitNulls($explicitNulls::contains, "baseRef", "pathTemplate"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("baseRef") && baseRef == null) values.put("baseRef", null);
-        if ($explicitNulls.contains("pathTemplate") && pathTemplate == null) values.put("pathTemplate", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, baseRef == null ? "baseRef" : null, pathTemplate == null ? "pathTemplate" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitCreateWorktreeFromBaseParams> {
@@ -1396,12 +1364,11 @@ record GitCreateWorktreeParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String gitRoot;
         private String name;
         private String baseRef;
-        private boolean $presence2;
         private String pathTemplate;
-        private boolean $presence3;
 
         /**
          * Sets the {@code gitRoot} property.
@@ -1432,8 +1399,7 @@ record GitCreateWorktreeParams(
          * @since 2.0.0
          */
         public Builder baseRef(String value) {
-            this.baseRef = value;
-            this.$presence2 = true;
+            this.baseRef = WireJson.trackNull(this.$explicitNulls, "baseRef", value);
             return this;
         }
 
@@ -1444,8 +1410,7 @@ record GitCreateWorktreeParams(
          * @since 2.0.0
          */
         public Builder pathTemplate(String value) {
-            this.pathTemplate = value;
-            this.$presence3 = true;
+            this.pathTemplate = WireJson.trackNull(this.$explicitNulls, "pathTemplate", value);
             return this;
         }
 
@@ -1456,20 +1421,15 @@ record GitCreateWorktreeParams(
          * @since 2.0.0
          */
         public GitCreateWorktreeParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && baseRef == null) $explicitNulls.add("baseRef");
-            if ($presence3 && pathTemplate == null) $explicitNulls.add("pathTemplate");
-            return new GitCreateWorktreeParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(name, "name"), baseRef, pathTemplate, $explicitNulls);
+            return new GitCreateWorktreeParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(name, "name"), baseRef, pathTemplate,
+                    WireJson.explicitNulls($explicitNulls::contains, "baseRef", "pathTemplate"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("baseRef") && baseRef == null) values.put("baseRef", null);
-        if ($explicitNulls.contains("pathTemplate") && pathTemplate == null) values.put("pathTemplate", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, baseRef == null ? "baseRef" : null, pathTemplate == null ? "pathTemplate" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitCreateWorktreeParams> {
@@ -1757,9 +1717,9 @@ record GitDefaultBranchParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private String remote;
-        private boolean $presence1;
 
         /**
          * Sets the {@code cwd} property.
@@ -1779,8 +1739,7 @@ record GitDefaultBranchParams(
          * @since 2.0.0
          */
         public Builder remote(String value) {
-            this.remote = value;
-            this.$presence1 = true;
+            this.remote = WireJson.trackNull(this.$explicitNulls, "remote", value);
             return this;
         }
 
@@ -1791,8 +1750,6 @@ record GitDefaultBranchParams(
          * @since 2.0.0
          */
         public GitDefaultBranchParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && remote == null) $explicitNulls.add("remote");
             return new GitDefaultBranchParams(WireJson.required(cwd, "cwd"), remote, $explicitNulls);
         }
     }
@@ -1800,9 +1757,7 @@ record GitDefaultBranchParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("remote") && remote == null) values.put("remote", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, remote == null ? "remote" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitDefaultBranchParams> {
@@ -1856,11 +1811,10 @@ record GitDetectRemoteHostsParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private Boolean fromRoot;
-        private boolean $presence1;
         private Boolean found;
-        private boolean $presence2;
 
         /**
          * Sets the {@code cwd} property.
@@ -1880,8 +1834,7 @@ record GitDetectRemoteHostsParams(
          * @since 2.0.0
          */
         public Builder fromRoot(Boolean value) {
-            this.fromRoot = value;
-            this.$presence1 = true;
+            this.fromRoot = WireJson.trackNull(this.$explicitNulls, "fromRoot", value);
             return this;
         }
 
@@ -1892,8 +1845,7 @@ record GitDetectRemoteHostsParams(
          * @since 2.0.0
          */
         public Builder found(Boolean value) {
-            this.found = value;
-            this.$presence2 = true;
+            this.found = WireJson.trackNull(this.$explicitNulls, "found", value);
             return this;
         }
 
@@ -1904,20 +1856,14 @@ record GitDetectRemoteHostsParams(
          * @since 2.0.0
          */
         public GitDetectRemoteHostsParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && fromRoot == null) $explicitNulls.add("fromRoot");
-            if ($presence2 && found == null) $explicitNulls.add("found");
-            return new GitDetectRemoteHostsParams(WireJson.required(cwd, "cwd"), fromRoot, found, $explicitNulls);
+            return new GitDetectRemoteHostsParams(WireJson.required(cwd, "cwd"), fromRoot, found, WireJson.explicitNulls($explicitNulls::contains, "fromRoot", "found"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("fromRoot") && fromRoot == null) values.put("fromRoot", null);
-        if ($explicitNulls.contains("found") && found == null) values.put("found", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, fromRoot == null ? "fromRoot" : null, found == null ? "found" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitDetectRemoteHostsParams> {
@@ -1995,9 +1941,9 @@ record GitDiffChangesParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private Boolean ignoreWhitespace;
-        private boolean $presence1;
 
         /**
          * Sets the {@code cwd} property.
@@ -2017,8 +1963,7 @@ record GitDiffChangesParams(
          * @since 2.0.0
          */
         public Builder ignoreWhitespace(Boolean value) {
-            this.ignoreWhitespace = value;
-            this.$presence1 = true;
+            this.ignoreWhitespace = WireJson.trackNull(this.$explicitNulls, "ignoreWhitespace", value);
             return this;
         }
 
@@ -2029,8 +1974,6 @@ record GitDiffChangesParams(
          * @since 2.0.0
          */
         public GitDiffChangesParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && ignoreWhitespace == null) $explicitNulls.add("ignoreWhitespace");
             return new GitDiffChangesParams(WireJson.required(cwd, "cwd"), ignoreWhitespace, $explicitNulls);
         }
     }
@@ -2038,9 +1981,7 @@ record GitDiffChangesParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("ignoreWhitespace") && ignoreWhitespace == null) values.put("ignoreWhitespace", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, ignoreWhitespace == null ? "ignoreWhitespace" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitDiffChangesParams> {
@@ -2370,9 +2311,9 @@ record GitFindRootParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private Boolean resolveWorktrees;
-        private boolean $presence1;
 
         /**
          * Sets the {@code cwd} property.
@@ -2392,8 +2333,7 @@ record GitFindRootParams(
          * @since 2.0.0
          */
         public Builder resolveWorktrees(Boolean value) {
-            this.resolveWorktrees = value;
-            this.$presence1 = true;
+            this.resolveWorktrees = WireJson.trackNull(this.$explicitNulls, "resolveWorktrees", value);
             return this;
         }
 
@@ -2404,8 +2344,6 @@ record GitFindRootParams(
          * @since 2.0.0
          */
         public GitFindRootParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && resolveWorktrees == null) $explicitNulls.add("resolveWorktrees");
             return new GitFindRootParams(WireJson.required(cwd, "cwd"), resolveWorktrees, $explicitNulls);
         }
     }
@@ -2413,9 +2351,7 @@ record GitFindRootParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("resolveWorktrees") && resolveWorktrees == null) values.put("resolveWorktrees", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, resolveWorktrees == null ? "resolveWorktrees" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitFindRootParams> {
@@ -2469,10 +2405,10 @@ record GitInheritWorktreeTrustParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String source;
         private String destination;
         private String configDir;
-        private boolean $presence2;
 
         /**
          * Sets the {@code source} property.
@@ -2503,8 +2439,7 @@ record GitInheritWorktreeTrustParams(
          * @since 2.0.0
          */
         public Builder configDir(String value) {
-            this.configDir = value;
-            this.$presence2 = true;
+            this.configDir = WireJson.trackNull(this.$explicitNulls, "configDir", value);
             return this;
         }
 
@@ -2515,8 +2450,6 @@ record GitInheritWorktreeTrustParams(
          * @since 2.0.0
          */
         public GitInheritWorktreeTrustParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && configDir == null) $explicitNulls.add("configDir");
             return new GitInheritWorktreeTrustParams(WireJson.required(source, "source"), WireJson.required(destination, "destination"), configDir, $explicitNulls);
         }
     }
@@ -2524,9 +2457,7 @@ record GitInheritWorktreeTrustParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("configDir") && configDir == null) values.put("configDir", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, configDir == null ? "configDir" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitInheritWorktreeTrustParams> {
@@ -2649,11 +2580,11 @@ record GitMoveWorktreeChangesParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String gitRoot;
         private String branch;
         private Boolean allowSuffix;
         private String pathTemplate;
-        private boolean $presence3;
 
         /**
          * Sets the {@code gitRoot} property.
@@ -2695,8 +2626,7 @@ record GitMoveWorktreeChangesParams(
          * @since 2.0.0
          */
         public Builder pathTemplate(String value) {
-            this.pathTemplate = value;
-            this.$presence3 = true;
+            this.pathTemplate = WireJson.trackNull(this.$explicitNulls, "pathTemplate", value);
             return this;
         }
 
@@ -2707,8 +2637,6 @@ record GitMoveWorktreeChangesParams(
          * @since 2.0.0
          */
         public GitMoveWorktreeChangesParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && pathTemplate == null) $explicitNulls.add("pathTemplate");
             return new GitMoveWorktreeChangesParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(branch, "branch"), WireJson.required(allowSuffix, "allowSuffix"), pathTemplate,
                     $explicitNulls);
         }
@@ -2717,9 +2645,7 @@ record GitMoveWorktreeChangesParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("pathTemplate") && pathTemplate == null) values.put("pathTemplate", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, pathTemplate == null ? "pathTemplate" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitMoveWorktreeChangesParams> {
@@ -2769,10 +2695,9 @@ record GitMoveWorktreeResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private GitMovedWorktree moved;
-        private boolean $presence0;
         private String failureMessage;
-        private boolean $presence1;
 
         /**
          * Sets the {@code moved} property.
@@ -2781,8 +2706,7 @@ record GitMoveWorktreeResult(
          * @since 2.0.0
          */
         public Builder moved(GitMovedWorktree value) {
-            this.moved = value;
-            this.$presence0 = true;
+            this.moved = WireJson.trackNull(this.$explicitNulls, "moved", value);
             return this;
         }
 
@@ -2793,8 +2717,7 @@ record GitMoveWorktreeResult(
          * @since 2.0.0
          */
         public Builder failureMessage(String value) {
-            this.failureMessage = value;
-            this.$presence1 = true;
+            this.failureMessage = WireJson.trackNull(this.$explicitNulls, "failureMessage", value);
             return this;
         }
 
@@ -2805,20 +2728,14 @@ record GitMoveWorktreeResult(
          * @since 2.0.0
          */
         public GitMoveWorktreeResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && moved == null) $explicitNulls.add("moved");
-            if ($presence1 && failureMessage == null) $explicitNulls.add("failureMessage");
-            return new GitMoveWorktreeResult(moved, failureMessage, $explicitNulls);
+            return new GitMoveWorktreeResult(moved, failureMessage, WireJson.explicitNulls($explicitNulls::contains, "moved", "failureMessage"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("moved") && moved == null) values.put("moved", null);
-        if ($explicitNulls.contains("failureMessage") && failureMessage == null) values.put("failureMessage", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, moved == null ? "moved" : null, failureMessage == null ? "failureMessage" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitMoveWorktreeResult> {
@@ -2974,8 +2891,8 @@ record GitOptionalStringResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String value;
-        private boolean $presence0;
 
         /**
          * Sets the {@code value} property.
@@ -2984,8 +2901,7 @@ record GitOptionalStringResult(
          * @since 2.0.0
          */
         public Builder value(String value) {
-            this.value = value;
-            this.$presence0 = true;
+            this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
             return this;
         }
 
@@ -2996,8 +2912,6 @@ record GitOptionalStringResult(
          * @since 2.0.0
          */
         public GitOptionalStringResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && value == null) $explicitNulls.add("value");
             return new GitOptionalStringResult(value, $explicitNulls);
         }
     }
@@ -3005,9 +2919,7 @@ record GitOptionalStringResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitOptionalStringResult> {
@@ -3205,9 +3117,9 @@ record GitRemoteHostDetection(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean hasAzureDevOps;
         private String azureDevOpsUrl;
-        private boolean $presence1;
         private Boolean hasGitHub;
 
         /**
@@ -3228,8 +3140,7 @@ record GitRemoteHostDetection(
          * @since 2.0.0
          */
         public Builder azureDevOpsUrl(String value) {
-            this.azureDevOpsUrl = value;
-            this.$presence1 = true;
+            this.azureDevOpsUrl = WireJson.trackNull(this.$explicitNulls, "azureDevOpsUrl", value);
             return this;
         }
 
@@ -3251,8 +3162,6 @@ record GitRemoteHostDetection(
          * @since 2.0.0
          */
         public GitRemoteHostDetection build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && azureDevOpsUrl == null) $explicitNulls.add("azureDevOpsUrl");
             return new GitRemoteHostDetection(WireJson.required(hasAzureDevOps, "hasAzureDevOps"), azureDevOpsUrl, WireJson.required(hasGitHub, "hasGitHub"), $explicitNulls);
         }
     }
@@ -3260,9 +3169,7 @@ record GitRemoteHostDetection(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("azureDevOpsUrl") && azureDevOpsUrl == null) values.put("azureDevOpsUrl", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, azureDevOpsUrl == null ? "azureDevOpsUrl" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitRemoteHostDetection> {
@@ -3407,9 +3314,9 @@ record GitRemoteUrlParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private String remote;
-        private boolean $presence1;
 
         /**
          * Sets the {@code cwd} property.
@@ -3429,8 +3336,7 @@ record GitRemoteUrlParams(
          * @since 2.0.0
          */
         public Builder remote(String value) {
-            this.remote = value;
-            this.$presence1 = true;
+            this.remote = WireJson.trackNull(this.$explicitNulls, "remote", value);
             return this;
         }
 
@@ -3441,8 +3347,6 @@ record GitRemoteUrlParams(
          * @since 2.0.0
          */
         public GitRemoteUrlParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && remote == null) $explicitNulls.add("remote");
             return new GitRemoteUrlParams(WireJson.required(cwd, "cwd"), remote, $explicitNulls);
         }
     }
@@ -3450,9 +3354,7 @@ record GitRemoteUrlParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("remote") && remote == null) values.put("remote", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, remote == null ? "remote" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitRemoteUrlParams> {
@@ -3683,8 +3585,8 @@ record GitRepoIdentifierResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private GitRepoIdentifierInfo repository;
-        private boolean $presence0;
 
         /**
          * Sets the {@code repository} property.
@@ -3693,8 +3595,7 @@ record GitRepoIdentifierResult(
          * @since 2.0.0
          */
         public Builder repository(GitRepoIdentifierInfo value) {
-            this.repository = value;
-            this.$presence0 = true;
+            this.repository = WireJson.trackNull(this.$explicitNulls, "repository", value);
             return this;
         }
 
@@ -3705,8 +3606,6 @@ record GitRepoIdentifierResult(
          * @since 2.0.0
          */
         public GitRepoIdentifierResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && repository == null) $explicitNulls.add("repository");
             return new GitRepoIdentifierResult(repository, $explicitNulls);
         }
     }
@@ -3714,9 +3613,7 @@ record GitRepoIdentifierResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("repository") && repository == null) values.put("repository", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, repository == null ? "repository" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitRepoIdentifierResult> {
@@ -4110,11 +4007,10 @@ record GitWorkingDirectoryContextParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private Boolean includeDefaultBranch;
-        private boolean $presence1;
         private Boolean includeBaseCommit;
-        private boolean $presence2;
 
         /**
          * Sets the {@code cwd} property.
@@ -4134,8 +4030,7 @@ record GitWorkingDirectoryContextParams(
          * @since 2.0.0
          */
         public Builder includeDefaultBranch(Boolean value) {
-            this.includeDefaultBranch = value;
-            this.$presence1 = true;
+            this.includeDefaultBranch = WireJson.trackNull(this.$explicitNulls, "includeDefaultBranch", value);
             return this;
         }
 
@@ -4146,8 +4041,7 @@ record GitWorkingDirectoryContextParams(
          * @since 2.0.0
          */
         public Builder includeBaseCommit(Boolean value) {
-            this.includeBaseCommit = value;
-            this.$presence2 = true;
+            this.includeBaseCommit = WireJson.trackNull(this.$explicitNulls, "includeBaseCommit", value);
             return this;
         }
 
@@ -4158,20 +4052,15 @@ record GitWorkingDirectoryContextParams(
          * @since 2.0.0
          */
         public GitWorkingDirectoryContextParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && includeDefaultBranch == null) $explicitNulls.add("includeDefaultBranch");
-            if ($presence2 && includeBaseCommit == null) $explicitNulls.add("includeBaseCommit");
-            return new GitWorkingDirectoryContextParams(WireJson.required(cwd, "cwd"), includeDefaultBranch, includeBaseCommit, $explicitNulls);
+            return new GitWorkingDirectoryContextParams(WireJson.required(cwd, "cwd"), includeDefaultBranch, includeBaseCommit,
+                    WireJson.explicitNulls($explicitNulls::contains, "includeDefaultBranch", "includeBaseCommit"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("includeDefaultBranch") && includeDefaultBranch == null) values.put("includeDefaultBranch", null);
-        if ($explicitNulls.contains("includeBaseCommit") && includeBaseCommit == null) values.put("includeBaseCommit", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, includeDefaultBranch == null ? "includeDefaultBranch" : null, includeBaseCommit == null ? "includeBaseCommit" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitWorkingDirectoryContextParams> {
@@ -4303,9 +4192,9 @@ record GitWorkingTreeStatusParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String cwd;
         private Boolean fallbackToClean;
-        private boolean $presence1;
 
         /**
          * Sets the {@code cwd} property.
@@ -4325,8 +4214,7 @@ record GitWorkingTreeStatusParams(
          * @since 2.0.0
          */
         public Builder fallbackToClean(Boolean value) {
-            this.fallbackToClean = value;
-            this.$presence1 = true;
+            this.fallbackToClean = WireJson.trackNull(this.$explicitNulls, "fallbackToClean", value);
             return this;
         }
 
@@ -4337,8 +4225,6 @@ record GitWorkingTreeStatusParams(
          * @since 2.0.0
          */
         public GitWorkingTreeStatusParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && fallbackToClean == null) $explicitNulls.add("fallbackToClean");
             return new GitWorkingTreeStatusParams(WireJson.required(cwd, "cwd"), fallbackToClean, $explicitNulls);
         }
     }
@@ -4346,9 +4232,7 @@ record GitWorkingTreeStatusParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("fallbackToClean") && fallbackToClean == null) values.put("fallbackToClean", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, fallbackToClean == null ? "fallbackToClean" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitWorkingTreeStatusParams> {
@@ -4471,12 +4355,11 @@ record GitWorktreeNameAvailableParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String gitRoot;
         private String name;
         private String baseRef;
-        private boolean $presence2;
         private String pathTemplate;
-        private boolean $presence3;
 
         /**
          * Sets the {@code gitRoot} property.
@@ -4507,8 +4390,7 @@ record GitWorktreeNameAvailableParams(
          * @since 2.0.0
          */
         public Builder baseRef(String value) {
-            this.baseRef = value;
-            this.$presence2 = true;
+            this.baseRef = WireJson.trackNull(this.$explicitNulls, "baseRef", value);
             return this;
         }
 
@@ -4519,8 +4401,7 @@ record GitWorktreeNameAvailableParams(
          * @since 2.0.0
          */
         public Builder pathTemplate(String value) {
-            this.pathTemplate = value;
-            this.$presence3 = true;
+            this.pathTemplate = WireJson.trackNull(this.$explicitNulls, "pathTemplate", value);
             return this;
         }
 
@@ -4531,20 +4412,15 @@ record GitWorktreeNameAvailableParams(
          * @since 2.0.0
          */
         public GitWorktreeNameAvailableParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && baseRef == null) $explicitNulls.add("baseRef");
-            if ($presence3 && pathTemplate == null) $explicitNulls.add("pathTemplate");
-            return new GitWorktreeNameAvailableParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(name, "name"), baseRef, pathTemplate, $explicitNulls);
+            return new GitWorktreeNameAvailableParams(WireJson.required(gitRoot, "gitRoot"), WireJson.required(name, "name"), baseRef, pathTemplate,
+                    WireJson.explicitNulls($explicitNulls::contains, "baseRef", "pathTemplate"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("baseRef") && baseRef == null) values.put("baseRef", null);
-        if ($explicitNulls.contains("pathTemplate") && pathTemplate == null) values.put("pathTemplate", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, baseRef == null ? "baseRef" : null, pathTemplate == null ? "pathTemplate" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitWorktreeNameAvailableParams> {

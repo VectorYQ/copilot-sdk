@@ -742,11 +742,10 @@ record SessionRemotePublishStateParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String draftText;
-        private boolean $presence1;
         private String viewJson;
-        private boolean $presence2;
 
         /**
          * Sets the {@code sessionId} property.
@@ -768,8 +767,7 @@ record SessionRemotePublishStateParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder draftText(String value) {
-            this.draftText = value;
-            this.$presence1 = true;
+            this.draftText = WireJson.trackNull(this.$explicitNulls, "draftText", value);
             return this;
         }
 
@@ -781,8 +779,7 @@ record SessionRemotePublishStateParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder viewJson(String value) {
-            this.viewJson = value;
-            this.$presence2 = true;
+            this.viewJson = WireJson.trackNull(this.$explicitNulls, "viewJson", value);
             return this;
         }
 
@@ -793,20 +790,14 @@ record SessionRemotePublishStateParams(
          * @since 2.0.0
          */
         public SessionRemotePublishStateParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && draftText == null) $explicitNulls.add("draftText");
-            if ($presence2 && viewJson == null) $explicitNulls.add("viewJson");
-            return new SessionRemotePublishStateParams(sessionId, draftText, viewJson, $explicitNulls);
+            return new SessionRemotePublishStateParams(sessionId, draftText, viewJson, WireJson.explicitNulls($explicitNulls::contains, "draftText", "viewJson"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("draftText") && draftText == null) values.put("draftText", null);
-        if ($explicitNulls.contains("viewJson") && viewJson == null) values.put("viewJson", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, draftText == null ? "draftText" : null, viewJson == null ? "viewJson" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionRemotePublishStateParams> {
@@ -860,9 +851,9 @@ record SessionRemoteReadProjectionParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private Long afterRevision;
-        private boolean $presence1;
 
         /**
          * Sets the {@code sessionId} property.
@@ -884,8 +875,7 @@ record SessionRemoteReadProjectionParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder afterRevision(Long value) {
-            this.afterRevision = value;
-            this.$presence1 = true;
+            this.afterRevision = WireJson.trackNull(this.$explicitNulls, "afterRevision", value);
             return this;
         }
 
@@ -896,8 +886,6 @@ record SessionRemoteReadProjectionParams(
          * @since 2.0.0
          */
         public SessionRemoteReadProjectionParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && afterRevision == null) $explicitNulls.add("afterRevision");
             return new SessionRemoteReadProjectionParams(sessionId, afterRevision, $explicitNulls);
         }
     }
@@ -905,9 +893,7 @@ record SessionRemoteReadProjectionParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("afterRevision") && afterRevision == null) values.put("afterRevision", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, afterRevision == null ? "afterRevision" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionRemoteReadProjectionParams> {

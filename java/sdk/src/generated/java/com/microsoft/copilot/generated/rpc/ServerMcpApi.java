@@ -546,21 +546,16 @@ record McpResolveGitHubConfigParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private GitHubMcpOptions flags;
-        private boolean $presence0;
         private Object settings;
-        private boolean $presence1;
         private Object session;
-        private boolean $presence2;
         private Boolean fidesIfcEnabled;
         private Boolean excludeGhReplaceableTools;
         private McpGitHubWorkspace workspace;
-        private boolean $presence5;
         private Boolean buildConfig;
         private GitHubMcpOptions options;
-        private boolean $presence7;
         private Object authInfo;
-        private boolean $presence8;
         private String authContextId;
 
         /**
@@ -570,8 +565,7 @@ record McpResolveGitHubConfigParams(
          * @since 2.0.0
          */
         public Builder flags(GitHubMcpOptions value) {
-            this.flags = value;
-            this.$presence0 = true;
+            this.flags = WireJson.trackNull(this.$explicitNulls, "flags", value);
             return this;
         }
 
@@ -582,8 +576,7 @@ record McpResolveGitHubConfigParams(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence1 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -594,8 +587,7 @@ record McpResolveGitHubConfigParams(
          * @since 2.0.0
          */
         public Builder session(Object value) {
-            this.session = value;
-            this.$presence2 = true;
+            this.session = WireJson.trackNull(this.$explicitNulls, "session", value);
             return this;
         }
 
@@ -628,8 +620,7 @@ record McpResolveGitHubConfigParams(
          * @since 2.0.0
          */
         public Builder workspace(McpGitHubWorkspace value) {
-            this.workspace = value;
-            this.$presence5 = true;
+            this.workspace = WireJson.trackNull(this.$explicitNulls, "workspace", value);
             return this;
         }
 
@@ -651,8 +642,7 @@ record McpResolveGitHubConfigParams(
          * @since 2.0.0
          */
         public Builder options(GitHubMcpOptions value) {
-            this.options = value;
-            this.$presence7 = true;
+            this.options = WireJson.trackNull(this.$explicitNulls, "options", value);
             return this;
         }
 
@@ -663,8 +653,7 @@ record McpResolveGitHubConfigParams(
          * @since 2.0.0
          */
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence8 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -686,28 +675,16 @@ record McpResolveGitHubConfigParams(
          * @since 2.0.0
          */
         public McpResolveGitHubConfigParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && flags == null) $explicitNulls.add("flags");
-            if ($presence1 && settings == null) $explicitNulls.add("settings");
-            if ($presence2 && session == null) $explicitNulls.add("session");
-            if ($presence5 && workspace == null) $explicitNulls.add("workspace");
-            if ($presence7 && options == null) $explicitNulls.add("options");
-            if ($presence8 && authInfo == null) $explicitNulls.add("authInfo");
-            return new McpResolveGitHubConfigParams(flags, settings, session, fidesIfcEnabled, excludeGhReplaceableTools, workspace, buildConfig, options, authInfo, authContextId, $explicitNulls);
+            return new McpResolveGitHubConfigParams(flags, settings, session, fidesIfcEnabled, excludeGhReplaceableTools, workspace, buildConfig, options, authInfo, authContextId,
+                    WireJson.explicitNulls($explicitNulls::contains, "flags", "settings", "session", "workspace", "options", "authInfo"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("flags") && flags == null) values.put("flags", null);
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        if ($explicitNulls.contains("session") && session == null) values.put("session", null);
-        if ($explicitNulls.contains("workspace") && workspace == null) values.put("workspace", null);
-        if ($explicitNulls.contains("options") && options == null) values.put("options", null);
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, flags == null ? "flags" : null, settings == null ? "settings" : null, session == null ? "session" : null, workspace == null ? "workspace" : null,
+                options == null ? "options" : null, authInfo == null ? "authInfo" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpResolveGitHubConfigParams> {
@@ -765,12 +742,12 @@ record McpResolveGitHubConfigResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private GitHubMcpOptions options;
         private Boolean userOverrode;
         private String source;
         private Boolean restrictToAdoWebSearch;
         private Object session;
-        private boolean $presence4;
         private String configJson;
 
         /**
@@ -824,8 +801,7 @@ record McpResolveGitHubConfigResult(
          * @since 2.0.0
          */
         public Builder session(Object value) {
-            this.session = value;
-            this.$presence4 = true;
+            this.session = WireJson.trackNull(this.$explicitNulls, "session", value);
             return this;
         }
 
@@ -847,8 +823,6 @@ record McpResolveGitHubConfigResult(
          * @since 2.0.0
          */
         public McpResolveGitHubConfigResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence4 && session == null) $explicitNulls.add("session");
             return new McpResolveGitHubConfigResult(WireJson.required(options, "options"), WireJson.required(userOverrode, "userOverrode"), WireJson.required(source, "source"),
                     WireJson.required(restrictToAdoWebSearch, "restrictToAdoWebSearch"), session, configJson, $explicitNulls);
         }
@@ -857,9 +831,7 @@ record McpResolveGitHubConfigResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("session") && session == null) values.put("session", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, session == null ? "session" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpResolveGitHubConfigResult> {
@@ -915,10 +887,10 @@ record McpShouldExcludeGitHubToolsParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<String> availableTools;
         private List<String> excludedTools;
         private OptionsUpdateToolFilterPrecedence toolFilterPrecedence;
-        private boolean $presence2;
 
         /**
          * Sets the {@code availableTools} property.
@@ -952,8 +924,7 @@ record McpShouldExcludeGitHubToolsParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder toolFilterPrecedence(OptionsUpdateToolFilterPrecedence value) {
-            this.toolFilterPrecedence = value;
-            this.$presence2 = true;
+            this.toolFilterPrecedence = WireJson.trackNull(this.$explicitNulls, "toolFilterPrecedence", value);
             return this;
         }
 
@@ -964,8 +935,6 @@ record McpShouldExcludeGitHubToolsParams(
          * @since 2.0.0
          */
         public McpShouldExcludeGitHubToolsParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && toolFilterPrecedence == null) $explicitNulls.add("toolFilterPrecedence");
             return new McpShouldExcludeGitHubToolsParams(availableTools, excludedTools, toolFilterPrecedence, $explicitNulls);
         }
     }
@@ -973,9 +942,7 @@ record McpShouldExcludeGitHubToolsParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("toolFilterPrecedence") && toolFilterPrecedence == null) values.put("toolFilterPrecedence", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, toolFilterPrecedence == null ? "toolFilterPrecedence" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpShouldExcludeGitHubToolsParams> {

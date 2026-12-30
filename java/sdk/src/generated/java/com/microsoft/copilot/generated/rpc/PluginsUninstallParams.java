@@ -50,9 +50,9 @@ public record PluginsUninstallParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private String directSourceId;
-        private boolean $presence1;
 
         /**
          * Sets the {@code name} property.
@@ -72,8 +72,7 @@ public record PluginsUninstallParams(
          * @since 2.0.0
          */
         public Builder directSourceId(String value) {
-            this.directSourceId = value;
-            this.$presence1 = true;
+            this.directSourceId = WireJson.trackNull(this.$explicitNulls, "directSourceId", value);
             return this;
         }
 
@@ -84,8 +83,6 @@ public record PluginsUninstallParams(
          * @since 2.0.0
          */
         public PluginsUninstallParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && directSourceId == null) $explicitNulls.add("directSourceId");
             return new PluginsUninstallParams(WireJson.required(name, "name"), directSourceId, $explicitNulls);
         }
     }
@@ -93,9 +90,7 @@ public record PluginsUninstallParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("directSourceId") && directSourceId == null) values.put("directSourceId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, directSourceId == null ? "directSourceId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PluginsUninstallParams> {

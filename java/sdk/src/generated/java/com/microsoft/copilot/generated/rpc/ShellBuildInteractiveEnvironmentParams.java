@@ -54,10 +54,10 @@ public record ShellBuildInteractiveEnvironmentParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Map<String, String> hostEnvironment;
         private List<String> additionalBlockedNames;
         private Boolean caseInsensitive;
-        private boolean $presence2;
 
         /**
          * Sets the {@code hostEnvironment} property.
@@ -88,8 +88,7 @@ public record ShellBuildInteractiveEnvironmentParams(
          * @since 2.0.0
          */
         public Builder caseInsensitive(Boolean value) {
-            this.caseInsensitive = value;
-            this.$presence2 = true;
+            this.caseInsensitive = WireJson.trackNull(this.$explicitNulls, "caseInsensitive", value);
             return this;
         }
 
@@ -100,8 +99,6 @@ public record ShellBuildInteractiveEnvironmentParams(
          * @since 2.0.0
          */
         public ShellBuildInteractiveEnvironmentParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && caseInsensitive == null) $explicitNulls.add("caseInsensitive");
             return new ShellBuildInteractiveEnvironmentParams(WireJson.required(hostEnvironment, "hostEnvironment"), WireJson.required(additionalBlockedNames, "additionalBlockedNames"),
                     caseInsensitive, $explicitNulls);
         }
@@ -110,9 +107,7 @@ public record ShellBuildInteractiveEnvironmentParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("caseInsensitive") && caseInsensitive == null) values.put("caseInsensitive", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, caseInsensitive == null ? "caseInsensitive" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ShellBuildInteractiveEnvironmentParams> {

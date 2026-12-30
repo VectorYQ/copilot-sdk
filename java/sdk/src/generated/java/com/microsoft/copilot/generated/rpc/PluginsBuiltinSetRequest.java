@@ -70,17 +70,13 @@ public final class PluginsBuiltinSetRequest {
      * @return this request
      */
     public PluginsBuiltinSetRequest setRequireLaunchApproval(Boolean value) {
-        this.requireLaunchApproval = value;
-        if (value == null) $explicitNulls.add("requireLaunchApproval");
-        else $explicitNulls.remove("requireLaunchApproval");
+        this.requireLaunchApproval = WireJson.trackNull(this.$explicitNulls, "requireLaunchApproval", value);
         return this;
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("requireLaunchApproval") && requireLaunchApproval == null) values.put("requireLaunchApproval", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, requireLaunchApproval == null ? "requireLaunchApproval" : null);
     }
 }

@@ -247,15 +247,12 @@ record MetadataGetLiveMetadataResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String startTime;
         private String summary;
-        private boolean $presence1;
         private String clientName;
-        private boolean $presence2;
         private String repositoryName;
-        private boolean $presence3;
         private String detachedFromSpawningParentSessionId;
-        private boolean $presence4;
         private Boolean authoritativeWorkspaceTrust;
         private Boolean enableConfigDiscovery;
 
@@ -279,8 +276,7 @@ record MetadataGetLiveMetadataResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder summary(String value) {
-            this.summary = value;
-            this.$presence1 = true;
+            this.summary = WireJson.trackNull(this.$explicitNulls, "summary", value);
             return this;
         }
 
@@ -292,8 +288,7 @@ record MetadataGetLiveMetadataResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder clientName(String value) {
-            this.clientName = value;
-            this.$presence2 = true;
+            this.clientName = WireJson.trackNull(this.$explicitNulls, "clientName", value);
             return this;
         }
 
@@ -305,8 +300,7 @@ record MetadataGetLiveMetadataResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder repositoryName(String value) {
-            this.repositoryName = value;
-            this.$presence3 = true;
+            this.repositoryName = WireJson.trackNull(this.$explicitNulls, "repositoryName", value);
             return this;
         }
 
@@ -318,8 +312,7 @@ record MetadataGetLiveMetadataResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder detachedFromSpawningParentSessionId(String value) {
-            this.detachedFromSpawningParentSessionId = value;
-            this.$presence4 = true;
+            this.detachedFromSpawningParentSessionId = WireJson.trackNull(this.$explicitNulls, "detachedFromSpawningParentSessionId", value);
             return this;
         }
 
@@ -354,25 +347,16 @@ record MetadataGetLiveMetadataResult(
          * @since 2.0.0
          */
         public MetadataGetLiveMetadataResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && summary == null) $explicitNulls.add("summary");
-            if ($presence2 && clientName == null) $explicitNulls.add("clientName");
-            if ($presence3 && repositoryName == null) $explicitNulls.add("repositoryName");
-            if ($presence4 && detachedFromSpawningParentSessionId == null) $explicitNulls.add("detachedFromSpawningParentSessionId");
             return new MetadataGetLiveMetadataResult(WireJson.required(startTime, "startTime"), summary, clientName, repositoryName, detachedFromSpawningParentSessionId, authoritativeWorkspaceTrust,
-                    enableConfigDiscovery, $explicitNulls);
+                    enableConfigDiscovery, WireJson.explicitNulls($explicitNulls::contains, "summary", "clientName", "repositoryName", "detachedFromSpawningParentSessionId"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("summary") && summary == null) values.put("summary", null);
-        if ($explicitNulls.contains("clientName") && clientName == null) values.put("clientName", null);
-        if ($explicitNulls.contains("repositoryName") && repositoryName == null) values.put("repositoryName", null);
-        if ($explicitNulls.contains("detachedFromSpawningParentSessionId") && detachedFromSpawningParentSessionId == null) values.put("detachedFromSpawningParentSessionId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, summary == null ? "summary" : null, clientName == null ? "clientName" : null, repositoryName == null ? "repositoryName" : null,
+                detachedFromSpawningParentSessionId == null ? "detachedFromSpawningParentSessionId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<MetadataGetLiveMetadataResult> {

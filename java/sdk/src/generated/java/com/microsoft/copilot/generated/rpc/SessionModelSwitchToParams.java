@@ -84,14 +84,13 @@ public record SessionModelSwitchToParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String modelId;
         private String providerId;
         private AutoTier autoTier;
-        private boolean $presence3;
         private FusionTier fusionTier;
         private String reasoningEffort;
-        private boolean $presence5;
         private ReasoningSummary reasoningSummary;
         private Verbosity verbosity;
         private ModelCapabilitiesOverride modelCapabilities;
@@ -149,8 +148,7 @@ public record SessionModelSwitchToParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder autoTier(AutoTier value) {
-            this.autoTier = value;
-            this.$presence3 = true;
+            this.autoTier = WireJson.trackNull(this.$explicitNulls, "autoTier", value);
             return this;
         }
 
@@ -174,8 +172,7 @@ public record SessionModelSwitchToParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder reasoningEffort(String value) {
-            this.reasoningEffort = value;
-            this.$presence5 = true;
+            this.reasoningEffort = WireJson.trackNull(this.$explicitNulls, "reasoningEffort", value);
             return this;
         }
 
@@ -330,21 +327,16 @@ public record SessionModelSwitchToParams(
          * @since 2.0.0
          */
         public SessionModelSwitchToParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && autoTier == null) $explicitNulls.add("autoTier");
-            if ($presence5 && reasoningEffort == null) $explicitNulls.add("reasoningEffort");
             return new SessionModelSwitchToParams(sessionId, WireJson.required(modelId, "modelId"), providerId, autoTier, fusionTier, reasoningEffort, reasoningSummary, verbosity, modelCapabilities,
-                    contextTier, source, deferIfModelChangeQueued, compactionDecision, runCompactionPreflight, repoScope, modelChangeScope, requireAvailable, pickerPersistence, $explicitNulls);
+                    contextTier, source, deferIfModelChangeQueued, compactionDecision, runCompactionPreflight, repoScope, modelChangeScope, requireAvailable, pickerPersistence,
+                    WireJson.explicitNulls($explicitNulls::contains, "autoTier", "reasoningEffort"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("autoTier") && autoTier == null) values.put("autoTier", null);
-        if ($explicitNulls.contains("reasoningEffort") && reasoningEffort == null) values.put("reasoningEffort", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, autoTier == null ? "autoTier" : null, reasoningEffort == null ? "reasoningEffort" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionModelSwitchToParams> {

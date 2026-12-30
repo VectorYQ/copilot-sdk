@@ -70,13 +70,11 @@ public record AzureMlProfile(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String displayName;
         private Long downloadBytes;
-        private boolean $presence1;
         private Long peakDiskBytes;
-        private boolean $presence2;
         private Long recommendedVramBytes;
-        private boolean $presence3;
         private Long maxPromptTokens;
         private Long maxContextWindowTokens;
         private Long maxOutputTokens;
@@ -84,7 +82,6 @@ public record AzureMlProfile(
         private Object serveOptions;
         private boolean $presence8;
         private AzureMlLicense license;
-        private boolean $presence9;
 
         /**
          * Sets the {@code displayName} property.
@@ -106,8 +103,7 @@ public record AzureMlProfile(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder downloadBytes(Long value) {
-            this.downloadBytes = value;
-            this.$presence1 = true;
+            this.downloadBytes = WireJson.trackNull(this.$explicitNulls, "downloadBytes", value);
             return this;
         }
 
@@ -119,8 +115,7 @@ public record AzureMlProfile(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder peakDiskBytes(Long value) {
-            this.peakDiskBytes = value;
-            this.$presence2 = true;
+            this.peakDiskBytes = WireJson.trackNull(this.$explicitNulls, "peakDiskBytes", value);
             return this;
         }
 
@@ -132,8 +127,7 @@ public record AzureMlProfile(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder recommendedVramBytes(Long value) {
-            this.recommendedVramBytes = value;
-            this.$presence3 = true;
+            this.recommendedVramBytes = WireJson.trackNull(this.$explicitNulls, "recommendedVramBytes", value);
             return this;
         }
 
@@ -206,8 +200,7 @@ public record AzureMlProfile(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder license(AzureMlLicense value) {
-            this.license = value;
-            this.$presence9 = true;
+            this.license = WireJson.trackNull(this.$explicitNulls, "license", value);
             return this;
         }
 
@@ -218,26 +211,18 @@ public record AzureMlProfile(
          * @since 2.0.0
          */
         public AzureMlProfile build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && downloadBytes == null) $explicitNulls.add("downloadBytes");
-            if ($presence2 && peakDiskBytes == null) $explicitNulls.add("peakDiskBytes");
-            if ($presence3 && recommendedVramBytes == null) $explicitNulls.add("recommendedVramBytes");
-            if ($presence9 && license == null) $explicitNulls.add("license");
             return new AzureMlProfile(WireJson.required(displayName, "displayName"), downloadBytes, peakDiskBytes, recommendedVramBytes, WireJson.required(maxPromptTokens, "maxPromptTokens"),
                     WireJson.required(maxContextWindowTokens, "maxContextWindowTokens"), WireJson.required(maxOutputTokens, "maxOutputTokens"),
-                    WireJson.required(supportsToolCalls, "supportsToolCalls"), WireJson.required(serveOptions, "serveOptions", $presence8), license, $explicitNulls);
+                    WireJson.required(supportsToolCalls, "supportsToolCalls"), WireJson.required(serveOptions, "serveOptions", $presence8), license,
+                    WireJson.explicitNulls($explicitNulls::contains, "downloadBytes", "peakDiskBytes", "recommendedVramBytes", "license"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("downloadBytes") && downloadBytes == null) values.put("downloadBytes", null);
-        if ($explicitNulls.contains("peakDiskBytes") && peakDiskBytes == null) values.put("peakDiskBytes", null);
-        if ($explicitNulls.contains("recommendedVramBytes") && recommendedVramBytes == null) values.put("recommendedVramBytes", null);
-        if ($explicitNulls.contains("license") && license == null) values.put("license", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, downloadBytes == null ? "downloadBytes" : null, peakDiskBytes == null ? "peakDiskBytes" : null,
+                recommendedVramBytes == null ? "recommendedVramBytes" : null, license == null ? "license" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlProfile> {

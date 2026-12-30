@@ -59,6 +59,7 @@ public record DiscoveredMcpServer(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private DiscoveredMcpServerType type;
         private McpServerSource source;
@@ -66,7 +67,6 @@ public record DiscoveredMcpServer(
         private String sourcePluginVersion;
         private McpSourceRef effectiveSource;
         private Object configuration;
-        private boolean $presence6;
         private Boolean enabled;
 
         /**
@@ -142,8 +142,7 @@ public record DiscoveredMcpServer(
          * @since 2.0.0
          */
         public Builder configuration(Object value) {
-            this.configuration = value;
-            this.$presence6 = true;
+            this.configuration = WireJson.trackNull(this.$explicitNulls, "configuration", value);
             return this;
         }
 
@@ -165,8 +164,6 @@ public record DiscoveredMcpServer(
          * @since 2.0.0
          */
         public DiscoveredMcpServer build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence6 && configuration == null) $explicitNulls.add("configuration");
             return new DiscoveredMcpServer(WireJson.required(name, "name"), type, WireJson.required(source, "source"), sourcePlugin, sourcePluginVersion, effectiveSource, configuration,
                     WireJson.required(enabled, "enabled"), $explicitNulls);
         }
@@ -175,9 +172,7 @@ public record DiscoveredMcpServer(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("configuration") && configuration == null) values.put("configuration", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, configuration == null ? "configuration" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<DiscoveredMcpServer> {

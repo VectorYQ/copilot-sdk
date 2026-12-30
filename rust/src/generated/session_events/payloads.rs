@@ -4335,6 +4335,9 @@ pub struct ModelCallFailureData {
     /// Runtime operation that failed, reported as a fixed diagnostic label. fetch_start includes waiting for response headers and does not imply a TCP connect failure. Absent for API failures and older runtimes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub transport_failure_operation: Option<String>,
+    /// Bounded reason derived from a typed native HTTP error on this attempt. Absent for API failures, WebSocket attempts, and failures without a typed native HTTP cause.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transport_http_error_reason: Option<String>,
     /// Allowlisted network error code recognized on this attempt. Absent when no code is recognized or for older runtimes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub transport_network_error_code: Option<String>,

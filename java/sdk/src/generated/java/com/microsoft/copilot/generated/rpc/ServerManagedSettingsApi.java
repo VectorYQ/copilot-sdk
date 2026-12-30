@@ -276,10 +276,10 @@ record ManagedSettingsApplyControlsParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settings;
         private boolean $presence0;
         private Object managed;
-        private boolean $presence1;
 
         /**
          * Sets the {@code settings} property.
@@ -300,8 +300,7 @@ record ManagedSettingsApplyControlsParams(
          * @since 2.0.0
          */
         public Builder managed(Object value) {
-            this.managed = value;
-            this.$presence1 = true;
+            this.managed = WireJson.trackNull(this.$explicitNulls, "managed", value);
             return this;
         }
 
@@ -312,8 +311,6 @@ record ManagedSettingsApplyControlsParams(
          * @since 2.0.0
          */
         public ManagedSettingsApplyControlsParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && managed == null) $explicitNulls.add("managed");
             return new ManagedSettingsApplyControlsParams(WireJson.required(settings, "settings", $presence0), managed, $explicitNulls);
         }
     }
@@ -321,9 +318,7 @@ record ManagedSettingsApplyControlsParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("managed") && managed == null) values.put("managed", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, managed == null ? "managed" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsApplyControlsParams> {
@@ -508,15 +503,14 @@ record ManagedSettingsIngestAndRetainParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String policyHelperClientName;
         private ManagedSettingsPolicyHelperReason policyHelperReason;
         private Boolean selfFetch;
         private Object authInfo;
-        private boolean $presence3;
         private String authTokenEnvVar;
         private String sessionId;
         private Object deviceResponse;
-        private boolean $presence6;
         private Boolean hasDeviceResponse;
         private Boolean bypassCacheRead;
         private ManagedSettingsServerPolicyCacheMode serverPolicyCacheMode;
@@ -569,8 +563,7 @@ record ManagedSettingsIngestAndRetainParams(
          * @since 2.0.0
          */
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence3 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -603,8 +596,7 @@ record ManagedSettingsIngestAndRetainParams(
          * @since 2.0.0
          */
         public Builder deviceResponse(Object value) {
-            this.deviceResponse = value;
-            this.$presence6 = true;
+            this.deviceResponse = WireJson.trackNull(this.$explicitNulls, "deviceResponse", value);
             return this;
         }
 
@@ -726,22 +718,17 @@ record ManagedSettingsIngestAndRetainParams(
          * @since 2.0.0
          */
         public ManagedSettingsIngestAndRetainParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && authInfo == null) $explicitNulls.add("authInfo");
-            if ($presence6 && deviceResponse == null) $explicitNulls.add("deviceResponse");
             return new ManagedSettingsIngestAndRetainParams(policyHelperClientName, policyHelperReason, selfFetch, authInfo, authTokenEnvVar, sessionId, deviceResponse, hasDeviceResponse,
                     bypassCacheRead, serverPolicyCacheMode, policyHelperEnabled, policyHelperWorkingDirectory, WireJson.required(userAgent, "userAgent"), clientName,
-                    WireJson.required(environment, "environment", $presence14), WireJson.required(platform, "platform"), WireJson.required(homeDirectory, "homeDirectory"), $explicitNulls);
+                    WireJson.required(environment, "environment", $presence14), WireJson.required(platform, "platform"), WireJson.required(homeDirectory, "homeDirectory"),
+                    WireJson.explicitNulls($explicitNulls::contains, "authInfo", "deviceResponse"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        if ($explicitNulls.contains("deviceResponse") && deviceResponse == null) values.put("deviceResponse", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null, deviceResponse == null ? "deviceResponse" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsIngestAndRetainParams> {
@@ -889,15 +876,14 @@ record ManagedSettingsIngestParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String policyHelperClientName;
         private ManagedSettingsPolicyHelperReason policyHelperReason;
         private Boolean selfFetch;
         private Object authInfo;
-        private boolean $presence3;
         private String authTokenEnvVar;
         private String sessionId;
         private Object deviceResponse;
-        private boolean $presence6;
         private Boolean hasDeviceResponse;
         private Boolean bypassCacheRead;
         private ManagedSettingsServerPolicyCacheMode serverPolicyCacheMode;
@@ -950,8 +936,7 @@ record ManagedSettingsIngestParams(
          * @since 2.0.0
          */
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence3 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -984,8 +969,7 @@ record ManagedSettingsIngestParams(
          * @since 2.0.0
          */
         public Builder deviceResponse(Object value) {
-            this.deviceResponse = value;
-            this.$presence6 = true;
+            this.deviceResponse = WireJson.trackNull(this.$explicitNulls, "deviceResponse", value);
             return this;
         }
 
@@ -1107,22 +1091,17 @@ record ManagedSettingsIngestParams(
          * @since 2.0.0
          */
         public ManagedSettingsIngestParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && authInfo == null) $explicitNulls.add("authInfo");
-            if ($presence6 && deviceResponse == null) $explicitNulls.add("deviceResponse");
             return new ManagedSettingsIngestParams(policyHelperClientName, policyHelperReason, selfFetch, authInfo, authTokenEnvVar, sessionId, deviceResponse, hasDeviceResponse, bypassCacheRead,
                     serverPolicyCacheMode, policyHelperEnabled, policyHelperWorkingDirectory, WireJson.required(userAgent, "userAgent"), clientName,
-                    WireJson.required(environment, "environment", $presence14), WireJson.required(platform, "platform"), WireJson.required(homeDirectory, "homeDirectory"), $explicitNulls);
+                    WireJson.required(environment, "environment", $presence14), WireJson.required(platform, "platform"), WireJson.required(homeDirectory, "homeDirectory"),
+                    WireJson.explicitNulls($explicitNulls::contains, "authInfo", "deviceResponse"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        if ($explicitNulls.contains("deviceResponse") && deviceResponse == null) values.put("deviceResponse", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null, deviceResponse == null ? "deviceResponse" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsIngestParams> {
@@ -1226,10 +1205,9 @@ record ManagedSettingsIngestResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settings;
-        private boolean $presence0;
         private Object permissions;
-        private boolean $presence1;
         private Boolean serverFetchFailed;
         private Boolean serverTokenUnavailable;
         private String serverFetchError;
@@ -1238,24 +1216,18 @@ record ManagedSettingsIngestResult(
         private Boolean serverCacheFallback;
         private Boolean serverSourceFound;
         private Object serverResponse;
-        private boolean $presence9;
         private Object serverSandboxFloor;
-        private boolean $presence10;
         private Boolean serverSandboxFloorAdvisory;
         private Boolean serverForcedRefreshFailure;
         private String serverClientUpdateRequired;
         private String serverClientUpdateRequested;
         private Object serverPermissionsFloor;
-        private boolean $presence15;
         private Object deviceResponse;
-        private boolean $presence16;
         private Boolean deviceLoadFailed;
         private Object deviceSandboxFloor;
-        private boolean $presence18;
         private Boolean deviceSourceFound;
         private Boolean deviceSandboxUndetermined;
         private Object policyHelperResponse;
-        private boolean $presence21;
         private ManagedSettingsPolicyHelperAuthority policyHelperAuthority;
         private Boolean policyHelperLoadFailed;
         private PolicyHelperFailure policyHelperFailure;
@@ -1271,8 +1243,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence0 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -1283,8 +1254,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder permissions(Object value) {
-            this.permissions = value;
-            this.$presence1 = true;
+            this.permissions = WireJson.trackNull(this.$explicitNulls, "permissions", value);
             return this;
         }
 
@@ -1372,8 +1342,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder serverResponse(Object value) {
-            this.serverResponse = value;
-            this.$presence9 = true;
+            this.serverResponse = WireJson.trackNull(this.$explicitNulls, "serverResponse", value);
             return this;
         }
 
@@ -1384,8 +1353,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder serverSandboxFloor(Object value) {
-            this.serverSandboxFloor = value;
-            this.$presence10 = true;
+            this.serverSandboxFloor = WireJson.trackNull(this.$explicitNulls, "serverSandboxFloor", value);
             return this;
         }
 
@@ -1440,8 +1408,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder serverPermissionsFloor(Object value) {
-            this.serverPermissionsFloor = value;
-            this.$presence15 = true;
+            this.serverPermissionsFloor = WireJson.trackNull(this.$explicitNulls, "serverPermissionsFloor", value);
             return this;
         }
 
@@ -1452,8 +1419,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder deviceResponse(Object value) {
-            this.deviceResponse = value;
-            this.$presence16 = true;
+            this.deviceResponse = WireJson.trackNull(this.$explicitNulls, "deviceResponse", value);
             return this;
         }
 
@@ -1475,8 +1441,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder deviceSandboxFloor(Object value) {
-            this.deviceSandboxFloor = value;
-            this.$presence18 = true;
+            this.deviceSandboxFloor = WireJson.trackNull(this.$explicitNulls, "deviceSandboxFloor", value);
             return this;
         }
 
@@ -1509,8 +1474,7 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public Builder policyHelperResponse(Object value) {
-            this.policyHelperResponse = value;
-            this.$presence21 = true;
+            this.policyHelperResponse = WireJson.trackNull(this.$explicitNulls, "policyHelperResponse", value);
             return this;
         }
 
@@ -1598,15 +1562,6 @@ record ManagedSettingsIngestResult(
          * @since 2.0.0
          */
         public ManagedSettingsIngestResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settings == null) $explicitNulls.add("settings");
-            if ($presence1 && permissions == null) $explicitNulls.add("permissions");
-            if ($presence9 && serverResponse == null) $explicitNulls.add("serverResponse");
-            if ($presence10 && serverSandboxFloor == null) $explicitNulls.add("serverSandboxFloor");
-            if ($presence15 && serverPermissionsFloor == null) $explicitNulls.add("serverPermissionsFloor");
-            if ($presence16 && deviceResponse == null) $explicitNulls.add("deviceResponse");
-            if ($presence18 && deviceSandboxFloor == null) $explicitNulls.add("deviceSandboxFloor");
-            if ($presence21 && policyHelperResponse == null) $explicitNulls.add("policyHelperResponse");
             return new ManagedSettingsIngestResult(settings, permissions, WireJson.required(serverFetchFailed, "serverFetchFailed"),
                     WireJson.required(serverTokenUnavailable, "serverTokenUnavailable"), serverFetchError, WireJson.required(serverResolution, "serverResolution"),
                     WireJson.required(serverRetryableFailure, "serverRetryableFailure"), WireJson.required(serverCacheFallback, "serverCacheFallback"),
@@ -1616,23 +1571,17 @@ record ManagedSettingsIngestResult(
                     WireJson.required(deviceSandboxUndetermined, "deviceSandboxUndetermined"), policyHelperResponse, policyHelperAuthority,
                     WireJson.required(policyHelperLoadFailed, "policyHelperLoadFailed"), policyHelperFailure, policyHelperDiagnostics,
                     WireJson.required(policyHelperConfigured, "policyHelperConfigured"), WireJson.required(policyHelperFailClosed, "policyHelperFailClosed"),
-                    WireJson.required(logMessages, "logMessages"), $explicitNulls);
+                    WireJson.required(logMessages, "logMessages"),
+                    WireJson.explicitNulls($explicitNulls::contains, "settings", "permissions", "serverResponse", "serverSandboxFloor", "serverPermissionsFloor", "deviceResponse", "deviceSandboxFloor", "policyHelperResponse"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        if ($explicitNulls.contains("permissions") && permissions == null) values.put("permissions", null);
-        if ($explicitNulls.contains("serverResponse") && serverResponse == null) values.put("serverResponse", null);
-        if ($explicitNulls.contains("serverSandboxFloor") && serverSandboxFloor == null) values.put("serverSandboxFloor", null);
-        if ($explicitNulls.contains("serverPermissionsFloor") && serverPermissionsFloor == null) values.put("serverPermissionsFloor", null);
-        if ($explicitNulls.contains("deviceResponse") && deviceResponse == null) values.put("deviceResponse", null);
-        if ($explicitNulls.contains("deviceSandboxFloor") && deviceSandboxFloor == null) values.put("deviceSandboxFloor", null);
-        if ($explicitNulls.contains("policyHelperResponse") && policyHelperResponse == null) values.put("policyHelperResponse", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null, permissions == null ? "permissions" : null, serverResponse == null ? "serverResponse" : null,
+                serverSandboxFloor == null ? "serverSandboxFloor" : null, serverPermissionsFloor == null ? "serverPermissionsFloor" : null, deviceResponse == null ? "deviceResponse" : null,
+                deviceSandboxFloor == null ? "deviceSandboxFloor" : null, policyHelperResponse == null ? "policyHelperResponse" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsIngestResult> {
@@ -1707,14 +1656,13 @@ record ManagedSettingsLoadRemoteControlParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String policyHelperClientName;
         private ManagedSettingsPolicyHelperReason policyHelperReason;
         private Boolean selfFetch;
         private Object authInfo;
-        private boolean $presence3;
         private String authTokenEnvVar;
         private Object deviceResponse;
-        private boolean $presence5;
         private Boolean hasDeviceResponse;
         private Boolean policyHelperEnabled;
         private String userAgent;
@@ -1764,8 +1712,7 @@ record ManagedSettingsLoadRemoteControlParams(
          * @since 2.0.0
          */
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence3 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -1787,8 +1734,7 @@ record ManagedSettingsLoadRemoteControlParams(
          * @since 2.0.0
          */
         public Builder deviceResponse(Object value) {
-            this.deviceResponse = value;
-            this.$presence5 = true;
+            this.deviceResponse = WireJson.trackNull(this.$explicitNulls, "deviceResponse", value);
             return this;
         }
 
@@ -1877,22 +1823,16 @@ record ManagedSettingsLoadRemoteControlParams(
          * @since 2.0.0
          */
         public ManagedSettingsLoadRemoteControlParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && authInfo == null) $explicitNulls.add("authInfo");
-            if ($presence5 && deviceResponse == null) $explicitNulls.add("deviceResponse");
             return new ManagedSettingsLoadRemoteControlParams(policyHelperClientName, policyHelperReason, selfFetch, authInfo, authTokenEnvVar, deviceResponse, hasDeviceResponse, policyHelperEnabled,
                     WireJson.required(userAgent, "userAgent"), clientName, WireJson.required(environment, "environment", $presence10), WireJson.required(platform, "platform"),
-                    WireJson.required(homeDirectory, "homeDirectory"), $explicitNulls);
+                    WireJson.required(homeDirectory, "homeDirectory"), WireJson.explicitNulls($explicitNulls::contains, "authInfo", "deviceResponse"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        if ($explicitNulls.contains("deviceResponse") && deviceResponse == null) values.put("deviceResponse", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null, deviceResponse == null ? "deviceResponse" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsLoadRemoteControlParams> {
@@ -1940,8 +1880,8 @@ record ManagedSettingsLoadRemoteControlResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object remoteControl;
-        private boolean $presence0;
 
         /**
          * Sets the {@code remoteControl} property.
@@ -1950,8 +1890,7 @@ record ManagedSettingsLoadRemoteControlResult(
          * @since 2.0.0
          */
         public Builder remoteControl(Object value) {
-            this.remoteControl = value;
-            this.$presence0 = true;
+            this.remoteControl = WireJson.trackNull(this.$explicitNulls, "remoteControl", value);
             return this;
         }
 
@@ -1962,8 +1901,6 @@ record ManagedSettingsLoadRemoteControlResult(
          * @since 2.0.0
          */
         public ManagedSettingsLoadRemoteControlResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && remoteControl == null) $explicitNulls.add("remoteControl");
             return new ManagedSettingsLoadRemoteControlResult(remoteControl, $explicitNulls);
         }
     }
@@ -1971,9 +1908,7 @@ record ManagedSettingsLoadRemoteControlResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("remoteControl") && remoteControl == null) values.put("remoteControl", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, remoteControl == null ? "remoteControl" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsLoadRemoteControlResult> {
@@ -2114,8 +2049,8 @@ record ManagedSettingsParseClientValueParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settings;
-        private boolean $presence0;
 
         /**
          * Sets the {@code settings} property.
@@ -2124,8 +2059,7 @@ record ManagedSettingsParseClientValueParams(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence0 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -2136,8 +2070,6 @@ record ManagedSettingsParseClientValueParams(
          * @since 2.0.0
          */
         public ManagedSettingsParseClientValueParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settings == null) $explicitNulls.add("settings");
             return new ManagedSettingsParseClientValueParams(settings, $explicitNulls);
         }
     }
@@ -2145,9 +2077,7 @@ record ManagedSettingsParseClientValueParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsParseClientValueParams> {
@@ -2195,8 +2125,8 @@ record ManagedSettingsParseClientValueResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settingsJson;
-        private boolean $presence0;
 
         /**
          * Sets the {@code settingsJson} property.
@@ -2205,8 +2135,7 @@ record ManagedSettingsParseClientValueResult(
          * @since 2.0.0
          */
         public Builder settingsJson(Object value) {
-            this.settingsJson = value;
-            this.$presence0 = true;
+            this.settingsJson = WireJson.trackNull(this.$explicitNulls, "settingsJson", value);
             return this;
         }
 
@@ -2217,8 +2146,6 @@ record ManagedSettingsParseClientValueResult(
          * @since 2.0.0
          */
         public ManagedSettingsParseClientValueResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settingsJson == null) $explicitNulls.add("settingsJson");
             return new ManagedSettingsParseClientValueResult(settingsJson, $explicitNulls);
         }
     }
@@ -2226,9 +2153,7 @@ record ManagedSettingsParseClientValueResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settingsJson") && settingsJson == null) values.put("settingsJson", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settingsJson == null ? "settingsJson" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsParseClientValueResult> {
@@ -2326,10 +2251,9 @@ record ManagedSettingsReadDeviceResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settings;
-        private boolean $presence0;
         private Object sandboxFloor;
-        private boolean $presence1;
         private Boolean loadFailed;
 
         /**
@@ -2339,8 +2263,7 @@ record ManagedSettingsReadDeviceResult(
          * @since 2.0.0
          */
         public Builder settings(Object value) {
-            this.settings = value;
-            this.$presence0 = true;
+            this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
             return this;
         }
 
@@ -2351,8 +2274,7 @@ record ManagedSettingsReadDeviceResult(
          * @since 2.0.0
          */
         public Builder sandboxFloor(Object value) {
-            this.sandboxFloor = value;
-            this.$presence1 = true;
+            this.sandboxFloor = WireJson.trackNull(this.$explicitNulls, "sandboxFloor", value);
             return this;
         }
 
@@ -2374,20 +2296,15 @@ record ManagedSettingsReadDeviceResult(
          * @since 2.0.0
          */
         public ManagedSettingsReadDeviceResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settings == null) $explicitNulls.add("settings");
-            if ($presence1 && sandboxFloor == null) $explicitNulls.add("sandboxFloor");
-            return new ManagedSettingsReadDeviceResult(settings, sandboxFloor, WireJson.required(loadFailed, "loadFailed"), $explicitNulls);
+            return new ManagedSettingsReadDeviceResult(settings, sandboxFloor, WireJson.required(loadFailed, "loadFailed"),
+                    WireJson.explicitNulls($explicitNulls::contains, "settings", "sandboxFloor"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-        if ($explicitNulls.contains("sandboxFloor") && sandboxFloor == null) values.put("sandboxFloor", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null, sandboxFloor == null ? "sandboxFloor" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsReadDeviceResult> {
@@ -2631,9 +2548,9 @@ record ManagedSettingsResolveDeviceForceLoginOrgsGateParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean resolveCurrentAuth;
         private Object authInfo;
-        private boolean $presence1;
         private Object environment;
         private boolean $presence2;
 
@@ -2655,8 +2572,7 @@ record ManagedSettingsResolveDeviceForceLoginOrgsGateParams(
          * @since 2.0.0
          */
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence1 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -2679,8 +2595,6 @@ record ManagedSettingsResolveDeviceForceLoginOrgsGateParams(
          * @since 2.0.0
          */
         public ManagedSettingsResolveDeviceForceLoginOrgsGateParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && authInfo == null) $explicitNulls.add("authInfo");
             return new ManagedSettingsResolveDeviceForceLoginOrgsGateParams(resolveCurrentAuth, authInfo, WireJson.required(environment, "environment", $presence2), $explicitNulls);
         }
     }
@@ -2688,9 +2602,7 @@ record ManagedSettingsResolveDeviceForceLoginOrgsGateParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsResolveDeviceForceLoginOrgsGateParams> {
@@ -2746,14 +2658,11 @@ record ManagedSettingsResolveEffectiveValueParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object server;
-        private boolean $presence0;
         private Object mdm;
-        private boolean $presence1;
         private Object deviceSandboxFloor;
-        private boolean $presence2;
         private Object policyHelper;
-        private boolean $presence3;
 
         /**
          * Sets the {@code server} property.
@@ -2762,8 +2671,7 @@ record ManagedSettingsResolveEffectiveValueParams(
          * @since 2.0.0
          */
         public Builder server(Object value) {
-            this.server = value;
-            this.$presence0 = true;
+            this.server = WireJson.trackNull(this.$explicitNulls, "server", value);
             return this;
         }
 
@@ -2774,8 +2682,7 @@ record ManagedSettingsResolveEffectiveValueParams(
          * @since 2.0.0
          */
         public Builder mdm(Object value) {
-            this.mdm = value;
-            this.$presence1 = true;
+            this.mdm = WireJson.trackNull(this.$explicitNulls, "mdm", value);
             return this;
         }
 
@@ -2786,8 +2693,7 @@ record ManagedSettingsResolveEffectiveValueParams(
          * @since 2.0.0
          */
         public Builder deviceSandboxFloor(Object value) {
-            this.deviceSandboxFloor = value;
-            this.$presence2 = true;
+            this.deviceSandboxFloor = WireJson.trackNull(this.$explicitNulls, "deviceSandboxFloor", value);
             return this;
         }
 
@@ -2798,8 +2704,7 @@ record ManagedSettingsResolveEffectiveValueParams(
          * @since 2.0.0
          */
         public Builder policyHelper(Object value) {
-            this.policyHelper = value;
-            this.$presence3 = true;
+            this.policyHelper = WireJson.trackNull(this.$explicitNulls, "policyHelper", value);
             return this;
         }
 
@@ -2810,24 +2715,16 @@ record ManagedSettingsResolveEffectiveValueParams(
          * @since 2.0.0
          */
         public ManagedSettingsResolveEffectiveValueParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && server == null) $explicitNulls.add("server");
-            if ($presence1 && mdm == null) $explicitNulls.add("mdm");
-            if ($presence2 && deviceSandboxFloor == null) $explicitNulls.add("deviceSandboxFloor");
-            if ($presence3 && policyHelper == null) $explicitNulls.add("policyHelper");
-            return new ManagedSettingsResolveEffectiveValueParams(server, mdm, deviceSandboxFloor, policyHelper, $explicitNulls);
+            return new ManagedSettingsResolveEffectiveValueParams(server, mdm, deviceSandboxFloor, policyHelper,
+                    WireJson.explicitNulls($explicitNulls::contains, "server", "mdm", "deviceSandboxFloor", "policyHelper"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("server") && server == null) values.put("server", null);
-        if ($explicitNulls.contains("mdm") && mdm == null) values.put("mdm", null);
-        if ($explicitNulls.contains("deviceSandboxFloor") && deviceSandboxFloor == null) values.put("deviceSandboxFloor", null);
-        if ($explicitNulls.contains("policyHelper") && policyHelper == null) values.put("policyHelper", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, server == null ? "server" : null, mdm == null ? "mdm" : null, deviceSandboxFloor == null ? "deviceSandboxFloor" : null,
+                policyHelper == null ? "policyHelper" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsResolveEffectiveValueParams> {
@@ -2875,8 +2772,8 @@ record ManagedSettingsResolveEffectiveValueResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object settingsJson;
-        private boolean $presence0;
 
         /**
          * Sets the {@code settingsJson} property.
@@ -2885,8 +2782,7 @@ record ManagedSettingsResolveEffectiveValueResult(
          * @since 2.0.0
          */
         public Builder settingsJson(Object value) {
-            this.settingsJson = value;
-            this.$presence0 = true;
+            this.settingsJson = WireJson.trackNull(this.$explicitNulls, "settingsJson", value);
             return this;
         }
 
@@ -2897,8 +2793,6 @@ record ManagedSettingsResolveEffectiveValueResult(
          * @since 2.0.0
          */
         public ManagedSettingsResolveEffectiveValueResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && settingsJson == null) $explicitNulls.add("settingsJson");
             return new ManagedSettingsResolveEffectiveValueResult(settingsJson, $explicitNulls);
         }
     }
@@ -2906,9 +2800,7 @@ record ManagedSettingsResolveEffectiveValueResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("settingsJson") && settingsJson == null) values.put("settingsJson", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, settingsJson == null ? "settingsJson" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsResolveEffectiveValueResult> {
@@ -2993,15 +2885,14 @@ record ManagedSettingsResolveStartupPolicyParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String policyHelperClientName;
         private ManagedSettingsPolicyHelperReason policyHelperReason;
         private Boolean selfFetch;
         private Object authInfo;
-        private boolean $presence3;
         private String authTokenEnvVar;
         private String sessionId;
         private Object deviceResponse;
-        private boolean $presence6;
         private Boolean hasDeviceResponse;
         private Boolean bypassCacheRead;
         private ManagedSettingsServerPolicyCacheMode serverPolicyCacheMode;
@@ -3055,8 +2946,7 @@ record ManagedSettingsResolveStartupPolicyParams(
          * @since 2.0.0
          */
         public Builder authInfo(Object value) {
-            this.authInfo = value;
-            this.$presence3 = true;
+            this.authInfo = WireJson.trackNull(this.$explicitNulls, "authInfo", value);
             return this;
         }
 
@@ -3089,8 +2979,7 @@ record ManagedSettingsResolveStartupPolicyParams(
          * @since 2.0.0
          */
         public Builder deviceResponse(Object value) {
-            this.deviceResponse = value;
-            this.$presence6 = true;
+            this.deviceResponse = WireJson.trackNull(this.$explicitNulls, "deviceResponse", value);
             return this;
         }
 
@@ -3223,23 +3112,17 @@ record ManagedSettingsResolveStartupPolicyParams(
          * @since 2.0.0
          */
         public ManagedSettingsResolveStartupPolicyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && authInfo == null) $explicitNulls.add("authInfo");
-            if ($presence6 && deviceResponse == null) $explicitNulls.add("deviceResponse");
             return new ManagedSettingsResolveStartupPolicyParams(policyHelperClientName, policyHelperReason, selfFetch, authInfo, authTokenEnvVar, sessionId, deviceResponse, hasDeviceResponse,
                     bypassCacheRead, serverPolicyCacheMode, policyHelperEnabled, policyHelperWorkingDirectory, WireJson.required(userAgent, "userAgent"), clientName,
                     WireJson.required(environment, "environment", $presence14), WireJson.required(platform, "platform"), WireJson.required(homeDirectory, "homeDirectory"),
-                    WireJson.required(retainAndApply, "retainAndApply"), $explicitNulls);
+                    WireJson.required(retainAndApply, "retainAndApply"), WireJson.explicitNulls($explicitNulls::contains, "authInfo", "deviceResponse"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("authInfo") && authInfo == null) values.put("authInfo", null);
-        if ($explicitNulls.contains("deviceResponse") && deviceResponse == null) values.put("deviceResponse", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, authInfo == null ? "authInfo" : null, deviceResponse == null ? "deviceResponse" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsResolveStartupPolicyParams> {
@@ -3330,19 +3213,15 @@ record ManagedSettingsResolveStartupPolicyResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private ManagedSettingsServerPolicyResolution serverResolution;
         private String clientUpdateRequested;
         private Object serverResponse;
-        private boolean $presence2;
         private Object deviceResponse;
-        private boolean $presence3;
         private Object deviceSandboxFloor;
-        private boolean $presence4;
         private Object deviceEffectiveSandboxFloor;
-        private boolean $presence5;
         private Boolean deviceSandboxEnabledByUndeterminedPolicy;
         private Object policyHelperResponse;
-        private boolean $presence7;
         private Boolean serverFetchFailed;
         private Boolean deviceLoadFailed;
         private Boolean policyHelperLoadFailed;
@@ -3351,7 +3230,6 @@ record ManagedSettingsResolveStartupPolicyResult(
         private Object telemetry;
         private boolean $presence13;
         private Object sandboxFloor;
-        private boolean $presence14;
         private Boolean policyUndetermined;
         private Boolean permissionPolicyUndetermined;
         private Boolean managedPolicyPresent;
@@ -3389,8 +3267,7 @@ record ManagedSettingsResolveStartupPolicyResult(
          * @since 2.0.0
          */
         public Builder serverResponse(Object value) {
-            this.serverResponse = value;
-            this.$presence2 = true;
+            this.serverResponse = WireJson.trackNull(this.$explicitNulls, "serverResponse", value);
             return this;
         }
 
@@ -3401,8 +3278,7 @@ record ManagedSettingsResolveStartupPolicyResult(
          * @since 2.0.0
          */
         public Builder deviceResponse(Object value) {
-            this.deviceResponse = value;
-            this.$presence3 = true;
+            this.deviceResponse = WireJson.trackNull(this.$explicitNulls, "deviceResponse", value);
             return this;
         }
 
@@ -3413,8 +3289,7 @@ record ManagedSettingsResolveStartupPolicyResult(
          * @since 2.0.0
          */
         public Builder deviceSandboxFloor(Object value) {
-            this.deviceSandboxFloor = value;
-            this.$presence4 = true;
+            this.deviceSandboxFloor = WireJson.trackNull(this.$explicitNulls, "deviceSandboxFloor", value);
             return this;
         }
 
@@ -3425,8 +3300,7 @@ record ManagedSettingsResolveStartupPolicyResult(
          * @since 2.0.0
          */
         public Builder deviceEffectiveSandboxFloor(Object value) {
-            this.deviceEffectiveSandboxFloor = value;
-            this.$presence5 = true;
+            this.deviceEffectiveSandboxFloor = WireJson.trackNull(this.$explicitNulls, "deviceEffectiveSandboxFloor", value);
             return this;
         }
 
@@ -3448,8 +3322,7 @@ record ManagedSettingsResolveStartupPolicyResult(
          * @since 2.0.0
          */
         public Builder policyHelperResponse(Object value) {
-            this.policyHelperResponse = value;
-            this.$presence7 = true;
+            this.policyHelperResponse = WireJson.trackNull(this.$explicitNulls, "policyHelperResponse", value);
             return this;
         }
 
@@ -3527,8 +3400,7 @@ record ManagedSettingsResolveStartupPolicyResult(
          * @since 2.0.0
          */
         public Builder sandboxFloor(Object value) {
-            this.sandboxFloor = value;
-            this.$presence14 = true;
+            this.sandboxFloor = WireJson.trackNull(this.$explicitNulls, "sandboxFloor", value);
             return this;
         }
 
@@ -3616,34 +3488,23 @@ record ManagedSettingsResolveStartupPolicyResult(
          * @since 2.0.0
          */
         public ManagedSettingsResolveStartupPolicyResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && serverResponse == null) $explicitNulls.add("serverResponse");
-            if ($presence3 && deviceResponse == null) $explicitNulls.add("deviceResponse");
-            if ($presence4 && deviceSandboxFloor == null) $explicitNulls.add("deviceSandboxFloor");
-            if ($presence5 && deviceEffectiveSandboxFloor == null) $explicitNulls.add("deviceEffectiveSandboxFloor");
-            if ($presence7 && policyHelperResponse == null) $explicitNulls.add("policyHelperResponse");
-            if ($presence14 && sandboxFloor == null) $explicitNulls.add("sandboxFloor");
             return new ManagedSettingsResolveStartupPolicyResult(WireJson.required(serverResolution, "serverResolution"), clientUpdateRequested, serverResponse, deviceResponse, deviceSandboxFloor,
                     deviceEffectiveSandboxFloor, deviceSandboxEnabledByUndeterminedPolicy, policyHelperResponse, WireJson.required(serverFetchFailed, "serverFetchFailed"),
                     WireJson.required(deviceLoadFailed, "deviceLoadFailed"), WireJson.required(policyHelperLoadFailed, "policyHelperLoadFailed"), policyHelperFailure, policyHelperDiagnostics,
                     WireJson.required(telemetry, "telemetry", $presence13), sandboxFloor, WireJson.required(policyUndetermined, "policyUndetermined"),
                     WireJson.required(permissionPolicyUndetermined, "permissionPolicyUndetermined"), WireJson.required(managedPolicyPresent, "managedPolicyPresent"),
                     WireJson.required(sandboxEnabledByUndeterminedPolicy, "sandboxEnabledByUndeterminedPolicy"), WireJson.required(forceLoginOrgs, "forceLoginOrgs"), clientUpdateRequired,
-                    WireJson.required(warnings, "warnings"), $explicitNulls);
+                    WireJson.required(warnings, "warnings"),
+                    WireJson.explicitNulls($explicitNulls::contains, "serverResponse", "deviceResponse", "deviceSandboxFloor", "deviceEffectiveSandboxFloor", "policyHelperResponse", "sandboxFloor"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("serverResponse") && serverResponse == null) values.put("serverResponse", null);
-        if ($explicitNulls.contains("deviceResponse") && deviceResponse == null) values.put("deviceResponse", null);
-        if ($explicitNulls.contains("deviceSandboxFloor") && deviceSandboxFloor == null) values.put("deviceSandboxFloor", null);
-        if ($explicitNulls.contains("deviceEffectiveSandboxFloor") && deviceEffectiveSandboxFloor == null) values.put("deviceEffectiveSandboxFloor", null);
-        if ($explicitNulls.contains("policyHelperResponse") && policyHelperResponse == null) values.put("policyHelperResponse", null);
-        if ($explicitNulls.contains("sandboxFloor") && sandboxFloor == null) values.put("sandboxFloor", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, serverResponse == null ? "serverResponse" : null, deviceResponse == null ? "deviceResponse" : null,
+                deviceSandboxFloor == null ? "deviceSandboxFloor" : null, deviceEffectiveSandboxFloor == null ? "deviceEffectiveSandboxFloor" : null,
+                policyHelperResponse == null ? "policyHelperResponse" : null, sandboxFloor == null ? "sandboxFloor" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsResolveStartupPolicyResult> {
@@ -3723,12 +3584,10 @@ record ManagedSettingsRetainPolicyParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object serverResponse;
-        private boolean $presence0;
         private Object deviceResponse;
-        private boolean $presence1;
         private Object deviceSandboxFloor;
-        private boolean $presence2;
         private Boolean deviceSourceFound;
         private Boolean managedPolicyPresent;
         private Boolean serverSourceFound;
@@ -3739,11 +3598,9 @@ record ManagedSettingsRetainPolicyParams(
         private Boolean permissionPolicyUndetermined;
         private Boolean sandboxEnabledByUndeterminedPolicy;
         private Object sharedSandboxFloor;
-        private boolean $presence12;
         private Boolean serverFetchFailed;
         private Boolean deviceLoadFailed;
         private Object policyHelperResponse;
-        private boolean $presence15;
 
         /**
          * Sets the {@code serverResponse} property.
@@ -3752,8 +3609,7 @@ record ManagedSettingsRetainPolicyParams(
          * @since 2.0.0
          */
         public Builder serverResponse(Object value) {
-            this.serverResponse = value;
-            this.$presence0 = true;
+            this.serverResponse = WireJson.trackNull(this.$explicitNulls, "serverResponse", value);
             return this;
         }
 
@@ -3764,8 +3620,7 @@ record ManagedSettingsRetainPolicyParams(
          * @since 2.0.0
          */
         public Builder deviceResponse(Object value) {
-            this.deviceResponse = value;
-            this.$presence1 = true;
+            this.deviceResponse = WireJson.trackNull(this.$explicitNulls, "deviceResponse", value);
             return this;
         }
 
@@ -3776,8 +3631,7 @@ record ManagedSettingsRetainPolicyParams(
          * @since 2.0.0
          */
         public Builder deviceSandboxFloor(Object value) {
-            this.deviceSandboxFloor = value;
-            this.$presence2 = true;
+            this.deviceSandboxFloor = WireJson.trackNull(this.$explicitNulls, "deviceSandboxFloor", value);
             return this;
         }
 
@@ -3887,8 +3741,7 @@ record ManagedSettingsRetainPolicyParams(
          * @since 2.0.0
          */
         public Builder sharedSandboxFloor(Object value) {
-            this.sharedSandboxFloor = value;
-            this.$presence12 = true;
+            this.sharedSandboxFloor = WireJson.trackNull(this.$explicitNulls, "sharedSandboxFloor", value);
             return this;
         }
 
@@ -3921,8 +3774,7 @@ record ManagedSettingsRetainPolicyParams(
          * @since 2.0.0
          */
         public Builder policyHelperResponse(Object value) {
-            this.policyHelperResponse = value;
-            this.$presence15 = true;
+            this.policyHelperResponse = WireJson.trackNull(this.$explicitNulls, "policyHelperResponse", value);
             return this;
         }
 
@@ -3933,31 +3785,21 @@ record ManagedSettingsRetainPolicyParams(
          * @since 2.0.0
          */
         public ManagedSettingsRetainPolicyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && serverResponse == null) $explicitNulls.add("serverResponse");
-            if ($presence1 && deviceResponse == null) $explicitNulls.add("deviceResponse");
-            if ($presence2 && deviceSandboxFloor == null) $explicitNulls.add("deviceSandboxFloor");
-            if ($presence12 && sharedSandboxFloor == null) $explicitNulls.add("sharedSandboxFloor");
-            if ($presence15 && policyHelperResponse == null) $explicitNulls.add("policyHelperResponse");
             return new ManagedSettingsRetainPolicyParams(serverResponse, deviceResponse, deviceSandboxFloor, WireJson.required(deviceSourceFound, "deviceSourceFound"),
                     WireJson.required(managedPolicyPresent, "managedPolicyPresent"), WireJson.required(serverSourceFound, "serverSourceFound"),
                     WireJson.required(serverForcedRefreshFailure, "serverForcedRefreshFailure"), WireJson.required(preserveServerState, "preserveServerState"),
                     WireJson.required(deviceSandboxUndetermined, "deviceSandboxUndetermined"), WireJson.required(sandboxFloorUndetermined, "sandboxFloorUndetermined"),
                     WireJson.required(permissionPolicyUndetermined, "permissionPolicyUndetermined"), WireJson.required(sandboxEnabledByUndeterminedPolicy, "sandboxEnabledByUndeterminedPolicy"),
-                    sharedSandboxFloor, WireJson.required(serverFetchFailed, "serverFetchFailed"), WireJson.required(deviceLoadFailed, "deviceLoadFailed"), policyHelperResponse, $explicitNulls);
+                    sharedSandboxFloor, WireJson.required(serverFetchFailed, "serverFetchFailed"), WireJson.required(deviceLoadFailed, "deviceLoadFailed"), policyHelperResponse,
+                    WireJson.explicitNulls($explicitNulls::contains, "serverResponse", "deviceResponse", "deviceSandboxFloor", "sharedSandboxFloor", "policyHelperResponse"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("serverResponse") && serverResponse == null) values.put("serverResponse", null);
-        if ($explicitNulls.contains("deviceResponse") && deviceResponse == null) values.put("deviceResponse", null);
-        if ($explicitNulls.contains("deviceSandboxFloor") && deviceSandboxFloor == null) values.put("deviceSandboxFloor", null);
-        if ($explicitNulls.contains("sharedSandboxFloor") && sharedSandboxFloor == null) values.put("sharedSandboxFloor", null);
-        if ($explicitNulls.contains("policyHelperResponse") && policyHelperResponse == null) values.put("policyHelperResponse", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, serverResponse == null ? "serverResponse" : null, deviceResponse == null ? "deviceResponse" : null,
+                deviceSandboxFloor == null ? "deviceSandboxFloor" : null, sharedSandboxFloor == null ? "sharedSandboxFloor" : null, policyHelperResponse == null ? "policyHelperResponse" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ManagedSettingsRetainPolicyParams> {

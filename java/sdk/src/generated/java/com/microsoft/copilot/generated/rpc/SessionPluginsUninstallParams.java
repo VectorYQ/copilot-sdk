@@ -52,10 +52,10 @@ public record SessionPluginsUninstallParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String name;
         private String directSourceId;
-        private boolean $presence2;
 
         /**
          * Sets the {@code sessionId} property.
@@ -86,8 +86,7 @@ public record SessionPluginsUninstallParams(
          * @since 2.0.0
          */
         public Builder directSourceId(String value) {
-            this.directSourceId = value;
-            this.$presence2 = true;
+            this.directSourceId = WireJson.trackNull(this.$explicitNulls, "directSourceId", value);
             return this;
         }
 
@@ -98,8 +97,6 @@ public record SessionPluginsUninstallParams(
          * @since 2.0.0
          */
         public SessionPluginsUninstallParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && directSourceId == null) $explicitNulls.add("directSourceId");
             return new SessionPluginsUninstallParams(sessionId, WireJson.required(name, "name"), directSourceId, $explicitNulls);
         }
     }
@@ -107,9 +104,7 @@ public record SessionPluginsUninstallParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("directSourceId") && directSourceId == null) values.put("directSourceId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, directSourceId == null ? "directSourceId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionPluginsUninstallParams> {

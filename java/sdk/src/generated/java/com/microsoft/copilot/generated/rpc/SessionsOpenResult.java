@@ -63,8 +63,8 @@ public record SessionsOpenResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Object nativeConstructionPlan;
-        private boolean $presence0;
         private SessionsOpenStatus status;
         private String sessionId;
         private Object sessionApi;
@@ -80,8 +80,7 @@ public record SessionsOpenResult(
          * @since 2.0.0
          */
         public Builder nativeConstructionPlan(Object value) {
-            this.nativeConstructionPlan = value;
-            this.$presence0 = true;
+            this.nativeConstructionPlan = WireJson.trackNull(this.$explicitNulls, "nativeConstructionPlan", value);
             return this;
         }
 
@@ -169,8 +168,6 @@ public record SessionsOpenResult(
          * @since 2.0.0
          */
         public SessionsOpenResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && nativeConstructionPlan == null) $explicitNulls.add("nativeConstructionPlan");
             return new SessionsOpenResult(nativeConstructionPlan, WireJson.required(status, "status"), sessionId, sessionApi, startupPrompts, remoteSessionId, metadata, progress, $explicitNulls);
         }
     }
@@ -178,9 +175,7 @@ public record SessionsOpenResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("nativeConstructionPlan") && nativeConstructionPlan == null) values.put("nativeConstructionPlan", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, nativeConstructionPlan == null ? "nativeConstructionPlan" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionsOpenResult> {

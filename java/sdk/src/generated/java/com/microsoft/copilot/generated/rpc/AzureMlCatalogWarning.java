@@ -57,10 +57,10 @@ public record AzureMlCatalogWarning(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private AzureMlRegistry registry;
         private String modelName;
         private String version;
-        private boolean $presence2;
         private String kind;
 
         /**
@@ -95,8 +95,7 @@ public record AzureMlCatalogWarning(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder version(String value) {
-            this.version = value;
-            this.$presence2 = true;
+            this.version = WireJson.trackNull(this.$explicitNulls, "version", value);
             return this;
         }
 
@@ -119,8 +118,6 @@ public record AzureMlCatalogWarning(
          * @since 2.0.0
          */
         public AzureMlCatalogWarning build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && version == null) $explicitNulls.add("version");
             return new AzureMlCatalogWarning(WireJson.required(registry, "registry"), WireJson.required(modelName, "modelName"), version, WireJson.required(kind, "kind"), $explicitNulls);
         }
     }
@@ -128,9 +125,7 @@ public record AzureMlCatalogWarning(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("version") && version == null) values.put("version", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, version == null ? "version" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlCatalogWarning> {

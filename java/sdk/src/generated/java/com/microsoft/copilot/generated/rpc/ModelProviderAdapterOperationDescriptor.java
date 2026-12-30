@@ -53,9 +53,9 @@ public record ModelProviderAdapterOperationDescriptor(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private Object inputSchema;
-        private boolean $presence1;
 
         /**
          * Sets the {@code name} property.
@@ -77,8 +77,7 @@ public record ModelProviderAdapterOperationDescriptor(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder inputSchema(Object value) {
-            this.inputSchema = value;
-            this.$presence1 = true;
+            this.inputSchema = WireJson.trackNull(this.$explicitNulls, "inputSchema", value);
             return this;
         }
 
@@ -89,8 +88,6 @@ public record ModelProviderAdapterOperationDescriptor(
          * @since 2.0.0
          */
         public ModelProviderAdapterOperationDescriptor build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && inputSchema == null) $explicitNulls.add("inputSchema");
             return new ModelProviderAdapterOperationDescriptor(WireJson.required(name, "name"), inputSchema, $explicitNulls);
         }
     }
@@ -98,9 +95,7 @@ public record ModelProviderAdapterOperationDescriptor(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("inputSchema") && inputSchema == null) values.put("inputSchema", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, inputSchema == null ? "inputSchema" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ModelProviderAdapterOperationDescriptor> {

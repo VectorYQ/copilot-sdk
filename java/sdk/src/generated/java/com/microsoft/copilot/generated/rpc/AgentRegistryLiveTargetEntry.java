@@ -79,6 +79,7 @@ public record AgentRegistryLiveTargetEntry(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long schemaVersion;
         private AgentRegistryLiveTargetEntryKind kind;
         private Long pid;
@@ -97,7 +98,6 @@ public record AgentRegistryLiveTargetEntry(
         private String copilotVersion;
         private Long lastSeenMs;
         private String token;
-        private boolean $presence17;
 
         /**
          * Sets the {@code schemaVersion} property.
@@ -293,8 +293,7 @@ public record AgentRegistryLiveTargetEntry(
          * @since 2.0.0
          */
         public Builder token(String value) {
-            this.token = value;
-            this.$presence17 = true;
+            this.token = WireJson.trackNull(this.$explicitNulls, "token", value);
             return this;
         }
 
@@ -305,8 +304,6 @@ public record AgentRegistryLiveTargetEntry(
          * @since 2.0.0
          */
         public AgentRegistryLiveTargetEntry build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence17 && token == null) $explicitNulls.add("token");
             return new AgentRegistryLiveTargetEntry(WireJson.required(schemaVersion, "schemaVersion"), WireJson.required(kind, "kind"), WireJson.required(pid, "pid"), WireJson.required(host, "host"),
                     WireJson.required(port, "port"), sessionId, sessionName, cwd, branch, model, status, attentionKind, statusRevision, lastTerminalEvent, WireJson.required(startedAt, "startedAt"),
                     WireJson.required(copilotVersion, "copilotVersion"), WireJson.required(lastSeenMs, "lastSeenMs"), token, $explicitNulls);
@@ -316,9 +313,7 @@ public record AgentRegistryLiveTargetEntry(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("token") && token == null) values.put("token", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, token == null ? "token" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AgentRegistryLiveTargetEntry> {

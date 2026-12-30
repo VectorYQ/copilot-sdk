@@ -209,6 +209,7 @@ class TestEventForwardCompatibility:
                 "transport_error_phase": "read",
                 "transport_error_origin": "reqwest",
                 "transport_failure_operation": "body_read",
+                "transport_http_error_reason": "http_incomplete_message",
                 "transport_protocol_reason": "event_accumulation",
                 "transport_connect_stage": False,
                 "transport_failure_class": "connection",
@@ -238,6 +239,7 @@ class TestEventForwardCompatibility:
         wire = failure.to_dict()
         assert "transport_error_origin" not in ModelCallFailureData.__match_args__
         assert "transport_failure_operation" not in ModelCallFailureData.__match_args__
+        assert "transport_http_error_reason" not in ModelCallFailureData.__match_args__
         assert wire["transport"] == "http"
         assert wire["websocketFallbackAfterMs"] == 250
         assert wire["websocketFallbackErrorKind"] == "http_status"
@@ -250,6 +252,7 @@ class TestEventForwardCompatibility:
             assert wire["transportErrorPhase"] == "read"
             assert wire["transportErrorOrigin"] == "reqwest"
             assert wire["transportFailureOperation"] == "body_read"
+            assert wire["transportHttpErrorReason"] == "http_incomplete_message"
             assert wire["transportProtocolReason"] == "event_accumulation"
             assert wire["transportConnectStage"] is False
             assert wire["transportFailureClass"] == "connection"
@@ -263,6 +266,7 @@ class TestEventForwardCompatibility:
             assert "transportErrorPhase" not in wire
             assert "transportErrorOrigin" not in wire
             assert "transportFailureOperation" not in wire
+            assert "transportHttpErrorReason" not in wire
             assert "transportProtocolReason" not in wire
             assert "transportConnectStage" not in wire
             assert "transportFailureClass" not in wire
@@ -272,7 +276,7 @@ class TestEventForwardCompatibility:
             assert "websocketSawResponseCreated" not in wire
             assert "websocketStreamedToConsumer" not in wire
 
-    def test_model_call_failure_accepts_future_transport_protocol_reasons(self):
+    def test_model_call_failure_accepts_future_transport_reasons(self):
         wire = {
             "source": "top_level",
             "apiEndpoint": "/v1/messages",
@@ -280,9 +284,11 @@ class TestEventForwardCompatibility:
             "failureKind": "transport",
             "transportErrorKind": "protocol",
             "transportProtocolReason": "future_protocol_reason",
+            "transportHttpErrorReason": "future_http_error_reason",
         }
         failure = ModelCallFailureData.from_dict(wire)
         assert failure.transport_protocol_reason == "future_protocol_reason"
+        assert failure.transport_http_error_reason == "future_http_error_reason"
         assert failure.to_dict() == wire
 
     def test_reasoning_receipts_preserve_positional_event_constructor_and_match_arguments(self):

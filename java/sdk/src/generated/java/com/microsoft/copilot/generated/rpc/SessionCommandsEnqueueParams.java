@@ -54,10 +54,10 @@ public record SessionCommandsEnqueueParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String command;
         private String displayText;
-        private boolean $presence2;
 
         /**
          * Sets the {@code sessionId} property.
@@ -91,8 +91,7 @@ public record SessionCommandsEnqueueParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder displayText(String value) {
-            this.displayText = value;
-            this.$presence2 = true;
+            this.displayText = WireJson.trackNull(this.$explicitNulls, "displayText", value);
             return this;
         }
 
@@ -103,8 +102,6 @@ public record SessionCommandsEnqueueParams(
          * @since 2.0.0
          */
         public SessionCommandsEnqueueParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && displayText == null) $explicitNulls.add("displayText");
             return new SessionCommandsEnqueueParams(sessionId, WireJson.required(command, "command"), displayText, $explicitNulls);
         }
     }
@@ -112,9 +109,7 @@ public record SessionCommandsEnqueueParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("displayText") && displayText == null) values.put("displayText", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, displayText == null ? "displayText" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionCommandsEnqueueParams> {

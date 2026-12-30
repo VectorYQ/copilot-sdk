@@ -57,11 +57,11 @@ public record ImportDiagnostic(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Long line;
         private String code;
         private String message;
         private String externalId;
-        private boolean $presence3;
 
         /**
          * Sets the {@code line} property.
@@ -107,8 +107,7 @@ public record ImportDiagnostic(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder externalId(String value) {
-            this.externalId = value;
-            this.$presence3 = true;
+            this.externalId = WireJson.trackNull(this.$explicitNulls, "externalId", value);
             return this;
         }
 
@@ -119,8 +118,6 @@ public record ImportDiagnostic(
          * @since 2.0.0
          */
         public ImportDiagnostic build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && externalId == null) $explicitNulls.add("externalId");
             return new ImportDiagnostic(WireJson.required(line, "line"), WireJson.required(code, "code"), WireJson.required(message, "message"), externalId, $explicitNulls);
         }
     }
@@ -128,9 +125,7 @@ public record ImportDiagnostic(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("externalId") && externalId == null) values.put("externalId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, externalId == null ? "externalId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ImportDiagnostic> {

@@ -3271,10 +3271,10 @@ record RemoteHostResourceAuthentication(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String resource;
         private Boolean ok;
         private String error;
-        private boolean $presence2;
 
         /**
          * Sets the {@code resource} property.
@@ -3305,8 +3305,7 @@ record RemoteHostResourceAuthentication(
          * @since 2.0.0
          */
         public Builder error(String value) {
-            this.error = value;
-            this.$presence2 = true;
+            this.error = WireJson.trackNull(this.$explicitNulls, "error", value);
             return this;
         }
 
@@ -3317,8 +3316,6 @@ record RemoteHostResourceAuthentication(
          * @since 2.0.0
          */
         public RemoteHostResourceAuthentication build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && error == null) $explicitNulls.add("error");
             return new RemoteHostResourceAuthentication(WireJson.required(resource, "resource"), WireJson.required(ok, "ok"), error, $explicitNulls);
         }
     }
@@ -3326,9 +3323,7 @@ record RemoteHostResourceAuthentication(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("error") && error == null) values.put("error", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, error == null ? "error" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<RemoteHostResourceAuthentication> {
@@ -3707,9 +3702,9 @@ record RemoteHostsCommandParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String hostId;
         private String sessionUri;
-        private boolean $presence1;
         private RemoteHostCommand command;
 
         /**
@@ -3730,8 +3725,7 @@ record RemoteHostsCommandParams(
          * @since 2.0.0
          */
         public Builder sessionUri(String value) {
-            this.sessionUri = value;
-            this.$presence1 = true;
+            this.sessionUri = WireJson.trackNull(this.$explicitNulls, "sessionUri", value);
             return this;
         }
 
@@ -3753,8 +3747,6 @@ record RemoteHostsCommandParams(
          * @since 2.0.0
          */
         public RemoteHostsCommandParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && sessionUri == null) $explicitNulls.add("sessionUri");
             return new RemoteHostsCommandParams(WireJson.required(hostId, "hostId"), sessionUri, WireJson.required(command, "command"), $explicitNulls);
         }
     }
@@ -3762,9 +3754,7 @@ record RemoteHostsCommandParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sessionUri") && sessionUri == null) values.put("sessionUri", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sessionUri == null ? "sessionUri" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<RemoteHostsCommandParams> {
@@ -3873,12 +3863,11 @@ record RemoteHostsCreateParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String hostId;
         private RemoteHostTransport transport;
         private String clientId;
-        private boolean $presence2;
         private String diagnosticLogId;
-        private boolean $presence3;
 
         /**
          * Sets the {@code hostId} property.
@@ -3909,8 +3898,7 @@ record RemoteHostsCreateParams(
          * @since 2.0.0
          */
         public Builder clientId(String value) {
-            this.clientId = value;
-            this.$presence2 = true;
+            this.clientId = WireJson.trackNull(this.$explicitNulls, "clientId", value);
             return this;
         }
 
@@ -3921,8 +3909,7 @@ record RemoteHostsCreateParams(
          * @since 2.0.0
          */
         public Builder diagnosticLogId(String value) {
-            this.diagnosticLogId = value;
-            this.$presence3 = true;
+            this.diagnosticLogId = WireJson.trackNull(this.$explicitNulls, "diagnosticLogId", value);
             return this;
         }
 
@@ -3933,20 +3920,15 @@ record RemoteHostsCreateParams(
          * @since 2.0.0
          */
         public RemoteHostsCreateParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && clientId == null) $explicitNulls.add("clientId");
-            if ($presence3 && diagnosticLogId == null) $explicitNulls.add("diagnosticLogId");
-            return new RemoteHostsCreateParams(WireJson.required(hostId, "hostId"), WireJson.required(transport, "transport"), clientId, diagnosticLogId, $explicitNulls);
+            return new RemoteHostsCreateParams(WireJson.required(hostId, "hostId"), WireJson.required(transport, "transport"), clientId, diagnosticLogId,
+                    WireJson.explicitNulls($explicitNulls::contains, "clientId", "diagnosticLogId"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("clientId") && clientId == null) values.put("clientId", null);
-        if ($explicitNulls.contains("diagnosticLogId") && diagnosticLogId == null) values.put("diagnosticLogId", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, clientId == null ? "clientId" : null, diagnosticLogId == null ? "diagnosticLogId" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<RemoteHostsCreateParams> {
@@ -4000,11 +3982,10 @@ record RemoteHostsCreateSessionParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String hostId;
         private String text;
-        private boolean $presence1;
         private Object options;
-        private boolean $presence2;
 
         /**
          * Sets the {@code hostId} property.
@@ -4024,8 +4005,7 @@ record RemoteHostsCreateSessionParams(
          * @since 2.0.0
          */
         public Builder text(String value) {
-            this.text = value;
-            this.$presence1 = true;
+            this.text = WireJson.trackNull(this.$explicitNulls, "text", value);
             return this;
         }
 
@@ -4036,8 +4016,7 @@ record RemoteHostsCreateSessionParams(
          * @since 2.0.0
          */
         public Builder options(Object value) {
-            this.options = value;
-            this.$presence2 = true;
+            this.options = WireJson.trackNull(this.$explicitNulls, "options", value);
             return this;
         }
 
@@ -4048,20 +4027,14 @@ record RemoteHostsCreateSessionParams(
          * @since 2.0.0
          */
         public RemoteHostsCreateSessionParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && text == null) $explicitNulls.add("text");
-            if ($presence2 && options == null) $explicitNulls.add("options");
-            return new RemoteHostsCreateSessionParams(WireJson.required(hostId, "hostId"), text, options, $explicitNulls);
+            return new RemoteHostsCreateSessionParams(WireJson.required(hostId, "hostId"), text, options, WireJson.explicitNulls($explicitNulls::contains, "text", "options"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("text") && text == null) values.put("text", null);
-        if ($explicitNulls.contains("options") && options == null) values.put("options", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, text == null ? "text" : null, options == null ? "options" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<RemoteHostsCreateSessionParams> {

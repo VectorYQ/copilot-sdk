@@ -364,9 +364,9 @@ record GitHubBranchPullRequestLookupResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private GitHubBranchPullRequestLookupStatus status;
         private GitHubBranchPullRequest pullRequest;
-        private boolean $presence1;
 
         /**
          * Sets the {@code status} property.
@@ -386,8 +386,7 @@ record GitHubBranchPullRequestLookupResult(
          * @since 2.0.0
          */
         public Builder pullRequest(GitHubBranchPullRequest value) {
-            this.pullRequest = value;
-            this.$presence1 = true;
+            this.pullRequest = WireJson.trackNull(this.$explicitNulls, "pullRequest", value);
             return this;
         }
 
@@ -398,8 +397,6 @@ record GitHubBranchPullRequestLookupResult(
          * @since 2.0.0
          */
         public GitHubBranchPullRequestLookupResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && pullRequest == null) $explicitNulls.add("pullRequest");
             return new GitHubBranchPullRequestLookupResult(WireJson.required(status, "status"), pullRequest, $explicitNulls);
         }
     }
@@ -407,9 +404,7 @@ record GitHubBranchPullRequestLookupResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("pullRequest") && pullRequest == null) values.put("pullRequest", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, pullRequest == null ? "pullRequest" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitHubBranchPullRequestLookupResult> {
@@ -625,8 +620,8 @@ record GitHubRepositoryAtPathResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private GitHubRepositoryIdentity repository;
-        private boolean $presence0;
 
         /**
          * Sets the {@code repository} property.
@@ -635,8 +630,7 @@ record GitHubRepositoryAtPathResult(
          * @since 2.0.0
          */
         public Builder repository(GitHubRepositoryIdentity value) {
-            this.repository = value;
-            this.$presence0 = true;
+            this.repository = WireJson.trackNull(this.$explicitNulls, "repository", value);
             return this;
         }
 
@@ -647,8 +641,6 @@ record GitHubRepositoryAtPathResult(
          * @since 2.0.0
          */
         public GitHubRepositoryAtPathResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && repository == null) $explicitNulls.add("repository");
             return new GitHubRepositoryAtPathResult(repository, $explicitNulls);
         }
     }
@@ -656,9 +648,7 @@ record GitHubRepositoryAtPathResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("repository") && repository == null) values.put("repository", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, repository == null ? "repository" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitHubRepositoryAtPathResult> {
@@ -711,8 +701,8 @@ record GitHubRepositoryByIdResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private GitHubRepositoryOwnerName repository;
-        private boolean $presence0;
 
         /**
          * Sets the {@code repository} property.
@@ -722,8 +712,7 @@ record GitHubRepositoryByIdResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder repository(GitHubRepositoryOwnerName value) {
-            this.repository = value;
-            this.$presence0 = true;
+            this.repository = WireJson.trackNull(this.$explicitNulls, "repository", value);
             return this;
         }
 
@@ -734,8 +723,6 @@ record GitHubRepositoryByIdResult(
          * @since 2.0.0
          */
         public GitHubRepositoryByIdResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && repository == null) $explicitNulls.add("repository");
             return new GitHubRepositoryByIdResult(repository, $explicitNulls);
         }
     }
@@ -743,9 +730,7 @@ record GitHubRepositoryByIdResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("repository") && repository == null) values.put("repository", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, repository == null ? "repository" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GitHubRepositoryByIdResult> {

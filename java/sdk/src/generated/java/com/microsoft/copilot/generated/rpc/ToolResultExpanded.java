@@ -89,26 +89,23 @@ public record ToolResultExpanded(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String textResultForLlm;
         private ToolResultType resultType;
         private List<ExternalToolTextResultForLlmBinaryResultsForLlm> binaryResultsForLlm;
         private String sessionLog;
         private String error;
         private Object toolTelemetry;
-        private boolean $presence5;
         private Boolean skipLargeOutputProcessing;
         private List<ToolResultNewMessage> newMessages;
         private List<Object> contents;
         private List<String> toolReferences;
         private List<Object> citableSources;
         private Object skillInvocation;
-        private boolean $presence11;
         private Boolean postToolUseFailureHooksProcessed;
         private Object uiResource;
-        private boolean $presence13;
         private Map<String, Object> mcpMeta;
         private Object structuredContent;
-        private boolean $presence15;
         private TaskCompletionDecision taskCompletionDecision;
         private SensitivityLabel sensitivityLabel;
 
@@ -180,8 +177,7 @@ public record ToolResultExpanded(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder toolTelemetry(Object value) {
-            this.toolTelemetry = value;
-            this.$presence5 = true;
+            this.toolTelemetry = WireJson.trackNull(this.$explicitNulls, "toolTelemetry", value);
             return this;
         }
 
@@ -253,8 +249,7 @@ public record ToolResultExpanded(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder skillInvocation(Object value) {
-            this.skillInvocation = value;
-            this.$presence11 = true;
+            this.skillInvocation = WireJson.trackNull(this.$explicitNulls, "skillInvocation", value);
             return this;
         }
 
@@ -278,8 +273,7 @@ public record ToolResultExpanded(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder uiResource(Object value) {
-            this.uiResource = value;
-            this.$presence13 = true;
+            this.uiResource = WireJson.trackNull(this.$explicitNulls, "uiResource", value);
             return this;
         }
 
@@ -303,8 +297,7 @@ public record ToolResultExpanded(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder structuredContent(Object value) {
-            this.structuredContent = value;
-            this.$presence15 = true;
+            this.structuredContent = WireJson.trackNull(this.$explicitNulls, "structuredContent", value);
             return this;
         }
 
@@ -339,26 +332,17 @@ public record ToolResultExpanded(
          * @since 2.0.0
          */
         public ToolResultExpanded build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && toolTelemetry == null) $explicitNulls.add("toolTelemetry");
-            if ($presence11 && skillInvocation == null) $explicitNulls.add("skillInvocation");
-            if ($presence13 && uiResource == null) $explicitNulls.add("uiResource");
-            if ($presence15 && structuredContent == null) $explicitNulls.add("structuredContent");
             return new ToolResultExpanded(WireJson.required(textResultForLlm, "textResultForLlm"), WireJson.required(resultType, "resultType"), binaryResultsForLlm, sessionLog, error, toolTelemetry,
                     skipLargeOutputProcessing, newMessages, contents, toolReferences, citableSources, skillInvocation, postToolUseFailureHooksProcessed, uiResource, mcpMeta, structuredContent,
-                    taskCompletionDecision, sensitivityLabel, $explicitNulls);
+                    taskCompletionDecision, sensitivityLabel, WireJson.explicitNulls($explicitNulls::contains, "toolTelemetry", "skillInvocation", "uiResource", "structuredContent"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("toolTelemetry") && toolTelemetry == null) values.put("toolTelemetry", null);
-        if ($explicitNulls.contains("skillInvocation") && skillInvocation == null) values.put("skillInvocation", null);
-        if ($explicitNulls.contains("uiResource") && uiResource == null) values.put("uiResource", null);
-        if ($explicitNulls.contains("structuredContent") && structuredContent == null) values.put("structuredContent", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, toolTelemetry == null ? "toolTelemetry" : null, skillInvocation == null ? "skillInvocation" : null, uiResource == null ? "uiResource" : null,
+                structuredContent == null ? "structuredContent" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ToolResultExpanded> {

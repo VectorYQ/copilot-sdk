@@ -87,6 +87,7 @@ public final class SkillInvokedEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String name;
             private Long invokedAtTurn;
             private String model;
@@ -97,9 +98,7 @@ public final class SkillInvokedEvent extends SessionEvent {
             private Boolean disableModelInvocation;
             private String source;
             private Object mcpOrigin;
-            private boolean $presence9;
             private Object mcpMeta;
-            private boolean $presence10;
             private String pluginName;
             private String pluginVersion;
             private String description;
@@ -211,8 +210,7 @@ public final class SkillInvokedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder mcpOrigin(Object value) {
-                this.mcpOrigin = value;
-                this.$presence9 = true;
+                this.mcpOrigin = WireJson.trackNull(this.$explicitNulls, "mcpOrigin", value);
                 return this;
             }
 
@@ -223,8 +221,7 @@ public final class SkillInvokedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder mcpMeta(Object value) {
-                this.mcpMeta = value;
-                this.$presence10 = true;
+                this.mcpMeta = WireJson.trackNull(this.$explicitNulls, "mcpMeta", value);
                 return this;
             }
 
@@ -279,21 +276,16 @@ public final class SkillInvokedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public SkillInvokedEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence9 && mcpOrigin == null) $explicitNulls.add("mcpOrigin");
-                if ($presence10 && mcpMeta == null) $explicitNulls.add("mcpMeta");
                 return new SkillInvokedEventData(WireJson.required(name, "name"), invokedAtTurn, model, WireJson.required(path, "path"), WireJson.required(content, "content"), arguments,
-                        allowedTools, disableModelInvocation, source, mcpOrigin, mcpMeta, pluginName, pluginVersion, description, trigger, $explicitNulls);
+                        allowedTools, disableModelInvocation, source, mcpOrigin, mcpMeta, pluginName, pluginVersion, description, trigger,
+                        WireJson.explicitNulls($explicitNulls::contains, "mcpOrigin", "mcpMeta"));
             }
         }
 
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("mcpOrigin") && mcpOrigin == null) values.put("mcpOrigin", null);
-            if ($explicitNulls.contains("mcpMeta") && mcpMeta == null) values.put("mcpMeta", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, mcpOrigin == null ? "mcpOrigin" : null, mcpMeta == null ? "mcpMeta" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SkillInvokedEventData> {

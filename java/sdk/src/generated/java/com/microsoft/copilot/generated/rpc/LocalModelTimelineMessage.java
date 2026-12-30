@@ -68,10 +68,10 @@ public record LocalModelTimelineMessage(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private LocalModelTimelineMessageType type;
         private String text;
         private Boolean markdown;
-        private boolean $presence2;
 
         /**
          * Sets the {@code type} property.
@@ -102,8 +102,7 @@ public record LocalModelTimelineMessage(
          * @since 2.0.0
          */
         public Builder markdown(Boolean value) {
-            this.markdown = value;
-            this.$presence2 = true;
+            this.markdown = WireJson.trackNull(this.$explicitNulls, "markdown", value);
             return this;
         }
 
@@ -114,8 +113,6 @@ public record LocalModelTimelineMessage(
          * @since 2.0.0
          */
         public LocalModelTimelineMessage build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && markdown == null) $explicitNulls.add("markdown");
             return new LocalModelTimelineMessage(WireJson.required(type, "type"), WireJson.required(text, "text"), markdown, $explicitNulls);
         }
     }
@@ -123,9 +120,7 @@ public record LocalModelTimelineMessage(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("markdown") && markdown == null) values.put("markdown", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, markdown == null ? "markdown" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelTimelineMessage> {

@@ -105,6 +105,7 @@ public final class ToolExecutionCompleteEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private List<String> causalDependencies;
             private String programToolCallId;
             private String toolCallId;
@@ -112,7 +113,6 @@ public final class ToolExecutionCompleteEvent extends SessionEvent {
             private String model;
             private ToolExecutionUsage toolUsage;
             private Object mcpMeta;
-            private boolean $presence6;
             private String interactionId;
             private Boolean rte;
             private Boolean isUserRequested;
@@ -202,8 +202,7 @@ public final class ToolExecutionCompleteEvent extends SessionEvent {
              */
             @com.microsoft.copilot.CopilotExperimental
             public Builder mcpMeta(Object value) {
-                this.mcpMeta = value;
-                this.$presence6 = true;
+                this.mcpMeta = WireJson.trackNull(this.$explicitNulls, "mcpMeta", value);
                 return this;
             }
 
@@ -361,8 +360,6 @@ public final class ToolExecutionCompleteEvent extends SessionEvent {
              * @since 2.0.0
              */
             public ToolExecutionCompleteEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence6 && mcpMeta == null) $explicitNulls.add("mcpMeta");
                 return new ToolExecutionCompleteEventData(causalDependencies, programToolCallId, WireJson.required(toolCallId, "toolCallId"), WireJson.required(success, "success"), model, toolUsage,
                         mcpMeta, interactionId, rte, isUserRequested, result, error, toolTelemetry, turnId, toolDescription, sandboxed, sandboxEnforcement, shellExecution, fileEdits, fusion,
                         $explicitNulls);
@@ -372,9 +369,7 @@ public final class ToolExecutionCompleteEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("mcpMeta") && mcpMeta == null) values.put("mcpMeta", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, mcpMeta == null ? "mcpMeta" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ToolExecutionCompleteEventData> {

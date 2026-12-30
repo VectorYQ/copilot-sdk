@@ -59,13 +59,13 @@ public record Tool(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String name;
         private String namespacedName;
         private String description;
         private Map<String, Object> parameters;
         private String instructions;
         private Object safeForTelemetry;
-        private boolean $presence5;
 
         /**
          * Sets the {@code name} property.
@@ -130,8 +130,7 @@ public record Tool(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder safeForTelemetry(Object value) {
-            this.safeForTelemetry = value;
-            this.$presence5 = true;
+            this.safeForTelemetry = WireJson.trackNull(this.$explicitNulls, "safeForTelemetry", value);
             return this;
         }
 
@@ -142,8 +141,6 @@ public record Tool(
          * @since 2.0.0
          */
         public Tool build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && safeForTelemetry == null) $explicitNulls.add("safeForTelemetry");
             return new Tool(WireJson.required(name, "name"), namespacedName, WireJson.required(description, "description"), parameters, instructions, safeForTelemetry, $explicitNulls);
         }
     }
@@ -151,9 +148,7 @@ public record Tool(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("safeForTelemetry") && safeForTelemetry == null) values.put("safeForTelemetry", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, safeForTelemetry == null ? "safeForTelemetry" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<Tool> {

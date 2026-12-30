@@ -111,9 +111,9 @@ record GlobalStateDiagnosticsResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean hasState;
         private String unreadablePath;
-        private boolean $presence1;
 
         /**
          * Sets the {@code hasState} property.
@@ -133,8 +133,7 @@ record GlobalStateDiagnosticsResult(
          * @since 2.0.0
          */
         public Builder unreadablePath(String value) {
-            this.unreadablePath = value;
-            this.$presence1 = true;
+            this.unreadablePath = WireJson.trackNull(this.$explicitNulls, "unreadablePath", value);
             return this;
         }
 
@@ -145,8 +144,6 @@ record GlobalStateDiagnosticsResult(
          * @since 2.0.0
          */
         public GlobalStateDiagnosticsResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && unreadablePath == null) $explicitNulls.add("unreadablePath");
             return new GlobalStateDiagnosticsResult(WireJson.required(hasState, "hasState"), unreadablePath, $explicitNulls);
         }
     }
@@ -154,9 +151,7 @@ record GlobalStateDiagnosticsResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("unreadablePath") && unreadablePath == null) values.put("unreadablePath", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, unreadablePath == null ? "unreadablePath" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GlobalStateDiagnosticsResult> {
@@ -635,10 +630,10 @@ record GlobalStateWriteKeyParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String configDir;
         private String key;
         private Object value;
-        private boolean $presence2;
 
         /**
          * Sets the {@code configDir} property.
@@ -669,8 +664,7 @@ record GlobalStateWriteKeyParams(
          * @since 2.0.0
          */
         public Builder value(Object value) {
-            this.value = value;
-            this.$presence2 = true;
+            this.value = WireJson.trackNull(this.$explicitNulls, "value", value);
             return this;
         }
 
@@ -681,8 +675,6 @@ record GlobalStateWriteKeyParams(
          * @since 2.0.0
          */
         public GlobalStateWriteKeyParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && value == null) $explicitNulls.add("value");
             return new GlobalStateWriteKeyParams(configDir, WireJson.required(key, "key"), value, $explicitNulls);
         }
     }
@@ -690,9 +682,7 @@ record GlobalStateWriteKeyParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("value") && value == null) values.put("value", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, value == null ? "value" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<GlobalStateWriteKeyParams> {

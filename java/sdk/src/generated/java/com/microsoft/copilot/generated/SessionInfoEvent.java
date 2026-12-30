@@ -68,8 +68,8 @@ public final class SessionInfoEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private Object providerRouting;
-            private boolean $presence0;
             private String infoType;
             private String message;
             private String url;
@@ -83,8 +83,7 @@ public final class SessionInfoEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder providerRouting(Object value) {
-                this.providerRouting = value;
-                this.$presence0 = true;
+                this.providerRouting = WireJson.trackNull(this.$explicitNulls, "providerRouting", value);
                 return this;
             }
 
@@ -150,8 +149,6 @@ public final class SessionInfoEvent extends SessionEvent {
              * @since 2.0.0
              */
             public SessionInfoEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence0 && providerRouting == null) $explicitNulls.add("providerRouting");
                 return new SessionInfoEventData(providerRouting, WireJson.required(infoType, "infoType"), WireJson.required(message, "message"), url, tip, responsesReasoning, $explicitNulls);
             }
         }
@@ -159,9 +156,7 @@ public final class SessionInfoEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("providerRouting") && providerRouting == null) values.put("providerRouting", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, providerRouting == null ? "providerRouting" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionInfoEventData> {

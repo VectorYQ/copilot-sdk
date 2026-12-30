@@ -57,11 +57,11 @@ public record CitationReference(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sourceId;
         private String citedText;
         private Object location;
         private Object providerMetadata;
-        private boolean $presence3;
 
         /**
          * Sets the {@code sourceId} property.
@@ -107,8 +107,7 @@ public record CitationReference(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder providerMetadata(Object value) {
-            this.providerMetadata = value;
-            this.$presence3 = true;
+            this.providerMetadata = WireJson.trackNull(this.$explicitNulls, "providerMetadata", value);
             return this;
         }
 
@@ -119,8 +118,6 @@ public record CitationReference(
          * @since 2.0.0
          */
         public CitationReference build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && providerMetadata == null) $explicitNulls.add("providerMetadata");
             return new CitationReference(WireJson.required(sourceId, "sourceId"), citedText, location, providerMetadata, $explicitNulls);
         }
     }
@@ -128,9 +125,7 @@ public record CitationReference(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("providerMetadata") && providerMetadata == null) values.put("providerMetadata", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, providerMetadata == null ? "providerMetadata" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<CitationReference> {

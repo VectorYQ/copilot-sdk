@@ -235,13 +235,11 @@ record SessionHostUpdateControlsParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private Boolean shellAuthenticationPromptsShown;
-        private boolean $presence1;
         private Boolean exitPlanModeCallbackEnabled;
-        private boolean $presence2;
         private Boolean managedPolicyQueueDrainPaused;
-        private boolean $presence3;
 
         /**
          * Sets the {@code sessionId} property.
@@ -263,8 +261,7 @@ record SessionHostUpdateControlsParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder shellAuthenticationPromptsShown(Boolean value) {
-            this.shellAuthenticationPromptsShown = value;
-            this.$presence1 = true;
+            this.shellAuthenticationPromptsShown = WireJson.trackNull(this.$explicitNulls, "shellAuthenticationPromptsShown", value);
             return this;
         }
 
@@ -276,8 +273,7 @@ record SessionHostUpdateControlsParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder exitPlanModeCallbackEnabled(Boolean value) {
-            this.exitPlanModeCallbackEnabled = value;
-            this.$presence2 = true;
+            this.exitPlanModeCallbackEnabled = WireJson.trackNull(this.$explicitNulls, "exitPlanModeCallbackEnabled", value);
             return this;
         }
 
@@ -289,8 +285,7 @@ record SessionHostUpdateControlsParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder managedPolicyQueueDrainPaused(Boolean value) {
-            this.managedPolicyQueueDrainPaused = value;
-            this.$presence3 = true;
+            this.managedPolicyQueueDrainPaused = WireJson.trackNull(this.$explicitNulls, "managedPolicyQueueDrainPaused", value);
             return this;
         }
 
@@ -301,22 +296,16 @@ record SessionHostUpdateControlsParams(
          * @since 2.0.0
          */
         public SessionHostUpdateControlsParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && shellAuthenticationPromptsShown == null) $explicitNulls.add("shellAuthenticationPromptsShown");
-            if ($presence2 && exitPlanModeCallbackEnabled == null) $explicitNulls.add("exitPlanModeCallbackEnabled");
-            if ($presence3 && managedPolicyQueueDrainPaused == null) $explicitNulls.add("managedPolicyQueueDrainPaused");
-            return new SessionHostUpdateControlsParams(sessionId, shellAuthenticationPromptsShown, exitPlanModeCallbackEnabled, managedPolicyQueueDrainPaused, $explicitNulls);
+            return new SessionHostUpdateControlsParams(sessionId, shellAuthenticationPromptsShown, exitPlanModeCallbackEnabled, managedPolicyQueueDrainPaused,
+                    WireJson.explicitNulls($explicitNulls::contains, "shellAuthenticationPromptsShown", "exitPlanModeCallbackEnabled", "managedPolicyQueueDrainPaused"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("shellAuthenticationPromptsShown") && shellAuthenticationPromptsShown == null) values.put("shellAuthenticationPromptsShown", null);
-        if ($explicitNulls.contains("exitPlanModeCallbackEnabled") && exitPlanModeCallbackEnabled == null) values.put("exitPlanModeCallbackEnabled", null);
-        if ($explicitNulls.contains("managedPolicyQueueDrainPaused") && managedPolicyQueueDrainPaused == null) values.put("managedPolicyQueueDrainPaused", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, shellAuthenticationPromptsShown == null ? "shellAuthenticationPromptsShown" : null,
+                exitPlanModeCallbackEnabled == null ? "exitPlanModeCallbackEnabled" : null, managedPolicyQueueDrainPaused == null ? "managedPolicyQueueDrainPaused" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionHostUpdateControlsParams> {

@@ -82,9 +82,9 @@ record McpIdeClientResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean applied;
         private String token;
-        private boolean $presence1;
 
         /**
          * Sets the {@code applied} property.
@@ -104,8 +104,7 @@ record McpIdeClientResult(
          * @since 2.0.0
          */
         public Builder token(String value) {
-            this.token = value;
-            this.$presence1 = true;
+            this.token = WireJson.trackNull(this.$explicitNulls, "token", value);
             return this;
         }
 
@@ -116,8 +115,6 @@ record McpIdeClientResult(
          * @since 2.0.0
          */
         public McpIdeClientResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && token == null) $explicitNulls.add("token");
             return new McpIdeClientResult(WireJson.required(applied, "applied"), token, $explicitNulls);
         }
     }
@@ -125,9 +122,7 @@ record McpIdeClientResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("token") && token == null) values.put("token", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, token == null ? "token" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<McpIdeClientResult> {

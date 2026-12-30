@@ -54,10 +54,10 @@ public record SessionPluginsMarketplacesSearchParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private String query;
         private Boolean forceRefresh;
-        private boolean $presence2;
 
         /**
          * Sets the {@code sessionId} property.
@@ -91,8 +91,7 @@ public record SessionPluginsMarketplacesSearchParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder forceRefresh(Boolean value) {
-            this.forceRefresh = value;
-            this.$presence2 = true;
+            this.forceRefresh = WireJson.trackNull(this.$explicitNulls, "forceRefresh", value);
             return this;
         }
 
@@ -103,8 +102,6 @@ public record SessionPluginsMarketplacesSearchParams(
          * @since 2.0.0
          */
         public SessionPluginsMarketplacesSearchParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && forceRefresh == null) $explicitNulls.add("forceRefresh");
             return new SessionPluginsMarketplacesSearchParams(sessionId, WireJson.required(query, "query"), forceRefresh, $explicitNulls);
         }
     }
@@ -112,9 +109,7 @@ public record SessionPluginsMarketplacesSearchParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("forceRefresh") && forceRefresh == null) values.put("forceRefresh", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, forceRefresh == null ? "forceRefresh" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionPluginsMarketplacesSearchParams> {

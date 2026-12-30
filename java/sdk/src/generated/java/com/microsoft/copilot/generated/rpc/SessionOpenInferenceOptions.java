@@ -68,11 +68,11 @@ explicit null clears it. Does not select an initial model. */
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String reasoningEffort;
         private SessionOpenOptionsReasoningSummary reasoningSummary;
         private Verbosity verbosity;
         private String defaultProvider;
-        private boolean $presence3;
         private List<NamedProviderConfig> providers;
         private List<ProviderModelConfig> models;
         private Boolean enableCitations;
@@ -119,8 +119,7 @@ explicit null clears it. Does not select an initial model. */
          * @since 2.0.0
          */
         public Builder defaultProvider(String value) {
-            this.defaultProvider = value;
-            this.$presence3 = true;
+            this.defaultProvider = WireJson.trackNull(this.$explicitNulls, "defaultProvider", value);
             return this;
         }
 
@@ -189,8 +188,6 @@ explicit null clears it. Does not select an initial model. */
          * @since 2.0.0
          */
         public SessionOpenInferenceOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence3 && defaultProvider == null) $explicitNulls.add("defaultProvider");
             return new SessionOpenInferenceOptions(reasoningEffort, reasoningSummary, verbosity, defaultProvider, providers, models, enableCitations, allowMultipleToolCalls, capabilities,
                     $explicitNulls);
         }
@@ -199,9 +196,7 @@ explicit null clears it. Does not select an initial model. */
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("defaultProvider") && defaultProvider == null) values.put("defaultProvider", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, defaultProvider == null ? "defaultProvider" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionOpenInferenceOptions> {

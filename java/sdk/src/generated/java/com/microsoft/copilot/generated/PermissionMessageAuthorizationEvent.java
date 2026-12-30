@@ -91,6 +91,7 @@ public final class PermissionMessageAuthorizationEvent extends SessionEvent {
         @com.microsoft.copilot.CopilotExperimental
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private String recordId;
             private Long turnIndex;
             private PermissionMessageAuthorizationPolarity polarity;
@@ -100,7 +101,6 @@ public final class PermissionMessageAuthorizationEvent extends SessionEvent {
             private List<String> targetMembers;
             private String task;
             private Object world;
-            private boolean $presence8;
 
             /**
              * Sets the {@code recordId} property.
@@ -206,8 +206,7 @@ public final class PermissionMessageAuthorizationEvent extends SessionEvent {
              */
             @com.microsoft.copilot.CopilotExperimental
             public Builder world(Object value) {
-                this.world = value;
-                this.$presence8 = true;
+                this.world = WireJson.trackNull(this.$explicitNulls, "world", value);
                 return this;
             }
 
@@ -218,8 +217,6 @@ public final class PermissionMessageAuthorizationEvent extends SessionEvent {
              * @since 2.0.0
              */
             public PermissionMessageAuthorizationEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence8 && world == null) $explicitNulls.add("world");
                 return new PermissionMessageAuthorizationEventData(WireJson.required(recordId, "recordId"), WireJson.required(turnIndex, "turnIndex"), WireJson.required(polarity, "polarity"),
                         WireJson.required(actionClass, "actionClass"), WireJson.required(spanStart, "spanStart"), WireJson.required(spanEnd, "spanEnd"), targetMembers, task, world, $explicitNulls);
             }
@@ -228,9 +225,7 @@ public final class PermissionMessageAuthorizationEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("world") && world == null) values.put("world", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, world == null ? "world" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<PermissionMessageAuthorizationEventData> {

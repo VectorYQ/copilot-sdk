@@ -60,14 +60,13 @@ public record LocalModelsConfigureParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
-        private boolean $presence0;
         private Boolean enabled;
         private Boolean catalogEnabled;
         private Boolean includeDev;
         private Boolean streamerMode;
         private String diagnosticLogPath;
-        private boolean $presence5;
 
         /**
          * Sets the {@code sessionId} property.
@@ -77,8 +76,7 @@ public record LocalModelsConfigureParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder sessionId(String value) {
-            this.sessionId = value;
-            this.$presence0 = true;
+            this.sessionId = WireJson.trackNull(this.$explicitNulls, "sessionId", value);
             return this;
         }
 
@@ -138,8 +136,7 @@ public record LocalModelsConfigureParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder diagnosticLogPath(String value) {
-            this.diagnosticLogPath = value;
-            this.$presence5 = true;
+            this.diagnosticLogPath = WireJson.trackNull(this.$explicitNulls, "diagnosticLogPath", value);
             return this;
         }
 
@@ -150,21 +147,15 @@ public record LocalModelsConfigureParams(
          * @since 2.0.0
          */
         public LocalModelsConfigureParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && sessionId == null) $explicitNulls.add("sessionId");
-            if ($presence5 && diagnosticLogPath == null) $explicitNulls.add("diagnosticLogPath");
             return new LocalModelsConfigureParams(sessionId, WireJson.required(enabled, "enabled"), WireJson.required(catalogEnabled, "catalogEnabled"), WireJson.required(includeDev, "includeDev"),
-                    WireJson.required(streamerMode, "streamerMode"), diagnosticLogPath, $explicitNulls);
+                    WireJson.required(streamerMode, "streamerMode"), diagnosticLogPath, WireJson.explicitNulls($explicitNulls::contains, "sessionId", "diagnosticLogPath"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("sessionId") && sessionId == null) values.put("sessionId", null);
-        if ($explicitNulls.contains("diagnosticLogPath") && diagnosticLogPath == null) values.put("diagnosticLogPath", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, sessionId == null ? "sessionId" : null, diagnosticLogPath == null ? "diagnosticLogPath" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<LocalModelsConfigureParams> {

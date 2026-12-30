@@ -231,9 +231,9 @@ record AgentAvailableSnapshotResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<Object> agents;
         private Object selectedAgent;
-        private boolean $presence1;
 
         /**
          * Sets the {@code agents} property.
@@ -255,8 +255,7 @@ record AgentAvailableSnapshotResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder selectedAgent(Object value) {
-            this.selectedAgent = value;
-            this.$presence1 = true;
+            this.selectedAgent = WireJson.trackNull(this.$explicitNulls, "selectedAgent", value);
             return this;
         }
 
@@ -267,8 +266,6 @@ record AgentAvailableSnapshotResult(
          * @since 2.0.0
          */
         public AgentAvailableSnapshotResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && selectedAgent == null) $explicitNulls.add("selectedAgent");
             return new AgentAvailableSnapshotResult(WireJson.required(agents, "agents"), selectedAgent, $explicitNulls);
         }
     }
@@ -276,9 +273,7 @@ record AgentAvailableSnapshotResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("selectedAgent") && selectedAgent == null) values.put("selectedAgent", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, selectedAgent == null ? "selectedAgent" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AgentAvailableSnapshotResult> {
@@ -331,8 +326,8 @@ record AgentFetchRemotePromptResult(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String prompt;
-        private boolean $presence0;
 
         /**
          * Sets the {@code prompt} property.
@@ -342,8 +337,7 @@ record AgentFetchRemotePromptResult(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder prompt(String value) {
-            this.prompt = value;
-            this.$presence0 = true;
+            this.prompt = WireJson.trackNull(this.$explicitNulls, "prompt", value);
             return this;
         }
 
@@ -354,8 +348,6 @@ record AgentFetchRemotePromptResult(
          * @since 2.0.0
          */
         public AgentFetchRemotePromptResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence0 && prompt == null) $explicitNulls.add("prompt");
             return new AgentFetchRemotePromptResult(prompt, $explicitNulls);
         }
     }
@@ -363,9 +355,7 @@ record AgentFetchRemotePromptResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("prompt") && prompt == null) values.put("prompt", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, prompt == null ? "prompt" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AgentFetchRemotePromptResult> {

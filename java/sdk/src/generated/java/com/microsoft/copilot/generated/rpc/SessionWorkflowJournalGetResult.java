@@ -50,9 +50,9 @@ public record SessionWorkflowJournalGetResult(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private Boolean hit;
         private Object resultJson;
-        private boolean $presence1;
 
         /**
          * Sets the {@code hit} property.
@@ -72,8 +72,7 @@ public record SessionWorkflowJournalGetResult(
          * @since 2.0.0
          */
         public Builder resultJson(Object value) {
-            this.resultJson = value;
-            this.$presence1 = true;
+            this.resultJson = WireJson.trackNull(this.$explicitNulls, "resultJson", value);
             return this;
         }
 
@@ -84,8 +83,6 @@ public record SessionWorkflowJournalGetResult(
          * @since 2.0.0
          */
         public SessionWorkflowJournalGetResult build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && resultJson == null) $explicitNulls.add("resultJson");
             return new SessionWorkflowJournalGetResult(WireJson.required(hit, "hit"), resultJson, $explicitNulls);
         }
     }
@@ -93,9 +90,7 @@ public record SessionWorkflowJournalGetResult(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("resultJson") && resultJson == null) values.put("resultJson", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, resultJson == null ? "resultJson" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionWorkflowJournalGetResult> {

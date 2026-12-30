@@ -76,15 +76,14 @@ public final class ExternalToolRequestedEvent extends SessionEvent {
          */
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private Boolean hasHandler;
             private String requestId;
             private String sessionId;
             private String toolCallId;
             private String toolName;
             private String providerId;
-            private boolean $presence5;
             private Object arguments;
-            private boolean $presence6;
             private String workingDirectory;
             private String traceparent;
             private String tracestate;
@@ -151,8 +150,7 @@ public final class ExternalToolRequestedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder providerId(String value) {
-                this.providerId = value;
-                this.$presence5 = true;
+                this.providerId = WireJson.trackNull(this.$explicitNulls, "providerId", value);
                 return this;
             }
 
@@ -163,8 +161,7 @@ public final class ExternalToolRequestedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public Builder arguments(Object value) {
-                this.arguments = value;
-                this.$presence6 = true;
+                this.arguments = WireJson.trackNull(this.$explicitNulls, "arguments", value);
                 return this;
             }
 
@@ -208,21 +205,16 @@ public final class ExternalToolRequestedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public ExternalToolRequestedEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence5 && providerId == null) $explicitNulls.add("providerId");
-                if ($presence6 && arguments == null) $explicitNulls.add("arguments");
                 return new ExternalToolRequestedEventData(hasHandler, WireJson.required(requestId, "requestId"), WireJson.required(sessionId, "sessionId"),
-                        WireJson.required(toolCallId, "toolCallId"), WireJson.required(toolName, "toolName"), providerId, arguments, workingDirectory, traceparent, tracestate, $explicitNulls);
+                        WireJson.required(toolCallId, "toolCallId"), WireJson.required(toolName, "toolName"), providerId, arguments, workingDirectory, traceparent, tracestate,
+                        WireJson.explicitNulls($explicitNulls::contains, "providerId", "arguments"));
             }
         }
 
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("providerId") && providerId == null) values.put("providerId", null);
-            if ($explicitNulls.contains("arguments") && arguments == null) values.put("arguments", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, providerId == null ? "providerId" : null, arguments == null ? "arguments" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<ExternalToolRequestedEventData> {

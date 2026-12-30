@@ -328,6 +328,7 @@ record FeatureFlagsResolveParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String workingDirectory;
         private Boolean isStaff;
         private Boolean isExperimental;
@@ -337,7 +338,6 @@ record FeatureFlagsResolveParams(
         private Map<String, Boolean> baseFlags;
         private Map<String, String> environment;
         private Object config;
-        private boolean $presence8;
         private Map<String, Boolean> flagOverrides;
 
         /**
@@ -435,8 +435,7 @@ record FeatureFlagsResolveParams(
          * @since 2.0.0
          */
         public Builder config(Object value) {
-            this.config = value;
-            this.$presence8 = true;
+            this.config = WireJson.trackNull(this.$explicitNulls, "config", value);
             return this;
         }
 
@@ -458,8 +457,6 @@ record FeatureFlagsResolveParams(
          * @since 2.0.0
          */
         public FeatureFlagsResolveParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence8 && config == null) $explicitNulls.add("config");
             return new FeatureFlagsResolveParams(workingDirectory, WireJson.required(isStaff, "isStaff"), WireJson.required(isExperimental, "isExperimental"), WireJson.required(isTeam, "isTeam"),
                     isStaffGitHub, isStaffMicrosoft, baseFlags, environment, config, flagOverrides, $explicitNulls);
         }
@@ -468,9 +465,7 @@ record FeatureFlagsResolveParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("config") && config == null) values.put("config", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, config == null ? "config" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<FeatureFlagsResolveParams> {
@@ -548,10 +543,10 @@ record FeatureFlagsResolveStartupGatesParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String workingDirectory;
         private Map<String, Boolean> flagOverrides;
         private Object expFlagOverrides;
-        private boolean $presence2;
         private List<String> flags;
         private Boolean isStaff;
         private Boolean isExperimental;
@@ -560,7 +555,6 @@ record FeatureFlagsResolveStartupGatesParams(
         private Boolean isStaffMicrosoft;
         private Map<String, String> environment;
         private Object config;
-        private boolean $presence10;
         private Boolean streamerMode;
         private Double firstLaunchAtMillis;
         private Boolean refreshWithoutSession;
@@ -595,8 +589,7 @@ record FeatureFlagsResolveStartupGatesParams(
          * @since 2.0.0
          */
         public Builder expFlagOverrides(Object value) {
-            this.expFlagOverrides = value;
-            this.$presence2 = true;
+            this.expFlagOverrides = WireJson.trackNull(this.$explicitNulls, "expFlagOverrides", value);
             return this;
         }
 
@@ -684,8 +677,7 @@ record FeatureFlagsResolveStartupGatesParams(
          * @since 2.0.0
          */
         public Builder config(Object value) {
-            this.config = value;
-            this.$presence10 = true;
+            this.config = WireJson.trackNull(this.$explicitNulls, "config", value);
             return this;
         }
 
@@ -740,22 +732,17 @@ record FeatureFlagsResolveStartupGatesParams(
          * @since 2.0.0
          */
         public FeatureFlagsResolveStartupGatesParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && expFlagOverrides == null) $explicitNulls.add("expFlagOverrides");
-            if ($presence10 && config == null) $explicitNulls.add("config");
             return new FeatureFlagsResolveStartupGatesParams(workingDirectory, flagOverrides, expFlagOverrides, WireJson.required(flags, "flags"), WireJson.required(isStaff, "isStaff"),
                     WireJson.required(isExperimental, "isExperimental"), WireJson.required(isTeam, "isTeam"), isStaffGitHub, isStaffMicrosoft, environment, config,
-                    WireJson.required(streamerMode, "streamerMode"), firstLaunchAtMillis, WireJson.required(refreshWithoutSession, "refreshWithoutSession"), includeTeamMembership, $explicitNulls);
+                    WireJson.required(streamerMode, "streamerMode"), firstLaunchAtMillis, WireJson.required(refreshWithoutSession, "refreshWithoutSession"), includeTeamMembership,
+                    WireJson.explicitNulls($explicitNulls::contains, "expFlagOverrides", "config"));
         }
     }
 
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("expFlagOverrides") && expFlagOverrides == null) values.put("expFlagOverrides", null);
-        if ($explicitNulls.contains("config") && config == null) values.put("config", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, expFlagOverrides == null ? "expFlagOverrides" : null, config == null ? "config" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<FeatureFlagsResolveStartupGatesParams> {

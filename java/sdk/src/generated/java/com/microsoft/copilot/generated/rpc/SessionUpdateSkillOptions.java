@@ -54,10 +54,10 @@ public record SessionUpdateSkillOptions(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private List<String> directories;
         private List<String> ignoredLocations;
         private List<String> includedBuiltinSkills;
-        private boolean $presence2;
         private List<String> disabledSkills;
         private Boolean enabled;
 
@@ -90,8 +90,7 @@ public record SessionUpdateSkillOptions(
          * @since 2.0.0
          */
         public Builder includedBuiltinSkills(List<String> value) {
-            this.includedBuiltinSkills = value;
-            this.$presence2 = true;
+            this.includedBuiltinSkills = WireJson.trackNull(this.$explicitNulls, "includedBuiltinSkills", value);
             return this;
         }
 
@@ -124,8 +123,6 @@ public record SessionUpdateSkillOptions(
          * @since 2.0.0
          */
         public SessionUpdateSkillOptions build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence2 && includedBuiltinSkills == null) $explicitNulls.add("includedBuiltinSkills");
             return new SessionUpdateSkillOptions(directories, ignoredLocations, includedBuiltinSkills, disabledSkills, enabled, $explicitNulls);
         }
     }
@@ -133,9 +130,7 @@ public record SessionUpdateSkillOptions(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("includedBuiltinSkills") && includedBuiltinSkills == null) values.put("includedBuiltinSkills", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, includedBuiltinSkills == null ? "includedBuiltinSkills" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionUpdateSkillOptions> {

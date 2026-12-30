@@ -94,6 +94,7 @@ public final class SessionManagedSettingsResolvedEvent extends SessionEvent {
         @com.microsoft.copilot.CopilotExperimental
         public static final class Builder {
             private Builder() {}
+            private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
             private ManagedPermissionsContext permissionsContext;
             private ManagedSettingsResolvedSource source;
             private Boolean serverManaged;
@@ -109,7 +110,6 @@ public final class SessionManagedSettingsResolvedEvent extends SessionEvent {
             private Boolean permissionsAllowIntersected;
             private List<String> managedKeys;
             private Object settings;
-            private boolean $presence14;
 
             /**
              * Sets the {@code permissionsContext} property.
@@ -287,8 +287,7 @@ public final class SessionManagedSettingsResolvedEvent extends SessionEvent {
              */
             @com.microsoft.copilot.CopilotExperimental
             public Builder settings(Object value) {
-                this.settings = value;
-                this.$presence14 = true;
+                this.settings = WireJson.trackNull(this.$explicitNulls, "settings", value);
                 return this;
             }
 
@@ -299,8 +298,6 @@ public final class SessionManagedSettingsResolvedEvent extends SessionEvent {
              * @since 2.0.0
              */
             public SessionManagedSettingsResolvedEventData build() {
-                java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-                if ($presence14 && settings == null) $explicitNulls.add("settings");
                 return new SessionManagedSettingsResolvedEventData(permissionsContext, WireJson.required(source, "source"), WireJson.required(serverManaged, "serverManaged"),
                         WireJson.required(deviceManaged, "deviceManaged"), clientManaged, policyHelperManaged, policyHelperFailure, policyHelperDiagnostics, policyHelperCapabilities,
                         WireJson.required(failClosed, "failClosed"), sandboxEnabledByUndeterminedPolicy, WireJson.required(bypassPermissionsDisabled, "bypassPermissionsDisabled"),
@@ -311,9 +308,7 @@ public final class SessionManagedSettingsResolvedEvent extends SessionEvent {
         @com.fasterxml.jackson.annotation.JsonAnyGetter
         @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
         public java.util.Map<String, Object> $nullableProperties() {
-            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-            if ($explicitNulls.contains("settings") && settings == null) values.put("settings", null);
-            return values;
+            return WireJson.nullProperties($explicitNulls, settings == null ? "settings" : null);
         }
 
         public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionManagedSettingsResolvedEventData> {

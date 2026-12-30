@@ -50,9 +50,9 @@ public record SessionsCloseParams(
      */
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private String sessionId;
         private Boolean detachSessionEndHooks;
-        private boolean $presence1;
 
         /**
          * Sets the {@code sessionId} property.
@@ -72,8 +72,7 @@ public record SessionsCloseParams(
          * @since 2.0.0
          */
         public Builder detachSessionEndHooks(Boolean value) {
-            this.detachSessionEndHooks = value;
-            this.$presence1 = true;
+            this.detachSessionEndHooks = WireJson.trackNull(this.$explicitNulls, "detachSessionEndHooks", value);
             return this;
         }
 
@@ -84,8 +83,6 @@ public record SessionsCloseParams(
          * @since 2.0.0
          */
         public SessionsCloseParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence1 && detachSessionEndHooks == null) $explicitNulls.add("detachSessionEndHooks");
             return new SessionsCloseParams(WireJson.required(sessionId, "sessionId"), detachSessionEndHooks, $explicitNulls);
         }
     }
@@ -93,9 +90,7 @@ public record SessionsCloseParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("detachSessionEndHooks") && detachSessionEndHooks == null) values.put("detachSessionEndHooks", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, detachSessionEndHooks == null ? "detachSessionEndHooks" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<SessionsCloseParams> {

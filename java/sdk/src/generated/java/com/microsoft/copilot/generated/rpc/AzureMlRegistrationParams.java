@@ -60,13 +60,13 @@ public record AzureMlRegistrationParams(
     @com.microsoft.copilot.CopilotExperimental
     public static final class Builder {
         private Builder() {}
+        private final java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
         private AzureMlRegistry registry;
         private String name;
         private String leaseId;
         private AzureMlRegistrationOperation operation;
         private ModelProviderSaveConfigurationRequest entries;
         private Object before;
-        private boolean $presence5;
 
         /**
          * Sets the {@code registry} property.
@@ -136,8 +136,7 @@ public record AzureMlRegistrationParams(
          */
         @com.microsoft.copilot.CopilotExperimental
         public Builder before(Object value) {
-            this.before = value;
-            this.$presence5 = true;
+            this.before = WireJson.trackNull(this.$explicitNulls, "before", value);
             return this;
         }
 
@@ -148,8 +147,6 @@ public record AzureMlRegistrationParams(
          * @since 2.0.0
          */
         public AzureMlRegistrationParams build() {
-            java.util.Set<String> $explicitNulls = new java.util.LinkedHashSet<>();
-            if ($presence5 && before == null) $explicitNulls.add("before");
             return new AzureMlRegistrationParams(WireJson.required(registry, "registry"), WireJson.required(name, "name"), WireJson.required(leaseId, "leaseId"),
                     WireJson.required(operation, "operation"), entries, before, $explicitNulls);
         }
@@ -158,9 +155,7 @@ public record AzureMlRegistrationParams(
     @com.fasterxml.jackson.annotation.JsonAnyGetter
     @JsonInclude(value = JsonInclude.Include.ALWAYS, content = JsonInclude.Include.ALWAYS)
     public java.util.Map<String, Object> $nullableProperties() {
-        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>();
-        if ($explicitNulls.contains("before") && before == null) values.put("before", null);
-        return values;
+        return WireJson.nullProperties($explicitNulls, before == null ? "before" : null);
     }
 
     public static final class $NullableDeserializer extends com.fasterxml.jackson.databind.JsonDeserializer<AzureMlRegistrationParams> {
