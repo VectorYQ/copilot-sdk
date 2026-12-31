@@ -1835,6 +1835,10 @@ type ModelCallFailureData struct {
 	QuotaSnapshots map[string]AssistantUsageQuotaSnapshot `json:"quotaSnapshots,omitzero"`
 	// Reasoning effort level used for the failed model call, if applicable
 	ReasoningEffort *string `json:"reasoningEffort,omitempty"`
+	// Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect
+	RecoveredBy *string `json:"recoveredBy,omitempty"`
+	// Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy
+	RecoveryPath *string `json:"recoveryPath,omitempty"`
 	// Serialized (uncompressed) byte length of the failed request body, before any Content-Encoding. A content-free size signal.
 	RequestBodyBytes *int64 `json:"requestBodyBytes,omitempty"`
 	// Uncompressed fallback that produced this outcome; absent when the body was sent with the requested encoding
@@ -2316,6 +2320,10 @@ type AssistantUsageData struct {
 	ReasoningSummary *ReasoningSummary `json:"reasoningSummary,omitempty"`
 	// Number of output tokens used for reasoning (e.g., chain-of-thought)
 	ReasoningTokens *int64 `json:"reasoningTokens,omitempty"`
+	// Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect
+	RecoveredBy *string `json:"recoveredBy,omitempty"`
+	// Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy
+	RecoveryPath *string `json:"recoveryPath,omitempty"`
 	// Number of rejected speculative prediction tokens
 	RejectedPredictionTokens *int64 `json:"rejectedPredictionTokens,omitempty"`
 	// Serialized (uncompressed) byte length of the request body, before any Content-Encoding. A content-free size signal.
@@ -4910,7 +4918,7 @@ type CompactionCompleteFailureDiagnostics struct {
 	// Failure reason of the summarizer's latest failed model call, kept when a later attempt or the compaction deadline ended the compaction. Uses the failureReason values.
 	// Internal: LastAttemptFailureReason is part of the SDK's internal API surface and is not intended for external use.
 	LastAttemptFailureReason *string `json:"lastAttemptFailureReason,omitempty"`
-	// Error code the provider returned for that call, or its error type when it gave no code
+	// Provider error code or type, refined to a bounded rejection category when the code is opaque
 	// Internal: ProviderErrorCode is part of the SDK's internal API surface and is not intended for external use.
 	ProviderErrorCode *string `json:"providerErrorCode,omitempty"`
 	// Bounded kind of that call's transport failure, such as dns, tls, proxy, connection_refused, connection_reset, connect_timeout, or timeout

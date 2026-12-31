@@ -136,6 +136,10 @@ public final class AssistantUsageEvent extends SessionEvent {
         @JsonProperty("websocketFallbackReconnectAttempted") Boolean websocketFallbackReconnectAttempted,
         /** Whether the HTTP fallback started during this model call, rather than being inherited from an earlier call */
         @JsonProperty("websocketFallbackStartedThisCall") Boolean websocketFallbackStartedThisCall,
+        /** Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect */
+        @JsonProperty("recoveredBy") String recoveredBy,
+        /** Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy */
+        @JsonProperty("recoveryPath") String recoveryPath,
         /** Completion ID from the model provider (e.g., chatcmpl-abc123) */
         @JsonProperty("apiCallId") String apiCallId,
         /** GitHub request tracing ID (x-github-request-id header) for server-side log correlation */
@@ -266,6 +270,8 @@ public final class AssistantUsageEvent extends SessionEvent {
             private Long websocketFallbackCloseCode;
             private Boolean websocketFallbackReconnectAttempted;
             private Boolean websocketFallbackStartedThisCall;
+            private String recoveredBy;
+            private String recoveryPath;
             private String apiCallId;
             private String providerCallId;
             private String serviceRequestId;
@@ -837,6 +843,28 @@ public final class AssistantUsageEvent extends SessionEvent {
             }
 
             /**
+             * Sets the {@code recoveredBy} property.
+             * @param value the property value
+             * @return this builder
+             * @since 2.0.0
+             */
+            public Builder recoveredBy(String value) {
+                this.recoveredBy = value;
+                return this;
+            }
+
+            /**
+             * Sets the {@code recoveryPath} property.
+             * @param value the property value
+             * @return this builder
+             * @since 2.0.0
+             */
+            public Builder recoveryPath(String value) {
+                this.recoveryPath = value;
+                return this;
+            }
+
+            /**
              * Sets the {@code apiCallId} property.
              * @param value the property value
              * @return this builder
@@ -1168,9 +1196,9 @@ public final class AssistantUsageEvent extends SessionEvent {
                         cost, duration, timeToFirstTokenMs, outputTtftMs, interTokenLatencyMs, initiator, interactionType, isByok, byokKind, modelProvider, providerType, isAuto, maxPromptTokens,
                         maxOutputTokens, acceptedPredictionTokens, rejectedPredictionTokens, transport, inferenceGateway, requestBodyBytes, requestBodyWireBytes, requestBodyEncoding,
                         requestBodyCompressionFallback, requestBodyCompressionFallbackFrom, requestBodyCompressionRejectedStatus, websocketFallbackReason, websocketFallbackAfterMs,
-                        websocketFallbackErrorKind, websocketFallbackStatusCode, websocketFallbackCloseCode, websocketFallbackReconnectAttempted, websocketFallbackStartedThisCall, apiCallId,
-                        providerCallId, serviceRequestId, instructionUpdateDeliveryId, instructionUpdateLatestEventId, rte, apiEndpoint, quota, quotaSnapshots, copilotUsage, reasoningEffort,
-                        reasoningSummary, availableToolCount, toolTokenCount, customToolCallCount, unmatchedToolResultCount, orphanToolCallCount, frontierSource, cacheTtlSeconds,
+                        websocketFallbackErrorKind, websocketFallbackStatusCode, websocketFallbackCloseCode, websocketFallbackReconnectAttempted, websocketFallbackStartedThisCall, recoveredBy,
+                        recoveryPath, apiCallId, providerCallId, serviceRequestId, instructionUpdateDeliveryId, instructionUpdateLatestEventId, rte, apiEndpoint, quota, quotaSnapshots, copilotUsage,
+                        reasoningEffort, reasoningSummary, availableToolCount, toolTokenCount, customToolCallCount, unmatchedToolResultCount, orphanToolCallCount, frontierSource, cacheTtlSeconds,
                         cachePolicyTtlSeconds, promptCacheTtlReason, promptCacheCreditsBucket, cacheDetailsReported, numToolCalls, toolCounts, finishReason, contentFilterTriggered, fusion,
                         responseModel);
             }

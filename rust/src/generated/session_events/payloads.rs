@@ -2263,7 +2263,7 @@ wire_struct! {
         /// Failure reason of the summarizer's latest failed model call, kept when a later attempt or the compaction deadline ended the compaction. Uses the failureReason values.
         #[doc(hidden)]
         "lastAttemptFailureReason" if is_none => pub(crate) last_attempt_failure_reason: Option<String>,
-        /// Error code the provider returned for that call, or its error type when it gave no code
+        /// Provider error code or type, refined to a bounded rejection category when the code is opaque
         #[doc(hidden)]
         "providerErrorCode" if is_none => pub(crate) provider_error_code: Option<String>,
         /// Bounded kind of that call's transport failure, such as dns, tls, proxy, connection_refused, connection_reset, connect_timeout, or timeout
@@ -3923,6 +3923,12 @@ pub struct AssistantUsageData {
     /// Number of output tokens used for reasoning (e.g., chain-of-thought)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reasoning_tokens: Option<i64>,
+    /// Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovered_by: Option<Box<String>>,
+    /// Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery_path: Option<Box<String>>,
     /// Number of rejected speculative prediction tokens
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rejected_prediction_tokens: Option<i64>,
@@ -4268,6 +4274,12 @@ pub struct ModelCallFailureData {
     /// Reasoning effort level used for the failed model call, if applicable
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reasoning_effort: Option<String>,
+    /// Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovered_by: Option<String>,
+    /// Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery_path: Option<String>,
     /// Serialized (uncompressed) byte length of the failed request body, before any Content-Encoding. A content-free size signal.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub request_body_bytes: Option<i64>,

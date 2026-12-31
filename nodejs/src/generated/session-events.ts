@@ -5495,7 +5495,7 @@ export interface CompactionCompleteFailureDiagnostics {
    */
   lastAttemptFailureReason?: string;
   /**
-   * Error code the provider returned for that call, or its error type when it gave no code
+   * Provider error code or type, refined to a bounded rejection category when the code is opaque
    *
    * @internal
    */
@@ -8640,6 +8640,14 @@ export interface AssistantUsageData {
    */
   reasoningTokens?: number;
   /**
+   * Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect
+   */
+  recoveredBy?: string;
+  /**
+   * Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy
+   */
+  recoveryPath?: string;
+  /**
    * Number of rejected speculative prediction tokens
    */
   rejectedPredictionTokens?: number;
@@ -9211,6 +9219,14 @@ export interface ModelCallFailureData {
    * Reasoning effort level used for the failed model call, if applicable
    */
   reasoningEffort?: string;
+  /**
+   * Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect
+   */
+  recoveredBy?: string;
+  /**
+   * Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy
+   */
+  recoveryPath?: string;
   /**
    * Serialized (uncompressed) byte length of the failed request body, before any Content-Encoding. A content-free size signal.
    */

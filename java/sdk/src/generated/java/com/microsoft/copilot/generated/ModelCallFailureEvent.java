@@ -115,6 +115,10 @@ public final class ModelCallFailureEvent extends SessionEvent {
         @JsonProperty("websocketFallbackReconnectAttempted") Boolean websocketFallbackReconnectAttempted,
         /** Whether the HTTP fallback started during this model call, rather than being inherited from an earlier call */
         @JsonProperty("websocketFallbackStartedThisCall") Boolean websocketFallbackStartedThisCall,
+        /** Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect */
+        @JsonProperty("recoveredBy") String recoveredBy,
+        /** Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy */
+        @JsonProperty("recoveryPath") String recoveryPath,
         /** Recovery action taken for this failed physical WebSocket attempt, such as stale_reconnect, lost_turn_retry, http_fallback, or returned. Absent for non-WebSocket calls, HTTP fallbacks, attempts without a WebSocket attempt record, and older runtimes. New disposition labels can be added. */
         @JsonProperty("websocketAttemptDisposition") String websocketAttemptDisposition,
         /** Whether this failed physical WebSocket attempt reused an existing connection. Absent for non-WebSocket calls, HTTP fallbacks, attempts without a WebSocket attempt record, and older runtimes. */
@@ -224,6 +228,8 @@ public final class ModelCallFailureEvent extends SessionEvent {
             private Long websocketFallbackCloseCode;
             private Boolean websocketFallbackReconnectAttempted;
             private Boolean websocketFallbackStartedThisCall;
+            private String recoveredBy;
+            private String recoveryPath;
             private String websocketAttemptDisposition;
             private Boolean websocketConnectionReused;
             private Boolean websocketSawResponseCreated;
@@ -689,6 +695,28 @@ public final class ModelCallFailureEvent extends SessionEvent {
             }
 
             /**
+             * Sets the {@code recoveredBy} property.
+             * @param value the property value
+             * @return this builder
+             * @since 2.0.0
+             */
+            public Builder recoveredBy(String value) {
+                this.recoveredBy = value;
+                return this;
+            }
+
+            /**
+             * Sets the {@code recoveryPath} property.
+             * @param value the property value
+             * @return this builder
+             * @since 2.0.0
+             */
+            public Builder recoveryPath(String value) {
+                this.recoveryPath = value;
+                return this;
+            }
+
+            /**
              * Sets the {@code websocketAttemptDisposition} property.
              * @param value the property value
              * @return this builder
@@ -954,9 +982,9 @@ public final class ModelCallFailureEvent extends SessionEvent {
                         transportFailureClass, transportFailureOperation, transportHttpErrorReason, transportNetworkErrorCode, transportConnectStage, requestBodyBytes, requestBodyWireBytes,
                         requestBodyEncoding, requestBodyCompressionFallback, requestBodyCompressionFallbackFrom, requestBodyCompressionRejectedStatus, retryAttempt, incompleteStreamReason,
                         streamDoneReceived, websocketFallbackReason, websocketFallbackAfterMs, websocketFallbackErrorKind, websocketFallbackStatusCode, websocketFallbackCloseCode,
-                        websocketFallbackReconnectAttempted, websocketFallbackStartedThisCall, websocketAttemptDisposition, websocketConnectionReused, websocketSawResponseCreated,
-                        websocketStreamedToConsumer, maxPromptTokens, maxOutputTokens, isByok, byokKind, modelProvider, providerType, isAuto, reasoningEffort, interactionType,
-                        WireJson.required(source, "source"), errorMessage, badRequestKind, errorCode, errorType, productStateError, quota, quotaSnapshots, requestFingerprint, fusion);
+                        websocketFallbackReconnectAttempted, websocketFallbackStartedThisCall, recoveredBy, recoveryPath, websocketAttemptDisposition, websocketConnectionReused,
+                        websocketSawResponseCreated, websocketStreamedToConsumer, maxPromptTokens, maxOutputTokens, isByok, byokKind, modelProvider, providerType, isAuto, reasoningEffort,
+                        interactionType, WireJson.required(source, "source"), errorMessage, badRequestKind, errorCode, errorType, productStateError, quota, quotaSnapshots, requestFingerprint, fusion);
             }
         }
     }

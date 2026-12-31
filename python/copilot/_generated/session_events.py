@@ -1860,6 +1860,8 @@ class AssistantUsageData(_Record["AssistantUsageData"]):
     reasoning_effort: str | None = None
     reasoning_summary: ReasoningSummary | None = None
     reasoning_tokens: int | None = None
+    recovered_by: str | None = field(default=None, kw_only=True)
+    recovery_path: str | None = field(default=None, kw_only=True)
     rejected_prediction_tokens: int | None = None
     request_body_bytes: int | None = None
     request_body_compression_fallback: ModelCallRequestBodyCompressionFallback | None = None
@@ -2987,6 +2989,8 @@ class ModelCallFailureData(_Record["ModelCallFailureData"]):
     # Internal: this field is an internal SDK API and is not part of the public surface.
     _quota_snapshots: dict[str, _AssistantUsageQuotaSnapshot] | None = None
     reasoning_effort: str | None = None
+    recovered_by: str | None = field(default=None, kw_only=True)
+    recovery_path: str | None = field(default=None, kw_only=True)
     request_body_bytes: int | None = None
     request_body_compression_fallback: ModelCallRequestBodyCompressionFallback | None = None
     request_body_compression_fallback_from: ModelCallRequestBodyEncoding | None = None

@@ -624,7 +624,7 @@ An error occurred during session processing.
 | `statusCode` | `number` | | HTTP status code from the upstream request |
 | `providerCallId` | `string` | | GitHub request tracing ID for server-side log correlation |
 
-When a non-cancelled accepted user turn ends without visible output or another session error, the runtime emits `errorType: "query"` with `errorCode: "empty_turn"`. If static system messages and tool definitions exceed the model's context budget, the code is `"static_context_blocked"` instead. Use these codes to distinguish the conditions without parsing `message`. The static-context-blocked message does not suggest retrying the same turn.
+When a non-cancelled accepted user turn ends without visible output or another session error, the runtime emits `errorType: "query"` with `errorCode: "empty_turn"`. If static system messages and tool definitions exceed the model's context budget, the code is `"static_context_blocked"` instead. If the model repeatedly reached its output limit without writing a reply, usually while reasoning, the code is `"output_limit_exhausted"`; a turn that keeps ending with only reasoning before that limit stays `"empty_turn"`. Use these codes to distinguish the conditions without parsing `message`. The static-context-blocked message does not suggest retrying the same turn.
 
 A turn whose request exceeds the endpoint's limit, before sending or after HTTP 413, carries `errorCode: "request_too_large"`. Recurring schedules stop on that code, 8 consecutive uncoded HTTP 403 denials, or 8 consecutive HTTP 400 `invalid_request_body` failures. Other outcomes reset streaks. Coded HTTP 403 and HTTP 401 never trigger auto-stop. One-shot and self-paced behavior is unchanged.
 

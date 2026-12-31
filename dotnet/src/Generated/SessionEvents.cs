@@ -6521,6 +6521,16 @@ public sealed partial class AssistantUsageData
     [JsonPropertyName("reasoningTokens")]
     public long? ReasoningTokens { get; set; }
 
+    /// <summary>Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("recoveredBy")]
+    public string? RecoveredBy { get; set; }
+
+    /// <summary>Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("recoveryPath")]
+    public string? RecoveryPath { get; set; }
+
     /// <summary>Number of rejected speculative prediction tokens.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("rejectedPredictionTokens")]
@@ -7023,6 +7033,16 @@ public sealed partial class ModelCallFailureData
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("reasoningEffort")]
     public string? ReasoningEffort { get; set; }
+
+    /// <summary>Internal recovery that absorbed this attempt; the dispatcher hid its outcome and continued. Values: refusal_fallback, fallback_credit_rejected, replay_sanitation, stale_reconnect, lost_turn_retry, connection_limit_reconnect, previous_response_retry, replay_sanitation_retry, single_lane_reconnect, http_fallback, fork_lane_fallback, prefix_mismatch_behavior_retry, input_file_reconnect.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("recoveredBy")]
+    public string? RecoveredBy { get; set; }
+
+    /// <summary>Internal recovery the returned outcome went through, so a result reached only on a degraded path stays visible. Same values as recoveredBy.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("recoveryPath")]
+    public string? RecoveryPath { get; set; }
 
     /// <summary>Serialized (uncompressed) byte length of the failed request body, before any Content-Encoding. A content-free size signal.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -10974,7 +10994,7 @@ internal sealed partial class CompactionCompleteFailureDiagnostics
     [JsonPropertyName("lastAttemptFailureReason")]
     internal string? LastAttemptFailureReason { get; set; }
 
-    /// <summary>Error code the provider returned for that call, or its error type when it gave no code.</summary>
+    /// <summary>Provider error code or type, refined to a bounded rejection category when the code is opaque.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonInclude]
     [JsonPropertyName("providerErrorCode")]

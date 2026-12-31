@@ -22,7 +22,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record CompactionCompleteFailureDiagnostics(
     /** Failure reason of the summarizer's latest failed model call, kept when a later attempt or the compaction deadline ended the compaction. Uses the failureReason values. */
     @JsonProperty("lastAttemptFailureReason") String lastAttemptFailureReason,
-    /** Error code the provider returned for that call, or its error type when it gave no code */
+    /** Provider error code or type, refined to a bounded rejection category when the code is opaque */
     @JsonProperty("providerErrorCode") String providerErrorCode,
     /** Bounded kind of that call's transport failure, such as dns, tls, proxy, connection_refused, connection_reset, connect_timeout, or timeout */
     @JsonProperty("transportErrorKind") String transportErrorKind,
